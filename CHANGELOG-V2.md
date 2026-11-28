@@ -201,3 +201,8 @@
   - 刪除 `normalizeSlots`、`setIO`、槽位版 `ioSettings`（L456 只留不做事的基礎定義，供語言切換時在 L1241 載入前繪製面板）、L492 包覆層、`cleanIO`、`ensureIO`。
   - 不再建立 `ioConfig`（新方塊、零件、連接器、LCD 模組），開檔驗證也不再保留它：**舊檔重新存檔後不再有 `ioConfig` 欄位**；接腳本身原樣保留，圖面不變。
 - **測試**：新增 `tests/legacy/unit/power.pins.test.js`；功能／電源／layout golden 的存檔快照少了 `ioConfig`，電源 `panels.json` 改為接腳表內容；SVG 匯出與行為摘要不變。
+
+### L1 元件庫單一登錄表（行為不變）
+- **V2.10.1**：新增一個零件要改至少 6 個地方：清單 `ITEMS`、清單圖示 `IC`、電路符號 `GLYPH`、尺寸 `SYM_SIZE`／`SIZES`、`placeSymbolPins` 寫死的接腳名稱（二極體 A／K）、`normValue` 的單位表。
+- **現在**：`PARTS`（L3878 起）每個零件／模組一筆，包含清單資料、清單圖示、電路符號、尺寸、接腳名稱、數值單位；上述 6 處都由它推導。
+- **驗證**：新舊版本的元件清單（16 項）、所有圖示，以及 12 種零件插入後的電路符號、尺寸、接腳完全相同；`v2:check` 全部通過。

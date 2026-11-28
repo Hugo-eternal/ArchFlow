@@ -3875,70 +3875,70 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  const EN=document.documentElement.lang==='en',T=(zh,en)=>EN?en:zh;
  const isFn=()=>designMode()!=='power'&&!(typeof isSchedule==='function'&&isSchedule());
  const node=id=>model.nodes.find(n=>n.id===id);
- const IC={
-  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
-  i_res:'<path d="M1 12h4l1.5-4 3 8 3-8 3 8 3-8 1.5 4h4"/>',
-  i_cap:'<path d="M1 12h9M10 5v14M14 5v14M14 12h9"/>',
-  i_capp:'<path d="M1 12h9M10 5v14M16 5q-3 7 0 14M14 12h9M5 6h3M6.5 4.5v3"/>',
-  i_ind:'<path d="M1 12h3a2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 0h4"/>',
-  i_bead:'<path d="M1 12h7M16 12h7"/><rect x="8" y="8" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".2"/>',
-  i_dio:'<path d="M1 12h7M16 12h7M8 6l8 6-8 6z M16 6v12"/>',
-  i_led:'<path d="M1 12h6M15 12h8M7 6l8 6-8 6zM15 6v12M16 4l3-3M18.5 1H19.5v1M19 7l3-3"/>',
-  i_tvs:'<path d="M1 12h6M17 12h6M7 6l5 6-5 6zM17 6l-5 6 5 6zM12 6v12"/>',
-  i_fuse:'<path d="M1 12h22"/><rect x="6" y="8" width="12" height="8" rx="1.5"/>',
-  i_xtal:'<path d="M1 12h6M17 12h6M7 6v12M17 6v12"/><rect x="9.5" y="5" width="5" height="14" rx=".5"/>',
-  i_gnd:'<path d="M12 2v9M5 11h14M8 15h8M10.5 19h3"/>',
-  i_vcc:'<path d="M12 22v-12M6 10h12M9 6h6"/>',
-  i_lcd:'<rect x="3" y="4" width="18" height="13" rx="1.5" stroke-dasharray="2.5 2"/><rect x="7" y="7" width="5" height="4"/><rect x="14" y="7" width="4" height="7"/><path d="M1 10h3M9 20h6M12 17v3"/>',
-  i_fpc:'<rect x="9" y="2" width="6" height="20" rx="1"/><path d="M15 6h4M15 10h4M15 14h4M15 18h4M9 4h6"/>',
-  i_b2b:'<rect x="8" y="2" width="8" height="20" rx="1"/><path d="M12 2v20M5 6h3M5 10h3M5 14h3M5 18h3M16 6h3M16 10h3M16 14h3M16 18h3"/>',
-  i_har:'<rect x="8" y="2" width="8" height="20" rx="4"/><path d="M16 7h5M16 12h5M16 17h5"/><circle cx="12" cy="7" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="17" r="1"/>',
- };
- const svgIcon=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.chip}</svg>`;
- // Parts used on automotive display modules (cluster / CID / passenger displays).
-  // Passive parts and schematic symbols only (V2.3.2): they sit beside function blocks and wire to them.
+ /* v2-fix L1: the parts library is ONE registry (PARTS). Each part or module is one entry: its list item (id, category, names, prefix, value,
+    keywords, common values), list icon, schematic glyph, sizes, pin names and value unit. IC, ITEMS, GLYPH, SYM_SIZE, SIZES, the pin names and
+    normValue's units are all derived from it. To add a part, add one entry here (docs/parts-library.md). */
  const CATS=[['pas','被動元件','Passives'],['conn','連接器','Connectors'],['tpl','模組範本','Module templates']];
  const P=(sym,zh,en,prefix,value,icon,kw,presets)=>({id:sym,cat:'pas',icon,zh,en,code:value||prefix,pins:[],rails:[],kw,sym,prefix,value,presets});
- const ITEMS=[
-  P('res','電阻','Resistor','R','10kΩ','i_res','resistor r 電阻',['0Ω','100Ω','1kΩ','4.7kΩ','10kΩ','100kΩ']),
-  P('cap','電容','Capacitor','C','100nF','i_cap','capacitor c mlcc 電容',['10pF','100nF','1µF','4.7µF','10µF']),
-  P('capp','電解電容','Polarised capacitor','C','10µF','i_capp','electrolytic polarized capacitor 電解',['10µF','47µF','100µF','220µF']),
-  P('ind','電感','Inductor','L','4.7µH','i_ind','inductor l coil 電感',['1µH','2.2µH','4.7µH','10µH','22µH']),
-  P('bead','磁珠','Ferrite bead','FB','600Ω','i_bead','ferrite bead emi 磁珠',['120Ω','600Ω','1kΩ']),
-  P('dio','二極體','Diode','D','','i_dio','diode schottky rectifier 二極體',[]),
-  P('led','LED','LED','D','','i_led','led light emitting diode',[]),
-  P('tvs','TVS 二極體','TVS diode','D','','i_tvs','tvs esd zener protection',[]),
-  P('fuse','保險絲','Fuse','F','2A','i_fuse','fuse polyfuse 保險絲',['0.5A','1A','2A','3A']),
-  P('xtal','石英晶體','Crystal','Y','24MHz','i_xtal','crystal oscillator xtal 晶振',['12MHz','24MHz','25MHz','32.768kHz']),
-  P('vcc','電源符號','Supply','','3.3V','i_vcc','supply vcc vdd power rail 電源',['1.2V','1.8V','3.3V','5V','12V']),
-  P('gnd','接地','Ground','','','i_gnd','ground gnd 接地',[]),
-  // V2.4.1 connectors: a narrow bar with numbered pins (see connector.js)
-  {id:'conn_fpc',cat:'conn',icon:'i_fpc',zh:'FPC / FFC',en:'FPC / FFC',code:'CN',pins:[],rails:[],kw:'fpc ffc flex cable connector lcd panel 連接器 軟排 排線 面板',sym:'conn',kind:'fpc',prefix:'CN'},
-  {id:'conn_b2b',cat:'conn',icon:'i_b2b',zh:'板對板',en:'Board to board',code:'CN',pins:[],rails:[],kw:'b2b board to board connector 板對板 連接器',sym:'conn',kind:'b2b',prefix:'CN'},
-  {id:'conn_har',cat:'conn',icon:'i_har',zh:'線束端子',en:'Harness',code:'CN',pins:[],rails:[],kw:'harness wire cable connector 線束 端子 連接器',sym:'conn',kind:'har',prefix:'CN'},
-  {id:'tpl_lcd',cat:'tpl',icon:'i_lcd',zh:'LCD 模組',en:'LCD module',code:'',pins:[],rails:[],kw:'lcd panel module template tcon source gate backlight fpc 面板 模組 範本 背光',tpl:'lcd'}
+ const PARTS=[
+  {item:P('res','電阻','Resistor','R','10kΩ','i_res','resistor r 電阻',['0Ω','100Ω','1kΩ','4.7kΩ','10kΩ','100kΩ']),iconSvg:'<path d="M1 12h4l1.5-4 3 8 3-8 3 8 3-8 1.5 4h4"/>',glyph:'<path d="M0 20H30l3.3-8 6.7 16 6.7-16 6.6 16 6.7-16 6.7 16 3.3-8H100"/>',unit:'Ω'},
+  {item:P('cap','電容','Capacitor','C','100nF','i_cap','capacitor c mlcc 電容',['10pF','100nF','1µF','4.7µF','10µF']),iconSvg:'<path d="M1 12h9M10 5v14M14 5v14M14 12h9"/>',glyph:'<path d="M0 20H46M46 8v24M54 8v24M54 20H100"/>',unit:'F'},
+  {item:P('capp','電解電容','Polarised capacitor','C','10µF','i_capp','electrolytic polarized capacitor 電解',['10µF','47µF','100µF','220µF']),iconSvg:'<path d="M1 12h9M10 5v14M16 5q-3 7 0 14M14 12h9M5 6h3M6.5 4.5v3"/>',glyph:'<path d="M0 20H46M46 8v24M58 8q-6 12 0 24M55 20H100M36 9h6M39 6v6"/>',unit:'F'},
+  {item:P('ind','電感','Inductor','L','4.7µH','i_ind','inductor l coil 電感',['1µH','2.2µH','4.7µH','10µH','22µH']),iconSvg:'<path d="M1 12h3a2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 0h4"/>',glyph:'<path d="M0 20H28a5.5 5.5 0 0 1 11 0 5.5 5.5 0 0 1 11 0 5.5 5.5 0 0 1 11 0 5.5 5.5 0 0 1 11 0H100"/>',unit:'H'},
+  {item:P('bead','磁珠','Ferrite bead','FB','600Ω','i_bead','ferrite bead emi 磁珠',['120Ω','600Ω','1kΩ']),iconSvg:'<path d="M1 12h7M16 12h7"/><rect x="8" y="8" width="8" height="8" rx="1" fill="currentColor" fill-opacity=".2"/>',glyph:'<path d="M0 20H36M64 20H100"/><rect x="36" y="12" width="28" height="16" rx="2" fill="currentColor" fill-opacity=".16"/>',unit:'Ω'},
+  {item:P('dio','二極體','Diode','D','','i_dio','diode schottky rectifier 二極體',[]),iconSvg:'<path d="M1 12h7M16 12h7M8 6l8 6-8 6z M16 6v12"/>',glyph:'<path d="M0 20H40M60 20H100"/><path d="M40 9l20 11-20 11z" fill="currentColor" fill-opacity=".14"/><path d="M60 9v22"/>',pinNames:['A','K']},
+  {item:P('led','LED','LED','D','','i_led','led light emitting diode',[]),iconSvg:'<path d="M1 12h6M15 12h8M7 6l8 6-8 6zM15 6v12M16 4l3-3M18.5 1H19.5v1M19 7l3-3"/>',glyph:'<path d="M0 20H40M60 20H100"/><path d="M40 9l20 11-20 11z" fill="currentColor" fill-opacity=".14"/><path d="M60 9v22M57 6l6-6M60 0h3v3M65 9l6-6M68 3h3v3"/>',pinNames:['A','K']},
+  {item:P('tvs','TVS 二極體','TVS diode','D','','i_tvs','tvs esd zener protection',[]),iconSvg:'<path d="M1 12h6M17 12h6M7 6l5 6-5 6zM17 6l-5 6 5 6zM12 6v12"/>',glyph:'<path d="M0 20H34M66 20H100"/><path d="M34 9l16 11-16 11zM66 9L50 20l16 11z" fill="currentColor" fill-opacity=".14"/><path d="M50 9v22M50 9l-3-3M50 31l3 3"/>'},
+  {item:P('fuse','保險絲','Fuse','F','2A','i_fuse','fuse polyfuse 保險絲',['0.5A','1A','2A','3A']),iconSvg:'<path d="M1 12h22"/><rect x="6" y="8" width="12" height="8" rx="1.5"/>',glyph:'<path d="M0 20H100"/><rect x="30" y="13" width="40" height="14" rx="2"/>',unit:'A'},
+  {item:P('xtal','石英晶體','Crystal','Y','24MHz','i_xtal','crystal oscillator xtal 晶振',['12MHz','24MHz','25MHz','32.768kHz']),iconSvg:'<path d="M1 12h6M17 12h6M7 6v12M17 6v12"/><rect x="9.5" y="5" width="5" height="14" rx=".5"/>',glyph:'<path d="M0 20H37M63 20H100M37 9v22M63 9v22"/><rect x="43" y="7" width="14" height="26" rx="1"/>',unit:'Hz'},
+  {item:P('vcc','電源符號','Supply','','3.3V','i_vcc','supply vcc vdd power rail 電源',['1.2V','1.8V','3.3V','5V','12V']),iconSvg:'<path d="M12 22v-12M6 10h12M9 6h6"/>',glyph:'<path d="M30 40V18M16 18H44"/>',sizes:{S:[60,40],M:[60,40],L:[80,60]},symSize:[60,40],unit:'V'},
+  {item:P('gnd','接地','Ground','','','i_gnd','ground gnd 接地',[]),iconSvg:'<path d="M12 2v9M5 11h14M8 15h8M10.5 19h3"/>',glyph:'<path d="M20 0V18M7 18H33M12 25H28M17 32H23"/>',sizes:{S:[40,40],M:[40,40],L:[60,60]},symSize:[40,40]},
+  {item:{id:'conn_fpc',cat:'conn',icon:'i_fpc',zh:'FPC / FFC',en:'FPC / FFC',code:'CN',pins:[],rails:[],kw:'fpc ffc flex cable connector lcd panel 連接器 軟排 排線 面板',sym:'conn',kind:'fpc',prefix:'CN'},iconSvg:'<rect x="9" y="2" width="6" height="20" rx="1"/><path d="M15 6h4M15 10h4M15 14h4M15 18h4M9 4h6"/>'},
+  {item:{id:'conn_b2b',cat:'conn',icon:'i_b2b',zh:'板對板',en:'Board to board',code:'CN',pins:[],rails:[],kw:'b2b board to board connector 板對板 連接器',sym:'conn',kind:'b2b',prefix:'CN'},iconSvg:'<rect x="8" y="2" width="8" height="20" rx="1"/><path d="M12 2v20M5 6h3M5 10h3M5 14h3M5 18h3M16 6h3M16 10h3M16 14h3M16 18h3"/>'},
+  {item:{id:'conn_har',cat:'conn',icon:'i_har',zh:'線束端子',en:'Harness',code:'CN',pins:[],rails:[],kw:'harness wire cable connector 線束 端子 連接器',sym:'conn',kind:'har',prefix:'CN'},iconSvg:'<rect x="8" y="2" width="8" height="20" rx="4"/><path d="M16 7h5M16 12h5M16 17h5"/><circle cx="12" cy="7" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="17" r="1"/>'},
+  {item:{id:'tpl_lcd',cat:'tpl',icon:'i_lcd',zh:'LCD 模組',en:'LCD module',code:'',pins:[],rails:[],kw:'lcd panel module template tcon source gate backlight fpc 面板 模組 範本 背光',tpl:'lcd'},iconSvg:'<rect x="3" y="4" width="18" height="13" rx="1.5" stroke-dasharray="2.5 2"/><rect x="7" y="7" width="5" height="4"/><rect x="14" y="7" width="4" height="7"/><path d="M1 10h3M9 20h6M12 17v3"/>'}
  ];
+ const PART=Object.fromEntries(PARTS.filter(p=>p.item.cat==='pas').map(p=>[p.item.sym,p]));
+ const IC={bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',...Object.fromEntries(PARTS.map(p=>[p.item.icon,p.iconSvg]))};
+ const svgIcon=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.chip}</svg>`;
+ const ITEMS=PARTS.map(p=>p.item);
+ /* ---------- schematic symbols (from PARTS) ---------- */
+ const GLYPH=Object.fromEntries(PARTS.filter(p=>p.glyph).map(p=>[p.item.sym,p.glyph]));
+ const SYM_SIZE=Object.fromEntries(PARTS.filter(p=>p.symSize).map(p=>[p.item.sym,p.symSize]));
+ // S / M / L, all on the 10 px grid with the leads centred on a grid line (V2.3.4); parts with their own sizes carry them in PARTS
+ const SIZES={two:{S:[80,40],M:[100,40],L:[140,60]},...Object.fromEntries(PARTS.filter(p=>p.sizes).map(p=>[p.item.sym,p.sizes]))};
 
 
- /* ---------- schematic symbols ---------- */
- const GLYPH={
-  res:'<path d="M0 20H30l3.3-8 6.7 16 6.7-16 6.6 16 6.7-16 6.7 16 3.3-8H100"/>',
-  cap:'<path d="M0 20H46M46 8v24M54 8v24M54 20H100"/>',
-  capp:'<path d="M0 20H46M46 8v24M58 8q-6 12 0 24M55 20H100M36 9h6M39 6v6"/>',
-  ind:'<path d="M0 20H28a5.5 5.5 0 0 1 11 0 5.5 5.5 0 0 1 11 0 5.5 5.5 0 0 1 11 0 5.5 5.5 0 0 1 11 0H100"/>',
-  bead:'<path d="M0 20H36M64 20H100"/><rect x="36" y="12" width="28" height="16" rx="2" fill="currentColor" fill-opacity=".16"/>',
-  dio:'<path d="M0 20H40M60 20H100"/><path d="M40 9l20 11-20 11z" fill="currentColor" fill-opacity=".14"/><path d="M60 9v22"/>',
-  led:'<path d="M0 20H40M60 20H100"/><path d="M40 9l20 11-20 11z" fill="currentColor" fill-opacity=".14"/><path d="M60 9v22M57 6l6-6M60 0h3v3M65 9l6-6M68 3h3v3"/>',
-  tvs:'<path d="M0 20H34M66 20H100"/><path d="M34 9l16 11-16 11zM66 9L50 20l16 11z" fill="currentColor" fill-opacity=".14"/><path d="M50 9v22M50 9l-3-3M50 31l3 3"/>',
-  fuse:'<path d="M0 20H100"/><rect x="30" y="13" width="40" height="14" rx="2"/>',
-  xtal:'<path d="M0 20H37M63 20H100M37 9v22M63 9v22"/><rect x="43" y="7" width="14" height="26" rx="1"/>',
-  gnd:'<path d="M20 0V18M7 18H33M12 25H28M17 32H23"/>',
-  vcc:'<path d="M30 40V18M16 18H44"/>'
- };
- const SYM_SIZE={gnd:[40,40],vcc:[60,40]};
- // S / M / L, all on the 10 px grid with the leads centred on a grid line (V2.3.4)
- const SIZES={two:{S:[80,40],M:[100,40],L:[140,60]},gnd:{S:[40,40],M:[40,40],L:[60,60]},vcc:{S:[60,40],M:[60,40],L:[80,60]}};
- function dims(n){const k=n.afSym,t=SIZES[k==='gnd'||k==='vcc'?k:'two'][n.afSize||'M'];return isTwoPin(k)&&n.afRot===90?[t[1],t[0]]:[...t]}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ function dims(n){const k=n.afSym,t=(PART[k]?.sizes||SIZES.two)[n.afSize||'M'];return isTwoPin(k)&&n.afRot===90?[t[1],t[0]]:[...t]}
  const isTwoPin=k=>!!GLYPH[k]&&!SYM_SIZE[k];
  function glyphSvg(n){
   const k=n.afSym,[w,h]=SYM_SIZE[k]||(n.afRot===90?[40,100]:[100,40]);
@@ -3950,7 +3950,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   const k=n.afSym;
   if(k==='gnd'){n.ports=[{...(n.ports[0]||makePin('GND','t',.5,'gnd')),name:'GND',side:'t',t:.5,type:'gnd',showLabel:false}];return}
   if(k==='vcc'){n.ports=[{...(n.ports[0]||makePin('VCC','b',.5,'power')),name:n.partNumber||'VCC',side:'b',t:.5,type:'power',showLabel:false}];return}
-  const v=n.afRot===90,[a,b]=v?['t','b']:['l','r'],names=k==='dio'||k==='led'?['A','K']:['1','2'];
+  const v=n.afRot===90,[a,b]=v?['t','b']:['l','r'],names=PART[k]?.pinNames||['1','2'];
   const ps=n.ports.length===2?n.ports:[makePin(names[0],a,.5,'io'),makePin(names[1],b,.5,'io')];
   n.ports=ps.map((p,i)=>{const q={...p,name:names[i],side:i?b:a,t:.5,showLabel:false};delete q.afGridOffset;return q});
  }
@@ -4268,7 +4268,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  function normValue(k,v){
   /* B5: only resistive parts (res, bead) read a bare k / M as ohms; other parts keep the prefix and get their own unit below */ let s=String(v||'').trim().replace(/(\d)\s*u(?=[FHA]?$|$)/i,'$1µ');s=k==='res'||k==='bead'?s.replace(/(\d)\s*([kKmM])\s*(ohm|Ω)?$/,(m,d,u)=>d+(u==='K'?'k':u)+'Ω'):s.replace(/(\d)\s*K$/,'$1k');
   if(!s)return s;
-  const unit={res:'Ω',bead:'Ω',cap:'F',capp:'F',ind:'H',fuse:'A',xtal:'Hz',vcc:'V'}[k];
+  const unit=PART[k]?.unit;
   if(unit&&/^\d+(\.\d+)?\s*[pnµmkKMG]?$/.test(s))s=s.replace(/\s+/g,'')+(k==='xtal'&&/[kKM]$/.test(s)?'Hz':unit);
   if(k==='vcc')s=normRail(s)||s;
   return s.slice(0,24);
