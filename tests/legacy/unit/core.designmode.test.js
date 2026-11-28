@@ -12,11 +12,13 @@ describe('designMode()', () => {
   });
 
   for (const type of ['function', 'power', 'schedule', 'sequence', 'flowchart']) {
-    it(`${type}: follows the open design and matches the old activeWorkspace test`, async () => {
+    // M5: activeWorkspace is only the alias the shell's D.fn() reads (parts library); it is 'circuit' for
+    // every non-schedule design, so designMode() is the only way to tell function and power apart
+    it(`${type}: follows the open design; the shell alias allows the parts library outside schedules`, async () => {
       await app.createProject(type);
-      const r = await app.eval(() => ({ mode: designMode(), power: designMode() === 'power', old: activeWorkspace === 'current' }));
+      const r = await app.eval(() => ({ mode: designMode(), alias: activeWorkspace }));
       expect(r.mode).toBe(type);
-      expect(r.power).toBe(r.old);
+      expect(r.alias).toBe('circuit');
     });
   }
 });
