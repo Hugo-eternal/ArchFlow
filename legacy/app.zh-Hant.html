@@ -3896,7 +3896,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   {item:{id:'conn_fpc',cat:'conn',icon:'i_fpc',zh:'FPC / FFC',en:'FPC / FFC',code:'CN',pins:[],rails:[],kw:'fpc ffc flex cable connector lcd panel 連接器 軟排 排線 面板',sym:'conn',kind:'fpc',prefix:'CN'},iconSvg:'<rect x="9" y="2" width="6" height="20" rx="1"/><path d="M15 6h4M15 10h4M15 14h4M15 18h4M9 4h6"/>'},
   {item:{id:'conn_b2b',cat:'conn',icon:'i_b2b',zh:'板對板',en:'Board to board',code:'CN',pins:[],rails:[],kw:'b2b board to board connector 板對板 連接器',sym:'conn',kind:'b2b',prefix:'CN'},iconSvg:'<rect x="8" y="2" width="8" height="20" rx="1"/><path d="M12 2v20M5 6h3M5 10h3M5 14h3M5 18h3M16 6h3M16 10h3M16 14h3M16 18h3"/>'},
   {item:{id:'conn_har',cat:'conn',icon:'i_har',zh:'線束端子',en:'Harness',code:'CN',pins:[],rails:[],kw:'harness wire cable connector 線束 端子 連接器',sym:'conn',kind:'har',prefix:'CN'},iconSvg:'<rect x="8" y="2" width="8" height="20" rx="4"/><path d="M16 7h5M16 12h5M16 17h5"/><circle cx="12" cy="7" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="17" r="1"/>'},
-  {item:{id:'tpl_lcd',cat:'tpl',icon:'i_lcd',zh:'LCD 模組',en:'LCD module',code:'',pins:[],rails:[],kw:'lcd panel module template tcon source gate backlight fpc 面板 模組 範本 背光',tpl:'lcd'},iconSvg:'<rect x="3" y="4" width="18" height="13" rx="1.5" stroke-dasharray="2.5 2"/><rect x="7" y="7" width="5" height="4"/><rect x="14" y="7" width="4" height="7"/><path d="M1 10h3M9 20h6M12 17v3"/>'}
+  {item:{id:'tpl_lcd',cat:'tpl',icon:'i_lcd',zh:'LCD 模組',en:'LCD module',code:'',pins:[],rails:[],kw:'lcd panel module template tcon source gate backlight fpc 面板 模組 範本 背光',tpl:'lcd'},module:{name:{zh:'LCD 模組',en:'LCD module'},frame:{title:{zh:'LCD 面板',en:'LCD panel'},x:300,y:-20,w:800,h:480,style:'dash',color:'teal'},nodes:[{key:'host',type:'block',x:0,y:110,w:200,h:180,name:{zh:'主機板',en:'Host board'},pins:[['PWR','r',.25,'power'],['LVDS','r',.5],['BL_EN','r',.75]]},{key:'cn',type:'conn',kind:'fpc',label:{zh:'FPC / FFC',en:'FPC / FFC'},pins:['VDD','GND','LVDS+','LVDS−','BL_EN','BL_PWM'],side:'both',x:285,y:120},{key:'tcon',type:'block',x:420,y:60,w:200,h:160,name:'TCON',pins:[['LVDS','l',.5],['SRC','r',.375],['GATE','r',.625]]},{key:'src',type:'block',x:780,y:30,w:260,h:100,name:'Source IC ×4',pins:[['IN','l',.5]]},{key:'gate',type:'block',x:780,y:170,w:260,h:100,name:'Gate IC ×2',pins:[['IN','l',.5]]},{key:'bl',type:'block',x:420,y:300,w:200,h:120,name:{zh:'背光驅動',en:'Backlight driver'},pins:[['EN','l',.5],['OUT','r',.5]]},{key:'l1',type:'symbol',sym:'led',title:'LED',x:720,y:340},{key:'l2',type:'symbol',sym:'led',title:'LED',x:880,y:340}],wires:[['host','PWR',null,'cn','VDD','l',false],['host','LVDS',null,'cn','LVDS+','l',true],['host','BL_EN',null,'cn','BL_EN','l',true],['cn','LVDS+','r','tcon','LVDS',null,true],['cn','BL_EN','r','bl','EN',null,true],['tcon','SRC',null,'src','IN',null,true],['tcon','GATE',null,'gate','IN',null,true],['bl','OUT',null,'l1','A',null,false],['l1','K',null,'l2','A',null,false]],done:{zh:'已加入 LCD 模組範本：區域框、FPC、TCON、驅動 IC 與背光，全部可再編輯。',en:'Added the LCD module template: frame, FPC, TCON, drivers and backlight, all editable.'}},iconSvg:'<rect x="3" y="4" width="18" height="13" rx="1.5" stroke-dasharray="2.5 2"/><rect x="7" y="7" width="5" height="4"/><rect x="14" y="7" width="4" height="7"/><path d="M1 10h3M9 20h6M12 17v3"/>'}
  ];
  const PART=Object.fromEntries(PARTS.filter(p=>p.item.cat==='pas').map(p=>[p.item.sym,p]));
  const IC={bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',...Object.fromEntries(PARTS.map(p=>[p.item.icon,p.iconSvg]))};
@@ -4280,7 +4280,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  document.addEventListener('dragover',ev=>{if(isFn()&&isPart(ev)&&onCanvas(ev)){ev.preventDefault();ev.dataTransfer.dropEffect='copy';const p=point(ev),b=blockAt(p,null);mark(b&&!b.afSym?document.getElementById(b.id):null)}},true);
  document.addEventListener('dragleave',ev=>{if(isPart(ev)&&!ev.relatedTarget)mark(null)},true);
  document.addEventListener('drop',ev=>{if(!isFn()||!isPart(ev)||!onCanvas(ev))return;const id=ev.dataTransfer.getData('text/x-af-part');ev.preventDefault();ev.stopPropagation();mark(null);insert(id,{x:ev.clientX,y:ev.clientY})},true);
- window.afLib={resize:sz=>selection?.type==='node'&&resize(node(selection.id),sz),items:ITEMS,cats:CATS,icon:k=>svgIcon(k),insert,recent,available:isFn,railColor,
+ window.afLib={module:k=>PARTS.find(p=>p.item.tpl===k)?.module||null,modules:()=>PARTS.filter(p=>p.module).map(p=>p.item.tpl),pinNames:k=>PART[k]?.pinNames||['1','2'],resize:sz=>selection?.type==='node'&&resize(node(selection.id),sz),items:ITEMS,cats:CATS,icon:k=>svgIcon(k),insert,recent,available:isFn,railColor,
   canRotate:()=>isFn()&&selection?.type==='node'&&isTwoPin(node(selection.id)?.afSym),rotate:()=>selection?.type==='node'&&rotate(node(selection.id))};
  if(typeof model!=='undefined')decorate();
 })();
@@ -4589,9 +4589,6 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 })();
 
 (()=>{
- /* V2.4.2 — LCD module template: one insert that lays out a panel frame, an FPC on its edge,
-    TCON, source / gate drivers, a backlight driver with an LED string, and a host board outside.
-    Everything is ordinary, editable content; the whole insert is one undo step. */
  const EN=document.documentElement.lang==='en',T=(zh,en)=>EN?en:zh;
  const clone=o=>JSON.parse(JSON.stringify(o));
  function proto(){
@@ -4604,11 +4601,6 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   for(const k of['afRails','afPart','afSym','afRot','afSize','afConn','afRows','afLocked','afMpn'])delete n[k];
   n.ports=pins.map(([nm,side,t,type])=>({...makePin(nm,side,t,type||'io'),showLabel:true}));
   return n}
- function led(p,x,y){
-  const n=clone(p);Object.assign(n,{id:uid(),x,y,w:100,h:40,partNumber:'',title:'LED',ref:'',review:false,afSym:'led',afRot:0,afSize:'M'});
-  for(const k of['afRails','afPart','afConn','afRows','afLocked','afMpn'])delete n[k];
-  n.ports=[{...makePin('A','l',.5,'io'),showLabel:false},{...makePin('K','r',.5,'io'),showLabel:false}];
-  return n}
  const pin=(n,name,end)=>n.ports.find(q=>q.name===name&&(!end||q.afEnd===end||q.side===end));
  function edge(a,pa,b,pb,arrow=true){
   const f=typeof uxDefault==='function'?{...uxDefault()}:{color:'#536b8c',width:2,dash:'solid'};f.arrow=arrow;
@@ -4619,37 +4611,45 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   if(!items.length){const v=document.getElementById('view').getBoundingClientRect();return{x:R((v.width/2-560)/camera.z-camera.x/camera.z),y:R((80-camera.y)/camera.z)}}
   return{x:R(Math.max(...items.map(b=>b.x+b.w))+160),y:R(Math.min(...items.map(b=>b.y)))}
  }
- function lcd(){
+ /* v2-fix L2: module templates are data in the parts registry (PARTS entry `module`); this one routine inserts any of them.
+    Everything is ordinary, editable content; the whole insert is one undo step. */
+ const L=v=>v&&typeof v==='object'?T(v.zh,v.en):v;
+ function symbol(p,{sym,title,x,y}){
+  const n=clone(p);Object.assign(n,{id:uid(),x,y,w:100,h:40,partNumber:'',title:title||'',ref:'',review:false,afSym:sym,afRot:0,afSize:'M'});
+  for(const k of['afRails','afPart','afConn','afRows','afLocked','afMpn'])delete n[k];
+  const [a,b]=window.afLib.pinNames(sym);n.ports=[{...makePin(a,'l',.5,'io'),showLabel:false},{...makePin(b,'r',.5,'io'),showLabel:false}];
+  return n}
+ function insertModule(key){
+  const spec=window.afLib.module(key);if(!spec)return false;
   if(typeof isSchedule==='function'&&isSchedule())return false;
-  const len0=past.length,pr=proto();if(!pr)return false;const p=pr.p,O=origin(),X=v=>O.x+v,Y=v=>O.y+40+v;
-  const host=block(p,{x:X(0),y:Y(110),w:200,h:180,name:T('主機板','Host board'),pins:[['PWR','r',.25,'power'],['LVDS','r',.5],['BL_EN','r',.75]]});
-  const tcon=block(p,{x:X(420),y:Y(60),w:200,h:160,name:'TCON',pins:[['LVDS','l',.5],['SRC','r',.375],['GATE','r',.625]]});
-  const src=block(p,{x:X(780),y:Y(30),w:260,h:100,name:T('Source IC ×4','Source IC ×4'),pins:[['IN','l',.5]]});
-  const gate=block(p,{x:X(780),y:Y(170),w:260,h:100,name:T('Gate IC ×2','Gate IC ×2'),pins:[['IN','l',.5]]});
-  const bl=block(p,{x:X(420),y:Y(300),w:200,h:120,name:T('背光驅動','Backlight driver'),pins:[['EN','l',.5],['OUT','r',.5]]});
-  const l1=led(p,X(720),Y(340)),l2=led(p,X(880),Y(340));
-  const cn=clone(p);cn.id=uid();window.afConn.shape(cn,{kind:'fpc',zh:'FPC / FFC',en:'FPC / FFC'},nextCn());
-  cn.afConn.pins=['VDD','GND','LVDS+','LVDS−','BL_EN','BL_PWM'];cn.afConn.side='both';cn.ports=[];window.afConn.layout(cn);cn.x=X(285);cn.y=Y(120);
-  for(const k of['afRails','afPart','afLocked'])delete cn[k];
-  const frame={id:frameId(),title:T('LCD 面板','LCD panel'),x:X(300),y:Y(-20),w:800,h:480,style:'dash',color:'teal'};
-  model.nodes.push(host,cn,tcon,src,gate,bl,l1,l2);(model.afFrames||(model.afFrames=[])).push(frame);
-  model.edges.push(
-   edge(host,pin(host,'PWR'),cn,pin(cn,'VDD','l'),false),edge(host,pin(host,'LVDS'),cn,pin(cn,'LVDS+','l')),edge(host,pin(host,'BL_EN'),cn,pin(cn,'BL_EN','l')),
-   edge(cn,pin(cn,'LVDS+','r'),tcon,pin(tcon,'LVDS')),edge(cn,pin(cn,'BL_EN','r'),bl,pin(bl,'EN')),
-   edge(tcon,pin(tcon,'SRC'),src,pin(src,'IN')),edge(tcon,pin(tcon,'GATE'),gate,pin(gate,'IN')),
-   edge(bl,pin(bl,'OUT'),l1,pin(l1,'A'),false),edge(l1,pin(l1,'K'),l2,pin(l2,'A'),false));
-  const ids=new Set([host,cn,tcon,src,gate,bl,l1,l2].map(n=>n.id));
+  const len0=past.length,pr=proto();if(!pr)return false;const p=pr.p,O=origin(),X=v=>O.x+v,Y=v=>O.y+40+v,by={};
+  for(const d of spec.nodes){
+   if(d.type==='block')by[d.key]=block(p,{x:X(d.x),y:Y(d.y),w:d.w,h:d.h,name:L(d.name),pins:d.pins});
+   else if(d.type==='symbol')by[d.key]=symbol(p,{sym:d.sym,title:d.title,x:X(d.x),y:Y(d.y)});
+   else if(d.type==='conn'){const cn=clone(p);cn.id=uid();window.afConn.shape(cn,{kind:d.kind,zh:d.label.zh,en:d.label.en},nextCn());cn.afConn.pins=[...d.pins];cn.afConn.side=d.side;cn.ports=[];window.afConn.layout(cn);cn.x=X(d.x);cn.y=Y(d.y);for(const k of['afRails','afPart','afLocked'])delete cn[k];by[d.key]=cn}}
+  const nodes=spec.nodes.map(d=>by[d.key]);
+  const frame=spec.frame&&{id:frameId(),title:L(spec.frame.title),x:X(spec.frame.x),y:Y(spec.frame.y),w:spec.frame.w,h:spec.frame.h,style:spec.frame.style,color:spec.frame.color};
+  model.nodes.push(...nodes);if(frame)(model.afFrames||(model.afFrames=[])).push(frame);
+  model.edges.push(...spec.wires.map(([a,pa,ea,b,pb,eb,arrow])=>edge(by[a],pin(by[a],pa,ea),by[b],pin(by[b],pb,eb),arrow)));
+  const ids=new Set(nodes.map(n=>n.id));
   selection=null;render();commit();
   const ok=model.nodes.some(n=>ids.has(n.id));
   if(!ok){notify(T('無法放入範本：畫面上的內容擋住了位置，請先騰出右側空間。','Could not place the template: something is in the way. Make room on the right first.'));return false}
   if(past.length>len0+1)past.splice(len0,past.length-len0-1);
   if(typeof fit==='function')fit();
-  notify(T('已加入 LCD 模組範本：區域框、FPC、TCON、驅動 IC 與背光，全部可再編輯。','Added the LCD module template: frame, FPC, TCON, drivers and backlight, all editable.'));
+  notify(L(spec.done));
   return true;
  }
+
+
+
+
+
+
+
  function nextCn(){let m=0;for(const n of model.nodes){const r=/^CN(\d+)$/.exec(n.partNumber||'');if(r)m=Math.max(m,+r[1])}return 'CN'+(m+1)}
  function frameId(){let i=1;while((model.afFrames||[]).some(f=>f.id==='frame'+i)||document.getElementById('frame'+i))i++;return 'frame'+i}
- window.afTpl={lcd};
+ window.afTpl=Object.fromEntries(window.afLib.modules().map(k=>[k,()=>insertModule(k)]));
 })();
 </script><style id="af20-shell-css">/* ArchFlow V2.0 shell · drafting ink, copper trace, quiet motion */
 :root{
