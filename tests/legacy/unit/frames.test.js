@@ -344,3 +344,30 @@ describe('organize preview and frames (F7)', () => {
     expect(await notice(app)).not.toContain('區域框已重新貼合');
   });
 });
+
+describe('area frame corner resize (F9c)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); });
+  afterAll(async () => { await app?.close(); });
+
+  it('a corner dragged into a block grows the frame to include that block', async () => {
+    await app.createProject('function');
+    const ids = await app.eval(() => [...model.nodes].sort((p, q) => p.x - q.x).map(n => n.id));
+    await app.eval(() => select(null));
+    await frameAround(app, [ids[0]]);
+    await app.eval(() => window.afFrames.select('frT'));
+    await app.page.waitForTimeout(150);
+    const target = await app.eval(id => { const n = model.nodes.find(x => x.id === id), f = model.afFrames[0]; return { mid: n.x + size(n).w / 2, right: f.x + f.w, z: camera.z }; }, ids[1]);
+    const h = await app.page.locator('#af40-frames .af40-frame[data-id="frT"] .af40-h[data-c="se"]').boundingBox();
+    // drag the south-east corner to the middle of the next block
+    await app.page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+    await app.page.mouse.down();
+    await app.page.mouse.move(h.x + h.width / 2 + (target.mid - target.right) * target.z, h.y + h.height / 2, { steps: 6 });
+    await app.page.mouse.up();
+    await app.page.waitForTimeout(150);
+    const r = await app.eval(id => { const n = model.nodes.find(x => x.id === id), f = model.afFrames[0]; return { inside: n.x >= f.x && n.x + size(n).w <= f.x + f.w }; }, ids[1]);
+    expect(r.inside).toBe(true);
+    expect(await notice(app)).toMatch(/擴大到完整包住 1 個被框線切過的方塊/);
+    expect(app.errors).toEqual([]);
+  });
+});

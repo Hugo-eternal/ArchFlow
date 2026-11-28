@@ -4381,7 +4381,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
    if(c.includes('w')){const nx=Math.min(S(o.x+dx),o.x+o.w-120);w=o.x+o.w-nx;x=nx}else w=Math.max(120,S(o.w+dx));
    if(c.includes('n')){const ny=Math.min(S(o.y+dy),o.y+o.h-80);h=o.y+o.h-ny;y=ny}else h=Math.max(80,S(o.h+dy));
    if(x===f.x&&y===f.y&&w===f.w&&h===f.h)return;Object.assign(f,{x,y,w,h});changed=true;const d=el();if(d)d.style.cssText=d.style.cssText.replace(/left:[^;]+;top:[^;]+;width:[^;]+;height:[^;]+/,`left:${x}px;top:${y}px;width:${w}px;height:${h}px`);place()};
-  const up=()=>{window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',up,true);busy=null;if(changed){render();commit()}};
+  const up=()=>{window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',up,true);busy=null;if(changed){/* F9c: a resized frame never cuts a block either (same rule as drawing, F5) */const grown=uncut(f);render();commit();notify(grown?T(`已調整區域框，並擴大到完整包住 ${grown} 個被框線切過的方塊。`,`Frame resized and enlarged to fully include ${grown} block${grown>1?'s':''} its border cut through.`):T('已調整區域框大小。','Frame resized.'))}};
   window.addEventListener('pointermove',move,true);window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',up,true)}
 
  /* ---------- edits ---------- */
