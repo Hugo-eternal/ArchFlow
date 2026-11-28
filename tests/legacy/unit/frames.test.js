@@ -371,3 +371,24 @@ describe('area frame corner resize (F9c)', () => {
     expect(app.errors).toEqual([]);
   });
 });
+
+describe('frame members are marked (F9a)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); });
+  afterAll(async () => { await app?.close(); });
+
+  it('selecting a frame outlines exactly the blocks inside it; deselecting clears the marks', async () => {
+    await app.createProject('function');
+    const ids = await app.eval(() => [...model.nodes].sort((p, q) => p.x - q.x).map(n => n.id));
+    await app.eval(() => select(null));
+    await frameAround(app, [ids[0]]);
+    const marked = () => app.eval(() => [...document.querySelectorAll('#blocks .af40-member')].map(el => el.id));
+    expect(await marked()).toEqual([]);
+    await app.eval(() => window.afFrames.select('frT'));
+    expect(await marked()).toEqual([ids[0]]);
+    expect(await app.eval(id => getComputedStyle(document.getElementById(id)).outlineStyle, ids[0])).toBe('dashed');
+    await app.eval(() => window.afFrames.select(null));
+    expect(await marked()).toEqual([]);
+    expect(app.errors).toEqual([]);
+  });
+});
