@@ -392,3 +392,30 @@ describe('frame members are marked (F9a)', () => {
     expect(app.errors).toEqual([]);
   });
 });
+
+describe('refused frame move names the blocks in the way (F9b)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); });
+  afterAll(async () => { await app?.close(); });
+
+  it('while dragging onto a block, that block is marked and the tab says how many would overlap; release clears it', async () => {
+    await app.createProject('function');
+    const { a, b, z } = await app.eval(() => {
+      const [a, b] = [...model.nodes].sort((p, q) => p.x - q.x || p.y - q.y);
+      return { a: { id: a.id, x: a.x, y: a.y }, b: { id: b.id, x: b.x, y: b.y }, z: camera.z };
+    });
+    await app.eval(() => select(null));
+    const tab = await frameAround(app, [a.id]);
+    await app.page.mouse.move(tab.x, tab.y);
+    await app.page.mouse.down();
+    await app.page.mouse.move(tab.x + (b.x - a.x) * z, tab.y + (b.y - a.y) * z, { steps: 8 });
+    const during = await app.eval(() => ({ hits: [...document.querySelectorAll('#blocks .af40-hit')].map(e => e.id), warn: document.querySelector('#af40-frames .af40-frame[data-id="frT"] .af40-tab')?.dataset.warn }));
+    expect(during.hits).toContain(b.id);
+    expect(during.warn).toMatch(/^會重疊 \d+ 個方塊$/);
+    await app.page.mouse.up();
+    await app.page.waitForTimeout(150);
+    const after = await app.eval(() => ({ hits: document.querySelectorAll('#blocks .af40-hit').length, warn: document.querySelector('#af40-frames .af40-frame[data-id="frT"] .af40-tab')?.dataset.warn ?? null }));
+    expect(after).toEqual({ hits: 0, warn: null });
+    expect(app.errors).toEqual([]);
+  });
+});
