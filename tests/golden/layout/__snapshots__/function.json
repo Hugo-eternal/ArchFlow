@@ -68,7 +68,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 200,
               "h": 180,
               "afLayout": "center-center"
@@ -234,7 +233,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 30,
               "h": 140,
               "afLayout": "center-center",
@@ -323,7 +321,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 200,
               "h": 160,
               "afLayout": "center-center"
@@ -366,7 +363,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 260,
               "h": 100,
               "afLayout": "center-center"
@@ -409,7 +405,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 260,
               "h": 100,
               "afLayout": "center-center"
@@ -461,7 +456,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 200,
               "h": 120,
               "afLayout": "center-center"
@@ -513,7 +507,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 100,
               "h": 40,
               "afLayout": "center-center",
@@ -568,7 +561,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 100,
               "h": 40,
               "afLayout": "center-center",
@@ -623,7 +615,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 100,
               "h": 40,
               "afLayout": "center-center",
@@ -669,7 +660,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "review": false,
               "w": 40,
               "h": 40,
               "afLayout": "center-center",

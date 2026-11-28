@@ -49,7 +49,6 @@
               "text": "#2A3542",
               "titleSize": 20
             },
-            "review": false,
             "w": 240,
             "h": 120,
             "afLayout": "center-center"
@@ -101,7 +100,6 @@
               "text": "#1C2733",
               "titleSize": 20
             },
-            "review": false,
             "w": 240,
             "h": 120,
             "afLayout": "center-center"
@@ -153,7 +151,6 @@
               "text": "#1C2733",
               "titleSize": 20
             },
-            "review": false,
             "w": 240,
             "h": 120,
             "afLayout": "center-center"
@@ -196,7 +193,6 @@
               "text": "#1C2733",
               "titleSize": 20
             },
-            "review": false,
             "w": 240,
             "h": 120,
             "afLayout": "center-center"
@@ -239,7 +235,6 @@
               "text": "#1C2733",
               "titleSize": 20
             },
-            "review": false,
             "w": 240,
             "h": 120,
             "afLayout": "center-center"

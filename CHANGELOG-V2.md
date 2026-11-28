@@ -259,3 +259,7 @@
 - **現在**：`inspector`（L314）只有一個定義，依 `afInspectorLayers` 清單由外到內執行 30 個具名中介層（名稱為「原參照名＋原行號」，例如 `baseInspectorL478`），最內層是 `afInspectorBase`。每層內容未改，只把內層參照改成 `next` 參數。
 - **O2 總結**：六個主要函式都不再重新指定自己：`projectData`（單一定義）、`exportSvgDocument`、`drawEdges`、`validateDiagram`（明確管線＋具名步驟）、`render`、`inspector`（具名中介層清單）。
 - **驗證**：`v2:check` 全部通過，屬性面板快照（`panels.json`）與所有其他快照、E2E 不變。
+
+### D25 刪除沒有用的 `review` 欄位
+- **V2.10.1**：每個方塊都存一個 `review: false`；只有繪製時讀它加上「待核對」標籤（而該標籤被 CSS 隱藏），沒有任何介面能設定它。
+- **現在**：不再保存、建立或繪製 `review`。舊檔中的 `review` 開檔時忽略。存檔快照少了 `"review": false`。
