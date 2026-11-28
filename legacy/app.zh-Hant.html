@@ -1914,7 +1914,7 @@ mQ('add').onclick=function(ev){
  if(ggEnabled()){const normalized=ggNormalize({...model,nodes:[n],edges:[],junctions:[],texts:[]},ggSize());Object.assign(n,normalized.nodes[0])}
  const g=ggSize(),ns=size(n);n.x=Math.round(((view.clientWidth/2-camera.x)/camera.z-ns.w/2)/g)*g;n.y=Math.round(((view.clientHeight/2-camera.y)/camera.z-ns.h/2)/g)*g;
  const origin={x:n.x,y:n.y};let found=false;
- for(let k=0;k<2000;k++){const col=k%6,row=Math.floor(k/6);n.x=origin.x+col*Math.ceil((ns.w+40)/g)*g;n.y=origin.y+row*Math.ceil((ns.h+40)/g)*g;if(m2Safe(n,m2Snapshot)){found=true;break}}
+ /* B11: try the free slot nearest to the centre of the view (rings around it), not only to the right and below */const sx=Math.ceil((ns.w+40)/g)*g,sy=Math.ceil((ns.h+40)/g)*g,cands=[];for(let r=0;r<=25;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.max(Math.abs(i),Math.abs(j))===r)cands.push([i,j]);cands.sort((a,b)=>Math.hypot(a[0]*sx,a[1]*sy)-Math.hypot(b[0]*sx,b[1]*sy));for(const[i,j]of cands.slice(0,2000)){n.x=origin.x+i*sx;n.y=origin.y+j*sy;if(m2Safe(n,m2Snapshot)){found=true;break}}
  if(!found){notify(mT('目前空間不足，請移動畫布後重試。','No free space. Pan the canvas and retry.'));return}
  if(ggEnabled()){const normalized=ggNormalize({...model,nodes:[n],edges:[],junctions:[],texts:[]},g);Object.assign(n,normalized.nodes[0])}
  m2Remember(m2Snapshot);model.nodes.push(n);selection={type:'node',id:n.id};uxNodes.clear();uxNodes.add(n.id);
