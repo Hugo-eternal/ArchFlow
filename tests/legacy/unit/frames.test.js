@@ -1,6 +1,7 @@
 // module: designs:function — area frames (af40). v2-fix F1: a move the engine refuses must not be
 // reported as done, and the overlap is shown while dragging.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import fs from 'node:fs';
 import { openApp } from '../../helpers/load-app.js';
 
 /** Put a frame around the given nodes (all nodes when ids is null) and return the screen centre of its tab. */
@@ -282,5 +283,64 @@ describe('frame export (F8)', () => {
     expect(tab.text.endsWith('…')).toBe(true);
     expect(tab.w).toBeLessThanOrEqual(200 - 35);
     expect(app.errors).toEqual([]);
+  });
+});
+
+// v2-fix F7 (user decision 2026-11-28): applying an organize preview refits each frame around its blocks
+describe('organize preview and frames (F7)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); });
+  afterAll(async () => { await app?.close(); });
+  const done = () => app.page.waitForFunction(() => /完成/.test(document.getElementById('v4Status').textContent), null, { timeout: 60000 });
+  async function openScrambledWithFrame() {
+    await app.createProject('function');
+    app.page.on('dialog', d => d.accept().catch(() => {}));
+    await app.page.setInputFiles('#file', { name: 's.json', mimeType: 'application/json', buffer: fs.readFileSync('tests/golden/layout/scrambled.project.json') });
+    await app.page.waitForTimeout(800);
+    // a frame around the two left-most blocks
+    return app.eval(() => {
+      const ns = [...model.nodes].sort((a, b) => a.x - b.x).slice(0, 2), s = ns.map(n => ({ x: n.x, y: n.y, w: size(n).w, h: size(n).h }));
+      const x0 = Math.min(...s.map(b => b.x)) - 20, y0 = Math.min(...s.map(b => b.y)) - 40, x1 = Math.max(...s.map(b => b.x + b.w)) + 20, y1 = Math.max(...s.map(b => b.y + b.h)) + 20;
+      model.afFrames = [{ id: 'frT', title: 'T', x: x0, y: y0, w: x1 - x0, h: y1 - y0, style: 'dash', color: 'teal' }];
+      render(); commit();
+      return { ids: ns.map(n => n.id), frame: { ...model.afFrames[0] } };
+    });
+  }
+  async function apply(choice) {
+    await app.eval(() => autoArrange()); await done();
+    if (choice === 'layered') { await app.page.selectOption('#v4Mode', 'layout'); await app.page.waitForTimeout(300); await done(); }
+    await app.eval(re => { const b = [...document.querySelectorAll('#v4Choices input,#v4Choices button')].find(e => new RegExp(re).test(e.value || e.textContent)); b.click(); }, choice === 'layered' ? '依連接關係分層' : '逐條改善');
+    await app.page.waitForTimeout(300);
+    await app.eval(() => document.getElementById('v4Apply').click());
+    await app.page.waitForTimeout(400);
+  }
+  const state = ids => app.eval(ids => {
+    const f = model.afFrames[0], bs = ids.map(id => { const n = model.nodes.find(x => x.id === id); return { x: n.x, y: n.y, w: size(n).w, h: size(n).h }; });
+    return { f: { x: f.x, y: f.y, w: f.w, h: f.h }, inside: bs.every(b => b.x >= f.x && b.y >= f.y && b.x + b.w <= f.x + f.w && b.y + b.h <= f.y + f.h), bs, steps: past.length };
+  }, ids);
+
+  it('blocks moved by a layered layout: the frame follows and wraps them tightly, in the same undo step', async () => {
+    const { ids, frame } = await openScrambledWithFrame();
+    const p0 = await app.eval(() => past.length);
+    await apply('layered');
+    const r = await state(ids);
+    expect(r.inside).toBe(true);
+    expect(r.f).not.toEqual({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
+    // tight: 20 px around, 30 px above (the name tab), on a 10 px grid
+    expect(r.f.x).toBe(Math.floor((Math.min(...r.bs.map(b => b.x)) - 20) / 10) * 10);
+    expect(r.f.y).toBe(Math.floor((Math.min(...r.bs.map(b => b.y)) - 30) / 10) * 10);
+    expect(await notice(app)).toContain('1 個區域框已重新貼合框內方塊');
+    expect(r.steps).toBe(p0 + 1);
+    await app.eval(() => undo());
+    expect(await app.eval(() => { const f = model.afFrames[0]; return { x: f.x, y: f.y, w: f.w, h: f.h }; })).toEqual({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
+    expect(app.errors).toEqual([]);
+  });
+
+  it('a routes-only proposal (blocks unchanged) leaves the frame as drawn', async () => {
+    const { ids, frame } = await openScrambledWithFrame();
+    await apply('routes');
+    const r = await state(ids);
+    expect(r.f).toEqual({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
+    expect(await notice(app)).not.toContain('區域框已重新貼合');
   });
 });
