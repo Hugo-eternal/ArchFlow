@@ -138,3 +138,32 @@ describe('schedule theme (D5)', () => {
     expect(r).toEqual({ theme: 'amber', custom: false, saved: null });
   });
 });
+
+// v2-fix B9: both languages use one rule for the load-failure message — our own sentence is shown,
+// an internal code (e.g. 'node' from the base validator) gets the generic text
+describe('load-failure message (B9)', () => {
+  const files = {
+    noDesigns: { version: 5, project: { name: 'x' }, designs: [] },
+    badNode: { version: 5, project: { name: 'x' }, designs: [{ id: 'd1', type: 'function', name: 'x', diagram: { nodes: [{ id: 'n1' }], edges: [], junctions: [] } }] },
+  };
+  for (const [locale, reason, generic] of [
+    ['zh-Hant', /設計數量/, '檔案格式或內容不正確'],
+    ['en', /design/i, 'The file format or content is not valid'],
+  ]) {
+    it(`${locale}: shows the reason for our own message and the generic text for an internal code`, async () => {
+      const app = await openApp({ locale });
+      try {
+        await app.createProject('function');
+        const load = async body => {
+          const message = new Promise(resolve => { const on = async d => { if (d.type() === 'confirm') { await d.accept(); return; } app.page.off('dialog', on); const m = d.message(); await d.dismiss(); resolve(m); }; app.page.on('dialog', on); });
+          await app.page.setInputFiles('#file', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(body)) });
+          return message;
+        };
+        const a = await load(files.noDesigns), b = await load(files.badNode);
+        expect(a).toMatch(reason);
+        expect(a).not.toContain(generic);
+        expect(b).toContain(generic);
+      } finally { await app.close(); }
+    });
+  }
+});

@@ -44,10 +44,8 @@ export function structuralHunks(A, B, W = 60) {
 }
 
 // Known, intentional differences (docs/v3-audit.md §3.2). Remove a rule when its fix lands
-// (B9 unifies the load-failure message; D27 removes the en-only text tidy).
+// (B9 unified the load-failure message on 2026-11-28; D27 removes the en-only text tidy).
 export const ALLOWED = [
-  { id: 'load-failure-message (audit §3.2 #1, fixed by B9)',
-    test: h => h.A.length === 1 && h.B.length === 1 && /alert\(/.test(h.A[0]) && /alert\(/.test(h.B[0]) && /8 MB/.test(h.A[0] + h.B[0]) },
   { id: 'translated comment (audit §3.2 #2)',
     test: h => h.A.length === h.B.length && h.A.length > 0 && [...h.A, ...h.B].every(l => /^\s*\/\//.test(l)) },
   { id: 'en-only v147-en-text-tidy script (audit §3.2 #3, removed by D27)',
