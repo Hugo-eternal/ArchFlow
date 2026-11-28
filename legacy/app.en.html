@@ -552,7 +552,7 @@ designSelect.onchange=()=>activateDesign(designSelect.value);
 $('#designManagerForm').onsubmit=ev=>{ev.preventDefault();const name=$('#managedDesignName').value.trim();if(!name){$('#managedDesignName').setCustomValidity(' Enter a design name. ');$('#managedDesignName').reportValidity();return}storeWorkspace();if(managerMode==='rename'){currentDesign().name=name;syncProjectChrome()}else{const source=currentDesign(),type=managerMode==='duplicate'?source.type:$('#managedDesignType').value;const m=managerMode==='duplicate'?source.state.model:$('#managedDesignExample').checked?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram();const d={id:uid(),name,type,state:freshDesignState(m)};if(managerMode==='duplicate')d.state.camera={...source.state.camera};designs.push(d);activateDesign(d.id);if(managerMode==='add')fit()}markDirty();manager.close()};
 $('#managedDesignName').oninput=()=>$('#managedDesignName').setCustomValidity('');
 createWorkspaceProject=function(type,name,examples){type=['power','schedule'].includes(type)?type:'function';projectMeta={name:name.trim()||' New project ',type,started:true,dirty:true};const d={id:uid(),name:type==='schedule'?' Project schedule design ':type==='power'?' Power architecture ':' Function blocks ',type,state:freshDesignState(examples?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram())};designs=[d];activeDesignId=null;activateDesign(d.id,false);closeStart();markDirty();syncProjectChrome();notify(' Project created. Use “Add design” to manage more diagrams. ')};
-projectData=function(){document.activeElement?.blur();storeWorkspace();return{version:5,project:{name:projectMeta.name},activeDesignId,designs:designs.map(d=>({id:d.id,name:d.name,type:d.type,diagram:clone(d.state.model),camera:{...d.state.camera}})),customStyles:clone(customStyles)}};
+projectData=function(){/* v2-fix O2: the single projectData (was 6 layers: L555, L1008, L1057, L1126, L1359, L2325); order of steps and keys unchanged */storeWorkspace();window.afCleanJunctions(model);document.activeElement?.blur();storeWorkspace();const data={version:5,project:{name:projectMeta.name},activeDesignId,designs:designs.map(d=>({id:d.id,name:d.name,type:d.type,diagram:clone(d.state.model),camera:{...d.state.camera}})),customStyles:clone(customStyles)};data.archflowLocalization=window.afLocalizationData();data.applicationVersion=AF_VERSION;for(const d of data.designs)window.afCleanJunctions(d.diagram);data.wiringMode='direct-ports';data.camera={...camera};return data};
 function cleanDesignCamera(c){return c&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Number.isFinite(c.z)&&Math.abs(c.x)<1000000&&Math.abs(c.y)<1000000?{x:c.x,y:c.y,z:Math.max(.2,Math.min(2.5,c.z))}:{x:0,y:0,z:1}}
 // Validate the complete import before replacing the open project.
 $('#file').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;if(projectMeta.started&&projectMeta.dirty&&!confirm(' Opening a project replaces all current designs. Save first JSON. Continue ?')){ev.target.value='';return}try{if(f.size>8000000)throw Error(' File exceeds 8 MB. ');const raw=JSON.parse(await f.text());let imported=[],active=null;
@@ -1005,7 +1005,7 @@ syncProjectChrome();status();
 
 // Carry bindings through language changes and project files.
 const afBoundSession=window.ArchFlowSession;window.ArchFlowSession=function(){const data=afBoundSession();data.afBindings=clone(afBindings);data.afCatalog=clone(AF);return data};
-const afBoundData=projectData;projectData=function(){const data=afBoundData();data.archflowLocalization={locale:AF_LOCALE,bindings:clone(afBindings),catalog:clone(AF)};return data};
+window.afLocalizationData=()=>({locale:AF_LOCALE,bindings:clone(afBindings),catalog:clone(AF)}); // v2-fix O2: projectData (L555) saves the template-label bindings
 const afBoundImport=document.querySelector('#file').onchange;document.querySelector('#file').onchange=async function(ev){const file=ev.target.files[0];if(!file)return;let raw;try{raw=JSON.parse(await file.text())}catch(e){}await afBoundImport(ev);if(raw?.archflowLocalization&&projectMeta.started){const meta=raw.archflowLocalization;if(meta.bindings&&meta.catalog){afBindings=clone(meta.bindings);storeWorkspace();afTranslateDesigns(designs,meta.catalog);activateDesign(activeDesignId,false);designSelect.dataset.signature='';syncProjectChrome()}}};
 // Replace duplicate dropdowns with accessible template choice cards.
 function afRenderChoices(){for(const select of afTemplateFields){let group=select.parentElement.querySelector('.af-template-choices');if(!group){group=document.createElement('div');group.className='af-template-choices';group.setAttribute('role','group');group.setAttribute('aria-label',AF.variant);select.after(group);select.hidden=true;select.setAttribute('aria-hidden','true');select.tabIndex=-1}group.replaceChildren();afOptions().forEach((label,i)=>{const button=document.createElement('button');button.type='button';button.className='af-template-choice';button.setAttribute('aria-pressed',String(i===afVariant));const number=document.createElement('span');number.className='af-choice-number';number.textContent=String(i+1).padStart(2,'0');const content=document.createElement('span');content.className='af-choice-content';const title=document.createElement('strong');title.textContent=label.replace(/^\d+\s*\/\s*/,'');const meta=document.createElement('small');meta.textContent=afType()==='schedule'?(AF_LOCALE==='en'?'9 tasks / Review gates / Parallel branch':'\u4e5d\u500b\u4efb\u52d9 / \u5be9\u67e5\u7bc0\u9ede / \u7368\u7acb\u5206\u652f'):(AF_LOCALE==='en'?'6 modules / Editable connections':'\u516d\u500b\u6a21\u7d44 / \u53ef\u7de8\u8f2f\u9023\u7dda');content.append(title,meta);const mark=document.createElement('span');mark.className='af-choice-check';mark.textContent=i===afVariant?'\u2713':'\u2192';button.append(number,content,mark);button.onclick=()=>{afVariant=i;afRefreshTemplates()};group.append(button)})}const enabled=startExamples?.checked;const startGroup=document.querySelector('#afStartTemplate')?.parentElement;startGroup?.classList.toggle('af-template-disabled',!enabled);startGroup?.querySelectorAll('button').forEach(b=>b.disabled=!enabled)}
@@ -1054,7 +1054,7 @@ new ResizeObserver(()=>requestAnimationFrame(afResize)).observe(document.querySe
 // Release identity: retain the author name without a role label.
 for(const credit of document.querySelectorAll('.af-contributor')){credit.querySelector('span')?.remove();const version=document.createElement('small');version.className='af-release-version';version.textContent=AF_VERSION;credit.append(version)}
 for(const brand of document.querySelectorAll('header>.af-brand,.start-top>.af-brand')){const version=document.createElement('small');version.className='af-brand-version';version.textContent=AF_VERSION;brand.append(version)}
-const afReleaseData=projectData;projectData=function(){const data=afReleaseData();data.applicationVersion=AF_VERSION;return data};
+
 const afReleaseTemplate=workspaceExample;
 workspaceExample=function(kind){const diagram=afReleaseTemplate(kind);if(diagram.schedule)return diagram;
  const power=kind==='current';
@@ -1123,7 +1123,7 @@ const afTopologyRender=render;render=function(){if(!drag)afCleanJunctions(model)
 const afTopologyCommit=commit;commit=function(){afCleanJunctions(model);const result=afTopologyCommit();if(selection?.type==='junction'&&!model.junctions.some(j=>j.id===selection.id))selection=null;return result};
 const afTopologyDraw=drawEdges;drawEdges=function(){if(!drag)afCleanJunctions(model);return afTopologyDraw()};
 const afTopologyValidate=validateDiagram;validateDiagram=function(raw){return afCleanJunctions(afTopologyValidate(raw))};
-const afTopologyData=projectData;projectData=function(){afCleanJunctions(model);const data=afTopologyData();for(const d of data.designs||[])afCleanJunctions(d.diagram);return data};
+window.afCleanJunctions=afCleanJunctions; // v2-fix O2: projectData (L555) cleans junctions before saving
 // A cancelled or unfinished branch must never leave its temporary split behind.
 document.addEventListener('pointerup',()=>queueMicrotask(()=>{if(!drag&&!isSchedule()){afCleanJunctions(model);drawEdges()}}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')queueMicrotask(()=>{if(!drag&&!isSchedule()){afCleanJunctions(model);drawEdges()}})});
@@ -1356,7 +1356,7 @@ document.querySelector('#add').onclick=function(ev){
 document.querySelector('#add').title=AF_LOCALE==='en'?'Add a block with the selected block style; otherwise use the current design style.':'\u65b0\u589e\u65b9\u584a\uff1a\u512a\u5148\u6cbf\u7528\u9078\u53d6\u65b9\u584a\u7684\u6a23\u5f0f\uff0c\u672a\u9078\u53d6\u6642\u6cbf\u7528\u76ee\u524d\u8a2d\u8a08\u3002';
 const afFreeChrome=syncProjectChrome;syncProjectChrome=function(){afFreeChrome();if(!isSchedule())document.querySelector('#workspaceNote').textContent=AF_LOCALE==='en'?'Drag between ports to connect. One output can connect to several inputs. Select a line to adjust its route.':'\u62d6\u66f3\u7aef\u53e3\u5373\u53ef\u9023\u7dda\uff1b\u540c\u4e00\u8f38\u51fa\u53ef\u9023\u63a5\u591a\u500b\u8f38\u5165\u3002\u9078\u53d6\u7dda\u8def\u5f8c\u53ef\u8abf\u6574\u8def\u5f91\u3002'};
 
-const afFreeData=projectData;projectData=function(){const data=afFreeData();data.wiringMode='direct-ports';return data};
+
 
 
 syncProjectChrome();
@@ -2321,8 +2321,8 @@ body:not(.text-selected-v19) #scheduleAppearanceRegion > :not(.text-ux-appearanc
  undo=function(){const b=JSON.stringify(model);__undo();if(JSON.stringify(model)!==b)markDirty();};
  redo=function(){const b=JSON.stringify(model);__redo();if(JSON.stringify(model)!==b)markDirty();};
  if($id('undo'))$id('undo').onclick=undo;if($id('redo'))$id('redo').onclick=redo;
- const __projectData=projectData;
- projectData=function(){storeWorkspace();const d=__projectData();d.camera={...camera};if(Array.isArray(d.designs))d.designs=d.designs.map(x=>{const live=designs.find(y=>y.id===x.id);return live?{...x,camera:{...live.state.camera}}:x});return d};
+
+
  const manager=$id('designManagerForm');
  if(manager)manager.addEventListener('submit',ev=>{const input=$id('managedDesignName');const name=(input?.value||'').trim().slice(0,100);if(input)input.value=name;const current=typeof currentDesign==='function'?currentDesign():null;if(designs.some(d=>(managerMode!=='rename'||d.id!==current?.id)&&d.name.trim().toLocaleLowerCase()===name.toLocaleLowerCase())){ev.preventDefault();ev.stopImmediatePropagation();input.setCustomValidity("A design with this name already exists.");input.reportValidity();return}if(managerMode!=='rename'&&designs.length>=100){ev.preventDefault();ev.stopImmediatePropagation();alert("A project can contain at most 100 designs.");}},true);
  const __create=createWorkspaceProject;

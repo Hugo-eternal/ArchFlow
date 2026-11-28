@@ -385,7 +385,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **M5 完成**：電壓標註互通的部分不另做：功能設計本來就有「電壓標示」徽章（`afRails`，現在電源也有）；完整的電壓／電流／功率／效率欄位由 M6 的「切換檢視」提供（同一張圖切到電源檢視即可編輯與顯示），避免功能面板再複製一套電源欄位。
 - **M6 完成**：屬性面板「設計檢視」＋Shift＋V；`syncViewType()`；補丁區 `<script id="v2-fix">` 已建立（檔案末端）。殼層的設計選單與指令面板無原始碼，未加入切換指令。
 - **M0–M7 完成**：功能方塊與電源架構共用一套引擎與接腳模型，可就地切換檢視。
-- **下一項**：O2 攤平覆寫鏈（含 O4）：projectData → exportSvgDocument → drawEdges → validateDiagram → render → inspector；D10–D12 建議在 O2 前補整理預覽 E2E 後一併處理。
+- **O2 進行中**：`projectData` 完成（L555 單一定義）。攤平時要注意：被包覆的層常在閉包裡用到只有該閉包看得到的名稱，需要在原層位置用 `window.X=` 公開（不是包覆層）。
+- **下一項**：O2 `exportSvgDocument`（11 層），接著 drawEdges → validateDiagram → render → inspector；D10–D12 建議在 O2 的 render／inspector 前補整理預覽 E2E 後一併處理。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。

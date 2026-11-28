@@ -228,3 +228,8 @@
 - **說明**：說明對話框加上「功能方塊與電源架構是同一張圖的兩種檢視（設計檢視／Shift＋V）」。模式標題、狀態列、專案內容標題已在 M2／M3／B6 依 `designMode()` 統一。
 - **程式地圖**：`docs/code-map.html`／`.data.json` 更新為 V2.11-dev，加入 v2-fix 重要位置、規則、已清理項目與檢查工具。
 - **測試**：E2E 匯出檔名改為 `E2E 匯出 - 入門方塊圖.svg／.png`；新增 `tests/legacy/unit/export.names.test.js`。
+
+### O2-1 `projectData` 攤平成單一定義（行為不變）
+- **之前**：存檔資料由 6 層包覆產生（L555 本體、L1008 語系綁定、L1057 版本、L1126 清理分支接點、L1359 `wiringMode`、L2325 鏡頭）。
+- **現在**：只有 L555 一個定義，步驟與欄位順序與原本相同。原本只在閉包內可用的 `afCleanJunctions`（L1085）與語系資料（L902 起）在原層位置公開為 `window.afCleanJunctions`、`window.afLocalizationData()`。L2325 對 `designs[].camera` 的覆寫與 L555 的值相同，已省略。
+- **驗證**：`v2:check` 全部通過，所有存檔快照（`saved.json`、layout golden）與 roundtrip 測試不變。
