@@ -263,3 +263,6 @@
 ### D25 刪除沒有用的 `review` 欄位
 - **V2.10.1**：每個方塊都存一個 `review: false`；只有繪製時讀它加上「待核對」標籤（而該標籤被 CSS 隱藏），沒有任何介面能設定它。
 - **現在**：不再保存、建立或繪製 `review`。舊檔中的 `review` 開檔時忽略。存檔快照少了 `"review": false`。
+
+### D24 刪除被停用的舊分支功能（行為不變）
+- V2 已把轉角拉分支（`splitAtCorner`、`beginCornerBranch`、`drawBranchCorners`）、`repairJunctionGeometry`、`afNormalizeSharedBranches` 換成空函式；本次連同呼叫端（`baseDrawEdges` 開頭、每條線結尾的 `drawBranchCorners`）與包覆層（L1080、L1294）一起刪除，共約 40 行（留空行，行號不變）。

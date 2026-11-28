@@ -296,10 +296,10 @@ function insertDogleg(e,index,p){const info=routes.get(e.id)||fullPath(e),ps=inf
  const c=h?{x:center-sign*15,y:a.y}:{x:a.x,y:center-sign*15},d=h?{x:center+sign*15,y:a.y}:{x:a.x,y:center+sign*15};
  for(const shift of[-40,40,-70,70]){const cc=h?{x:c.x,y:c.y+shift}:{x:c.x+shift,y:c.y},dd=h?{x:d.x,y:d.y+shift}:{x:d.x+shift,y:d.y},candidate=[...ps.slice(0,index+1),c,cc,dd,d,...ps.slice(index+1)];if(validPath(candidate)){e.manual=simplify(candidate.slice(1,-1));commit();drawEdges();inspector();notify('已新增直角繞線；拖曳新線段調整繞行距離。');return}}notify('此處沒有足夠繞線空間，請先移動方塊。')}
 function nearestSegment(ps,p){let best=Infinity,index=1;for(let i=1;i<ps.length-2;i++){const a=ps[i],b=ps[i+1],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);if(d<best){best=d;index=i}}return index}
-/* v2-fix O2: drawEdges is one explicit pipeline instead of 20 wrappers: pre steps (afDrawPre, in the order the outer wrappers ran), the base drawing (schedules: afScheduleEdges, L688), then post steps (afDrawPost, innermost first). */var afDrawPre=[],afDrawPost=[],afScheduleEdges=null;function drawEdges(...args){for(const f of afDrawPre)f(...args);const r=typeof isSchedule==='function'&&isSchedule()&&afScheduleEdges?afScheduleEdges(...args):baseDrawEdges(...args);for(const f of afDrawPost)f(r,...args);return r}function baseDrawEdges(){repairJunctionGeometry();routes.clear();const group=$('#edges');group.replaceChildren();let invalid=0;for(const e of model.edges){const info=fullPath(e);routes.set(e.id,info);if(!info.valid)invalid++;const ps=info.ps,sel=selection?.type==='edge'&&selection.id===e.id,style=styles[e.kind]||styles.signal;const line=svg('path',{d:path(ps),class:'wire',stroke:!info.valid?'#dc2626':(e.color||style.color),'stroke-width':style.width,...(e.arrow&&!e.b.junction?{'marker-end':arrowMarker(e.color||style.color,e.arrowSize||9)}:{}),...(e.arrow&&e.afBoth&&!e.a.junction?{'marker-start':arrowMarker(e.color||style.color,e.arrowSize||9)}:{})}),hit=svg('path',{d:path(ps),class:'wire-hit'});
+/* v2-fix O2: drawEdges is one explicit pipeline instead of 20 wrappers: pre steps (afDrawPre, in the order the outer wrappers ran), the base drawing (schedules: afScheduleEdges, L688), then post steps (afDrawPost, innermost first). */var afDrawPre=[],afDrawPost=[],afScheduleEdges=null;function drawEdges(...args){for(const f of afDrawPre)f(...args);const r=typeof isSchedule==='function'&&isSchedule()&&afScheduleEdges?afScheduleEdges(...args):baseDrawEdges(...args);for(const f of afDrawPost)f(r,...args);return r}function baseDrawEdges(){routes.clear();const group=$('#edges');group.replaceChildren();let invalid=0;for(const e of model.edges){const info=fullPath(e);routes.set(e.id,info);if(!info.valid)invalid++;const ps=info.ps,sel=selection?.type==='edge'&&selection.id===e.id,style=styles[e.kind]||styles.signal;const line=svg('path',{d:path(ps),class:'wire',stroke:!info.valid?'#dc2626':(e.color||style.color),'stroke-width':style.width,...(e.arrow&&!e.b.junction?{'marker-end':arrowMarker(e.color||style.color,e.arrowSize||9)}:{}),...(e.arrow&&e.afBoth&&!e.a.junction?{'marker-start':arrowMarker(e.color||style.color,e.arrowSize||9)}:{})}),hit=svg('path',{d:path(ps),class:'wire-hit'});
  hit.addEventListener('pointerdown',ev=>{ev.stopPropagation();const now=Date.now(),p=point(ev);selection={type:'edge',id:e.id};if(lastWire&&lastWire.id===e.id&&now-lastWire.time<350&&Math.hypot(p.x-lastWire.p.x,p.y-lastWire.p.y)<12){lastWire=null;insertDogleg(e,nearestSegment(ps,p),p)}else{lastWire={id:e.id,time:now,p};drawEdges()}refreshSelection();inspector()});if(sel){group.append(svg('path',{d:path(ps),class:'wire-selected','stroke-width':style.width+7}))}group.append(line,hit);
  let longest=0,li=1;for(let i=1;i<ps.length-2;i++){const l=Math.abs(ps[i].x-ps[i+1].x)+Math.abs(ps[i].y-ps[i+1].y);if(l>longest){longest=l;li=i}}if(edgeLabel(e)){const a=ps[li],b=ps[li+1],label=svg('text',{x:(a.x+b.x)/2+(!near(a.y,b.y)?8:0),y:(a.y+b.y)/2-7,class:'netlabel','text-anchor':near(a.y,b.y)?'middle':'start'});label.textContent=edgeLabel(e);group.append(label)}
- if(!sel)continue;for(let i=1;i<ps.length-2;i++){const a=ps[i],b=ps[i+1];if(same(a,b))continue;const h=near(a.y,b.y),handle=svg('rect',{x:(a.x+b.x)/2-4,y:(a.y+b.y)/2-4,width:8,height:8,rx:1,class:'segment',style:'cursor:'+(h?'ns-resize':'ew-resize')});handle.addEventListener('pointerdown',ev=>{const p=point(ev),now=Date.now();if(lastWire&&lastWire.id===e.id&&now-lastWire.time<350&&Math.hypot(p.x-lastWire.p.x,p.y-lastWire.p.y)<12){ev.preventDefault();ev.stopPropagation();lastWire=null;insertDogleg(e,i,p);return}lastWire={id:e.id,time:now,p};start(ev,{type:'segment',e,index:i-1,middle:ps.slice(1,-1).map(p=>({...p})),p,horizontal:h})});group.append(handle)}for(const end of['a','b']){const p=anchor(e[end]),handle=svg('rect',{x:p.x-5,y:p.y-5,width:10,height:10,class:'endpoint'});handle.addEventListener('pointerdown',ev=>start(ev,{type:'reconnect',e,end}));group.append(handle)}drawBranchCorners(e,ps)}
+ if(!sel)continue;for(let i=1;i<ps.length-2;i++){const a=ps[i],b=ps[i+1];if(same(a,b))continue;const h=near(a.y,b.y),handle=svg('rect',{x:(a.x+b.x)/2-4,y:(a.y+b.y)/2-4,width:8,height:8,rx:1,class:'segment',style:'cursor:'+(h?'ns-resize':'ew-resize')});handle.addEventListener('pointerdown',ev=>{const p=point(ev),now=Date.now();if(lastWire&&lastWire.id===e.id&&now-lastWire.time<350&&Math.hypot(p.x-lastWire.p.x,p.y-lastWire.p.y)<12){ev.preventDefault();ev.stopPropagation();lastWire=null;insertDogleg(e,i,p);return}lastWire={id:e.id,time:now,p};start(ev,{type:'segment',e,index:i-1,middle:ps.slice(1,-1).map(p=>({...p})),p,horizontal:h})});group.append(handle)}for(const end of['a','b']){const p=anchor(e[end]),handle=svg('rect',{x:p.x-5,y:p.y-5,width:10,height:10,class:'endpoint'});handle.addEventListener('pointerdown',ev=>start(ev,{type:'reconnect',e,end}));group.append(handle)}}
  drawJunctions();syncPortVisibility();if(invalid&&!drag)notify(invalid+' 條路徑無法避開方塊（紅色）；請移動方塊或重新配線。')}
 function project(n,p){const s=size(n),x=Math.max(0,Math.min(s.w,p.x-n.x)),y=Math.max(0,Math.min(s.h,p.y-n.y)),all=[{side:'t',t:x/s.w,d:Math.abs(p.y-n.y)},{side:'b',t:x/s.w,d:Math.abs(p.y-n.y-s.h)},{side:'l',t:y/s.h,d:Math.abs(p.x-n.x)},{side:'r',t:y/s.h,d:Math.abs(p.x-n.x-s.w)}];all.sort((a,b)=>a.d-b.d);const a=all[0];if(a.side==='l'||a.side==='r')return{side:a.side,t:nearestSlot(a.t)};const len=a.side==='t'||a.side==='b'?s.w:s.h;return{side:a.side,t:Math.max(.08,Math.min(.92,Math.round(a.t*len/10)*10/len))}}
 function placePorts(n,el){const cs=getComputedStyle(el),bx=parseFloat(cs.borderLeftWidth)||0,by=parseFloat(cs.borderTopWidth)||0;for(const p of n.ports){const port=el.querySelector('[data-port="'+p.id+'"]');if(!port)continue;const a=anchor({node:n.id,port:p.id});port.style.left=(a.x-n.x-bx)+'px';port.style.top=(a.y-n.y-by)+'px';const name=port.firstChild;name.textContent=p.showLabel===false?'':p.name;name.hidden=p.showLabel===false;name.style.cssText=p.side==='l'?'right:13px;top:50%;transform:translateY(-50%)':p.side==='r'?'left:13px;top:50%;transform:translateY(-50%)':p.side==='t'?'left:50%;bottom:13px;transform:translateX(-50%)':'left:50%;top:13px;transform:translateX(-50%)'}}
@@ -350,9 +350,9 @@ function edgeLabel(e){const parts=[e.name];if(designMode()==='power'){if(e.volta
 function currentNodeFields(n){options('電源角色',n.role||'load',[['source','電源來源'],['converter','電源轉換'],['distribution','電源分配'],['load','負載']],v=>{n.role=v;render();commit()});field('電壓標註（V，手動）',n.voltage||'',v=>{n.voltage=v;render();commit()});field('電流標註（A，手動）',n.current||'',v=>{n.current=v;render();commit()});}
 function currentEdgeFields(e){field('支路電壓（V，手動）',e.voltage||'',v=>{e.voltage=v;drawEdges();commit()});field('支路電流（A，手動）',e.current||'',v=>{e.current=v;drawEdges();commit()})}
 function junctionInspector(){const j=model.junctions.find(j=>j.id===selection.id);if(!j)return;field('分支接點名稱',j.name,v=>{j.name=v;commit();updateExplorer()});const attached=model.edges.filter(e=>e.a.junction===j.id||e.b.junction===j.id);const p=document.createElement('p');p.textContent=attached.length+' 條相連支路';$('#inspector').append(p);for(const e of attached)action('選取：'+(e.name||'未命名支路'),()=>select({type:'edge',id:e.id}));action('刪除接點及所有相連支路',removeSelection)}
-function splitAtCorner(e,index){const ps=fullPath(e).ps,p=ps[index];if(!p||index<1||index>=ps.length-1)throw Error('corner');let existing=model.junctions.find(j=>same(j,p));if(existing)return existing;const j={id:uid(),name:'JCT'+(model.junctions.length+1),x:p.x,y:p.y};model.junctions.push(j);const original=clone(e),right={...original,id:uid(),a:{junction:j.id},manual:simplify(ps.slice(index,-1))};e.b={junction:j.id};e.arrow=false;e.manual=simplify(ps.slice(1,index+1));if(e.manual.length<2)e.manual=null;if(right.manual.length<2)right.manual=null;if(designMode()==='power'){e.current='';right.current=''}model.edges.push(right);return j}
-function beginCornerBranch(ev,e,index){const before=clone(model),j=splitAtCorner(e,index);selection={type:'junction',id:j.id};start(ev,{type:'connect',from:{junction:j.id},branchCreated:true,branchName:e.name,branchKind:e.kind,branchColor:e.color||null});if(!drag){model=before;return}drag.before=before;drawEdges();inspector();notify('拖曳至接腳或既有實心接點，放開即可建立分支。')}
-function drawBranchCorners(e,ps){const group=$('#edges');for(let i=1;i<ps.length-1;i++){const a=ps[i-1],p=ps[i],b=ps[i+1];if(same(a,p)||same(p,b)||(near(a.x,p.x)&&near(p.x,b.x))||(near(a.y,p.y)&&near(p.y,b.y)))continue;if(model.junctions.some(j=>same(j,p)))continue;const h=svg('circle',{cx:p.x,cy:p.y,r:5.5,class:'branch-corner'});const title=svg('title',{});title.textContent='從此轉角拖出分支';h.append(title);h.addEventListener('pointerdown',ev=>beginCornerBranch(ev,e,i));group.append(h)}}
+// v2-fix D24: corner branches (splitAtCorner, beginCornerBranch, drawBranchCorners) and repairJunctionGeometry / afNormalizeSharedBranches were switched off (empty functions) in V2; removed with their callers
+
+
 function drawJunctions(){const group=$('#edges');for(const j of model.junctions){const hit=svg('circle',{cx:j.x,cy:j.y,r:11,class:'junction-hit'}),dot=svg('circle',{cx:j.x,cy:j.y,r:4.5,class:'junction'+(selection?.type==='junction'&&selection.id===j.id?' selected':'')});for(const h of[hit,dot])h.addEventListener('pointerdown',ev=>{selection={type:'junction',id:j.id};start(ev,ev.shiftKey?{type:'junction',id:j.id,x:j.x,y:j.y,p:point(ev)}:{type:'connect',from:{junction:j.id}});refreshSelection();inspector()});const title=svg('title',{});title.textContent=j.name+' · 拖曳拉出支路；Shift 拖曳移動';dot.append(title);group.append(hit,dot)}}
 // Strict project loader: sanitize text and endpoint IDs; no HTML is imported.
 /* v2-fix O2: validateDiagram is one explicit pipeline instead of 28 wrappers: the base check (schedules: afScheduleValidate, L605), then the steps in afValidatePost (innermost first), each taking the result so far and returning it. */var afValidatePost=[],afScheduleValidate=null;function validateDiagram(raw,...rest){return afValidateBefore(null,raw,...rest)}function afValidateBefore(step,raw,...rest){let r=raw?.schedule&&afScheduleValidate?afScheduleValidate(raw):baseValidateDiagram(raw);for(const f of afValidatePost){if(f===step)break;r=f(r,raw,...rest)}return r}function baseValidateDiagram(raw){if(!raw||!Array.isArray(raw.nodes)||!Array.isArray(raw.edges)||raw.nodes.length>100||raw.edges.length>400)throw Error('diagram');const cleanText=(v,f='')=>typeof v==='string'?v.slice(0,20000):f,cleanLabel=(v,f='')=>typeof v==='string'?v.slice(0,200):f,/* B10: block names are capped at 200 characters */validId=v=>typeof v==='string'&&/^[a-zA-Z][\w-]{0,79}$/.test(v),finite=v=>Number.isFinite(v)&&Math.abs(v)<1000000;const reserved=new Set([...document.querySelectorAll('[id]')].map(e=>e.id).filter(id=>!model.nodes.some(n=>n.id===id)));const ids=new Set();
@@ -488,7 +488,7 @@ const menu=document.createElement('details');menu.className='project-tools';cons
 const originalDoExport=$('#doExport').onclick;$('#doExport').onclick=async ev=>{await originalDoExport(ev);if($('#exportFormat').value==='json'&&!$('#exportStatus').textContent.includes('失敗'))markSaved()};
 const panelState={advanced:false,io:false,collapsed:false};
 function ensureBlockWidth(n){const t=diagramTheme(),font=blockColors(n).titleSize||t.title,ctx=document.createElement('canvas').getContext('2d');ctx.font='600 '+font+'px '+fontStack(t);const needed=Math.ceil(ctx.measureText(n.partNumber||n.title||'IC').width+92);n.w=n.afFree?n.w:Math.max(n.w||200,Math.min(1100,needed))}
-function repairJunctionGeometry(){for(const j of model.junctions){const ins=model.edges.filter(e=>e.b.junction===j.id);if(ins.length!==1||!ins[0].a.node||ins[0].manual)continue;const e=ins[0],a=anchor(e.a);if(!j.afLocked&&Math.abs(j.y-a.y)>.01){const previous=j.y;j.y=a.y;const collision=boxes(18).some(r=>inside(j,r));if(collision)j.y=previous}}}
+
 
 afInspectorLayers[afInspectorLayers.length]=function previousInspectorL493(previousInspector){if(selection?.type==='text'){textInspector();return}previousInspector();const d=$('.advanced-properties');if(d){d.open=panelState.advanced;d.addEventListener('toggle',()=>{if(d.isConnected)panelState.advanced=d.open})}const panel=$('aside');panel.classList.toggle('inspector-collapsed',panelState.collapsed);$('#toggleInspector').setAttribute('aria-expanded',String(!panelState.collapsed))};
 $('#toggleInspector').onclick=()=>{document.activeElement?.blur();panelState.collapsed=!panelState.collapsed;$('aside').classList.toggle('inspector-collapsed',panelState.collapsed);$('#toggleInspector').setAttribute('aria-expanded',String(!panelState.collapsed));$('#toggleInspector').textContent=panelState.collapsed?'展開屬性':'收折屬性';requestAnimationFrame(()=>drawEdges())};
@@ -1077,7 +1077,7 @@ workspaceExample=function(kind){const diagram=afReleaseTemplate(kind);if(diagram
  return diagram;
 };
 // Branching at a bend first splits the original wire and creates a real shared junction.
-const afReleaseSplit=splitAtCorner;splitAtCorner=function(e,index){const j=afReleaseSplit(e,index);if(!j||!model.junctions.some(x=>x.id===j.id))throw Error('A branch requires a shared junction');return j};
+
 const afReleaseJunctions=drawJunctions;drawJunctions=function(){afReleaseJunctions();document.querySelectorAll('#edges circle.junction').forEach(dot=>{dot.setAttribute('r','5');dot.setAttribute('fill','#334f69');dot.setAttribute('stroke','#ffffff');dot.setAttribute('stroke-width','1.4')})};
 const afReleaseSchedule=scheduleExample;scheduleExample=function(){const d=afReleaseSchedule();d.scheduleAppearance={...d.scheduleAppearance,theme:'blue'};d.nodes.forEach((n,i)=>{if(i>=6)n.branchColor='#4a7269'});return d};
 
@@ -1106,7 +1106,7 @@ function afCleanJunctions(d){
  return d;
 }
 // The old alignment helper moved a junction without moving its saved wire bends.
-repairJunctionGeometry=function(){};
+
 const afTopologyTemplate=workspaceExample;workspaceExample=function(kind){const d=afTopologyTemplate(kind);if(d.schedule)return d;
  // Discard fixed trunk waypoints: the orthogonal router owns geometry after normalization.
  for(const e of d.edges)e.manual=null;
@@ -1132,41 +1132,41 @@ window.ArchFlowConnectionAudit=function(){return{junctions:model.junctions.map(j
 
 // Normalize shared-net T junctions at their actual rendered branch positions.
 // A geometric crossing alone never joins two independent nets.
-function afNormalizeSharedBranches(){
- if(isSchedule()||drag||model.edges.length>380)return 0;
- const key=r=>r.junction?'j:'+r.junction:'p:'+r.node+':'+r.port;
- const parents=new Map();const root=k=>{if(!parents.has(k))parents.set(k,k);if(parents.get(k)!==k)parents.set(k,root(parents.get(k)));return parents.get(k)};
- for(const e of model.edges){const a=root(key(e.a)),b=root(key(e.b));parents.set(a,b)}
- const on=(p,a,b)=>orth(a,b)&&!same(a,b)&&((near(a.x,b.x)&&near(p.x,a.x)&&p.y>=Math.min(a.y,b.y)-.01&&p.y<=Math.max(a.y,b.y)+.01)||(near(a.y,b.y)&&near(p.y,a.y)&&p.x>=Math.min(a.x,b.x)-.01&&p.x<=Math.max(a.x,b.x)+.01));
- const paths=model.edges.map(e=>({e,net:root(key(e.a)),ps:simplify(fullPath(e).ps)}));
- const points=new Map();for(const r of paths)for(const p of r.ps){const k=p.x.toFixed(3)+','+p.y.toFixed(3);if(!points.has(k))points.set(k,{...p})}
- const cuts=new Map(),added=[];
- for(const p of points.values()){
-  if(model.nodes.some(n=>{const s=size(n);return p.x>=n.x-.01&&p.x<=n.x+s.w+.01&&p.y>=n.y-.01&&p.y<=n.y+s.h+.01}))continue;
-  const nets=new Map();
-  for(const r of paths){const segments=[];for(let i=1;i<r.ps.length;i++)if(on(p,r.ps[i-1],r.ps[i]))segments.push(i);if(segments.length){if(!nets.has(r.net))nets.set(r.net,[]);nets.get(r.net).push({...r,segments})}}
-  for(const records of nets.values()){
-   if(records.length<2)continue;
-   const rays=new Set();for(const r of records)for(const i of r.segments)for(const q of [r.ps[i-1],r.ps[i]])if(!same(p,q))rays.add(near(q.x,p.x)?q.y<p.y?'N':'S':q.x<p.x?'W':'E');
-   if(rays.size<3)continue;
-   const existing=model.junctions.find(j=>same(j,p));
-   // A junction is shared only by routes already on the same net.
-   if(existing&&!records.some(r=>r.e.a.junction===existing.id||r.e.b.junction===existing.id))continue;
-   let j=existing;if(!j){j={id:uid(),name:'JCT'+(model.junctions.length+added.length+1),x:p.x,y:p.y};added.push(j)}
-   for(const r of records){if(same(p,r.ps[0])||same(p,r.ps.at(-1)))continue;let distance=0,at=0;for(let i=1;i<r.ps.length;i++){if(on(p,r.ps[i-1],r.ps[i])){at=distance+Math.abs(p.x-r.ps[i-1].x)+Math.abs(p.y-r.ps[i-1].y);break}distance+=Math.abs(r.ps[i].x-r.ps[i-1].x)+Math.abs(r.ps[i].y-r.ps[i-1].y)}if(!cuts.has(r.e.id))cuts.set(r.e.id,[]);if(!cuts.get(r.e.id).some(c=>same(c.j,p)))cuts.get(r.e.id).push({j,at})}
-  }
- }
- if(!cuts.size)return 0;
- model.junctions.push(...added);
- const replacements=[];
- for(const r of paths){const list=cuts.get(r.e.id);if(!list){replacements.push(r.e);continue}list.sort((a,b)=>a.at-b.at);const total=r.ps.slice(1).reduce((v,p,i)=>v+Math.abs(p.x-r.ps[i].x)+Math.abs(p.y-r.ps[i].y),0);const stops=[{at:0,ref:r.e.a,p:r.ps[0]},...list.map(c=>({at:c.at,ref:{junction:c.j.id},p:c.j})),{at:total,ref:r.e.b,p:r.ps.at(-1)}];
-  const vertices=[];let d=0;r.ps.forEach((p,i)=>{if(i)d+=Math.abs(p.x-r.ps[i-1].x)+Math.abs(p.y-r.ps[i-1].y);vertices.push({p,at:d})});
-  for(let i=1;i<stops.length;i++){const a=stops[i-1],b=stops[i];if(b.at-a.at<.01)continue;const ps=[{x:a.p.x,y:a.p.y},...vertices.filter(v=>v.at>a.at+.01&&v.at<b.at-.01).map(v=>v.p),{x:b.p.x,y:b.p.y}];replacements.push({...r.e,id:i===1?r.e.id:uid(),a:clone(a.ref),b:clone(b.ref),manual:simplify(ps),arrow:i===stops.length-1?r.e.arrow:false,name:i===1?r.e.name:'',current:i===1?r.e.current:''})}
- }
- // Shared overlapping segments are a single connection, not duplicate wires.
- const unique=new Map();for(const e of replacements){const ends=[key(e.a),key(e.b)].sort().join('|');const geometry=e.manual?JSON.stringify(e.manual):'';const reverse=e.manual?JSON.stringify([...e.manual].reverse()):'';const sig=ends+'|'+(geometry<reverse?geometry:reverse);if(!unique.has(sig))unique.set(sig,e)}model.edges=[...unique.values()];
- return added.length;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // v2-fix O2: the shared-branch repair layer never ran (the wire-cache layer always set its guard flag) and afNormalizeSharedBranches is a no-op; removed with its flag
 
 // Keep real junction dots above all wire paths, in both editor and SVG export.
@@ -1291,7 +1291,7 @@ view.addEventListener('pointerdown',ev=>{
 view.addEventListener('pointermove',ev=>{const d=afPointDrag;if(!d)return;ev.preventDefault();ev.stopImmediatePropagation();const p=point(ev);if(Math.hypot(p.x-d.start.x,p.y-d.start.y)<2&&!d.moved)return;d.moved=true;if(d.kind==='junction'){d.obj.x=d.x+p.x-d.start.x;d.obj.y=d.y+p.y-d.start.y}else{const pos=project(d.n,p);d.obj.side=pos.side;d.obj.t=Math.max(.05,Math.min(.95,pos.t));placePorts(d.n,document.getElementById(d.n.id))}for(const e of model.edges)if(d.kind==='junction'?(e.a.junction===d.obj.id||e.b.junction===d.obj.id):((e.a.node===d.n.id&&e.a.port===d.obj.id)||(e.b.node===d.n.id&&e.b.port===d.obj.id)))e.manual=null;drawEdges()},true);
 function afEndPointDrag(ev,cancel=false){const d=afPointDrag;if(!d)return;ev?.preventDefault();ev?.stopImmediatePropagation();afPointDrag=null;if(cancel)model=d.before;render();if(d.moved&&!cancel)commit();inspector()}
 view.addEventListener('pointerup',ev=>afEndPointDrag(ev),true);view.addEventListener('pointercancel',ev=>afEndPointDrag(ev,true),true);document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&afPointDrag)afEndPointDrag(ev,true)},true);
-const afLockNormalize=afNormalizeSharedBranches;afNormalizeSharedBranches=function(){if(afPointDrag)return 0;return afLockNormalize()};
+
 const afLockStart=start;start=function(ev,data){if(data.type==='port'&&data.pin?.afLocked)return;if(data.type==='junction'&&model.junctions.find(j=>j.id===data.id)?.afLocked)return;return afLockStart(ev,data)};
 // Keep the original schema version; restore only validated boolean lock flags.
 afValidatePost[afValidatePost.length]=function lockStep(__r,raw){const clean=__r;for(const n of clean.nodes||[]){const src=raw.nodes?.find(x=>x.id===n.id);if(src?.afLocked===true)n.afLocked=true;for(const p of n.ports||[])if(src?.ports?.find(x=>x.id===p.id)?.afLocked===true)p.afLocked=true}for(const j of clean.junctions||[])if(raw.junctions?.find(x=>x.id===j.id)?.afLocked===true)j.afLocked=true;return clean};
@@ -1301,9 +1301,9 @@ const afLockPlace=placePorts;placePorts=function(n,el){afLockPlace(n,el);for(con
 window.ArchFlowLayoutAudit=()=>({nodes:model.nodes.map(n=>({id:n.id,x:n.x,y:n.y,ports:n.ports.map(p=>({id:p.id,side:p.side,t:p.t,locked:!!p.afLocked}))})),junctions:model.junctions.map(j=>({id:j.id,x:j.x,y:j.y,locked:!!j.afLocked})),invalid:[...routes.values()].filter(r=>!r.valid).length});
 
 // Direct endpoint wiring: no automatic shared junction creation.
-afNormalizeSharedBranches=function(){return 0};
-drawBranchCorners=function(){};
-beginCornerBranch=function(){};
+
+
+
 // v2-fix D8: afDirectConnections (V1 junction networks -> direct wires, applied on load, template, design switch, language switch and start-up) removed; junctions are kept as saved.
 
 
