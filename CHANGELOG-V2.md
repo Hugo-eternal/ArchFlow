@@ -238,3 +238,8 @@
 - **之前**：7 層包覆（L390 本體、L754 時程、L760 時程樣式、L1469 呈現、L1567 格線清理、L1674 線路標示、L1744 整合標註、L1856 整理標記），每層呼叫下一層再加工。
 - **現在**：`exportSvgDocument`（L390）只有一個定義：先畫線路，再產生基本 SVG（時程用 `afScheduleSvg`，L754；其他用 `baseSvgExport`），然後依序執行 `afExportSteps` 中登記的具名後處理步驟（`scheduleStyleStep`、`presentationStep`、`gridCleanupStep`、`routeHighlightStep`、`unifiedLabelStep`、`organizeMarkStep`），順序與原本相同。各步驟仍在原位置、使用原閉包中的工具函式，但不再是包覆層。
 - **驗證**：五種設計的 SVG 匯出（逐字快照 `export.svg` 與結構快照）全部不變，`v2:check` 通過。
+
+### O2-3 `drawEdges` 改成明確的處理管線（行為不變）
+- **之前**：20 層包覆：4 層在呼叫內層前做事（L1124 清理分支接點、L1187 對齊範本接腳、L1212 重設繞線快取、L1400 線型預設）、L688 時程整個取代、其餘在內層之後加工；L1171 的分支修正從未執行（L1212 總是先設好它的防重入旗標，且 `afNormalizeSharedBranches` 已是空函式）。
+- **現在**：`drawEdges`（L299）只有一個定義：依序執行 `afDrawPre` 前置步驟（順序與原本外層先執行相同）、基本繪製（時程用 `afScheduleEdges`，L688；其他用 `baseDrawEdges`）、再依序執行 `afDrawPost` 的 16 個具名後置步驟。L1171 與其旗標 `afBranchRepairing` 刪除。
+- **驗證**：`v2:check` 全部通過，畫面行為摘要、五種設計的 SVG 逐字快照、E2E 全部不變。
