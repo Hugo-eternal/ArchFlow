@@ -233,3 +233,8 @@
 - **之前**：存檔資料由 6 層包覆產生（L555 本體、L1008 語系綁定、L1057 版本、L1126 清理分支接點、L1359 `wiringMode`、L2325 鏡頭）。
 - **現在**：只有 L555 一個定義，步驟與欄位順序與原本相同。原本只在閉包內可用的 `afCleanJunctions`（L1085）與語系資料（L902 起）在原層位置公開為 `window.afCleanJunctions`、`window.afLocalizationData()`。L2325 對 `designs[].camera` 的覆寫與 L555 的值相同，已省略。
 - **驗證**：`v2:check` 全部通過，所有存檔快照（`saved.json`、layout golden）與 roundtrip 測試不變。
+
+### O2-2 `exportSvgDocument` 改成明確的處理管線（行為不變）
+- **之前**：7 層包覆（L390 本體、L754 時程、L760 時程樣式、L1469 呈現、L1567 格線清理、L1674 線路標示、L1744 整合標註、L1856 整理標記），每層呼叫下一層再加工。
+- **現在**：`exportSvgDocument`（L390）只有一個定義：先畫線路，再產生基本 SVG（時程用 `afScheduleSvg`，L754；其他用 `baseSvgExport`），然後依序執行 `afExportSteps` 中登記的具名後處理步驟（`scheduleStyleStep`、`presentationStep`、`gridCleanupStep`、`routeHighlightStep`、`unifiedLabelStep`、`organizeMarkStep`），順序與原本相同。各步驟仍在原位置、使用原閉包中的工具函式，但不再是包覆層。
+- **驗證**：五種設計的 SVG 匯出（逐字快照 `export.svg` 與結構快照）全部不變，`v2:check` 通過。
