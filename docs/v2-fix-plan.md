@@ -365,7 +365,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 交接
 - **分支**：本輪工作推送到 `claude/lucid-turing-qr3qvw`（從 `v2-fix` 開出＝`v2-fix`＋本輪提交）。**合併回 `v2-fix` 前要向使用者確認。**
-- **已完成**（細節見 `CHANGELOG-V2.md`）：O8、O6、O1、O3、B2+D9、B1、B3、O5、F1–F6、F8、D4、D5、D7、D8、D17–D23。
+- **已完成**（細節見 `CHANGELOG-V2.md`）：O8、O6、O1、O3、B2+D9、B1、B3、O5、F1–F9、D4、D5、D7、D8、D17–D23。
 - **重要位置**：版本常數 `AF_VERSION`（L252 開頭）；`batch(fn, mode)`（L288）；區域框模組 af40（約 L4294 起：`paintPanel`／`paintNav`／`uncut`／`frameSelected`／`nudge`）；刪除的程式行都留空行或 `var X=null` 宣告，**行號與 docs 一致**。
 - **複查更正**：D6 不刪（線路引擎在用）；D19 的 L1214 不是死層（`rcAutoEngine`）；D21 的 L408 保留（L424 載入時呼叫）。
 - **延後**：D10–D12（RC1–RC3 介面與 RC4／殼層共用元素與函式；需遞移依賴表＋整理預覽 E2E，建議在 O2 前做）。
@@ -382,6 +382,5 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **B4 複查結案**（不是缺陷，見 2. 待修清單 B4 列）。
 - **B5 完成**。
 - **B6 完成**。
-- **下一項**：B7 失效手動路徑一律改回自動繞線，接著 B8–B11，再來 M4（電源接腳模型）。
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **最後通過的驗證**：`npm run v2:check`：`test:legacy` 128 項、`test:legacy:e2e` 16 項全部通過。
