@@ -353,7 +353,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] M4 電源接腳模型遷移（`ioConfig` → 接腳陣列，D26）
 - [x] L1 元件庫單一登錄表
 - [x] L2 模塊（多方塊範本）進登錄表
-- [ ] L3 登錄表檢查測試
+- [x] L3 登錄表檢查測試
 - [ ] L4 `docs/parts-library.md` 新增零件說明
 - [ ] M5 + L5 零件庫／電壓標註兩種設計互通
 - [ ] M6 「切換檢視」功能方塊 ⇄ 電源架構
@@ -379,7 +379,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **M4 完成**：電源與功能共用接腳模型；`ioConfig` 不再建立與保存。注意：L456 `function ioSettings(n){}` 不能刪（語言切換還原時，L1241 尚未載入就會繪製面板）。
 - **L1 完成**：`PARTS`（L3878 起）。
 - **L2 完成**：`PARTS` 的 `module` 資料＋`insertModule(key)`。
-- **下一項**：L3 登錄表檢查測試，接著 L4、M5–M7。
+- **L3 完成**：`tests/legacy/unit/parts.registry.test.js`（中英各 5 項）。
+- **下一項**：L4 `docs/parts-library.md`，接著 M5–M7。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。
@@ -391,4 +392,4 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **B5 完成**。
 - **B6 完成**。
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
-- **最後通過的驗證**：`npm run v2:check`：`test:legacy` 138 項、`test:legacy:e2e` 16 項全部通過。
+- **最後通過的驗證**：`npm run v2:check`：`test:legacy` 148 項、`test:legacy:e2e` 16 項全部通過。
