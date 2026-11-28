@@ -66,10 +66,16 @@ describe('validateDiagram', () => {
     expect(r.v.zzz).toBeUndefined();
   });
 
-  it('QUIRK: does not cap block title length', async () => {
-    const r = await check(d => { d.nodes[0].title = 'x'.repeat(5000); });
+  // v2-fix B10: V2.10.1 kept a 5000-character block title; names are capped at 200 characters
+  it('caps block title, name and reference at 200 characters', async () => {
+    const r = await check(d => { Object.assign(d.nodes[0], { title: 'x'.repeat(5000), partNumber: 'p'.repeat(300), ref: 'r'.repeat(250) }); });
     expect(r.ok).toBe(true);
-    expect(r.v.nodes[0].title.length).toBe(5000);
+    expect([r.v.nodes[0].title.length, r.v.nodes[0].partNumber.length, r.v.nodes[0].ref.length]).toEqual([200, 200, 200]);
+  });
+
+  it('a long name typed into a block is capped when it is committed', async () => {
+    const len = await app.eval(() => { const n = model.nodes[0]; n.partNumber = 'y'.repeat(999); commit(); return n.partNumber.length; });
+    expect(len).toBe(200);
   });
 });
 
