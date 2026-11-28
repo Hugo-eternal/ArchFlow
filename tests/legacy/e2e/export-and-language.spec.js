@@ -38,14 +38,14 @@ test('export the function example as PNG and SVG', async ({ page }, info) => {
   const pages = await app.locator('#exportPage option').evaluateAll(os => os.map(o => o.value));
 
   const svg = await exportAs(page, app, info, 'svg');
-  expect(svg.name).toBe('入門方塊圖.svg'); // design name + extension (L565)
+  expect(svg.name).toBe('E2E 匯出 - 入門方塊圖.svg'); // v2-fix M7/B15: project - design + extension (L565)
   const text = svg.buf.toString('utf8');
   expect(text.startsWith('<svg')).toBe(true);
   for (const title of await engine(page).evaluate(() => model.nodes.map(n => n.title))) expect(text).toContain(title);
 
   // first page preset is "PPT 2560 × 1440"; at 1× the PNG has exactly that size
   const png = await exportAs(page, app, info, 'png', { page: pages[0], scale: '1' });
-  expect(png.name).toBe('入門方塊圖.png');
+  expect(png.name).toBe('E2E 匯出 - 入門方塊圖.png');
   expect(pngSize(png.buf)).toEqual({ sig: '89504e470d0a1a0a', w: 2560, h: 1440 });
 
   expect(errors).toEqual([]);

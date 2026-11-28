@@ -222,3 +222,9 @@
 - **現在**：同一張圖可以就地切換檢視：未選取任何東西時，屬性面板上方的「設計檢視」選「功能方塊／電源架構」，或按 **Shift＋V**。切換只改設計類型，方塊、接腳、線路與數值（電壓、電流…）全部保留；電源檢視顯示電源配色與電源設定欄位，功能檢視保留這些數值。切換是**一個復原步驟**（`model.afViewType` 記在復原歷史中，基礎 `render` 的 `syncViewType()` 在復原／重做時同步設計類型），存檔後重新開啟維持切換後的類型。時程與 React 編輯器設計不受影響。
 - 程式：`syncViewType()`（L340）、基礎驗證保留 `afViewType`（L360）、檔案末端新增 `<script id="v2-fix">`（`switchView`、面板控制、Shift＋V；殼層無原始碼，依 `CLAUDE.md` 集中在此）。
 - **測試**：新增 `tests/legacy/unit/core.view.test.js`（5 項：資料不變與一步復原、電源面板、Shift＋V 與面板控制、存開檔、時程不受影響）。
+
+### M7 合併收尾：匯出檔名（B15）、說明、程式地圖
+- **匯出檔名（B15）**：V2.10.1 的 V1 匯出寫死 `circuit-architecture`／`current-architecture`，殼層路徑（L565）改用設計名稱但把所有非文字字元換成「-」（`LDO 3.3V` → `LDO-3-3V`）。現在 PNG／SVG 命名為「專案名 - 設計名」（兩者相同時只用一個），只替換檔案系統不允許的字元，空白與點號保留。
+- **說明**：說明對話框加上「功能方塊與電源架構是同一張圖的兩種檢視（設計檢視／Shift＋V）」。模式標題、狀態列、專案內容標題已在 M2／M3／B6 依 `designMode()` 統一。
+- **程式地圖**：`docs/code-map.html`／`.data.json` 更新為 V2.11-dev，加入 v2-fix 重要位置、規則、已清理項目與檢查工具。
+- **測試**：E2E 匯出檔名改為 `E2E 匯出 - 入門方塊圖.svg／.png`；新增 `tests/legacy/unit/export.names.test.js`。

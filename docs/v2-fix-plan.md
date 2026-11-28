@@ -112,7 +112,7 @@ V2 用「後面的程式再包一層」的方式修改函式，同一個函式�
 | B12 | 屬性面板分好幾層延遲改寫（最多 4 層 microtask 加 4 個 timer），會閃動，也有時序造成的錯誤 | `inspector` 後期各層的 `enhance()`（audit §1.4） | 把延遲修補改成同步一次產生；風險高，建議最後做、分多步 |
 | B13 | 電源量測的單位文字對比約 3.6:1（`#6f84a0` 在 `#f0f5fc` 上），低於 4.5:1 | 量測帶 CSS | 加深單位顏色 |
 | B14 | 說明寫「雙擊線段可插入直角繞線」，實際上雙擊是行內改名 | 說明文字 L251 | 改說明文字 |
-| B15 | 匯出檔名固定為 `circuit-architecture.svg`／`current-architecture.png` | 匯出程式 L399 起 | 改用「專案名 - 設計名」 |
+| B15 | 匯出檔名固定為 `circuit-architecture.svg`／`current-architecture.png` | 匯出程式 L399 起 | 改用「專案名 - 設計名」（**2026-11-28 隨 M7 完成**，L565） |
 | B16 | 小工具視窗沒有「關閉」按鈕，也不能按 Esc 關閉 | `af2-tool-scrim` | 加關閉按鈕與 Esc（要在殼層外加補丁層） |
 | B17 | 匯出 SVG 從畫面 DOM 複製樣式，必須有畫面才能匯出 | `exportSvgDocument` | 選做：把顏色、線寬、字型寫成屬性 |
 | B18 | 開檔驗證會默默略過或修補錯誤資料（未知欄位、超出範圍、指向不存在接腳的線、重複 id） | `validateDiagram` | 選做：至少在狀態列告知「已修補 N 處」 |
@@ -357,7 +357,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] L4 `docs/parts-library.md` 新增零件說明
 - [x] M5 + L5 零件庫／電壓標註兩種設計互通
 - [x] M6 「切換檢視」功能方塊 ⇄ 電源架構
-- [ ] M7 合併收尾（說明、狀態列、匯出檔名、程式地圖）
+- [x] M7 合併收尾（說明、狀態列、匯出檔名、程式地圖）
 - [ ] O2 攤平覆寫鏈（含 O4）：projectData → exportSvgDocument → drawEdges → validateDiagram → render → inspector
 - [ ] D1、D2、D24、D25、D27 其他死碼
 - [ ] P3（B12–B18）與第 3 節選做項目
@@ -384,7 +384,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **M5a 完成**：電源設計可用元件庫與電壓標示（`activeWorkspace` 別名對非時程設計一律 `'circuit'`，殼層 `D.fn()` 只用它決定元件庫可見）。
 - **M5 完成**：電壓標註互通的部分不另做：功能設計本來就有「電壓標示」徽章（`afRails`，現在電源也有）；完整的電壓／電流／功率／效率欄位由 M6 的「切換檢視」提供（同一張圖切到電源檢視即可編輯與顯示），避免功能面板再複製一套電源欄位。
 - **M6 完成**：屬性面板「設計檢視」＋Shift＋V；`syncViewType()`；補丁區 `<script id="v2-fix">` 已建立（檔案末端）。殼層的設計選單與指令面板無原始碼，未加入切換指令。
-- **下一項**：M7 合併收尾（說明、狀態列、匯出檔名＝B15、程式地圖）。
+- **M0–M7 完成**：功能方塊與電源架構共用一套引擎與接腳模型，可就地切換檢視。
+- **下一項**：O2 攤平覆寫鏈（含 O4）：projectData → exportSvgDocument → drawEdges → validateDiagram → render → inspector；D10–D12 建議在 O2 前補整理預覽 E2E 後一併處理。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。
@@ -396,4 +397,4 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **B5 完成**。
 - **B6 完成**。
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
-- **最後通過的驗證**：`npm run v2:check`：`test:legacy` 154 項、`test:legacy:e2e` 16 項全部通過。
+- **最後通過的驗證**：`npm run v2:check`：`test:legacy` 156 項、`test:legacy:e2e` 16 項全部通過。
