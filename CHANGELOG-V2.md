@@ -253,3 +253,9 @@
 - **之前**：31 層 `const X=render;render=function(){…X()…}` 包覆（扣掉 D13 刪除的 2 層），有的在呼叫內層前做事、有的在之後、有的兩邊都有、L626 依條件整個取代，另有 4 層跨行。
 - **現在**：`render`（L308）只有一個定義，依 `afRenderLayers` 清單由外到內執行 27 個具名中介層（`function 名稱(next,…){…next()…}`），最內層是 `afRenderBase`（原本的 L308）。每層的內容一字未改，只是把原本存下來的內層參照變成 `next` 參數（`X.apply(this,arguments)` 改為去掉 `next` 的參數），因此前置、後置與條件取代的語意都和原本相同，也不再重新指定全域的 `render`。
 - **驗證**：`v2:check` 全部通過，所有行為摘要、匯出、存檔快照與 E2E（含語言切換、區域框、切換檢視）不變。
+
+### O2-6 `inspector` 改成具名中介層清單（行為不變）；O2 完成
+- **之前**：屬性面板由 30 層 `const X=inspector;inspector=function(){…X()…}` 包覆產生（D15 已刪除 7 層），其中 4 層跨行。
+- **現在**：`inspector`（L314）只有一個定義，依 `afInspectorLayers` 清單由外到內執行 30 個具名中介層（名稱為「原參照名＋原行號」，例如 `baseInspectorL478`），最內層是 `afInspectorBase`。每層內容未改，只把內層參照改成 `next` 參數。
+- **O2 總結**：六個主要函式都不再重新指定自己：`projectData`（單一定義）、`exportSvgDocument`、`drawEdges`、`validateDiagram`（明確管線＋具名步驟）、`render`、`inspector`（具名中介層清單）。
+- **驗證**：`v2:check` 全部通過，屬性面板快照（`panels.json`）與所有其他快照、E2E 不變。
