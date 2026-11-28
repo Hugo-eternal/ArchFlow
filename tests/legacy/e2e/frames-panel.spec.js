@@ -31,6 +31,9 @@ test('frame: contents list, properties panel header and fields', async ({ page }
   const panel = app.locator('#af40-inspector');
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('框內 1 個方塊');
+  // F9d: the blocks inside are listed; a click selects that block (and the block panel comes back)
+  const inside = await f.evaluate(() => model.nodes[0].partNumber || model.nodes[0].title);
+  await expect(panel.locator('.af40-member-list button')).toHaveText([inside]);
   const steps = await f.evaluate(() => past.length);
   await panel.getByRole('textbox', { name: '區域框名稱' }).fill('輸入級');
   await panel.getByRole('textbox', { name: '區域框名稱' }).press('Enter');
@@ -46,6 +49,10 @@ test('frame: contents list, properties panel header and fields', async ({ page }
   await expect(panel.getByRole('button', { name: '琥珀' })).toHaveAttribute('aria-pressed', 'true');
 
   // selecting a block puts the normal panel back
+  await nav.getByRole('button', { name: '輸入級' }).click();
+  await app.locator('#af40-inspector .af40-member-list button').first().click();
+  expect(await f.evaluate(() => selection)).toEqual({ type: 'node', id: await f.evaluate(() => model.nodes[0].id) });
+  await expect(app.locator('.af2-insp-kind')).toHaveText('方塊');
   await f.evaluate(() => select({ type: 'node', id: model.nodes[0].id }));
   await expect(panel).toHaveCount(0);
   await expect(app.locator('.af2-insp-kind')).toHaveText('方塊');
