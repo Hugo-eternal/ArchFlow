@@ -266,3 +266,7 @@
 
 ### D24 刪除被停用的舊分支功能（行為不變）
 - V2 已把轉角拉分支（`splitAtCorner`、`beginCornerBranch`、`drawBranchCorners`）、`repairJunctionGeometry`、`afNormalizeSharedBranches` 換成空函式；本次連同呼叫端（`baseDrawEdges` 開頭、每條線結尾的 `drawBranchCorners`）與包覆層（L1080、L1294）一起刪除，共約 40 行（留空行，行號不變）。
+
+### D1 刪除已停用的工作區標題
+- **V2.10.1**：工作區標題功能已停用（按鈕與對話框在執行時被移除，L1197 換成空函式），但驗證仍保存 `heading: null`，繪製、適合畫面、匯出與空白判斷仍會呼叫它。
+- **現在**：`cleanHeading`、`renderHeading`、`headingBounds`、`appendHeadingExport`、`openHeading` 與所有呼叫刪除；存檔不再有 `heading` 欄位，舊檔的 `heading` 開檔時忽略。（HTML 元素仍在載入後移除，因為專案選單程式會依 id 找它。）
