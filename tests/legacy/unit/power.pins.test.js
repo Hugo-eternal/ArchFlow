@@ -1,0 +1,38 @@
+// module: designs:power — v2-fix M4: power blocks use the function-block pin model.
+// V2.10.1 kept power pins in left/right "slots" (ioConfig) and, with the grid off, re-created and
+// re-spaced them on every render (normalizeSlots); the panel offered only per-side add / show.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { openApp } from '../../helpers/load-app.js';
+
+describe('power block pins', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); });
+  afterAll(async () => { await app?.close(); });
+
+  it('the power block panel shows the function pin table (side per pin, bidirectional pins)', async () => {
+    await app.createProject('power');
+    const r = await app.eval(() => {
+      select({ type: 'node', id: model.nodes[1].id });
+      const io = document.querySelector('[data-pd-group=io]');
+      return { table: !!io?.querySelector('.af15-ports'), sides: io?.querySelectorAll('.af15-ports select').length || 0, text: io?.textContent.replace(/\s+/g, ' ') || '' };
+    });
+    expect(r.table).toBe(true);
+    expect(r.sides).toBeGreaterThan(0);
+    expect(r.text).toContain('雙向');
+    expect(app.errors).toEqual([]);
+  });
+
+  it('with the grid off, rendering keeps pins as they are (no slot re-spacing), and a pin may sit on the top edge', async () => {
+    await app.createProject('power');
+    const r = await app.eval(() => {
+      model.afGrid = { ...(model.afGrid || {}), enabled: false };
+      const n = model.nodes[1];
+      n.ports.push({ id: 'pTop', name: 'EN', side: 't', t: 0.3, type: 'in', showLabel: true });
+      const before = JSON.stringify(n.ports);
+      render(); commit(); render();
+      return { same: JSON.stringify(n.ports) === before, top: n.ports.find(p => p.id === 'pTop')?.side };
+    });
+    expect(r).toEqual({ same: true, top: 't' });
+    expect(app.errors).toEqual([]);
+  });
+});

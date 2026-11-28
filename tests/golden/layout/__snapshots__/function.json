@@ -68,14 +68,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
-              },
               "review": false,
               "w": 200,
               "h": 180,
@@ -242,14 +234,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
-              },
               "review": false,
               "w": 30,
               "h": 140,
@@ -339,14 +323,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
-              },
               "review": false,
               "w": 200,
               "h": 160,
@@ -390,14 +366,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
-              },
               "review": false,
               "w": 260,
               "h": 100,
@@ -440,14 +408,6 @@
                 "accent": "#355c82",
                 "text": "#243d56",
                 "titleSize": 20
-              },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
               },
               "review": false,
               "w": 260,
@@ -501,14 +461,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
-              },
               "review": false,
               "w": 200,
               "h": 120,
@@ -560,14 +512,6 @@
                 "accent": "#355c82",
                 "text": "#243d56",
                 "titleSize": 20
-              },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
               },
               "review": false,
               "w": 100,
@@ -624,14 +568,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
-              },
               "review": false,
               "w": 100,
               "h": 40,
@@ -687,14 +623,6 @@
                 "text": "#243d56",
                 "titleSize": 20
               },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
-              },
               "review": false,
               "w": 100,
               "h": 40,
@@ -740,14 +668,6 @@
                 "accent": "#355c82",
                 "text": "#243d56",
                 "titleSize": 20
-              },
-              "ioConfig": {
-                "input": false,
-                "output": false,
-                "inputPosition": 0.5,
-                "outputPosition": 0.5,
-                "inputCount": null,
-                "outputCount": null
               },
               "review": false,
               "w": 40,
