@@ -1,0 +1,63 @@
+// module: shell — v2-fix S3: the right-click menu offers cut, copy and paste (block, text box, empty
+// canvas, several selected blocks), in the shell's own style and reachable with the arrow keys.
+import { test, expect } from '@playwright/test';
+import { openIndex, engine, createProject } from './helpers.js';
+
+test('context menu: cut, copy, paste for blocks, text, canvas and a multi-selection', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '範本' });
+  const f = engine(page);
+  await f.evaluate(() => { localStorage.setItem('archflow-v2-tips-seen', '1'); document.querySelector('.af2-tips button[aria-label]')?.click(); });
+  const menu = app.locator('[role=menu].af2-ctx');
+  const items = () => menu.locator('[role=menuitem]:visible').allTextContents();
+  const st = () => f.evaluate(() => ({ sel: selection?.type || null, multi: window.afMulti.size(), nodes: model.nodes.length, texts: model.texts.length }));
+  const ids = await f.evaluate(() => model.nodes.map(n => n.id));
+
+  // block: cut and copy (no paste yet); copy keeps the block selected
+  await app.locator('#' + ids[0] + ' .head').click({ button: 'right' });
+  await expect(menu).toBeVisible();
+  expect(await items()).toEqual(expect.arrayContaining(['剪下Ctrl+X', '複製Ctrl+C']));
+  expect((await items()).some(t => t.startsWith('貼上'))).toBe(false);
+  await menu.getByRole('menuitem', { name: /^複製/ }).click();
+  await expect(menu).toBeHidden();
+  await expect.poll(st).toMatchObject({ sel: 'node', multi: 0 });
+
+  // empty canvas: paste
+  const v = await f.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return { x: r.left + 80, y: r.bottom - 80 }; });
+  await app.locator('#view').click({ button: 'right', position: { x: 80, y: v.y - (await f.evaluate(() => document.getElementById('view').getBoundingClientRect().top)) } });
+  await expect(menu).toBeVisible();
+  const n0 = (await st()).nodes;
+  await menu.getByRole('menuitem', { name: /^貼上/ }).click();
+  await expect.poll(st).toMatchObject({ nodes: n0 + 1, sel: 'node' });
+
+  // keyboard: the arrows reach the added items, Enter runs them
+  await app.locator('#' + ids[0] + ' .head').click({ button: 'right' });
+  await expect(menu).toBeVisible();
+  const list = await items();
+  for (let i = 0; i < list.length; i++) { await page.keyboard.press('ArrowDown'); if (/^複製/.test(await f.evaluate(() => document.activeElement?.textContent || ''))) break; }
+  expect(await f.evaluate(() => document.activeElement?.textContent)).toMatch(/^複製/);
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeHidden();
+  await expect.poll(() => f.evaluate(() => document.getElementById('notice').textContent)).toContain('已複製 1 個方塊');
+
+  // text box: cut removes it
+  await f.evaluate(() => fit()); // pasting moved the view to the new block
+  const t0 = (await st()).texts, tid = await f.evaluate(() => model.texts[0].id);
+  await app.locator(`.free-text[data-text-id="${tid}"]`).click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: /^剪下/ }).click();
+  await expect.poll(st).toMatchObject({ texts: t0 - 1 });
+
+  // multi-selection: the menu acts on all selected blocks; the shell's single delete is hidden
+  await f.evaluate(ids => { window.afMulti.set([ids[0], ids[1]], { quiet: true }); fit(); }, ids);
+  await app.locator('#' + ids[1] + ' .head').click({ button: 'right' });
+  await expect(menu).toBeVisible();
+  expect(await items()).toEqual(expect.arrayContaining(['剪下 2 個方塊Ctrl+X', '複製 2 個方塊Ctrl+C', '刪除 2 個方塊Del']));
+  expect(await items()).not.toContain('刪除方塊Del');
+  await page.keyboard.press('Escape');
+  await expect.poll(st).toMatchObject({ sel: null, multi: 2 });
+  const n1 = (await st()).nodes;
+  await app.locator('#' + ids[1] + ' .head').click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: '刪除 2 個方塊' }).click();
+  await expect.poll(st).toMatchObject({ nodes: n1 - 2, multi: 0 });
+  expect(errors).toEqual([]);
+});
