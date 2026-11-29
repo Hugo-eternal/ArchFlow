@@ -9,26 +9,28 @@ const state = page => engine(page).evaluate(() => ({
   designs: designs.map(d => ({ name: d.name, type: d.type, nodes: (d.id === activeDesignId ? model : d.state.model).nodes.length })),
 }));
 
-test('add a power design, switch designs, save and reopen the project', async ({ page }, info) => {
+test('add an architecture design, switch it to the power view, switch designs, save and reopen the project', async ({ page }, info) => {
   const { app, errors } = await openIndex(page);
   await createProject(page, app, { name: 'E2E 多設計', start: '範本' });
   expect((await state(page)).designs).toEqual([{ name: '入門方塊圖', type: 'function', nodes: 4 }]);
 
-  // add a power design with its example through the design switcher
+  // add an architecture design with its example through the design switcher (AD9: one type), then the power view
   await app.getByRole('button', { name: '入門方塊圖' }).click();
   await app.getByText('新增設計…').click();
   await app.locator('#managedDesignName').fill('電源 A');
-  await app.locator('#managedDesignType').selectOption({ label: '架構圖（電源檢視）' });
+  expect(await app.locator('#managedDesignType option').allTextContents()).not.toContain('架構圖（電源檢視）');
+  await app.locator('#managedDesignType').selectOption({ label: '架構圖' });
   await app.locator('#managedDesignExample').check();
   await app.getByRole('button', { name: '儲存設計' }).click();
   await expect.poll(async () => (await state(page)).active).toBe('電源 A');
+  await engine(page).evaluate(() => window.afView.switchTo('power'));
   const two = (await state(page)).designs;
   expect(two.map(d => [d.name, d.type])).toEqual([['入門方塊圖', 'function'], ['電源 A', 'power']]);
   expect(two[1].nodes).toBeGreaterThan(0);
 
   // switch back: the first design keeps its content
   await app.getByRole('button', { name: '電源 A' }).click();
-  await app.getByText('入門方塊圖', { exact: true }).last().click();
+  await app.locator('#af2-appbar').getByText('入門方塊圖', { exact: true }).last().click(); // the new design's canvas title has the same text
   await expect.poll(async () => (await state(page)).active).toBe('入門方塊圖');
   expect((await state(page)).designs).toEqual(two);
 
