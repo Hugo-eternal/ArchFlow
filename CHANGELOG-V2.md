@@ -436,3 +436,8 @@
   - `tools/patches.mjs`（`npm run patches`）把這些檔案產生為兩份 HTML 的區塊，並產生 `docs/patches.md` 與執行期的 `window.afPatches`；`npm run v2:check` 第一步 `--check` 會擋下手動改 HTML 區塊或忘了重新產生。
   - 新增 E2E `patch-anchors`：進入編輯、選取、右鍵選單、快速鍵清單、小工具五種狀態，檢查所有殼層補丁的依賴元素都還在；故意改壞一個選擇器時，測試會指出是哪個補丁。
 - 原本的 10 段程式原封不動搬進檔案（兩份舊區塊逐字相同），只有三個共用小工具移到 `00-core.js`。
+
+### S1 多選時面板標題顯示「已選取 N 個方塊」（殼層補丁）
+- **之前**（N9a）：多選時殼層的屬性面板標題仍顯示「未選取／選取方塊、線路或文字開始編輯」。
+- **現在**：標題顯示「多選／已選取 N 個方塊」（英文 Multiple / Selected N blocks）；面板內的區段標題改為「選取的方塊（N）」避免重複。只用 CSS 覆蓋殼層標題（body class＋CSS 變數），不改 React 管理的節點。`legacy/patches/63-multi-head.js`，依賴 `.af2-insp-head .af2-insp-title`。
+- **測試**：`core.multiselect` 改為同時檢查殼層標題文字與區段標題。

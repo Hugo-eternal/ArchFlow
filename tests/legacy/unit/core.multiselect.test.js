@@ -7,7 +7,7 @@ describe('selecting several blocks (N9a)', () => {
   let app;
   beforeAll(async () => { app = await openApp(); });
   afterAll(async () => { await app?.close(); });
-  const st = () => app.eval(() => ({ multi: window.afMulti.ids().length, sel: selection?.id || null, row: document.getElementById('v2fMulti')?.querySelector('.section-title')?.textContent || null, outlined: document.querySelectorAll('.block.v2f-multi').length, nodes: model.nodes.length, edges: model.edges.length }));
+  const st = () => app.eval(async () => (await new Promise(r => requestAnimationFrame(() => r())), { multi: window.afMulti.ids().length, sel: selection?.id || null, row: document.getElementById('v2fMulti')?.querySelector('.section-title')?.textContent || null, head: document.body.classList.contains('v2f-multi-head') ? JSON.parse(getComputedStyle(document.body).getPropertyValue('--v2f-head-name')) : null, outlined: document.querySelectorAll('.block.v2f-multi').length, nodes: model.nodes.length, edges: model.edges.length }));
   const head = id => app.page.locator('#' + id + ' .head');
 
   it('Shift / Ctrl + click adds and removes; one left falls back to a normal selection; Esc clears', async () => {
@@ -15,12 +15,12 @@ describe('selecting several blocks (N9a)', () => {
     const ids = await app.eval(() => model.nodes.map(n => n.id));
     await head(ids[0]).click();
     await head(ids[1]).click({ modifiers: ['Shift'] });
-    expect(await st()).toMatchObject({ multi: 2, sel: null, row: '已選取 2 個方塊', outlined: 2 });
+    expect(await st()).toMatchObject({ multi: 2, sel: null, row: '選取的方塊（2）', head: '已選取 2 個方塊', outlined: 2 });
     await head(ids[2]).click({ modifiers: ['Control'] });
     expect(await st()).toMatchObject({ multi: 3, outlined: 3 });
     await head(ids[2]).click({ modifiers: ['Control'] });
     await head(ids[1]).click({ modifiers: ['Shift'] });
-    expect(await st()).toMatchObject({ multi: 0, sel: ids[0], row: null, outlined: 0 });
+    expect(await st()).toMatchObject({ multi: 0, sel: ids[0], row: null, head: null, outlined: 0 });
     await head(ids[1]).click({ modifiers: ['Shift'] });
     await app.page.keyboard.press('Escape');
     expect(await st()).toMatchObject({ multi: 0, outlined: 0, row: null });
@@ -35,7 +35,7 @@ describe('selecting several blocks (N9a)', () => {
     await app.page.mouse.move(v[0] + 5, v[1] + 5); await app.page.mouse.down();
     await app.page.mouse.move(v[2] - 5, v[3] - 5, { steps: 6 }); await app.page.mouse.up();
     await app.page.keyboard.up('Shift');
-    expect(await st()).toMatchObject({ multi: before.nodes, row: '已選取 ' + before.nodes + ' 個方塊' });
+    expect(await st()).toMatchObject({ multi: before.nodes, row: '選取的方塊（' + before.nodes + '）', head: '已選取 ' + before.nodes + ' 個方塊' });
     expect(await app.eval(() => document.querySelectorAll('.v2f-marquee').length)).toBe(0);
     await app.page.keyboard.press('Delete');
     expect(await st()).toMatchObject({ multi: 0, nodes: 0, edges: 0 });
