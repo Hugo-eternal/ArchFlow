@@ -23,7 +23,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "unpack": "node tools/unpack.mjs",
     "v2:check": "node scripts/v2-check.mjs",
-    "check:locales": "node tools/check-locales.mjs"
+    "check:locales": "node tools/check-locales.mjs",
+    "patches": "node tools/patches.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

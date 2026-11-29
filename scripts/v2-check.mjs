@@ -1,4 +1,4 @@
-// One-shot V2 verification (v2-fix): locale structure check, pack, legacy unit/golden, legacy E2E.
+// One-shot V2 verification (v2-fix): patch block up to date, locale structure check, pack, legacy unit/golden, legacy E2E.
 // Usage: npm run v2:check            (all steps)
 //        npm run v2:check -- --quick (skip E2E)
 import { spawnSync } from 'node:child_process';
@@ -8,6 +8,8 @@ const root = new URL('..', import.meta.url).pathname;
 const quick = process.argv.includes('--quick');
 
 const steps = [];
+// the <script id="v2-fix"> blocks are generated from legacy/patches/*.js (fails when someone edited the HTML by hand)
+steps.push(['patch block', 'node', ['tools/patches.mjs', '--check']]);
 if (fs.existsSync(root + 'tools/check-locales.mjs')) {
   steps.push(['locale structure', 'node', ['tools/check-locales.mjs']]);
 }

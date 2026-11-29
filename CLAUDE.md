@@ -23,8 +23,14 @@ V3 重構已暫停，最後狀態在 `v3-refactor` 分支（`docs/v3-progress.md
 ## 修改方式（不再加長覆寫鏈，`docs/v2-fix-plan.md` O3）
 - **不可新增** `const baseX = X; X = function(){…}`（或 `window.X = …`、暫時把函式換成空函式）這類包覆層。V2 的主要函式已被包 11–37 層，再加一層只會更難找到真正生效的地方。
 - 要改行為時，找到**實際生效的那一層**（`docs/v3-audit.md` §1 列出每一層；刪掉死層或攤平後就改那一個定義），直接修改它。
-- 真的只能用補丁時（例如 React 殼層沒有原始碼），集中寫在兩份 `legacy/app.*.html` 檔案末端、`</body>` 前唯一的 `<script id="v2-fix">` 區塊內，用具名函式並註明對應的清單編號（例如 `// F1`）。
+- 真的只能用補丁時（例如 React 殼層沒有原始碼，或新功能放在檔尾才不會移動行號），依下方「補丁管理」寫在 `legacy/patches/`。
 - 中英兩份都要做同樣的修改；`npm run check:locales` 會檢查結構是否一致。
+
+## 補丁管理（`legacy/patches/`）
+- 兩份 `legacy/app.*.html` 檔尾的 `<script id="v2-fix">` 區塊是**產生的**：來源是 `legacy/patches/*.js`（依檔名順序串接在同一個作用域；`00-core.js` 放共用小工具）。**不要直接改 HTML 裡的區塊**；改完補丁檔執行 `npm run patches`（再 `node tools/pack.mjs`）。`npm run v2:check` 第一步 `tools/patches.mjs --check` 會擋下不一致。
+- 一個清單項目一個檔案，檔頭必填：`@patch 編號`、`@title 一行說明`、`@layer shell|engine`；**殼層補丁必須用 `@anchor 狀態 選擇器` 列出依賴的殼層元素**（狀態：editor／selected／menu／keys／tool）。產生器會檢查編號不重複、殼層補丁有 anchor，並產生 `docs/patches.md` 與執行期的 `window.afPatches.list()`／`missing(狀態)`。
+- E2E `tests/legacy/e2e/patch-anchors.spec.js` 會進入每個狀態檢查所有 anchor 都存在：殼層若被更新或替換，會直接指出哪個補丁失效。新增狀態時要同時更新產生器的 `STATES` 與這個測試。
+- 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。
 
 ## V2.10.1 程式注意事項
 - `index.html` 是發佈檔，第 2 行為 base64，不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。

@@ -1,0 +1,19 @@
+# v2-fix 補丁清單（自動產生）
+
+由 `node tools/patches.mjs` 依 `legacy/patches/*.js` 的檔頭產生，請勿手動修改。規則見 `CLAUDE.md`「補丁管理」。
+
+- **引擎**補丁：新增或修改引擎行為，放在檔尾是為了不移動其他行號。
+- **殼層**補丁：React 殼層沒有原始碼，只能在它畫好之後調整；每個都列出依賴的殼層元素（anchor），E2E `tests/legacy/e2e/patch-anchors.spec.js` 會在各狀態檢查它們都還在，殼層更新後哪個補丁失效會直接報出來。
+
+| 編號 | 類型 | 內容 | 檔案 | 依賴的殼層元素（狀態: 選擇器） |
+|---|---|---|---|---|
+| CORE | 引擎 | 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字 | `legacy/patches/00-core.js` | — |
+| M6 | 引擎 | 設計檢視：功能方塊與電源架構就地切換（面板＋Shift＋V） | `legacy/patches/10-view-switch.js` | — |
+| B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
+| N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框 | `legacy/patches/30-clipboard.js` | — |
+| N2b | 殼層 | 工具列「復原、重做」旁的剪下、複製、貼上按鈕 | `legacy/patches/31-clipboard-buttons.js` | editor: `.af2-cmdbar .af2-group[data-group="history"]` |
+| N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
+| N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
+| N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |
+| N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動 | `legacy/patches/61-multi-move.js` | — |
+| N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
