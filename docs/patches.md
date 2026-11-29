@@ -15,7 +15,7 @@
 | S2 | 殼層 | 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置 | `legacy/patches/32-selbar-placement.js` | selected: `.af2-selbar` |
 | S3 | 殼層 | 右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布） | `legacy/patches/33-context-menu.js` | menu: `[role=menu].af2-ctx`<br>menu: `[role=menu].af2-ctx .af2-menu-item .af2-menu-label` |
 | S4 | 殼層 | 快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V | `legacy/patches/34-shortcut-sheet.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl`<br>keys: `[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd` |
-| S5 | 殼層 | 起始畫面「架構圖設計」的預覽：同一張圖在功能檢視與電源檢視之間交替，一眼看出兩種檢視 | `legacy/patches/35-start-preview.js` | start: `.af2-board .af2-board-stage`<br>start: `.af2-board figcaption` |
+| S5 | 殼層 | 起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替 | `legacy/patches/35-start-preview.js` | start: `.af2-board .af2-board-stage`<br>start: `.af2-board figcaption` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |

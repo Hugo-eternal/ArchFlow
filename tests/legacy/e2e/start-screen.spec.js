@@ -14,10 +14,11 @@ test('one architecture card; the preview shows both views; other types keep thei
     const mine = document.querySelector('.af2-board-stage > svg.v2f-pv'), shell = document.querySelector('.af2-board-stage > svg:not(.v2f-pv)');
     return { mine: !!mine, views: mine ? [...mine.querySelectorAll('.v2f-pv-pill')].map(t => t.textContent) : [], layers: mine ? ['fn', 'pw'].map(v => mine.querySelectorAll(`.v2f-pv-${v} .v2f-pv-b`).length) : [], shellShown: !!shell && getComputedStyle(shell).display !== 'none', height: mine?.getBoundingClientRect().height || 0 };
   });
-  await expect.poll(preview).toMatchObject({ mine: true, views: ['功能檢視', '電源檢視'], layers: [6, 6], shellShown: false });
+  await expect.poll(preview).toMatchObject({ mine: true, views: ['功能檢視', '電源檢視'], layers: [5, 5], shellShown: false });
   expect((await preview()).height).toBeGreaterThan(200);
-  // the power layer carries the voltage / current bands, the function layer the net names
-  expect(await f.evaluate(() => [document.querySelectorAll('.v2f-pv-pw .v2f-pv-met').length, document.querySelectorAll('.v2f-pv-fn .v2f-pv-met').length])).toEqual([6, 0]);
+  // power and signals on the same blocks: the function view emphasises the signal wires, the power view
+  // the power wires and the voltage / current of each block; the other wires stay, faded
+  expect(await f.evaluate(() => ['fn', 'pw'].map(v => ({ bands: document.querySelectorAll(`.v2f-pv-${v} .v2f-pv-met`).length, strong: [...document.querySelectorAll(`.v2f-pv-${v} .v2f-pv-wire:not(.is-faint)`)].map(w => w.classList.contains('is-power') ? 'power' : 'signal').filter((x, i, a) => a.indexOf(x) === i), labels: [...document.querySelectorAll(`.v2f-pv-${v} .v2f-pv-label`)].map(t => t.textContent) })))).toEqual([{ bands: 0, strong: ['signal'], labels: ['I2C', 'UART'] }, { bands: 5, strong: ['power'], labels: ['12 V', '3.3 V'] }]);
 
   await app.getByRole('radio', { name: /^專案時程設計/ }).click();
   await expect.poll(preview).toMatchObject({ mine: false, shellShown: true });
