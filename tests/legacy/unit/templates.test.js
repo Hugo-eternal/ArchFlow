@@ -78,7 +78,7 @@ describe('architecture templates (B)', () => {
     for (const [desc, box] of Object.values(r)) expect(box).not.toBe(desc);
   });
 
-  it('a power-view design lists the other starter instead, so nothing appears twice; choosing it switches to the function view', async () => {
+  it('a power-view design lists the other starter instead, so nothing appears twice', async () => {
     await app.createProject('power');
     const r = await app.eval(async () => {
       document.getElementById('examplesBtn').click();
@@ -89,4 +89,26 @@ describe('architecture templates (B)', () => {
     });
     expect(r).toEqual({ names: ['入門電源樹', '入門方塊圖', '車用顯示器架構'], type: 'power', metrics: true });
   });
+
+  // AD10 (user decision): applying a template while editing keeps the current view; only the start screen
+  // opens a template in its own view
+  for (const [start, pick] of [['power', '入門方塊圖'], ['function', '入門電源樹']]) {
+    it(`applying ${pick} in the ${start} view keeps the ${start} view`, async () => {
+      await app.createProject(start, { examples: false });
+      const r = await app.eval(async ([start, pick]) => {
+        window.afView.switchTo(start);
+        const before = designMode();
+        document.getElementById('examplesBtn').click();
+        await new Promise(r => setTimeout(r, 150));
+        [...document.querySelectorAll('#examplesDialog .af-template-choice')].find(b => b.textContent.includes(pick)).click();
+        loadWorkspaceExample();
+        await new Promise(r => setTimeout(r, 300));
+        document.getElementById('examplesDialog')?.close?.();
+        return { before, after: designMode(), type: currentDesign().type, nodes: model.nodes.length };
+      }, [start, pick]);
+      expect(r.before).toBe(start);
+      expect(r).toMatchObject({ after: start, type: start });
+      expect(r.nodes).toBeGreaterThan(3);
+    });
+  }
 });
