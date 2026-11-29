@@ -37,7 +37,7 @@
 |---|---|---|
 | D10 | RC2 整合預覽對話框 `#uiDialog` 與 `uiOpen()` 本體 | L1681–1745 **完成**：L1687–1689、1719、1721、1723–1734、1760 刪除；`uiDraw` 不再呼叫 `uiSyncView`；保留計算函式、`uiCss`（RC4 預覽用 `.ui-label`／`.ui-leader`）、`#uiOpen` 按鈕與 `ArchFlowUnified` |
 | D11 | RC3 預覽介面 `#ssPreview`、`#ssMode`、`#ssScope` | L1747–1781 **完成**：L1763–1776、L1778 刪除（保留 ss* 路線計算、`ArchFlowShared`、`layoutBtn` 提示） |
-| D12 | 路線整理 `ro*` 對話框入口、`#rcPortDialog`（接點評估）、`#rcAutoDialog` 的介面 | 散在 L1560–1650 |
+| D12 | 路線整理 `ro*` 對話框入口、`#rcPortDialog`（接點評估）、`#rcAutoDialog` 的介面 | 散在 L1560–1650 **完成**：L1577、1581、1582、1588、1600–1604、1606–1621、1645、1648（留按鈕事件）、1659、1660、1662–1666、1668–1672 刪除；保留 `roFind` 等路線計算、線路複選、`roBar`、按鈕、`ArchFlowRouteTest`／`ArchFlowRC` |
 
 **注意**：RC2／RC3 的計算函式仍被 RC4 使用，不能一起刪：`uiCandidate`、`uiRoutes`、`uiNoOverlap`、`uiArrangeLabels`、`uiVerify`、`roGeometry`、`roLocked`、`roCurrentPaths`、`rcEndLabel`，以及時程用的 `rcAutoEngine`。只刪介面與入口。
 
@@ -336,7 +336,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] F9c 角落縮放不切過方塊
 - [x] F9d 屬性面板列出框內方塊
 - [x] D4–D8 刪除舊檔轉換（使用者決定刪除；記入變更紀錄）
-- [ ] D10–D12 刪除自動整理 RC 死入口（保留計算函式）
+- [x] D10–D12 刪除自動整理 RC 死入口（保留計算函式）
 - [x] D13–D23 刪除被後層蓋掉的實作（一個函式一個 commit）
 - [x] M0 功能／電源分支盤點（6.4 表）
 - [x] M1 功能與電源的存檔、匯出 golden 快照
@@ -397,7 +397,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **O4 完成**（O4a＋O4b；O4c 複查不做，原因見清單）。
 - **D11 完成**。依賴表做法：執行期涵蓋率（Playwright `page.coverage`，跑功能／電源的所有整理入口按鈕、`autoArrange()`、分層與套用、時程整理）找出從未執行的函式，再逐一 grep 引用。結論：RC4 只用 RC2／RC3 的計算函式與 `uiDraw`；`uiDraw` 最後會呼叫 `uiSyncView()` 設定舊對話框 `#uiBefore`／`#uiAfter` 的 viewBox，**D10 刪對話框時要一併拿掉這個呼叫**。RC4 只用到 `ui-label` 這個 class（L1685 的 `uiCss` 其餘樣式只給舊對話框）。
 - **D10 完成**（`var uiOpen=null` 留在 L1728，L1862 設成 `v4Open`）。
-- **下一項**：D12（`ro*` 對話框入口、`#rcPortDialog`、`#rcAutoDialog` 的介面；`#roOpen`、`#rcPortAssess`、`#layoutBtn` 是殼層驅動的按鈕，要保留）；之後是第 3 節選做項目與 V2.11.0 發佈（需使用者人工驗收）。
+- **D12 完成**（D10–D12 全部完成）。三個舊對話框的 30 個元素 id 在剩下的程式（含殼層）都沒有引用；`roStyle`／`rcStyle` 的舊對話框樣式還在（無作用，留待日後整理）。
+- **下一項**：第 3 節選做項目（見下），之後 V2.11.0 發佈（需使用者人工驗收）。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。

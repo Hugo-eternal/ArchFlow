@@ -326,3 +326,8 @@
 - **V2.10.1**：RC2 建立隱藏對話框 `#uiDialog`（權限勾選、方案、前後對照、指標、報告、縮放），所有入口後來都被 RC4 改成開 `#v4Dialog`；另外 RC4 每次畫預覽時 `uiDraw` 會順手設定這個舊對話框裡兩張圖的 viewBox。
 - **現在**：刪除對話框與它的介面函式（`uiPermissions`、`uiFingerprint`、`uiMetricScore`、`uiSyncView`、`uiInvalidate`、`uiSelected`、`uiShow`、`uiGenerate`、`uiOpen` 本體、`uiClose`、`uiZoom` 與事件），`uiDraw` 不再呼叫 `uiSyncView`。保留 RC4 使用的方塊／接點／路線計算函式、樣式 `uiCss`、殼層會按的 `#uiOpen` 按鈕與 `window.ArchFlowUnified`。
 - **測試**：`core.arrange`（RC4 路線與分層預覽、套用、四個入口按鈕）與全部既有測試通過。
+
+### D12 刪除舊的路線整理、接點評估與自動編排對話框（行為不變）
+- **V2.10.1**：RC1 的「只整理線路」對話框 `#roDialog`（比較、套用、報告、縮放）、接點評估 `#rcPortDialog` 與自動編排前確認 `#rcAutoDialog` 都還建立在頁面上，但所有入口按鈕後來都改開 RC4 的 `#v4Dialog`，這三個對話框再也打不開。
+- **現在**：刪除三個對話框與它們專用的函式（`roOpen`、`roCalculate`、`roOptimize`、`roDraw`、`roZoom`、`rcPortAssessment`、`rcShowPorts`、線路勾選清單等）。保留 RC4 使用的路線計算（`roFind`、`roGeometry`、`roMetrics`…）、Shift／Ctrl 點線複選、殼層會按的 `#roOpen`／`#rcPortAssess`／`#layoutBtn` 按鈕，以及 `window.ArchFlowRouteTest`／`window.ArchFlowRC`。刪除前以執行期涵蓋率確認這些函式在所有整理入口都不會執行，並確認三個對話框的 30 個元素 id 沒有其他程式引用。
+- **測試**：`core.arrange`（四個入口都開 `#v4Dialog`、RC4 路線與分層、套用）與全部既有測試通過。
