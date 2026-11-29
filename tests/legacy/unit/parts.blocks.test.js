@@ -1,19 +1,19 @@
 // module: designs:function — v2-fix AD5: the parts library starts with a "Common blocks" category
-// (Buck, LDO, Buck-boost, PMIC, MCU, SoC, Deserializer, Sensor). Each inserts as a normal block with typed
+// (Buck, LDO, Buck-boost, PMIC, MCU, SoC, Deserializer, TCON, TDDI, Source IC/DDI, Gate IC; E2 removed Sensor). Each inserts as a normal block with typed
 // pins: supply pins are power pins, so a wire from a converter output to a VDD pin becomes a power wire,
 // and converters/loads get the matching power-view role.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
-const BLOCKS = ['blk_buck', 'blk_ldo', 'blk_bb', 'blk_pmic', 'blk_mcu', 'blk_soc', 'blk_deser', 'blk_sensor'];
+const BLOCKS = ['blk_buck', 'blk_ldo', 'blk_bb', 'blk_pmic', 'blk_mcu', 'blk_soc', 'blk_deser', 'blk_tcon', 'blk_tddi', 'blk_sic', 'blk_gic']; // E2: sensor removed, display drivers added
 
 describe('common blocks (AD5)', () => {
   let app;
   beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); });
   afterAll(async () => { await app?.close(); });
 
-  it('is the first category and lists the eight blocks first', async () => {
-    const r = await app.eval(() => ({ cat: window.afLib.cats[0], first: window.afLib.items.slice(0, 8).map(i => i.id) }));
+  it('is the first category and lists the common blocks first', async () => {
+    const r = await app.eval(() => ({ cat: window.afLib.cats[0], first: window.afLib.items.slice(0, 11).map(i => i.id) }));
     expect(r.cat).toEqual(['blk', '常用方塊', 'Common blocks']);
     expect(r.first).toEqual(BLOCKS);
   });
@@ -39,7 +39,8 @@ describe('common blocks (AD5)', () => {
     const types = id => Object.fromEntries(r[id].pins.map(p => [p[0], p[2]]));
     for (const id of ['blk_buck', 'blk_ldo', 'blk_bb']) { expect(types(id)).toMatchObject({ VIN: 'power', VOUT: 'power', EN: 'in' }); expect(r[id].role).toBe('converter'); }
     expect(types('blk_pmic')).toMatchObject({ VIN: 'power', AVDD: 'power', AVEE: 'power', VGH: 'power', VGL: 'power', I2C: 'io' });
-    for (const id of ['blk_mcu', 'blk_soc', 'blk_deser', 'blk_sensor']) { expect(types(id).VDD).toBe('power'); expect(r[id].role).toBe('load'); }
+    for (const id of ['blk_mcu', 'blk_soc', 'blk_deser', 'blk_tcon', 'blk_tddi', 'blk_sic']) { expect(types(id).VDD).toBe('power'); expect(r[id].role).toBe('load'); }
+    expect(types('blk_gic')).toMatchObject({ VGH: 'power', VGL: 'power', CTRL: 'in', OUT: 'out' });
     expect(types('blk_deser')).toMatchObject({ LINK: 'in', LVDS: 'out' });
   });
 
@@ -61,5 +62,12 @@ describe('common blocks (AD5)', () => {
       return model.edges.at(-1)?.kind;
     });
     expect(kind).toBe('power');
+  });
+
+  it('E2: no sensor and no board-to-board connector in the library or the connector type choice', async () => {
+    const r = await app.eval(() => ({ ids: window.afLib.items.map(i => i.id) }));
+    expect(r.ids).not.toContain('blk_sensor');
+    expect(r.ids).not.toContain('conn_b2b');
+    expect(r.ids).toContain('conn_fpc');
   });
 });

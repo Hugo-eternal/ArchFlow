@@ -576,3 +576,8 @@
 - 實作：L10568（角落拖曳一律自由）、L1560（格線縮放最小 2 格）、原非自由縮放處理器（L10606 起）移除；L359 存 `afTextDir`；L389 `svgTextFromElement` 直書輸出；`afOnResized` 直書規則；補丁 `legacy/patches/75-vertical-text.js`（`verticalTextLayer`、面板列、`window.afTextDir`）。
 - **測試**：新增 `block.vertical`（面板有橫／直且切換後方塊轉直；拖到 40 寬且字級可讀；匯出為一個轉 90° 的文字；存檔保留、切回橫書轉回）。
 
+### E2 元件庫：移除感測器與板對板，新增顯示驅動方塊
+- **現在**（使用者決定）：「常用方塊」移除感測器，新增 TCON（VDD／LVDS 入／SRC、GATE 出）、TDDI（VDD／VIDEO 入／I2C／SRC 出）、Source IC／DDI（VDD、AVDD／IN 入／OUT 出）、Gate IC（VGH、VGL／CTRL 入／OUT 出）。「連接器」移除板對板，連接器的類型選項只剩 FPC／FFC 與線束；舊檔中的板對板連接器仍照常顯示。
+- **golden**：功能 golden 的連接器面板文字少了「板對板」（有意的變更）。
+- **測試**：`parts.blocks` 更新為 11 個常用方塊並檢查 Gate IC 接腳類型；新增「元件庫沒有感測器與板對板」。
+

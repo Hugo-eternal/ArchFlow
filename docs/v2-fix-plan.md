@@ -404,7 +404,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] N4 不處理（使用者決定）
 ### 元件庫與方塊（使用者 2026-11-29 決定）
 - [x] E1 方塊最小尺寸降到 2 格（任何拖曳角落都是自由尺寸，接腳仍保留所需空間）＋「文字方向：橫／直」
-- [ ] E2 元件庫移除「感測器」與「板對板」；常用方塊新增 TCON、Source IC／DDI、Gate IC、TDDI
+- [x] E2 元件庫移除「感測器」與「板對板」；常用方塊新增 TCON、Source IC／DDI、Gate IC、TDDI
 - [ ] E3 電池符號（被動元件；+／− 兩腳，常用值 3.7V、12V、24V、48V，連線為電源線）
 - [ ] E4 NMOS、PMOS 三腳符號（G 左、D 上、S 下，可旋轉）
 - [ ] E5 背對背 MOS（常用方塊）
@@ -458,7 +458,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **AD9 完成**：`#managedDesignType` 只剩「架構圖」（value `function`）與時程（殼層另加循序圖、流程圖）；從電源檢視設計開啟視窗時預設仍選「架構圖」（L541）。N4 使用者決定不處理。
 - **AD8 完成**：補丁 `74-export-legend.js`（`afExportSteps` 具名步驟 `exportLegendStep`；匯出視窗「加入線路圖例」，預設關閉，`localStorage` 鍵 `archflow-export-legend`）。AD1–AD8 全部完成。
 - **E1 完成**：L10568 任何角落拖曳都是自由尺寸；L1560 格線縮放最小 2 格；L10606 起原「非自由」縮放處理器移除（留註解與空行）；`afTextDir`（L359 存檔、L389 匯出直書、`afOnResized` 直書依高度縮放）；補丁 `75-vertical-text.js`。
-- **下一項**：E2。
+- **E2 完成**：`PARTS` 的 `blk_sensor`、`conn_b2b` 移除（行號不變），新增 `blk_tcon`／`blk_tddi`／`blk_sic`／`blk_gic`；連接器 `KINDS` 拿掉 b2b（舊檔的 b2b 仍可繪製）。
+- **下一項**：E3。
 - **R1 完成**：`afOnResized`（L10602，唯一定義）改為相對基準 `n.afTextScale` 計算；縮小取較小比例、放大取幾何平均；手動改字級後以新字級為基準；被退回的調整不提示。
 - **G1 完成**：連接器模組（af41，約 L4461 起）`pitch(g)`／`barW(g)`；`layout(n,g)` 在格線開啟時寫入 `afGridOffset`；`glyph`／`decorate` 依 `h/(列數+1)` 畫列；`ggNormalize`（L1492）遇到連接器改呼叫 `afConn.layout(n,g)`。已損壞的舊圖：重新套用一次格距即可修正。
 - **AD10 完成**：複查後現行行為已符合（L422 的範本套用不改設計類型），只補測試固定；只有起始畫面依範本的檢視開啟（L554）。
