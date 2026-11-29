@@ -1,0 +1,23 @@
+/**
+ * @patch N9b
+ * @title 多選方塊一起拖曳與方向鍵移動
+ * @layer engine
+ */
+/* N9b: move the selected blocks together: drag one of them, or use the arrow keys (one grid cell; Shift: five). Wires between them keep their manual paths (shifted); wires to other blocks are re-routed. A move that would overlap another block is undone. */
+let groupDrag=null;
+function gridStep(){return Number(model.afGrid?.size)||10}
+function moveCheck(ids,dx,dy){const set=new Set(ids),g=gridStep(),boxOf=n=>{const s=size(n);return{x:n.x,y:n.y,w:s.w,h:s.h}},moved=model.nodes.filter(n=>set.has(n.id)).map(n=>{const b=boxOf(n);return{...b,x:b.x+dx,y:b.y+dy}}),others=model.nodes.filter(n=>!set.has(n.id)).map(boxOf);return !moved.some(a=>others.some(b=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h))}
+function applyMove(ids,base,dx,dy){const set=new Set(ids);for(const n of model.nodes)if(set.has(n.id)){const o=base.nodes.get(n.id);n.x=o.x+dx;n.y=o.y+dy;const el=document.getElementById(n.id);if(el){el.style.left=n.x+'px';el.style.top=n.y+'px'}}
+ for(const e of model.edges){const inA=set.has(e.a.node),inB=set.has(e.b.node);if(!inA&&!inB)continue;const m=base.manual.get(e.id);if(inA&&inB)e.manual=m?m.map(p=>({x:p.x+dx,y:p.y+dy})):null;else e.manual=null;delete e.afRouteOnly;delete e.afLabelMark}}
+function moveBase(ids){const set=new Set(ids);return{nodes:new Map(model.nodes.filter(n=>set.has(n.id)).map(n=>[n.id,{x:n.x,y:n.y}])),manual:new Map(model.edges.map(e=>[e.id,e.manual?clone(e.manual):null]))}}
+function lockedIn(ids){const set=new Set(ids);return model.nodes.some(n=>set.has(n.id)&&n.afLocked)}
+function startGroupDrag(ev,block){const ids=multiIds();if(lockedIn(ids)){notify(tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'));return}groupDrag={ids,block:block.id,start:point(ev),base:moveBase(ids),before:clone(model),dx:0,dy:0,moved:false,pointer:ev.pointerId};view.setPointerCapture(ev.pointerId)}
+function moveGroupDrag(ev){const d=groupDrag,p=point(ev),g=gridStep(),dx=Math.round((p.x-d.start.x)/g)*g,dy=Math.round((p.y-d.start.y)/g)*g;if(dx===d.dx&&dy===d.dy)return;d.dx=dx;d.dy=dy;d.moved=d.moved||dx!==0||dy!==0;applyMove(d.ids,d.base,dx,dy);drawEdges()}
+function endGroupDrag(ev){const d=groupDrag;groupDrag=null;try{view.releasePointerCapture(d.pointer)}catch(e){}
+ if(!d.moved){clearMulti();select({type:'node',id:d.block});return}
+ if(!moveCheck(d.ids,0,0)){model=d.before;render();paintMulti();notify(tr('不能疊在其他方塊上，已放回原位。','Blocks cannot overlap other blocks; the move was undone.'));return}
+ render();commit();paintMulti();inspector()}
+function nudgeGroup(dx,dy){const ids=multiIds();if(ids.length<2)return false;if(lockedIn(ids)){notify(tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'));return true}if(!moveCheck(ids,dx,dy)){notify(tr('前方有其他方塊，無法移動。','Another block is in the way.'));return true}applyMove(ids,moveBase(ids),dx,dy);render();commit();paintMulti();return true}
+window.addEventListener('pointermove',ev=>{if(groupDrag){ev.stopImmediatePropagation();moveGroupDrag(ev)}},true);
+window.addEventListener('pointerup',ev=>{if(groupDrag){ev.stopImmediatePropagation();endGroupDrag(ev)}},true);
+window.addEventListener('keydown',ev=>{if(multi.size<2||editingText(ev)||document.querySelector('dialog[open]')||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!k)return;const s=gridStep()*(ev.shiftKey?5:1);if(nudgeGroup(k[0]*s,k[1]*s)){ev.preventDefault();ev.stopImmediatePropagation()}},true);

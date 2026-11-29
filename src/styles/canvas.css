@@ -1,0 +1,232 @@
+/* Diagram canvas (render/*). Tokens only; per-block colours arrive as custom properties set by
+   render/blocks.ts from the block's style. */
+.af-block-body {
+  fill: var(--block-fill);
+  stroke: var(--block-border);
+  stroke-width: var(--block-border-width);
+}
+.af-block-accent {
+  stroke: var(--block-accent);
+  stroke-width: var(--block-accent-width);
+}
+.af-block text { font-family: var(--block-font); }
+.af-block-title {
+  fill: var(--block-text);
+  font-size: var(--block-title-size);
+  font-weight: 600;
+}
+.af-block-subtitle {
+  fill: var(--block-subtitle);
+  font-size: var(--block-subtitle-size);
+}
+/* power view: accent bar by power role (render/blocks data-role; a block's own accent wins) */
+[data-role="source"] { --block-accent: var(--role-source); }
+[data-role="converter"] { --block-accent: var(--role-converter); }
+[data-role="distribution"] { --block-accent: var(--role-distribution); }
+[data-role="load"] { --block-accent: var(--role-load); }
+/* power view voltage legend in exports (designs/function/power.ts legendNode; 3.29b d) */
+.af-legend-box { fill: var(--color-surface); stroke: var(--color-rule); stroke-width: 1px; }
+.af-legend-title { fill: var(--color-text); font-family: var(--font-ui); font-weight: 600; }
+.af-legend-text { fill: var(--color-text); font-family: var(--font-ui); }
+.af-legend-swatch { fill: none; stroke-width: 4px; stroke-linecap: round; }
+.af-legend-swatch.af-rail-unknown { stroke: var(--rail-unknown); }
+.af-legend-swatch.af-rail-negative { stroke: var(--rail-negative); }
+.af-legend-swatch.af-rail-core { stroke: var(--rail-core); }
+.af-legend-swatch.af-rail-io { stroke: var(--rail-io); }
+.af-legend-swatch.af-rail-logic { stroke: var(--rail-logic); }
+.af-legend-swatch.af-rail-mid { stroke: var(--rail-mid); }
+.af-legend-swatch.af-rail-high { stroke: var(--rail-high); }
+/* power view: blocks unrelated to power are faded (render/blocks faded; 3.29b c) */
+.af-block.is-faded { opacity: var(--block-faded-opacity); }
+/* power view: downstream load vs rating (designs/function/power.ts loadWarning; 3.29b a) */
+.af-load-outline { fill: none; stroke-width: 2.5px; }
+.af-load.is-near .af-load-outline { stroke: var(--load-near); stroke-dasharray: 6 4; }
+.af-load.is-over .af-load-outline { stroke: var(--load-over); }
+.af-load-badge { fill: var(--load-badge); stroke: var(--load-badge-rule); stroke-width: 1px; }
+.af-load.is-near .af-load-badge { fill: var(--load-near-tint); stroke: var(--load-near); }
+.af-load.is-over .af-load-badge { fill: var(--load-over-tint); stroke: var(--load-over); }
+.af-load-text { fill: var(--load-ink); font-weight: 600; }
+.af-load.is-near .af-load-text { fill: var(--load-near-ink); }
+.af-load.is-over .af-load-text { fill: var(--load-over-ink); }
+/* power view metric strip (designs/function/power.ts; V2 .block-metrics) */
+.af-metrics-strip { fill: var(--metric-strip); }
+.af-metrics-rule { stroke: var(--metric-rule); stroke-width: 1px; }
+.af-metric-key { fill: var(--metric-key); }
+.af-metric-value { fill: var(--metric-value); }
+.af-metric-value.is-empty { fill: var(--metric-empty); }
+.af-metric-unit { fill: var(--metric-unit); }
+.af-block-ref {
+  fill: var(--block-subtitle);
+  font-size: var(--block-ref-size);
+  font-weight: var(--weight-medium);
+}
+.af-port-dot {
+  fill: var(--port-fill);
+  stroke: var(--port-stroke);
+  stroke-width: var(--border-width);
+}
+.af-port[data-connected="true"] .af-port-dot { fill: var(--port-stroke); }
+.af-port-label {
+  fill: var(--port-label);
+  font-size: var(--port-label-size);
+  font-weight: var(--weight-medium);
+}
+.af-block-selection {
+  fill: none;
+  stroke: var(--selection-stroke);
+  stroke-width: 2px;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+.af-block.is-locked .af-block-body { stroke-dasharray: 6 3; }
+
+/* wires, junctions, labels (render/wires.ts) */
+.af-wire { fill: none; stroke-linejoin: round; stroke-linecap: square; }
+.af-wire-signal { stroke: var(--wire-signal); stroke-width: var(--wire-width-signal); }
+.af-wire-power { stroke: var(--wire-power); stroke-width: var(--wire-width-power); }
+.af-wire-clock { stroke: var(--wire-clock); stroke-width: var(--wire-width-clock); }
+.af-wire-bus { stroke: var(--wire-bus); stroke-width: var(--wire-width-bus); }
+.af-arrow.af-wire-signal { fill: var(--wire-signal); }
+.af-arrow.af-wire-power { fill: var(--wire-power); }
+.af-arrow.af-wire-clock { fill: var(--wire-clock); }
+.af-arrow.af-wire-bus { fill: var(--wire-bus); }
+.af-arrow { stroke: none; }
+/* power wires coloured by rail voltage in the power view (render/wires tone; 3.29b b) */
+.af-wire-group.is-rail-unknown .af-wire { stroke: var(--rail-unknown); }
+.af-arrow.af-rail-unknown { fill: var(--rail-unknown); }
+.af-wire-group.is-rail-negative .af-wire { stroke: var(--rail-negative); }
+.af-arrow.af-rail-negative { fill: var(--rail-negative); }
+.af-wire-group.is-rail-core .af-wire { stroke: var(--rail-core); }
+.af-arrow.af-rail-core { fill: var(--rail-core); }
+.af-wire-group.is-rail-io .af-wire { stroke: var(--rail-io); }
+.af-arrow.af-rail-io { fill: var(--rail-io); }
+.af-wire-group.is-rail-logic .af-wire { stroke: var(--rail-logic); }
+.af-arrow.af-rail-logic { fill: var(--rail-logic); }
+.af-wire-group.is-rail-mid .af-wire { stroke: var(--rail-mid); }
+.af-arrow.af-rail-mid { fill: var(--rail-mid); }
+.af-wire-group.is-rail-high .af-wire { stroke: var(--rail-high); }
+.af-arrow.af-rail-high { fill: var(--rail-high); }
+.af-wire-group.is-invalid .af-wire { stroke: var(--color-danger); stroke-dasharray: 6 4; }
+.af-wire-group.is-muted { opacity: var(--wire-muted-opacity); }
+.af-wire-selected { fill: none; stroke: var(--color-selection); stroke-width: 9px; stroke-linejoin: round; }
+.af-wire-label {
+  fill: var(--wire-label);
+  font-family: var(--font-ui);
+  font-size: var(--wire-label-size);
+  font-weight: var(--weight-medium);
+  stroke: var(--wire-label-halo);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.af-junction { fill: var(--junction-fill); stroke: var(--color-surface); stroke-width: 1.4px; }
+.af-junction.is-selected { stroke: var(--selection-stroke); stroke-width: 3px; }
+
+/* free text (render/texts.ts) */
+.af-text-body { font-family: var(--font-ui); white-space: pre; }
+.af-text-selection { fill: none; stroke: var(--selection-stroke); stroke-width: 1.5px; stroke-dasharray: 4 3; pointer-events: none; }
+
+/* parts library: symbols and voltage badges (designs/function/parts.ts) */
+.af-part-glyph {
+  color: var(--part-stroke);
+  fill: none;
+  stroke: var(--part-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.af-part-value { fill: var(--part-label); font-family: var(--font-ui); font-size: 12px; font-weight: 600; }
+.af-part-value.af-rail-unknown, .af-rail-unknown .af-rail-text { fill: var(--rail-unknown); }
+.af-part-value.af-rail-negative, .af-rail-negative .af-rail-text { fill: var(--rail-negative); }
+.af-part-value.af-rail-core, .af-rail-core .af-rail-text { fill: var(--rail-core); }
+.af-part-value.af-rail-io, .af-rail-io .af-rail-text { fill: var(--rail-io); }
+.af-part-value.af-rail-logic, .af-rail-logic .af-rail-text { fill: var(--rail-logic); }
+.af-part-value.af-rail-mid, .af-rail-mid .af-rail-text { fill: var(--rail-mid); }
+.af-part-value.af-rail-high, .af-rail-high .af-rail-text { fill: var(--rail-high); }
+.af-rail-pill { fill: var(--rail-surface); stroke-width: 1px; }
+.af-rail-unknown .af-rail-pill, .af-rail-unknown .af-rail-bolt { stroke: var(--rail-unknown); }
+.af-rail-negative .af-rail-pill, .af-rail-negative .af-rail-bolt { stroke: var(--rail-negative); }
+.af-rail-core .af-rail-pill, .af-rail-core .af-rail-bolt { stroke: var(--rail-core); }
+.af-rail-io .af-rail-pill, .af-rail-io .af-rail-bolt { stroke: var(--rail-io); }
+.af-rail-logic .af-rail-pill, .af-rail-logic .af-rail-bolt { stroke: var(--rail-logic); }
+.af-rail-mid .af-rail-pill, .af-rail-mid .af-rail-bolt { stroke: var(--rail-mid); }
+.af-rail-high .af-rail-pill, .af-rail-high .af-rail-bolt { stroke: var(--rail-high); }
+.af-rail-bolt { fill: none; stroke-width: 1.9px; stroke-linecap: round; stroke-linejoin: round; }
+.af-rail-text { font-family: var(--font-ui); font-size: 12px; font-weight: 600; }
+
+/* area frames (render/frames.ts) */
+.af-frame-box { fill: none; stroke-width: 1.5px; }
+.af-frame-dash .af-frame-box { stroke-dasharray: 7 5; }
+.af-frame-fill .af-frame-box { fill-opacity: 0.09; }
+.af-frame-tab { stroke-width: 1px; }
+.af-frame-name { font-family: var(--font-ui); font-size: 13px; font-weight: 600; }
+.af-frame-teal .af-frame-box, .af-frame-teal .af-frame-tab { stroke: var(--frame-teal-line); }
+.af-frame-teal .af-frame-tab { fill: var(--frame-teal-tab); }
+.af-frame-teal .af-frame-name { fill: var(--frame-teal-ink); }
+.af-frame-teal.af-frame-fill .af-frame-box { fill: var(--frame-teal-line); }
+.af-frame-blue .af-frame-box, .af-frame-blue .af-frame-tab { stroke: var(--frame-blue-line); }
+.af-frame-blue .af-frame-tab { fill: var(--frame-blue-tab); }
+.af-frame-blue .af-frame-name { fill: var(--frame-blue-ink); }
+.af-frame-blue.af-frame-fill .af-frame-box { fill: var(--frame-blue-line); }
+.af-frame-amber .af-frame-box, .af-frame-amber .af-frame-tab { stroke: var(--frame-amber-line); }
+.af-frame-amber .af-frame-tab { fill: var(--frame-amber-tab); }
+.af-frame-amber .af-frame-name { fill: var(--frame-amber-ink); }
+.af-frame-amber.af-frame-fill .af-frame-box { fill: var(--frame-amber-line); }
+.af-frame-gray .af-frame-box, .af-frame-gray .af-frame-tab { stroke: var(--frame-gray-line); }
+.af-frame-gray .af-frame-tab { fill: var(--frame-gray-tab); }
+.af-frame-gray .af-frame-name { fill: var(--frame-gray-ink); }
+.af-frame-gray.af-frame-fill .af-frame-box { fill: var(--frame-gray-line); }
+.af-frame-selection { fill: none; stroke: var(--selection-stroke); stroke-width: 1.5px; stroke-dasharray: 4 3; pointer-events: none; }
+.af-frame-handle, .af-block-handle { fill: var(--color-surface); stroke: var(--selection-stroke); stroke-width: 1.5px; }
+.af-block-handle { cursor: nwse-resize; }
+.af-segment-handle, .af-corner-handle { fill: var(--color-surface); stroke: var(--selection-stroke); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.af-corner-handle { cursor: move; }
+.af-segment-handle { cursor: grab; }
+.af-path-invalid { fill: none; stroke: var(--color-danger); stroke-width: 2px; stroke-dasharray: 6 4; }
+
+/* connectors (designs/function/connector.ts; V2 .af41-*) */
+.af-conn-glyph { stroke-width: 1.6px; }
+.af-conn-bar { fill: var(--color-surface); }
+.af-conn-stiffener { fill: var(--part-stroke); fill-opacity: 0.14; stroke: none; }
+.af-conn-split { stroke-dasharray: 3 3; stroke-width: 1px; }
+.af-conn-title { fill: var(--part-label); font-family: var(--font-ui); font-size: 12px; font-weight: 600; }
+.af-conn-num, .af-conn-more { fill: var(--conn-num); font-family: var(--font-ui); font-size: 10px; }
+.af-conn-more { font-weight: 600; }
+.af-conn-name { fill: var(--part-label); font-family: var(--font-ui); font-size: 11.5px; }
+.af-conn-name.is-both { fill: var(--conn-name-both); font-size: 10.5px; }
+
+/* schedule colour themes (V2 scheduleThemes L780–L783): the tokens of one theme replace the --sched-* set */
+[data-sched-theme="mint"] { --sched-card: var(--sched-mint-card); --sched-border: var(--sched-mint-border); --sched-ink: var(--sched-mint-ink); --sched-muted: var(--sched-mint-muted); --sched-badge: var(--sched-mint-badge); --sched-accent: var(--sched-mint-accent); --sched-line: var(--sched-mint-line); --sched-branch: var(--sched-mint-branch); }
+[data-sched-theme="slate"] { --sched-card: var(--sched-slate-card); --sched-border: var(--sched-slate-border); --sched-ink: var(--sched-slate-ink); --sched-muted: var(--sched-slate-muted); --sched-badge: var(--sched-slate-badge); --sched-accent: var(--sched-slate-accent); --sched-line: var(--sched-slate-line); --sched-branch: var(--sched-slate-branch); }
+[data-sched-theme="amber"] { --sched-card: var(--sched-amber-card); --sched-border: var(--sched-amber-border); --sched-ink: var(--sched-amber-ink); --sched-muted: var(--sched-amber-muted); --sched-badge: var(--sched-amber-badge); --sched-accent: var(--sched-amber-accent); --sched-line: var(--sched-amber-line); --sched-branch: var(--sched-amber-branch); }
+/* schedule timeline (designs/schedule/render.ts; V2 drawEdges L688 / export L754, "engineering blue") */
+.af-schedule text { font-family: var(--font-ui); }
+.af-sched-link-line { fill: none; stroke: var(--sched-line); stroke-width: var(--sched-link-width); stroke-linejoin: round; }
+.af-sched-link-arrow { fill: none; stroke: var(--sched-line); stroke-width: var(--sched-thin-width); }
+.af-sched-link.is-selected .af-sched-link-line { stroke: var(--selection-stroke); stroke-width: 3px; }
+.af-sched-link.is-selected .af-sched-link-arrow { stroke: var(--selection-stroke); }
+.af-sched-interval rect { fill: var(--sched-card); stroke: var(--sched-border); }
+.af-sched-interval text { fill: var(--sched-ink); }
+.af-sched-stem { fill: none; stroke: var(--sched-accent); stroke-width: var(--sched-thin-width); stroke-linejoin: round; }
+.af-sched-tick { stroke: var(--sched-border); stroke-width: 2px; }
+.af-sched-tick.is-open { stroke-dasharray: 4 4; }
+.af-sched-fork { fill: var(--sched-badge); stroke: var(--sched-branch); stroke-width: 1.5px; }
+.af-sched-fork-label { fill: var(--sched-branch); font-size: 11px; }
+.af-sched-dot { fill: var(--sched-accent); stroke: var(--sched-ring); stroke-width: 3px; }
+.af-sched-dot.is-selected { fill: var(--selection-stroke); }
+.af-sched-milestone { fill: var(--sched-milestone); stroke: var(--sched-ring); stroke-width: 2px; }
+.af-sched-card-body { fill: var(--sched-card); stroke: var(--sched-border); stroke-width: var(--sched-card-width); }
+.af-sched-title { fill: var(--sched-ink); font-weight: 700; }
+.af-sched-note { fill: var(--sched-muted); font-weight: 400; }
+.af-sched-rule { stroke: var(--sched-border); }
+.af-sched-date { fill: var(--sched-ink); font-weight: 500; }
+.af-sched-chip rect { fill: var(--sched-badge); }
+.af-sched-chip text { fill: var(--sched-ink); font-size: 11px; font-weight: 600; }
+.af-sched-chip.is-doing rect { fill: var(--sched-doing); }
+.af-sched-chip.is-doing text { fill: var(--sched-on-status); }
+.af-sched-chip.is-done rect { fill: var(--sched-done); }
+.af-sched-chip.is-done text { fill: var(--sched-on-status); }
+.af-sched-chip.is-milestone text { fill: var(--sched-milestone); }
+.af-sched-chip.is-issue rect { fill: var(--sched-issue-tint); }
+.af-sched-chip.is-issue text { fill: var(--sched-issue); }
+.af-sched-selection { fill: none; stroke: var(--selection-stroke); stroke-width: 2px; }
+.af-sched-guide { stroke: var(--selection-stroke); stroke-width: 1px; stroke-dasharray: 4 4; }

@@ -1,0 +1,42 @@
+/**
+ * @patch S3
+ * @title 右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布）
+ * @layer shell
+ * @anchor menu [role=menu].af2-ctx
+ * @anchor menu [role=menu].af2-ctx .af2-menu-item .af2-menu-label
+ */
+// The shell builds the context menu when it opens; the items are added to it then, with the shell's own
+// classes, before the delete group. Right-clicking a block outside a multi-selection clears it; inside one,
+// the menu works on all selected blocks and the multi-selection is restored when the menu closes.
+let ctxTarget=null;
+const CTX_ICONS={cut:CLIP_ICONS.cut,copy:CLIP_ICONS.copy,paste:CLIP_ICONS.paste,del:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'};
+function onContextMenu(ev){if(!blockDesign())return;const block=ev.target.closest?.('#blocks .block'),text=ev.target.closest?.('.free-text');
+ ctxTarget=block?{kind:'block',id:block.id}:text?{kind:'text',id:text.dataset.textId}:(ev.target===view||ev.target.id==='world')?{kind:'canvas'}:null;
+ if(ctxTarget?.kind==='block'&&multi.size>1){if(!multi.has(ctxTarget.id))clearMulti();else ctxTarget.multi=multiIds()}else if(multi.size&&ctxTarget)clearMulti()}
+// The shell closes its menu on Esc, and Esc also clears the selection: run the action first, then close,
+// then put back the selection (and multi-selection) the action left.
+function closeShellMenu(){const sel=selection?{...selection}:null,many=multiIds();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));requestAnimationFrame(()=>{if(many.length>1)setMulti(many,{quiet:true});else if(sel&&(sel.type!=='node'||model.nodes.some(n=>n.id===sel.id))&&(sel.type!=='text'||(model.texts||[]).some(t=>t.id===sel.id)))select(sel)})}
+function menuItem(icon,label,hint,run,danger){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.className='af2-menu-item v2f-ctx-item'+(danger?' is-danger':'');b.tabIndex=-1;
+ b.innerHTML='<span class="af2-menu-icon" aria-hidden="true"><svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" height="1em" width="1em">'+CTX_ICONS[icon]+'</svg></span><span class="af2-menu-label"></span>'+(hint?'<span class="af2-menu-hint"></span>':'');
+ b.querySelector('.af2-menu-label').textContent=label;if(hint)b.querySelector('.af2-menu-hint').textContent=hint;
+ b.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const t=ctxTarget;ctxTarget=null;run(t);closeShellMenu()});return b}
+function fillContextMenu(menu){if(menu.dataset.v2fClip||!ctxTarget||!blockDesign())return;menu.dataset.v2fClip='1';const t=ctxTarget,k=navigator.platform?.startsWith('Mac')?'⌘':'Ctrl+',items=[];
+ const restore=()=>{if(t.multi?.length>1){setMulti(t.multi,{quiet:true})}};
+ if(t.kind==='block'&&t.multi){const n=t.multi.length;items.push(menuItem('cut',tr('剪下 '+n+' 個方塊','Cut '+n+' blocks'),k+'X',()=>{restore();cutSelection()}),menuItem('copy',tr('複製 '+n+' 個方塊','Copy '+n+' blocks'),k+'C',()=>{restore();copySelection()}))}
+ else if(t.kind==='block'||t.kind==='text')items.push(menuItem('cut',tr('剪下','Cut'),k+'X',()=>cutSelection()),menuItem('copy',tr('複製','Copy'),k+'C',()=>copySelection()));
+ if(clip)items.push(menuItem('paste',tr('貼上','Paste'),k+'V',()=>{restore();pasteClipboard()}));
+ if(t.kind==='block'&&t.multi)items.push(menuItem('del',tr('刪除 '+t.multi.length+' 個方塊','Delete '+t.multi.length+' blocks'),'Del',()=>{restore();deleteMulti()},true));
+ if(t.kind==='block'&&t.multi)for(const it of menu.querySelectorAll('.af2-menu-item.is-danger:not(.v2f-ctx-item)'))it.classList.add('v2f-ctx-hidden'); // the shell's single-block delete; ours deletes all selected
+ if(!items.length)return;const sep=document.createElement('div');sep.className='af2-menu-sep v2f-ctx-item';sep.setAttribute('role','separator');
+ const before=menu.querySelector('.af2-menu-sep');if(before)before.before(sep,...items);else menu.append(sep,...items);
+ for(const x of menu.querySelectorAll('.af2-menu-sep:not(.v2f-ctx-item)')){let n=x.nextElementSibling;while(n&&n.classList.contains('v2f-ctx-hidden'))n=n.nextElementSibling;if(!n||n.classList.contains('af2-menu-sep'))x.classList.add('v2f-ctx-hidden')}}
+function watchContextMenus(){const m=document.querySelector('[role=menu].af2-ctx');if(m)fillContextMenu(m);else if(ctxTarget){const t=ctxTarget;ctxTarget=null;const act=document.activeElement,typing=!!act&&(act.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName));if(t.multi&&!typing&&t.multi.every(id=>model.nodes.some(n=>n.id===id))&&selection?.type==='node'&&t.multi.includes(selection.id))setMulti(t.multi,{quiet:true})}}
+// Keyboard: the shell moves only through its own items, so with added items the arrows are handled here.
+function menuKeys(ev){const m=document.querySelector('[role=menu].af2-ctx');if(!m||!m.querySelector('.v2f-ctx-item'))return;const list=[...m.querySelectorAll('[role=menuitem]')].filter(i=>!i.classList.contains('v2f-ctx-hidden')&&!i.disabled),i=list.indexOf(document.activeElement);
+ if(['ArrowDown','ArrowUp','Home','End'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();const n=ev.key==='Home'?0:ev.key==='End'?list.length-1:ev.key==='ArrowDown'?(i+1)%list.length:(i<=0?list.length-1:i-1);list[n]?.focus();return}
+ if((ev.key==='Enter'||ev.key===' ')&&document.activeElement?.classList.contains('v2f-ctx-item')){ev.preventDefault();ev.stopImmediatePropagation();document.activeElement.click()}}
+window.addEventListener('keydown',menuKeys,true);
+window.addEventListener('contextmenu',onContextMenu,true);
+new MutationObserver(watchContextMenus).observe(document.body,{childList:true,subtree:true});
+{const css=document.createElement('style');css.textContent='[role=menu] .v2f-ctx-hidden{display:none!important}';document.head.append(css)}
+window.afContextMenu={fill:fillContextMenu};

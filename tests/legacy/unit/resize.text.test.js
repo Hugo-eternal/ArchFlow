@@ -1,0 +1,53 @@
+// module: designs:function — v2-fix R1 (user report 2026-11-29): text follows a resized block both ways.
+// V2.10.1 multiplied the current sizes by min(w ratio, h ratio) on every resize, so shrinking shrank the text but
+// growing one side never grew it, and shrinking then growing back left it smaller than before (20 → 13.8 → 18.5).
+// Now sizes are relative to a base: shrinking uses the smaller ratio, growing the geometric mean; back to the
+// base size restores the text exactly; a size changed by hand becomes the new base; a rejected resize says nothing.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { openApp } from '../../helpers/load-app.js';
+
+describe('text follows a resized block (R1)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+
+  const info = () => app.eval(() => { const n = model.nodes[1]; return { w: n.w, h: n.h, title: Math.round(n.appearance.titleSize * 10) / 10, sub: Math.round((n.afFont?.subtitle || 0) * 10) / 10, note: document.getElementById('notice').textContent }; });
+  const drag = async (dx, dy) => {
+    const h = await app.eval(() => { const r = document.querySelector('#' + model.nodes[1].id + ' .resize').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const m = app.page.mouse;
+    await m.move(h.x, h.y); await m.down(); await m.move(h.x + dx / 2, h.y + dy / 2, { steps: 5 }); await m.move(h.x + dx, h.y + dy, { steps: 5 }); await m.up();
+    await new Promise(r => setTimeout(r, 200));
+    return info();
+  };
+
+  it('shrinks with the block and grows back to the same size', async () => {
+    const start = await info();
+    expect(start).toMatchObject({ w: 260, h: 160, title: 20 });
+    const small = await drag(-80, -40);
+    expect(small).toMatchObject({ w: 180, h: 120, title: 13.8 });
+    expect(small.note).toMatch(/69%/);
+    const back = await drag(80, 40);
+    expect(back).toMatchObject({ w: 260, h: 160, title: 20 });
+  });
+
+  it('growing one side grows the text (geometric mean)', async () => {
+    const r = await drag(0, 80);
+    expect(r).toMatchObject({ w: 260, h: 240 });
+    expect(r.title).toBeCloseTo(20 * Math.sqrt(1.5), 0);
+  });
+
+  it('a size changed by hand becomes the new base', async () => {
+    await app.eval(() => { const n = model.nodes[1]; n.appearance = { ...n.appearance, titleSize: 30 }; render(); commit(); });
+    const r = await drag(0, -80);
+    expect(r).toMatchObject({ w: 260, h: 160 });
+    expect(r.title).toBeCloseTo(30 * 160 / 240, 0);
+  });
+
+  it('a resize rejected by the grid rules leaves the text and does not report a scale', async () => {
+    const before = await info();
+    const r = await drag(200, 0);
+    expect(r.w).toBe(before.w); // grows into the next block: rejected
+    expect(r.title).toBe(before.title);
+    expect(r.note).not.toMatch(/文字已跟著方塊縮放/);
+  });
+});
