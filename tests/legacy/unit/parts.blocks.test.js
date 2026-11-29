@@ -40,6 +40,7 @@ describe('common blocks (AD5)', () => {
     for (const id of ['blk_buck', 'blk_ldo', 'blk_bb']) { expect(types(id)).toMatchObject({ VIN: 'power', VOUT: 'power', EN: 'in' }); expect(r[id].role).toBe('converter'); }
     expect(types('blk_pmic')).toMatchObject({ VIN: 'power', AVDD: 'power', AVEE: 'power', VGH: 'power', VGL: 'power', I2C: 'io' });
     for (const id of ['blk_mcu', 'blk_soc', 'blk_deser', 'blk_tcon', 'blk_tddi', 'blk_sic']) { expect(types(id).VDD).toBe('power'); expect(r[id].role).toBe('load'); }
+    expect(types('blk_sic')).toMatchObject({ IN: 'in', OUT: 'out' });
     expect(types('blk_gic')).toMatchObject({ VGH: 'power', VGL: 'power', CTRL: 'in', OUT: 'out' });
     expect(types('blk_deser')).toMatchObject({ LINK: 'in', LVDS: 'out' });
   });

@@ -594,3 +594,7 @@
 - 實作：`PARTS` 新欄位 `pins3`；`canTurn`、`rotate`、`glyphSvg`、`placeSymbolPins`、符號面板、`partsStep`（約 L3941–L4119）；`docs/parts-library.md` 補欄位說明。
 - **測試**：新增 `parts.mos`（NMOS 接腳位置與類型、四次旋轉的接腳邊、回到原位、接腳 id 不變、面板按鈕、存檔 180°；PMOS 接腳）；`parts.registry` 共通檢查涵蓋兩者。
 
+### E5 背對背 MOS：取消；Source IC 接腳位置修正
+- 背對背 MOS 常用方塊經使用者決定不加入。
+- **修正**：Source IC／DDI 的 OUT 接腳改到右側（原本在下方，接腳名稱會壓到副標題）。
+- **測試**：`parts.blocks` 檢查 Source IC 的 IN／OUT 類型。
