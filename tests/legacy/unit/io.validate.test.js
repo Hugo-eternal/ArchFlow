@@ -173,3 +173,38 @@ describe('load-failure message (B9)', () => {
     });
   }
 });
+
+// v2-fix B18: opening a file that needed silent repairs says how many values were repaired
+describe('repair count after opening a file (B18)', () => {
+  for (const [locale, clean, repaired] of [
+    ['zh-Hant', '已開啟 1 張設計。', '已自動修補 4 處不正確的資料。'],
+    ['en', 'Opened 1 designs.', 'Repaired 4 invalid value(s).'],
+  ]) {
+    it(`${locale}: counts replaced values and says nothing for a clean file`, async () => {
+      const app = await openApp({ locale });
+      try {
+        await app.createProject('function');
+        const project = await app.eval(() => projectData());
+        // every text the status line shows while the file opens (later messages may replace it)
+        const open = async body => {
+          await app.eval(() => { window.__notes = []; new MutationObserver(() => window.__notes.push(document.querySelector('#notice').textContent.trim())).observe(document.querySelector('#notice'), { childList: true, characterData: true, subtree: true }); });
+          const on = async d => { await d.accept(); };
+          app.page.on('dialog', on);
+          await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(body)) });
+          await app.page.waitForFunction(() => window.__notes.some(t => /已開啟|Opened/.test(t)));
+          app.page.off('dialog', on);
+          return app.eval(() => window.__notes.find(t => /已開啟|Opened/.test(t)));
+        };
+        expect(await open(project)).toBe(clean);
+        const bad = JSON.parse(JSON.stringify(project)), d = bad.designs[0].diagram;
+        d.nodes[0].color = 'red';                // not #rrggbb
+        d.nodes[1].role = 'boss';                // unknown role
+        d.nodes[0].ports[0].type = 'analog';     // unknown pin type
+        d.edges[0].kind = 'laser';               // unknown line kind
+        const msg = await open(bad);
+        expect(msg).toContain(repaired);
+        expect(await app.eval(() => model.nodes[0].color)).toBe('#2563eb');
+      } finally { await app.close(); }
+    });
+  }
+});

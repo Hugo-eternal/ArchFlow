@@ -115,7 +115,7 @@ V2 用「後面的程式再包一層」的方式修改函式，同一個函式�
 | B15 | 匯出檔名固定為 `circuit-architecture.svg`／`current-architecture.png` | 匯出程式 L399 起 | 改用「專案名 - 設計名」（**2026-11-28 隨 M7 完成**，L565） |
 | B16 | 小工具視窗沒有「關閉」按鈕，也不能按 Esc 關閉 | `af2-tool-scrim` | 加關閉按鈕與 Esc（要在殼層外加補丁層）（**2026-11-29**：實測工具標題列本來就有「×」；已補 Esc，見 `v2-fix` 補丁區） |
 | B17 | 匯出 SVG 從畫面 DOM 複製樣式，必須有畫面才能匯出 | `exportSvgDocument` | 選做：把顏色、線寬、字型寫成屬性 |
-| B18 | 開檔驗證會默默略過或修補錯誤資料（未知欄位、超出範圍、指向不存在接腳的線、重複 id） | `validateDiagram` | 選做：至少在狀態列告知「已修補 N 處」 |
+| B18 | 開檔驗證會默默略過或修補錯誤資料（未知欄位、超出範圍、指向不存在接腳的線、重複 id） | `validateDiagram` | **完成**：狀態列告知「已自動修補 N 處」（被換成預設或截斷的值；拒絕開檔的錯誤與未知欄位不計） |
 
 ## 3. 可從 V3 帶回 V2 的改進（選做）
 
@@ -388,8 +388,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **M0–M7 完成**：功能方塊與電源架構共用一套引擎與接腳模型，可就地切換檢視。
 - **O2 進行中**：`projectData` 完成（L555 單一定義）；`exportSvgDocument` 完成（L390 管線＋`afExportSteps` 具名步驟；新的匯出後處理請 `afExportSteps.push(function 名稱(prev,...args){…})`，不要再包覆）；`drawEdges` 完成（L299 管線：`afDrawPre`／`afScheduleEdges`／`afDrawPost`）；`validateDiagram` 完成（L358 管線：`afScheduleValidate`／`afValidatePost`，`afValidateBefore(step,raw)`）；`render` 完成（L308 `afRenderLayers` 具名中介層，`function 名稱(next,…)`；新的繪製行為請加一個中介層或直接改對應層，不要再 `render=function`）；`inspector` 完成（L314 `afInspectorLayers`）。**O2 完成**。跨行的層用 `清單[清單.length]=function 名稱(__r,…){…};` 寫法，只改開頭與內層呼叫、不必找結尾。轉換工具 `scripts/audit/flatten-wrappers.mjs`（只處理單行完整的包覆層，跨行的要手動改）。攤平時要注意：被包覆的層常在閉包裡用到只有該閉包看得到的名稱，需要在原層位置用 `window.X=` 公開（不是包覆層）。
 - **D1、D2、D24、D25、D27 完成**：中英兩份檔案行號完全對齊（en 不再多 8 行），`check-locales` 只剩 1 處容許（翻譯過的註解）。
-- **B13、B14、B16 完成**。
-- **下一項**：P3 選做 B17（匯出不依賴畫面）、B18（開檔修補提示）；O4／B12 屬性面板延遲改寫改成同步（風險高，分步做）、D10–D12（需補整理預覽 E2E）、P3（B13–B18）。D10–D12 建議在 O2 的 render／inspector 前補整理預覽 E2E 後一併處理。
+- **B13、B14、B16、B18 完成**（B18：`afRepairs`／`afCountRepairs`，L358）。
+- **下一項**：P3 選做 B17（匯出不依賴畫面）；O4／B12 屬性面板延遲改寫改成同步（風險高，分步做）、D10–D12（需補整理預覽 E2E）、P3（B13–B18）。D10–D12 建議在 O2 的 render／inspector 前補整理預覽 E2E 後一併處理。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。
