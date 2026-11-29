@@ -360,7 +360,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] M7 合併收尾（說明、狀態列、匯出檔名、程式地圖）
 - [x] O2 攤平覆寫鏈：projectData → exportSvgDocument → drawEdges → validateDiagram → render → inspector
 - [ ] O4 屬性面板延遲改寫（microtask／timer 的 `enhance()`）改成同步產生（B12）
-- [ ] D1、D2、D24、D25、D27 其他死碼
+- [x] D1、D2、D24、D25、D27 其他死碼
 - [ ] P3（B12–B18）與第 3 節選做項目
 - [ ] 發佈 V2.11.0（人工驗收後）
 
@@ -387,8 +387,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **M6 完成**：屬性面板「設計檢視」＋Shift＋V；`syncViewType()`；補丁區 `<script id="v2-fix">` 已建立（檔案末端）。殼層的設計選單與指令面板無原始碼，未加入切換指令。
 - **M0–M7 完成**：功能方塊與電源架構共用一套引擎與接腳模型，可就地切換檢視。
 - **O2 進行中**：`projectData` 完成（L555 單一定義）；`exportSvgDocument` 完成（L390 管線＋`afExportSteps` 具名步驟；新的匯出後處理請 `afExportSteps.push(function 名稱(prev,...args){…})`，不要再包覆）；`drawEdges` 完成（L299 管線：`afDrawPre`／`afScheduleEdges`／`afDrawPost`）；`validateDiagram` 完成（L358 管線：`afScheduleValidate`／`afValidatePost`，`afValidateBefore(step,raw)`）；`render` 完成（L308 `afRenderLayers` 具名中介層，`function 名稱(next,…)`；新的繪製行為請加一個中介層或直接改對應層，不要再 `render=function`）；`inspector` 完成（L314 `afInspectorLayers`）。**O2 完成**。跨行的層用 `清單[清單.length]=function 名稱(__r,…){…};` 寫法，只改開頭與內層呼叫、不必找結尾。轉換工具 `scripts/audit/flatten-wrappers.mjs`（只處理單行完整的包覆層，跨行的要手動改）。攤平時要注意：被包覆的層常在閉包裡用到只有該閉包看得到的名稱，需要在原層位置用 `window.X=` 公開（不是包覆層）。
-- **D25、D24、D1、D2 完成**。
-- **下一項**：D27（英文版獨有的文字整理）；O4／B12 屬性面板延遲改寫改成同步（風險高，分步做）、D10–D12（需補整理預覽 E2E）、P3（B13–B18）。D10–D12 建議在 O2 的 render／inspector 前補整理預覽 E2E 後一併處理。
+- **D1、D2、D24、D25、D27 完成**：中英兩份檔案行號完全對齊（en 不再多 8 行），`check-locales` 只剩 1 處容許（翻譯過的註解）。
+- **下一項**：P3（B13 對比、B14 說明文字、B16 小工具關閉、B17／B18 選做）；O4／B12 屬性面板延遲改寫改成同步（風險高，分步做）、D10–D12（需補整理預覽 E2E）、P3（B13–B18）。D10–D12 建議在 O2 的 render／inspector 前補整理預覽 E2E 後一併處理。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。

@@ -44,15 +44,10 @@ export function structuralHunks(A, B, W = 60) {
 }
 
 // Known, intentional differences (docs/v3-audit.md §3.2). Remove a rule when its fix lands
-// (B9 unified the load-failure message on 2026-11-28; D27 removes the en-only text tidy).
+// (B9 unified the load-failure message; D27 made the en-only text tidy and the EN flags identical in both files — 2026-11-28).
 export const ALLOWED = [
   { id: 'translated comment (audit §3.2 #2)',
     test: h => h.A.length === h.B.length && h.A.length > 0 && [...h.A, ...h.B].every(l => /^\s*\/\//.test(l)) },
-  { id: 'en-only v147-en-text-tidy script (audit §3.2 #3, removed by D27)',
-    test: h => h.B.some(l => l.includes('<script id="v147-en-text-tidy">')) && h.A.length <= 1 &&
-      (h.A.length === 0 || h.B[h.B.length - 1].endsWith(h.A[0])) },
-  { id: 'hard-coded EN flag (audit §3.2 #4–#7)',
-    test: h => h.A.length === h.B.length && h.A.length > 0 && h.A.every((l, k) => l.replace(/\bEN=false\b/g, 'EN=true') === h.B[k]) },
 ];
 
 function main() {

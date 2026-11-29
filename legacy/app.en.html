@@ -2358,15 +2358,7 @@ body:not(.text-selected-v19) #scheduleAppearanceRegion > :not(.text-ux-appearanc
  requestAnimationFrame(applyReleaseVersion);
  window.addEventListener('load',applyReleaseVersion,{once:true});
 })();</script>
-<script id="v147-en-text-tidy">(()=>{
- const fix=t=>t.replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/\s+([,.;:])(?=\s|$)/g,'$1').replace(/“\s+/g,'“').replace(/\s+”/g,'”').replace(/(\S) {2,}(?=\S)/g,'$1 ');
- const skip=el=>!el||el.closest('#world,[contenteditable="true"],textarea,script,style,.free-text');
- const text=n=>{if(skip(n.parentElement))return;const v=fix(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v};
- const attrs=el=>{for(const a of ['title','aria-label','placeholder']){const v=el.getAttribute&&el.getAttribute(a);if(v){const f=fix(v);if(f!==v)el.setAttribute(a,f)}}};
- const sweep=root=>{if(root.nodeType===3){text(root);return}if(root.nodeType!==1||skip(root))return;attrs(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){if(n.nodeType===3)text(n);else if(!skip(n))attrs(n)}};
- sweep(document.body);
- new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')text(m.target);else if(m.type==='attributes')attrs(m.target);else m.addedNodes.forEach(sweep)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
-})();</script><style id="af15-theme">/* ArchFlow V1.5 · "drafting ink + copper trace" */
+<script id="v147-en-text-tidy">(()=>{/* D27: English-only text tidy (extra spaces before punctuation, inside brackets); same code in both files */if(document.documentElement.lang!=='en')return;const fix=t=>t.replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/\s+([,.;:])(?=\s|$)/g,'$1').replace(/“\s+/g,'“').replace(/\s+”/g,'”').replace(/(\S) {2,}(?=\S)/g,'$1 ');const skip=el=>!el||el.closest('#world,[contenteditable="true"],textarea,script,style,.free-text');const text=n=>{if(skip(n.parentElement))return;const v=fix(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v};const attrs=el=>{for(const a of ['title','aria-label','placeholder']){const v=el.getAttribute&&el.getAttribute(a);if(v){const f=fix(v);if(f!==v)el.setAttribute(a,f)}}};const sweep=root=>{if(root.nodeType===3){text(root);return}if(root.nodeType!==1||skip(root))return;attrs(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);let n;while(n=w.nextNode()){if(n.nodeType===3)text(n);else if(!skip(n))attrs(n)}};sweep(document.body);new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')text(m.target);else if(m.type==='attributes')attrs(m.target);else m.addedNodes.forEach(sweep)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});})();</script><style id="af15-theme">/* ArchFlow V1.5 · "drafting ink + copper trace" */
 :root{
  --af-ink:#14202C;--af-ink-2:#1F2E3D;--af-ink-3:#2C3E50;--af-on-ink:#E9EEF2;--af-on-ink-2:#9FB0BF;
  --af-board:#ECEFED;--af-sheet:#FFFFFF;--af-paper:#FAFBFA;--af-rule:#D2D9D5;--af-rule-2:#E4E9E6;
@@ -10400,7 +10392,7 @@ Fill(zoomed_x, zoomed_y, zoomed_x + zoomed_width - 1, zoomed_y + zoomed_height -
 </style><script id="af-v270-sizing">
 (function(){
 if(typeof render!=='function'||typeof model==='undefined')return;
-const EN=true,T=(z,e)=>EN?e:z,PT=px=>Math.round(px*1.5)/2,PX=pt=>pt*4/3;
+const EN=document.documentElement.lang==='en',T=(z,e)=>EN?e:z,PT=px=>Math.round(px*1.5)/2,PX=pt=>pt*4/3;
 const nodeEl=n=>document.getElementById(n.id)||document.querySelector('[data-id="'+n.id+'"]');
 /* per-block font sizes: n.afFont = {subtitle,label,metric} in px, applied as CSS variables on the block */
 window.afApplyNodeFonts=function(){for(const n of model.nodes){const el=nodeEl(n);if(!el)continue;const f=n.afFont||{};for(const [k,v] of [['subtitle','--diagram-subtitle-size'],['label','--diagram-label-size'],['metric','--diagram-metric-size']]){if(Number.isFinite(f[k]))el.style.setProperty(v,f[k]+'px');else el.style.removeProperty(v)}}};
@@ -10468,7 +10460,7 @@ if(typeof loadWorkspaceExample==='function'){const l0=loadWorkspaceExample;loadW
 </style><script id="af-v280-ux">
 (function(){
 if(typeof render!=='function'||typeof model==='undefined')return;
-const EN=true,T=(z,e)=>EN?e:z,PT=px=>Math.round(px*1.5)/2,PX=pt=>pt*4/3;
+const EN=document.documentElement.lang==='en',T=(z,e)=>EN?e:z,PT=px=>Math.round(px*1.5)/2,PX=pt=>pt*4/3;
 const sched=()=>typeof isSchedule==='function'&&isSchedule();
 const POS=['inside','outside'];
 /* ---------- 1. saved files keep per-block fonts and per-port name positions ---------- */
@@ -10555,7 +10547,7 @@ try{render()}catch(e){}
 </style><script id="af-v290-free">
 (function(){
 if(typeof render!=='function'||typeof model==='undefined')return;
-const EN=true,T=(z,e)=>EN?e:z;
+const EN=document.documentElement.lang==='en',T=(z,e)=>EN?e:z;
 const sched=()=>typeof isSchedule==='function'&&isSchedule();
 const curNode=()=>selection&&selection.type==='node'?model.nodes.find(x=>x.id===selection.id):null;
 const gridOn=()=>!!(model.afGrid&&model.afGrid.enabled),gStep=()=>gridOn()?(Number(model.afGrid.size)||10):1;
@@ -10602,7 +10594,7 @@ try{render()}catch(e){}
 </style><script id="af-v2100-scale">
 (function(){
 if(typeof render!=='function'||typeof model==='undefined')return;
-const EN=true,T=(z,e)=>EN?e:z;
+const EN=document.documentElement.lang==='en',T=(z,e)=>EN?e:z;
 const sched=()=>typeof isSchedule==='function'&&isSchedule();
 const KEY='af-scale-text-v1';const scaleOn=()=>{try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
