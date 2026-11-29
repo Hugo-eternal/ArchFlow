@@ -10599,10 +10599,10 @@ const sched=()=>typeof isSchedule==='function'&&isSchedule();
 const KEY='af-scale-text-v1';const scaleOn=()=>{try{return localStorage.getItem(KEY)!=='0'}catch(e){return true}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ---------- 1. text follows the block when it is resized ---------- */
-window.afOnResized=function(n,w0,h0){if(!n||sched()||!scaleOn()||n.afSym||n.afShape)return;const f=Math.min(n.w/w0,n.h/h0);if(!Number.isFinite(f)||Math.abs(f-1)<0.02)return;
- const t=diagramTheme(),a=n.appearance||{};n.appearance={...a,titleSize:clamp((Number(a.titleSize)||t.title)*f,12,48)};
- const af={...(n.afFont||{})};for(const k of['subtitle','label','metric'])af[k]=clamp((Number(af[k])||t[k])*f,8,32);n.afFont=af;
- setTimeout(()=>{try{notify(T('文字已跟著方塊縮放為 '+Math.round(f*100)+'%（可復原；可在「位置與尺寸」關閉）','Text scaled with the block to '+Math.round(f*100)+'% (undo available; turn off in Position and size)'))}catch(e){}},0)};
+window.afOnResized=function(n,w0,h0){if(!n||sched()||!scaleOn()||n.afSym||n.afShape)return;if(!(n.w/w0>0)||!(n.h/h0>0)||Math.abs(n.w/w0-1)<0.02&&Math.abs(n.h/h0-1)<0.02)return; /* v2-fix R1: sizes follow the block relative to a base (the size and text before the first resize), so growing back restores the text; shrinking uses the smaller ratio (the text keeps fitting), growing the geometric mean (one side larger also grows the text). A text size changed by hand since the last resize becomes the new base. */
+ const t=diagramTheme(),a=n.appearance||{},af={...(n.afFont||{})},K=['subtitle','label','metric'],cur={title:Number(a.titleSize)||t.title};for(const k of K)cur[k]=Number(af[k])||t[k];let s=n.afTextScale;const lim=k=>k==='title'?[12,48]:[8,32],at=(k,F)=>clamp(s[k]*F,...lim(k));if(!s||['title',...K].some(k=>!(Math.abs(at(k,s.f)-cur[k])<.05)))s={w:w0,h:h0,...cur,f:1};
+ const rw=n.w/s.w,rh=n.h/s.h,f=rw<1||rh<1?Math.min(rw,rh):Math.sqrt(rw*rh);s={...s,f};n.afTextScale=s;n.appearance={...a,titleSize:at('title',f)};for(const k of K)af[k]=at(k,f);n.afFont=af;
+ setTimeout(()=>{try{if(!model.nodes.includes(n))return; /* the resize was rejected and rolled back */notify(T('文字已跟著方塊縮放為 '+Math.round(f*100)+'%（可復原；可在「位置與尺寸」關閉）','Text scaled with the block to '+Math.round(f*100)+'% (undo available; turn off in Position and size)'))}catch(e){}},0)};
 /* grid off and not free: plain resize, still scales the text */
 document.addEventListener('pointerdown',ev=>{const h=ev.target.closest&&ev.target.closest('#world .block .resize');if(!h||ev.button!==0||sched())return;if(model.afGrid&&model.afGrid.enabled)return;const el=h.closest('.block'),n=model.nodes.find(x=>x.id===el.id);if(!n||n.afFree||ev.altKey)return;
  ev.preventDefault();ev.stopImmediatePropagation();try{select({type:'node',id:n.id})}catch(e){}
