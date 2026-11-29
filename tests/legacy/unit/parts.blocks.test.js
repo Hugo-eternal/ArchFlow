@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
-const BLOCKS = ['blk_buck', 'blk_ldo', 'blk_bb', 'blk_pmic', 'blk_mcu', 'blk_soc', 'blk_deser', 'blk_tcon', 'blk_tddi', 'blk_sic', 'blk_gic']; // E2: sensor removed, display drivers added
+const BLOCKS = ['blk_buck', 'blk_ldo', 'blk_bb', 'blk_pmic', 'blk_mcu', 'blk_soc', 'blk_deser']; // E2 removed the sensor; E7 hides the display drivers
 
 describe('common blocks (AD5)', () => {
   let app;
@@ -13,9 +13,10 @@ describe('common blocks (AD5)', () => {
   afterAll(async () => { await app?.close(); });
 
   it('is the first category and lists the common blocks first', async () => {
-    const r = await app.eval(() => ({ cat: window.afLib.cats[0], first: window.afLib.items.slice(0, 11).map(i => i.id) }));
+    const r = await app.eval(() => ({ cat: window.afLib.cats[0], first: window.afLib.items.slice(0, 7).map(i => i.id), next: window.afLib.items[7].cat }));
     expect(r.cat).toEqual(['blk', '常用方塊', 'Common blocks']);
     expect(r.first).toEqual(BLOCKS);
+    expect(r.next).toBe('pas');
   });
 
   it('each block inserts with typed pins, its name, a subtitle and a role', async () => {
@@ -39,9 +40,7 @@ describe('common blocks (AD5)', () => {
     const types = id => Object.fromEntries(r[id].pins.map(p => [p[0], p[2]]));
     for (const id of ['blk_buck', 'blk_ldo', 'blk_bb']) { expect(types(id)).toMatchObject({ VIN: 'power', VOUT: 'power', EN: 'in' }); expect(r[id].role).toBe('converter'); }
     expect(types('blk_pmic')).toMatchObject({ VIN: 'power', AVDD: 'power', AVEE: 'power', VGH: 'power', VGL: 'power', I2C: 'io' });
-    for (const id of ['blk_mcu', 'blk_soc', 'blk_deser', 'blk_tcon', 'blk_tddi', 'blk_sic']) { expect(types(id).VDD).toBe('power'); expect(r[id].role).toBe('load'); }
-    expect(types('blk_sic')).toMatchObject({ IN: 'in', OUT: 'out' });
-    expect(types('blk_gic')).toMatchObject({ VGH: 'power', VGL: 'power', CTRL: 'in', OUT: 'out' });
+    for (const id of ['blk_mcu', 'blk_soc', 'blk_deser']) { expect(types(id).VDD).toBe('power'); expect(r[id].role).toBe('load'); }
     expect(types('blk_deser')).toMatchObject({ LINK: 'in', LVDS: 'out' });
   });
 
@@ -70,5 +69,17 @@ describe('common blocks (AD5)', () => {
     expect(r.ids).not.toContain('blk_sensor');
     expect(r.ids).not.toContain('conn_b2b');
     expect(r.ids).toContain('conn_fpc');
+  });
+
+  // E7 (user decision): TCON, TDDI, Source IC/DDI, Gate IC and the polarised capacitor are no longer listed,
+  // but an old file that has them still draws them (the registry keeps the entries, marked hidden)
+  it('E7: hidden entries are not listed but still draw', async () => {
+    const r = await app.eval(() => {
+      const ids = window.afLib.items.map(i => i.id), v = document.getElementById('view').getBoundingClientRect();
+      const ok = window.afLib.insert('capp', { x: v.left + 300, y: v.top + 300 }), n = model.nodes.at(-1);
+      return { ids, ok, glyph: !!document.querySelector('#' + n.id + ' .af24-glyph path') };
+    });
+    for (const id of ['blk_tcon', 'blk_tddi', 'blk_sic', 'blk_gic', 'capp']) expect(r.ids).not.toContain(id);
+    expect(r).toMatchObject({ ok: true, glyph: true });
   });
 });

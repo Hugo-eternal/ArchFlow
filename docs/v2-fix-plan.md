@@ -409,6 +409,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] E4 NMOS、PMOS 三腳符號（G 左、D 上、S 下，可旋轉）
 - [x] E5 背對背 MOS（常用方塊）：使用者取消，不加入
 - [x] E6 LCD 模組照使用者草圖重做：圓角實線面板外框＋中央直書面板名稱＋左側 2 顆直式 TDDI／DDI 串接
+- [x] E7 常用方塊移除 TCON、TDDI、Source IC／DDI、Gate IC，被動元件移除電解電容（登錄表標 `hidden`，舊檔照常顯示）；元件庫面板加捲軸
 - [x] R1 方塊縮小時字跟著縮小，放大卻沒有跟著放大（使用者回報）
 - [x] G1 調整格線後連接器（元件庫 FPC／板對板／線束、LCD 模組的 CN1）接點、編號與連線錯位（使用者回報）
 - [ ] 發佈 V2.11.0（人工驗收後）
@@ -463,6 +464,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **E4 完成**：`PARTS` 新欄位 `pins3`（名稱、60×60 圖中座標、類型）；`canTurn`、`rotate`（三腳 90° 一步）、`glyphSvg`、`placeSymbolPins`（依座標旋轉換算邊與位置）、符號面板「方向」列、`partsStep` 存 90／180／270。
 - **E5 取消**（使用者決定不加背對背 MOS）；同一個 commit 把 Source IC 的 OUT 改到右側（下方接腳名稱會壓到副標題）。
 - **E6 完成**：`tpl_lcd` 的 `module` 改為面板外框（區域框新樣式 `panel`「粗框」、新顏色 `ink`「黑」）＋直書面板名稱＋兩顆直書 TDDI／DDI 串接；模組方塊新欄位 `free`／`vertical`／`look`、接腳第 5 欄隱藏名稱；`block()` 不再繼承原型方塊的 `afTextDir` 等欄位。舊 LCD 模組（FPC、TCON、Source／Gate、背光）已移除；`conn.grid` 改為自己放 FPC 並拉線。E1–E6 全部完成。
+- **E7 完成**：`PARTS` 項目可標 `hidden:true`（`window.afLib.items` 不列出，插入與繪製照常，供舊檔使用）；殼層補丁 `76-parts-scroll.js`。**驗證**：使用者要求只驗證修改部分：`parts.blocks`、`parts.scroll`、`parts.registry`、`parts.values`、E2E `patch-anchors`、locale 與補丁檢查通過；下一次提交前請跑完整 `npm run v2:check`。
 - **下一項**：V2.11.0 發佈（需使用者人工驗收）。
 - **R1 完成**：`afOnResized`（L10602，唯一定義）改為相對基準 `n.afTextScale` 計算；縮小取較小比例、放大取幾何平均；手動改字級後以新字級為基準；被退回的調整不提示。
 - **G1 完成**：連接器模組（af41，約 L4461 起）`pitch(g)`／`barW(g)`；`layout(n,g)` 在格線開啟時寫入 `afGridOffset`；`glyph`／`decorate` 依 `h/(列數+1)` 畫列；`ggNormalize`（L1492）遇到連接器改呼叫 `afConn.layout(n,g)`。已損壞的舊圖：重新套用一次格距即可修正。

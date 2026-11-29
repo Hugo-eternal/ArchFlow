@@ -611,3 +611,9 @@
 - 已存檔的圖不受影響（模組插入的內容本來就是一般方塊、連接器與區域框）。
 - **測試**：`conn.grid` 改為自行放置 FPC 連接器並拉線；`export.selfcontained` 改用兩個方塊＋區域框＋各種零件（含連接器、電池、NMOS）；`power.pins` 拿掉 LCD 模組的插入。
 
+### E7 元件庫精簡與捲軸
+- **現在**（使用者決定）：「常用方塊」不再列出 TCON、TDDI、Source IC／DDI、Gate IC；「被動元件」不再列出電解電容。已存檔圖中的這些元件照常顯示（登錄表保留資料，標記 `hidden`）。
+- 元件庫面板不再超出視窗：清單區有捲軸，搜尋列固定在上方，底部說明維持可見。
+- 實作：`PARTS` 的 `hidden` 旗標與 `window.afLib.items` 篩選；殼層補丁 `legacy/patches/76-parts-scroll.js`（`@anchor editor [data-cmd="parts"]`）。
+- **測試**：`parts.blocks` 改為 7 個常用方塊並檢查隱藏項目仍可繪製；新增 `parts.scroll`（視窗 700 高時面板在視窗內、清單可捲到最後一項、搜尋列在頂端）。
+
