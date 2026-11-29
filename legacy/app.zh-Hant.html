@@ -551,7 +551,7 @@ function activateDesign(id,save=true){if(drag)return;const d=designs.find(x=>x.i
 designSelect.onchange=()=>activateDesign(designSelect.value);
 $('#designManagerForm').onsubmit=ev=>{ev.preventDefault();const name=$('#managedDesignName').value.trim();if(!name){$('#managedDesignName').setCustomValidity('請輸入設計名稱。');$('#managedDesignName').reportValidity();return}storeWorkspace();if(managerMode==='rename'){currentDesign().name=name;syncProjectChrome()}else{const source=currentDesign(),type=managerMode==='duplicate'?source.type:$('#managedDesignType').value;const m=managerMode==='duplicate'?source.state.model:$('#managedDesignExample').checked?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram();const d={id:uid(),name,type,state:freshDesignState(m)};if(managerMode==='duplicate')d.state.camera={...source.state.camera};designs.push(d);activateDesign(d.id);if(managerMode==='add')fit()}markDirty();manager.close()};
 $('#managedDesignName').oninput=()=>$('#managedDesignName').setCustomValidity('');
-createWorkspaceProject=function(type,name,examples){type=['power','schedule'].includes(type)?type:'function';projectMeta={name:name.trim()||'新專案',type,started:true,dirty:true};const d={id:uid(),name:type==='schedule'?'專案時程設計':type==='power'?'電源架構':'功能方塊',type,state:freshDesignState(examples?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram())};designs=[d];activeDesignId=null;activateDesign(d.id,false);closeStart();markDirty();syncProjectChrome();notify('專案已建立。使用「新增設計」管理更多圖面。')};
+createWorkspaceProject=function(type,name,examples){type=['power','schedule'].includes(type)?type:'function';if(examples&&type!=='schedule'&&window.afTemplateMode!=='simple'){const v=window.afTemplates?.[window.afSelectedTemplate?.()??0]?.view;if(v)type=v} /* v2-fix B: the template decides the view */projectMeta={name:name.trim()||'新專案',type,started:true,dirty:true};const d={id:uid(),name:type==='schedule'?'專案時程設計':type==='power'?'電源架構':'功能方塊',type,state:freshDesignState(examples?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram())};designs=[d];activeDesignId=null;activateDesign(d.id,false);closeStart();markDirty();syncProjectChrome();notify('專案已建立。使用「新增設計」管理更多圖面。')};
 projectData=function(){/* v2-fix O2: the single projectData (was 6 layers: L555, L1008, L1057, L1126, L1359, L2325); order of steps and keys unchanged */storeWorkspace();window.afCleanJunctions(model);document.activeElement?.blur();storeWorkspace();const data={version:5,project:{name:projectMeta.name},activeDesignId,designs:designs.map(d=>({id:d.id,name:d.name,type:d.type,diagram:clone(d.state.model),camera:{...d.state.camera}})),customStyles:clone(customStyles)};data.archflowLocalization=window.afLocalizationData();data.applicationVersion=AF_VERSION;for(const d of data.designs)window.afCleanJunctions(d.diagram);data.wiringMode='direct-ports';data.camera={...camera};return data};
 function cleanDesignCamera(c){return c&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Number.isFinite(c.z)&&Math.abs(c.x)<1000000&&Math.abs(c.y)<1000000?{x:c.x,y:c.y,z:Math.max(.2,Math.min(2.5,c.z))}:{x:0,y:0,z:1}}
 // Validate the complete import before replacing the open project.
@@ -899,10 +899,10 @@ openScheduleTemplates=function(){appearanceMainFold.open();appearanceRegion.scro
  if(innerWidth<=850){panelState.collapsed=true;aside.classList.add('inspector-collapsed');q('#toggleInspector').textContent='屬性';q('#toggleInspector').setAttribute('aria-expanded','false')}
  scheduleChrome();filter();requestAnimationFrame(fit);
 
-const AF={"new": "\u5efa\u7acb\u65b0\u5c08\u6848", "lang": "\u4ecb\u9762\u8a9e\u8a00", "variant": "\u5167\u5efa\u7bc4\u672c", "variants": ["01 / \u7cfb\u7d71\u5e73\u53f0\u67b6\u69cb", "02 / \u806f\u7db2\u611f\u6e2c\u5e73\u53f0"], "power": ["01 / \u5206\u6563\u5f0f\u96fb\u6e90\u67b6\u69cb", "02 / \u7368\u7acb\u96fb\u6e90\u5340\u57df"], "schedule": ["01 / \u7522\u54c1\u958b\u767c\u6d41\u7a0b", "02 / \u5de5\u7a0b\u8b8a\u66f4\u6d41\u7a0b"], "note": "\u53ef\u7de8\u8f2f\u7684\u67b6\u69cb\u53c3\u8003\u7bc4\u672c\u3002\u65e5\u671f\u8207\u96fb\u6c23\u6578\u503c\u9810\u8a2d\u7559\u767d\uff0c\u4e0d\u4ee3\u8868\u96fb\u8def\u6a21\u64ec\u6216\u5143\u4ef6\u898f\u683c\u3002", "templates": "\u5c08\u696d\u7bc4\u672c", "function": ["\u7cfb\u7d71\u63a7\u5236\u5668", "\u4e3b\u6a5f\u4ecb\u9762", "\u8cc7\u6599\u64f7\u53d6", "\u901a\u8a0a\u6a21\u7d44", "\u7cfb\u7d71\u76e3\u6e2c", "\u53c3\u8003\u6642\u8108"], "function2": ["\u9598\u9053\u63a7\u5236\u5668", "\u611f\u6e2c\u524d\u7aef", "\u8a0a\u865f\u8655\u7406", "\u7db2\u8def\u4ecb\u9762", "\u672c\u6a5f\u5132\u5b58", "\u53c3\u8003\u6642\u8108"], "powerNodes": ["\u8f38\u5165\u4fdd\u8b77", "\u4e3b\u96fb\u6e90\u8f49\u63db", "\u904b\u7b97\u96fb\u6e90\u5340", "\u4ecb\u9762\u96fb\u6e90\u5340", "\u985e\u6bd4\u96fb\u6e90\u5340", "\u76e3\u63a7\u6a21\u7d44"], "powerNodes2": ["\u8f38\u5165\u4fdd\u8b77", "\u5340\u57df\u96fb\u6e90\u5206\u914d", "\u4e3b\u96fb\u6e90\u5340", "\u9694\u96e2\u96fb\u6e90\u5340", "\u8f14\u52a9\u96fb\u6e90\u5340", "\u96fb\u6e90\u76e3\u63a7"], "tasks": ["\u9700\u6c42\u57fa\u6e96\u78ba\u8a8d", "\u67b6\u69cb\u5be9\u67e5", "\u7d30\u90e8\u8a2d\u8a08", "\u6574\u5408\u6e96\u5099", "\u9a57\u8b49\u5be9\u67e5", "\u767c\u884c\u6e96\u5099", "\u6587\u4ef6\u5efa\u7f6e", "\u6587\u4ef6\u5be9\u67e5", "\u4ea4\u4ed8\u6e96\u5099"], "tasks2": ["\u8b8a\u66f4\u53d7\u7406", "\u5f71\u97ff\u8a55\u4f30", "\u5be6\u4f5c\u8a08\u756b", "\u8a2d\u8a08\u66f4\u65b0", "\u9a57\u8b49\u8cc7\u6599", "\u8b8a\u66f4\u767c\u884c", "\u6587\u4ef6\u66f4\u65b0", "\u7368\u7acb\u5be9\u67e5", "\u4ea4\u4ed8\u6aa2\u67e5"], "fnDesc": "\u516d\u500b\u6a21\u7d44\u7684\u5e73\u53f0\u67b6\u69cb\uff0c\u6e05\u695a\u5340\u5206\u8a0a\u865f\u8def\u5f91\u3001\u5171\u7528\u5206\u652f\u8207\u53c3\u8003\u6642\u8108\u3002", "powerDesc": "\u516d\u500b\u65b9\u584a\u7684\u96fb\u6e90\u5340\u57df\u67b6\u69cb\uff0c\u5305\u542b\u5206\u914d\u3001\u7368\u7acb\u8ca0\u8f09\u8207\u76e3\u63a7\uff0c\u4e0d\u9810\u8a2d\u96fb\u6c23\u6578\u503c\u3002", "scheduleDesc": "\u4e5d\u500b\u4efb\u52d9\u7684\u4ea4\u4ed8\u6d41\u7a0b\uff0c\u5305\u542b\u5be9\u67e5\u7bc0\u9ede\u8207\u7368\u7acb\u6587\u4ef6\u5206\u652f\uff0c\u65e5\u671f\u7531\u4f7f\u7528\u8005\u8a2d\u5b9a\u3002", "home": "\u8b93\u67b6\u69cb\u66f4\u6e05\u6670\uff0c\u8b93\u8a2d\u8a08\u66f4\u76f4\u89ba\u3002", "intro": "\u5728\u540c\u4e00\u500b\u5de5\u4f5c\u53f0\u6574\u7406\u529f\u80fd\u67b6\u69cb\u3001\u96fb\u6e90\u5340\u57df\u8207\u5c08\u6848\u6642\u7a0b\u3002\u9078\u64c7\u8a2d\u8a08\u985e\u578b\uff0c\u958b\u59cb\u5efa\u7acb\u7b2c\u4e00\u5f35\u8a2d\u8a08\u3002", "project": "\u65b0\u5c08\u6848", "badge": "\u53c3\u8003\u7bc4\u672c", "startExamples": "\u4f7f\u7528\u5c08\u696d\u7bc4\u672c\u958b\u59cb"};
+const AF={"new": "\u5efa\u7acb\u65b0\u5c08\u6848", "lang": "\u4ecb\u9762\u8a9e\u8a00", "variant": "\u5167\u5efa\u7bc4\u672c", "variants": ["01 / \u8eca\u7528\u96fb\u6e90\u67b6\u69cb", "02 / \u8eca\u7528\u986f\u793a\u63a7\u5236\u7cfb\u7d71"], "power": ["01 / \u8eca\u7528\u96fb\u6e90\u67b6\u69cb", "02 / \u8eca\u7528\u986f\u793a\u63a7\u5236\u7cfb\u7d71"], "schedule": ["01 / \u7522\u54c1\u958b\u767c\u6d41\u7a0b", "02 / \u5de5\u7a0b\u8b8a\u66f4\u6d41\u7a0b"], "note": "\u53ef\u7de8\u8f2f\u7684\u67b6\u69cb\u53c3\u8003\u7bc4\u672c\u3002\u65e5\u671f\u8207\u96fb\u6c23\u6578\u503c\u9810\u8a2d\u7559\u767d\uff0c\u4e0d\u4ee3\u8868\u96fb\u8def\u6a21\u64ec\u6216\u5143\u4ef6\u898f\u683c\u3002", "templates": "\u5c08\u696d\u7bc4\u672c", "function": ["\u7cfb\u7d71\u63a7\u5236\u5668", "\u4e3b\u6a5f\u4ecb\u9762", "\u8cc7\u6599\u64f7\u53d6", "\u901a\u8a0a\u6a21\u7d44", "\u7cfb\u7d71\u76e3\u6e2c", "\u53c3\u8003\u6642\u8108"], "function2": ["\u9598\u9053\u63a7\u5236\u5668", "\u611f\u6e2c\u524d\u7aef", "\u8a0a\u865f\u8655\u7406", "\u7db2\u8def\u4ecb\u9762", "\u672c\u6a5f\u5132\u5b58", "\u53c3\u8003\u6642\u8108"], "powerNodes": ["\u8f38\u5165\u4fdd\u8b77", "\u4e3b\u96fb\u6e90\u8f49\u63db", "\u904b\u7b97\u96fb\u6e90\u5340", "\u4ecb\u9762\u96fb\u6e90\u5340", "\u985e\u6bd4\u96fb\u6e90\u5340", "\u76e3\u63a7\u6a21\u7d44"], "powerNodes2": ["\u8f38\u5165\u4fdd\u8b77", "\u5340\u57df\u96fb\u6e90\u5206\u914d", "\u4e3b\u96fb\u6e90\u5340", "\u9694\u96e2\u96fb\u6e90\u5340", "\u8f14\u52a9\u96fb\u6e90\u5340", "\u96fb\u6e90\u76e3\u63a7"], "tasks": ["\u9700\u6c42\u57fa\u6e96\u78ba\u8a8d", "\u67b6\u69cb\u5be9\u67e5", "\u7d30\u90e8\u8a2d\u8a08", "\u6574\u5408\u6e96\u5099", "\u9a57\u8b49\u5be9\u67e5", "\u767c\u884c\u6e96\u5099", "\u6587\u4ef6\u5efa\u7f6e", "\u6587\u4ef6\u5be9\u67e5", "\u4ea4\u4ed8\u6e96\u5099"], "tasks2": ["\u8b8a\u66f4\u53d7\u7406", "\u5f71\u97ff\u8a55\u4f30", "\u5be6\u4f5c\u8a08\u756b", "\u8a2d\u8a08\u66f4\u65b0", "\u9a57\u8b49\u8cc7\u6599", "\u8b8a\u66f4\u767c\u884c", "\u6587\u4ef6\u66f4\u65b0", "\u7368\u7acb\u5be9\u67e5", "\u4ea4\u4ed8\u6aa2\u67e5"], "fnDesc": "\u516d\u500b\u6a21\u7d44\u7684\u5e73\u53f0\u67b6\u69cb\uff0c\u6e05\u695a\u5340\u5206\u8a0a\u865f\u8def\u5f91\u3001\u5171\u7528\u5206\u652f\u8207\u53c3\u8003\u6642\u8108\u3002", "powerDesc": "\u516d\u500b\u65b9\u584a\u7684\u96fb\u6e90\u5340\u57df\u67b6\u69cb\uff0c\u5305\u542b\u5206\u914d\u3001\u7368\u7acb\u8ca0\u8f09\u8207\u76e3\u63a7\uff0c\u4e0d\u9810\u8a2d\u96fb\u6c23\u6578\u503c\u3002", "scheduleDesc": "\u4e5d\u500b\u4efb\u52d9\u7684\u4ea4\u4ed8\u6d41\u7a0b\uff0c\u5305\u542b\u5be9\u67e5\u7bc0\u9ede\u8207\u7368\u7acb\u6587\u4ef6\u5206\u652f\uff0c\u65e5\u671f\u7531\u4f7f\u7528\u8005\u8a2d\u5b9a\u3002", "home": "\u8b93\u67b6\u69cb\u66f4\u6e05\u6670\uff0c\u8b93\u8a2d\u8a08\u66f4\u76f4\u89ba\u3002", "intro": "\u5728\u540c\u4e00\u500b\u5de5\u4f5c\u53f0\u6574\u7406\u529f\u80fd\u67b6\u69cb\u3001\u96fb\u6e90\u5340\u57df\u8207\u5c08\u6848\u6642\u7a0b\u3002\u9078\u64c7\u8a2d\u8a08\u985e\u578b\uff0c\u958b\u59cb\u5efa\u7acb\u7b2c\u4e00\u5f35\u8a2d\u8a08\u3002", "project": "\u65b0\u5c08\u6848", "badge": "\u53c3\u8003\u7bc4\u672c", "startExamples": "\u4f7f\u7528\u5c08\u696d\u7bc4\u672c\u958b\u59cb"};
 const AF_LOCALE="zh-Hant";
 // Localized template catalog and session-safe language switching.
-let afVariant=0;let afNameEdited=false;
+let afVariant=0;let afNameEdited=false;window.afSelectedTemplate=()=>afVariant; // v2-fix B: read by createWorkspaceProject (L554, another scope)
 // v2-fix D21: the L602 schedule layer was saved here as afOriginalExample but never called; both removed (L408 stays: L424 calls it at load).
 workspaceExample=function(kind){
  if(kind==='schedule')return scheduleExample();
@@ -945,14 +945,14 @@ if(startExamples){for(const child of startExamples.parentElement.childNodes)if(c
 const afTemplateFields=[];
 function afType(){return document.querySelector('#startScreen').hidden?(currentDesign()?.type||'function'):(document.querySelector('[name=projectType]:checked')?.value||'function')}
 function afOptions(){const t=afType();return t==='schedule'?AF.schedule:t==='power'?AF.power:AF.variants}
-function afRefreshTemplates(){for(const select of afTemplateFields){select.replaceChildren();afOptions().forEach((text,i)=>{const o=document.createElement('option');o.value=i;o.textContent=text;select.append(o)});select.value=afVariant}const t=afType();const d=document.querySelector('#afTemplateDescription');if(d)d.textContent=t==='schedule'?AF.scheduleDesc:t==='power'?AF.powerDesc:AF.fnDesc}
+function afRefreshTemplates(){for(const select of afTemplateFields){select.replaceChildren();afOptions().forEach((text,i)=>{const o=document.createElement('option');o.value=i;o.textContent=text;select.append(o)});select.value=afVariant}afTemplateDescribe()}window.afTemplateDescribe=afTemplateDescribe;function afTemplateDescribe(){/* v2-fix B: describe the template that is actually selected (V2.10.1 always showed the first one, and twice) */const t=afType(),d=document.querySelector('#afTemplateDescription');if(!d)return;d.textContent=t==='schedule'?AF.scheduleDesc:window.afTemplateMode==='simple'?(window.afTemplateStarter?.[t==='power'?'power':'function']||AF.fnDesc):(window.afTemplates?.[afVariant]?.desc||AF.fnDesc)}
 function afTemplateField(id){const l=document.createElement('label');l.className='af-template-field';const span=document.createElement('span');span.textContent=AF.variant;const select=document.createElement('select');select.id=id;select.onchange=()=>{afVariant=Number(select.value);afRefreshTemplates()};l.append(span,select);afTemplateFields.push(select);return l}
 const startField=afTemplateField('afStartTemplate');document.querySelector('.start-actions').before(startField);
 const exampleBody=document.querySelector('#examplesDialog .dialog-body');
 if(exampleBody){const tag=document.createElement('div');tag.className='af-template-tag';tag.textContent=AF.badge;const field=afTemplateField('afTemplateVariant');const desc=document.createElement('p');desc.id='afTemplateDescription';desc.className='af-template-note';const note=document.createElement('p');note.className='af-template-note';note.textContent=AF.note;exampleBody.prepend(tag,field,desc);exampleBody.append(note)}
 for(const radio of document.querySelectorAll('[name=projectType]'))radio.addEventListener('change',()=>{afVariant=0;afRefreshTemplates()});
 const afExampleOpen=document.querySelector('#examplesBtn').onclick;
-document.querySelector('#examplesBtn').onclick=()=>{afExampleOpen();afRefreshTemplates();document.querySelector('#exampleTitle').textContent=AF.templates;document.querySelector('#exampleDescription').textContent=afType()==='schedule'?AF.scheduleDesc:afType()==='power'?AF.powerDesc:AF.fnDesc};
+document.querySelector('#examplesBtn').onclick=()=>{afExampleOpen();afRefreshTemplates();document.querySelector('#exampleTitle').textContent=AF.templates;document.querySelector('#exampleDescription').textContent=AF.note}; // v2-fix B: the selected template is described above; this box keeps the general note
 const afLoad=loadWorkspaceExample;
 loadWorkspaceExample=function(){if(projectMeta.started&&model.nodes.length&&!confirm(AF_LOCALE==='en'?'Replace this design with the selected template? Save or duplicate it first. This can be undone.':'\u8981\u4ee5\u6240\u9078\u7bc4\u672c\u53d6\u4ee3\u76ee\u524d\u8a2d\u8a08\u55ce\uff1f\u5efa\u8b70\u5148\u5132\u5b58\u6216\u8907\u88fd\u3002\u6b64\u64cd\u4f5c\u53ef\u5fa9\u539f\u3002'))return;afLoad()};
 // Snapshot preserves user content, camera positions and undo stacks across locale changes.
@@ -994,7 +994,7 @@ new ResizeObserver(afResize).observe(document.querySelector('.toolbar'));window.
 
 const afBaseSync=syncProjectChrome;syncProjectChrome=function(){afBaseSync();if(AF_LOCALE==='en'){document.querySelector('#projectModeBadge').textContent='1 workspace / '+designs.length+' design'+(designs.length===1?'':'s');document.querySelector('#designCount').textContent=designs.length+' design'+(designs.length===1?'':'s');}};
 if(AF_LOCALE==='en'){
- const descriptions=['Functional modules, signal interfaces and system connections.','Power conversion, distribution and load domains.','Task-based delivery plans with independent branches. Spacing does not represent duration.'];
+ const descriptions=['Blocks, pins and wires; one diagram with a function view and a power view.','Power conversion, distribution and load domains.','Task-based delivery plans with independent branches. Spacing does not represent duration.'];
  document.querySelectorAll('.type-card .description').forEach((e,i)=>e.textContent=descriptions[i]);
  document.querySelector('.footnote').textContent='Local offline editing / PNG and SVG exports / Save JSON to keep your project editable';
  document.querySelector('#examplesDialog .dialog-head strong').textContent='Professional templates';
@@ -3261,70 +3261,70 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  const WIRE={signal:'#44546A',power:'#9A6A26',clock:'#5B5394',bus:'#2E6E62'};
  /* [id, x, y, w, h, role, name zh, name en, sub zh, sub en, ports [[name, side, t, type]], power metrics {v,i,eff}] */
  const LIB={
-  function0:{
-   title:[T('系統平台架構','Platform architecture'),T('應用處理器為核心，依角色分色：運算、記憶體、介面、電源、安全。','Built around the application processor and colour-coded by role: compute, memory, interfaces, power, safety.')],
-   nodes:[
-    ['soc',500,300,260,180,'compute','應用處理器','Application processor','SoC · 四核','SoC · quad core',[['DDR','t',.3,'io'],['eMMC','t',.7,'io'],['CSI','l',.3,'in'],['ETH','l',.7,'io'],['DSI','r',.3,'out'],['PCIe','r',.7,'io'],['VDD','b',.3,'power'],['SPI','b',.7,'io']]],
-    ['ddr',360,60,240,140,'memory','LPDDR4 記憶體','LPDDR4 memory','4 GB','4 GB',[['DQ','b',.5,'io']]],
-    ['emmc',680,60,240,140,'memory','eMMC 儲存','eMMC storage','64 GB','64 GB',[['CMD','b',.5,'io']]],
-    ['cam',80,240,240,120,'sensor','攝影機模組','Camera module','MIPI CSI-2','MIPI CSI-2',[['CSI','r',.5,'out']]],
-    ['eth',80,440,240,120,'io','乙太網路 PHY','Ethernet PHY','100BASE-T1','100BASE-T1',[['RGMII','r',.5,'io']]],
-    ['disp',940,240,240,120,'io','顯示輸出','Display output','FPD-Link 串列器','FPD-Link serializer',[['DSI','l',.5,'in']]],
-    ['wifi',940,440,240,120,'io','無線模組','Wireless module','Wi-Fi 6 / BT 5','Wi-Fi 6 / BT 5',[['PCIe','l',.5,'io']]],
-    ['pmic',360,660,240,140,'power','電源管理','Power management','PMIC','PMIC',[['VOUT','t',.5,'power']]],
-    ['mcu',680,660,240,140,'safety','安全 MCU','Safety MCU','ASIL-B 監控','ASIL-B supervisor',[['SPI','t',.5,'io'],['CAN','r',.5,'io']]],
-    ['can',1000,670,240,120,'ext','車用 CAN','Vehicle CAN','收發器','Transceiver',[['CAN','l',.5,'io']]],
-   ],
-   edges:[['ddr','DQ','soc','DDR','LPDDR4','bus'],['emmc','CMD','soc','eMMC','eMMC','bus'],['cam','CSI','soc','CSI','CSI-2','signal'],['eth','RGMII','soc','ETH','RGMII','signal'],['soc','DSI','disp','DSI','MIPI DSI','signal'],['soc','PCIe','wifi','PCIe','PCIe','signal'],['pmic','VOUT','soc','VDD','VDD_SOC','power'],['soc','SPI','mcu','SPI','SPI','signal'],['mcu','CAN','can','CAN','CAN-FD','signal']],
-  },
-  function1:{
-   title:[T('聯網感測平台','Connected sensing platform'),T('感測訊號經前端處理進入 MCU，再由無線模組上傳；電源與時脈獨立標示。','Sensor signals pass through the front end into the MCU and leave over the radio; power and clock are marked separately.')],
-   nodes:[
-    ['mcu',560,300,260,180,'compute','感測中樞 MCU','Sensor hub MCU','Cortex-M4F','Cortex-M4F',[['ADC','l',.3,'in'],['I2C','l',.7,'io'],['SPI','t',.5,'io'],['UART','r',.3,'io'],['GPIO','r',.7,'out'],['VDD','b',.3,'power'],['CLK','b',.7,'in']]],
-    ['afe',220,220,240,120,'sensor','類比前端','Analog front end','放大與濾波','Amplify & filter',[['IN','l',.5,'in'],['OUT','r',.5,'out']]],
-    ['probe',-120,220,240,120,'ext','感測探頭','Sensor probe','壓力／溫度','Pressure / temperature',[['SIG','r',.5,'out']]],
-    ['imu',220,440,240,120,'sensor','慣性感測','Motion sensor','IMU 6 軸','6-axis IMU',[['I2C','r',.5,'io']]],
-    ['flash',560,60,260,140,'memory','資料快閃','Data flash','記錄 64 Mb','64 Mb log',[['SPI','b',.5,'io']]],
-    ['radio',940,220,240,120,'io','無線模組','Radio module','BLE 5.3','BLE 5.3',[['UART','l',.5,'io'],['RF','r',.5,'out']]],
-    ['ant',1280,220,200,120,'ext','天線','Antenna','2.4 GHz','2.4 GHz',[['RF','l',.5,'in']]],
-    ['led',940,440,240,120,'io','狀態指示','Status indicator','RGB LED','RGB LED',[['GPIO','l',.5,'in']]],
-    ['pmu',400,660,240,140,'power','電源管理','Power management','PMU · 電池','PMU · battery',[['VOUT','t',.5,'power']]],
-    ['xo',720,660,240,140,'ext','晶振','Crystal','32.768 kHz','32.768 kHz',[['CLK','t',.5,'out']]],
-   ],
-   edges:[['probe','SIG','afe','IN','SENSE','signal'],['afe','OUT','mcu','ADC','AIN','signal'],['imu','I2C','mcu','I2C','I2C','bus'],['flash','SPI','mcu','SPI','SPI','bus'],['mcu','UART','radio','UART','HCI','signal'],['radio','RF','ant','RF','RF','signal'],['mcu','GPIO','led','GPIO','PWM','signal'],['pmu','VOUT','mcu','VDD','1V8','power'],['xo','CLK','mcu','CLK','LFCLK','clock']],
-  },
-  current0:{
-   title:[T('分散式電源架構','Distributed power architecture'),T('12 V 電池經保護後分兩路降壓，再分配給各負載；數值為標註，不自動計算。','The 12 V battery is protected, split into two buck stages and distributed to the loads. Values are annotations, not calculations.')],
-   nodes:[
-    ['bat',-160,300,220,120,'ext','車用電池','Vehicle battery','輸入','Input',[['OUT','r',.5,'power']],{v:'12',i:'6'}],
-    ['prot',140,300,240,120,'safety','輸入保護','Input protection','反接／突波','Reverse / surge',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'12'}],
-    ['b5',480,140,240,140,'power','降壓 5 V','Buck 5 V','主電源','Main rail',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'5',i:'3',eff:'92'}],
-    ['b33',480,460,240,140,'power','降壓 3.3 V','Buck 3.3 V','周邊電源','Peripheral rail',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'3.3',i:'1.5',eff:'90'}],
-    ['pmic',820,140,240,140,'power','SoC 電源管理','SoC power management','PMIC','PMIC',[['VIN','l',.5,'power'],['CORE','r',.3,'power'],['DDR','r',.7,'power']],{v:'5'}],
-    ['core',1180,40,240,120,'compute','SoC 核心','SoC core','VDD_CORE','VDD_CORE',[['VDD','l',.5,'power']],{v:'0.9',i:'4'}],
-    ['ddr',1180,240,240,120,'memory','DDR 記憶體','DDR memory','VDDQ','VDDQ',[['VDD','l',.5,'power']],{v:'1.1',i:'1.2'}],
-    ['io',820,460,240,120,'io','周邊 I/O','Peripheral I/O','感測與介面','Sensors & interfaces',[['VDD','l',.5,'power']],{v:'3.3',i:'0.8'}],
-    ['mcu',820,640,240,120,'safety','監控 MCU','Supervisor MCU','常開電源','Always-on',[['VDD','l',.5,'power']],{v:'3.3',i:'0.1'}],
-   ],
-   edges:[['bat','OUT','prot','VIN','VBAT','power'],['prot','OUT','b5','VIN','12 V','power'],['prot','OUT','b33','VIN','12 V','power'],['b5','OUT','pmic','VIN','5V0','power'],['pmic','CORE','core','VDD','0V9','power'],['pmic','DDR','ddr','VDD','1V1','power'],['b33','OUT','io','VDD','3V3','power'],['b33','OUT','mcu','VDD','3V3_AON','power']],
-  },
-  current1:{
-   title:[T('獨立電源區域','Isolated power domains'),T('USB-C 充電、電池與系統電源分開管理，每個區域可獨立開關。','USB-C charging, battery and system rails are managed separately so each domain can switch on its own.')],
-   nodes:[
-    ['usb',-160,300,220,120,'ext','USB-C 輸入','USB-C input','PD 20 V','PD 20 V',[['VBUS','r',.5,'power']],{v:'20',i:'3'}],
-    ['chg',140,300,240,140,'power','充電管理','Charger','Buck-boost','Buck-boost',[['VIN','l',.5,'power'],['BAT','b',.5,'power'],['SYS','r',.5,'power']],{v:'8.4',eff:'94'}],
-    ['bat',140,560,240,140,'ext','鋰電池','Li-ion battery','2S 7.4 V','2S 7.4 V',[['BAT','t',.5,'power']],{v:'7.4'}],
-    ['sys',480,300,240,140,'power','系統電源','System rail','電源分配','Distribution',[['VIN','l',.5,'power'],['A','r',.2,'power'],['B','r',.5,'power'],['C','r',.8,'power']],{v:'7.4'}],
-    ['ldo1',820,60,240,120,'power','LDO 1.8 V','LDO 1.8 V','低雜訊','Low noise',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'1.8',i:'0.2'}],
-    ['buck',820,300,240,120,'power','降壓 3.3 V','Buck 3.3 V','高效率','High efficiency',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'3.3',i:'1',eff:'91'}],
-    ['boost',820,540,240,120,'power','升壓 18 V','Boost 18 V','背光','Backlight',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'18',i:'0.3'}],
-    ['sens',1160,60,240,120,'sensor','感測區','Sensor domain','類比感測','Analog sensing',[['VDD','l',.5,'power']]],
-    ['logic',1160,300,240,120,'compute','運算區','Compute domain','MCU 與無線','MCU & radio',[['VDD','l',.5,'power']]],
-    ['disp',1160,540,240,120,'io','顯示區','Display domain','LED 背光','LED backlight',[['VDD','l',.5,'power']]],
-   ],
-   edges:[['usb','VBUS','chg','VIN','VBUS','power'],['chg','BAT','bat','BAT','VBAT','power'],['chg','SYS','sys','VIN','VSYS','power'],['sys','A','ldo1','VIN','DOM_A','power'],['sys','B','buck','VIN','DOM_B','power'],['sys','C','boost','VIN','DOM_C','power'],['ldo1','OUT','sens','VDD','1V8_A','power'],['buck','OUT','logic','VDD','3V3','power'],['boost','OUT','disp','VDD','18V','power']],
-  },
- };
+   /* v2-fix B: the architecture-design templates (both views share one list; each says which view it opens in, see TEMPLATES below) */
+   auto_power:{
+    title:[T('車用電源架構','Automotive power architecture'),T('電池分兩路：HV Buck 降壓後供給 Buck-Boost（LED 驅動）與 PMIC（LCD 偏壓 AVDD／AVEE／VGH／VGL），HV LDO 供給 MCU；數值為標註，不自動計算。','The battery feeds two paths: an HV buck supplies the buck-boost (LED driver) and the PMIC (LCD bias AVDD / AVEE / VGH / VGL), and an HV LDO supplies the MCU. Values are annotations, not calculations.')],
+    nodes:[
+     ['bat',-200,380,220,120,'ext','車用電池','Vehicle battery','12 V 輸入','12 V input',[['OUT','r',.5,'power']],{v:'12',i:'3'}],
+     ['hvbuck',140,220,240,120,'power','HV Buck','HV buck','高壓降壓','High-voltage step-down',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'5',i:'2',eff:'92'}],
+     ['hvldo',140,560,240,120,'power','HV LDO','HV LDO','常時電源','Always-on rail',[['VIN','l',.5,'power'],['OUT','r',.5,'power']],{v:'3.3',i:'0.1'}],
+     ['bb',500,60,260,120,'power','Buck-Boost','Buck-boost','LED 驅動','LED driver',[['VIN','l',.5,'power'],['LED+','r',.5,'power']],{v:'24',i:'0.36',eff:'88'}],
+     ['pmic',500,280,260,220,'power','PMIC','PMIC','LCD 偏壓','LCD bias',[['VIN','l',.5,'power'],['AVDD','r',.2,'power'],['AVEE','r',.4,'power'],['VGH','r',.6,'power'],['VGL','r',.8,'power']]],
+     ['mcu',500,560,260,120,'compute','MCU','MCU','系統控制','System control',[['VDD','l',.5,'power']],{v:'3.3',i:'0.1'}],
+     ['led',880,60,240,120,'io','LED 背光','LED backlight','LED 燈條','LED strings',[['LED+','l',.5,'power']],{v:'24',i:'0.36'}],
+     ['lcd',880,280,260,220,'io','LCD 面板','LCD panel','偏壓輸入','Bias inputs',[['AVDD','l',.2,'power'],['AVEE','l',.4,'power'],['VGH','l',.6,'power'],['VGL','l',.8,'power']]],
+    ],
+    edges:[['bat','OUT','hvbuck','VIN','VBAT','power'],['bat','OUT','hvldo','VIN','VBAT','power'],['hvbuck','OUT','bb','VIN','5V0','power'],['hvbuck','OUT','pmic','VIN','5V0','power'],['hvldo','OUT','mcu','VDD','3V3','power'],['bb','LED+','led','LED+','LED+','power'],['pmic','AVDD','lcd','AVDD','AVDD','power'],['pmic','AVEE','lcd','AVEE','AVEE','power'],['pmic','VGH','lcd','VGH','VGH','power'],['pmic','VGL','lcd','VGL','VGL','power']]
+   },
+   auto_display:{
+    title:[T('車用顯示控制系統','Automotive display control'),T('影像從車機經解串器、時序控制器送到面板；MCU 以 I2C、EN、PWM 控制解串器、PMIC 與 LED 驅動。','Video goes from the head unit through the deserializer and the timing controller to the panel; the MCU controls the deserializer, PMIC and LED driver over I2C, EN and PWM.')],
+    nodes:[
+     ['host',-220,120,220,160,'ext','車機主機','Head unit','SoC','SoC',[['FPD','r',.5,'out']]],
+     ['deser',120,120,220,160,'io','解串器','Deserializer','FPD-Link III','FPD-Link III',[['FPD','l',.5,'in'],['OLDI','r',.5,'out'],['I2C','b',.5,'io']]],
+     ['tcon',460,120,220,160,'compute','TCON','TCON','時序控制','Timing controller',[['OLDI','l',.5,'in'],['mLVDS','r',.5,'out']]],
+     ['mcu',120,320,220,220,'safety','MCU','MCU','顯示控制','Display control',[['I2C','t',.5,'io'],['EN','r',40/220,'out'],['PWM','r',180/220,'out']]],
+     ['pmic',460,300,220,120,'power','PMIC','PMIC','LCD 偏壓','LCD bias',[['EN','l',.5,'in'],['BIAS','r',.5,'power']]],
+     ['leddrv',460,440,220,120,'power','LED 驅動','LED driver','Buck-Boost','Buck-boost',[['PWM','l',.5,'in'],['LED','r',.5,'power']]],
+     ['panel',800,100,240,440,'io','LCD 面板','LCD panel','含背光','With backlight',[['mLVDS','l',100/440,'in'],['BIAS','l',260/440,'power'],['BL','l',400/440,'power']]],
+    ],
+    edges:[['host','FPD','deser','FPD','FPD-Link','bus'],['deser','OLDI','tcon','OLDI','OLDI','bus'],['tcon','mLVDS','panel','mLVDS','mini-LVDS','bus'],['mcu','I2C','deser','I2C','I2C','signal'],['mcu','EN','pmic','EN','EN','signal'],['mcu','PWM','leddrv','PWM','PWM','signal'],['pmic','BIAS','panel','BIAS','BIAS','power'],['leddrv','LED','panel','BL','LED+','power']]
+   },
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ };const TEMPLATES=[{key:'auto_power',view:'power'},{key:'auto_display',view:'function'}]; /* v2-fix B: index = position in the template list (AF.variants); view = the view the design opens in */ window.afTemplateStarter={get function(){return LIB.function_s.title[1]},get power(){return LIB.current_s.title[1]}}; /* getters: the starter entries are added just below */window.afTemplates=TEMPLATES.map(t=>({key:t.key,view:t.view,name:LIB[t.key].title[0],desc:LIB[t.key].title[1]}));
  LIB.function_s={title:[T('入門方塊圖','Starter block diagram'),T('四個方塊、三條連線：點方塊可改名稱與接點，從接點拖曳可新增連線。','Four blocks, three connections. Click a block to rename it or edit ports; drag from a port to add a connection.')],nodes:[
   ['sensor',60,200,240,120,'sensor','感測器','Sensor','溫度','Temperature',[['OUT','r',.5,'out']]],
   ['mcu',380,180,260,160,'compute','微控制器','Microcontroller','MCU','MCU',[['IN','l',.5,'in'],['UART','r',.5,'io'],['VDD','b',.5,'power']]],
@@ -3338,11 +3338,11 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   ['load5',700,340,240,120,'io','周邊負載','Peripheral load','5 V','5 V',[['VDD','l',.5,'power']],{v:'5',i:'1'}],
   ['mcu',1020,60,240,120,'compute','微控制器','Microcontroller','3.3 V','3.3 V',[['VDD','l',.5,'power']],{v:'3.3',i:'0.2'}],
  ],edges:[['in','OUT','buck','VIN','12 V','power'],['buck','OUT','ldo','VIN','5V0','power'],['buck','OUT','load5','VDD','5V0','power'],['ldo','OUT','mcu','VDD','3V3','power']]};
- const DESC={function:[T('10 個模組 · 依角色分色','10 modules · colour-coded roles'),T('10 個模組 · 感測到無線','10 modules · sensor to radio')],power:[T('9 個節點 · 標示電壓電流','9 nodes · voltage & current marked'),T('10 個節點 · 電池與充電','10 nodes · battery & charging')],schedule:[T('12 個任務 · 三條工作線','12 tasks · three work streams'),T('8 個任務 · 變更審查到發行','8 tasks · review to release')]};
+ const DESC={function:[T('8 個方塊 · HV Buck、LDO、PMIC','8 blocks · HV buck, LDO, PMIC'),T('7 個方塊 · 影像、控制與偏壓','7 blocks · video, control and bias')],power:[T('8 個方塊 · HV Buck、LDO、PMIC','8 blocks · HV buck, LDO, PMIC'),T('7 個方塊 · 影像、控制與偏壓','7 blocks · video, control and bias')],schedule:[T('12 個任務 · 三條工作線','12 tasks · three work streams'),T('8 個任務 · 變更審查到發行','8 tasks · review to release')]};
  function variant(){const b=document.querySelector('.af-template-choices .af-template-choice[aria-pressed=true]:not(.af16-simple)');return b?[...b.parentElement.querySelectorAll('.af-template-choice:not(.af16-simple)')].indexOf(b):0}
  function build(base,kind){
-  const key=(kind==='current'?'current':'function')+(window.afTemplateMode==='simple'?'_s':(variant()?1:0)),lib=LIB[key];if(!lib||!base.nodes?.length)return base;
-  const proto=clone(base.nodes[0]),power=kind==='current';
+  const simple=window.afTemplateMode==='simple',tpl=simple?null:(TEMPLATES[variant()]||TEMPLATES[0]),key=simple?(kind==='current'?'current_s':'function_s'):tpl.key,lib=LIB[key];if(!lib||!base.nodes?.length)return base;
+  const proto=clone(base.nodes[0]),power=simple?kind==='current':tpl.view==='power';
   const nodes=lib.nodes.map(([id,x,y,w,h,role,nz,ne,sz,se,ports,met])=>{const n=clone(proto),c=P[role];
    n.id=uid();n.x=x;n.y=y;n.w=w;n.h=h;n.ref='';n.partNumber=EN?ne:nz;n.title=EN?se:sz;n.text='';n.afLayout='center-center';
    n.appearance={...(n.appearance||{}),fill:c[0],border:c[1],accent:c[2],text:c[3]};n.color=c[2];delete n.style;delete n.ioConfig;delete n.review;
@@ -3529,7 +3529,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
    for(const b of g.querySelectorAll('.af-template-choice:not(.af16-simple) strong'))NAMES.add(b.textContent.trim());
    let mine=g.querySelector('.af16-simple');
    if(!mine){mine=document.createElement('button');mine.type='button';mine.className='af-template-choice af16-simple';mine.innerHTML='<span class="af-choice-number"></span><span class="af-choice-content"><strong></strong><small></small></span><span class="af-choice-check"></span>';
-    mine.addEventListener('click',()=>{window.afTemplateMode='simple';for(const x of document.querySelectorAll('.af-template-choices'))paint(x)});g.prepend(mine)}
+    mine.addEventListener('click',()=>{window.afTemplateMode='simple';for(const x of document.querySelectorAll('.af-template-choices'))paint(x);window.afTemplateDescribe?.()});g.prepend(mine)}
    setText(mine.querySelector('.af-choice-number'),T('入門','Start'));
    if(mine.querySelector('strong').textContent!==info[0])mine.querySelector('strong').textContent=info[0];
    if(mine.querySelector('small').textContent!==info[1])mine.querySelector('small').textContent=info[1];
