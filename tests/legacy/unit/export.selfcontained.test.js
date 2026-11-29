@@ -24,13 +24,14 @@ describe('exported SVG is self-contained (B17)', () => {
   beforeAll(async () => { app = await openApp(); });
   afterAll(async () => { await app?.close(); });
 
-  it('function design with symbols, a connector module and a frame', async () => {
+  it('function design with symbols, a connector, blocks and a frame', async () => {
     await app.createProject('function');
     const r = await app.eval(async src => {
       model = { nodes: [], edges: [], junctions: [], texts: [] }; render(); commit();
-      afTpl.lcd();
-      await new Promise(r => setTimeout(r, 300));
-      for (const [k, x] of [['res', 1100], ['gnd', 1300], ['dio', 1500], ['led', 1700]]) afLib.insert(k, { x, y: 120 });
+      // E6: no LCD module any more: two blocks inside a frame, then the parts
+      for (let i = 0; i < 2; i++) { select(null); document.getElementById('add').click(); await new Promise(r => setTimeout(r, 150)); document.activeElement?.blur?.(); Object.assign(model.nodes.at(-1), { x: 300 * i, y: 120 }); }
+      model.afFrames = [{ id: 'frame1', title: 'Panel', x: -40, y: 60, w: 620, h: 300, style: 'dash', color: 'teal' }]; render(); commit();
+      for (const [k, x] of [['res', 1100], ['gnd', 1300], ['dio', 1500], ['led', 1700], ['conn_fpc', 1900], ['bat', 2100], ['nmos', 2300]]) afLib.insert(k, { x, y: 120 });
       await new Promise(r => setTimeout(r, 300));
       return (0, eval)('(' + src + ')')();
     }, audit.toString());

@@ -43,16 +43,16 @@ describe('parts in power designs', () => {
   beforeAll(async () => { app = await openApp(); });
   afterAll(async () => { await app?.close(); });
 
-  it('a resistor, a connector and the LCD module insert into a power design', async () => {
+  it('a resistor and a connector insert into a power design', async () => {
     await app.createProject('power');
     const r = await app.eval(() => {
       const v = document.getElementById('view').getBoundingClientRect(), at = { x: v.left + v.width / 2, y: v.top + v.height / 2 }, n0 = model.nodes.length;
       // click-to-add (no drop point): the part goes to a free spot
-      const res = window.afLib.insert('res'), conn = window.afLib.insert('conn_fpc'), lcd = window.afTpl.lcd();
-      return { available: window.afLib.available(), res, conn, lcd, syms: model.nodes.slice(n0).map(n => n.afSym || (n.afConn ? 'conn' : 'block')), mode: designMode() };
+      const res = window.afLib.insert('res'), conn = window.afLib.insert('conn_fpc');
+      return { available: window.afLib.available(), res, conn, syms: model.nodes.slice(n0).map(n => n.afSym || (n.afConn ? 'conn' : 'block')), mode: designMode() };
     });
     expect(r.available).toBe(true);
-    expect([r.res, r.conn, r.lcd]).toEqual([true, true, true]);
+    expect([r.res, r.conn]).toEqual([true, true]);
     expect(r.syms).toContain('res');
     expect(r.syms).toContain('conn');
     expect(r.mode).toBe('power');

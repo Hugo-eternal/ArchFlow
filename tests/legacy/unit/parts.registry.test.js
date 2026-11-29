@@ -70,7 +70,7 @@ for (const locale of ['zh-Hant', 'en']) {
       expect(r).toEqual([]);
     });
 
-    it('every module template refers only to its own nodes and inserts without errors', async () => {
+    it('every module template refers only to its own nodes and inserts without errors (none since E6)', async () => {
       for (const { key, spec } of reg.modules) {
         const keys = new Set(spec.nodes.map(n => n.key));
         expect(keys.size, key).toBe(spec.nodes.length);

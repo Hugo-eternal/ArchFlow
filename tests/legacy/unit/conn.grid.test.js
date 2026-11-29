@@ -1,5 +1,5 @@
 // module: designs:function — v2-fix G1 (user report 2026-11-29): after changing the grid spacing the connector
-// (CN1 in the LCD module) was drawn with its pin numbers and names 20 apart while the grid conversion had moved
+// (an FPC connector; then CN1 in the LCD module) was drawn with its pin numbers and names 20 apart while the grid conversion had moved
 // its ports 30 apart, so wires, dots and labels no longer matched. Now the connector lays its pins out on the
 // grid itself (pitch 20 up to grid 10, two cells above) and draws its rows where the ports are.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -14,7 +14,19 @@ describe('connector after a grid change (G1)', () => {
     it(`grid ${g}: pins on the grid, dots, numbers and wire ends at the same rows`, async () => {
       await app.createProject('function', { examples: false });
       const r = await app.eval(async g => {
-        afTpl.lcd(); await new Promise(r => setTimeout(r, 300));
+        // an FPC connector between two blocks, wired on both sides (E6: the LCD module no longer has a connector)
+        const vw = document.getElementById('view'), vr = vw.getBoundingClientRect();
+        window.afLib.insert('conn_fpc', { x: vr.left + 420, y: vr.top + 300 });
+        { const c0 = model.nodes.at(-1); c0.afConn.side = 'both'; window.afConn.layout(c0); render(); commit(); }
+        for (const [x, y] of [[150, 300], [700, 300]]) { select(null); document.getElementById('add').click(); await new Promise(r => setTimeout(r, 150)); document.activeElement?.blur?.(); const b = model.nodes.at(-1); b.x = x; b.y = y; }
+        render(); commit(); await new Promise(r => setTimeout(r, 100));
+        const at = el => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
+        const port = (n, p) => document.querySelector(`#${n.id} [data-port="${p.id}"]`);
+        const wire = async (A, B) => { A.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0, buttons: 1, ...at(A) })); vw.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, buttons: 1, ...at(B) })); vw.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, button: 0, ...at(B) })); await new Promise(r => setTimeout(r, 80)); };
+        const C = model.nodes.find(n => n.afConn), [L, R] = model.nodes.filter(n => !n.afConn);
+        await wire(port(L, L.ports.find(p => p.side === 'r')), port(C, C.ports.find(p => p.afEnd === 'l')));
+        await wire(port(C, C.ports.find(p => p.afEnd === 'r' && p.afPin === 2)), port(R, R.ports.find(p => p.side === 'l')));
+        await new Promise(r => setTimeout(r, 200));
         document.getElementById('ggSize').value = String(g); document.getElementById('ggPreview').click();
         await new Promise(r => setTimeout(r, 300));
         const disabled = document.getElementById('ggApply').disabled, err = document.getElementById('ggError').textContent;

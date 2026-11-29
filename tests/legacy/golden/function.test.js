@@ -17,7 +17,7 @@ describe('golden: function design', () => {
       bootstrap: async () => {
         // start from an empty design, then add the LCD template and two schematic symbols
         model = { nodes: [], edges: [], junctions: [], texts: [] }; render(); commit();
-        afTpl.lcd();
+        afTpl.lcd(); // only runs when project.json is missing; the LCD module was removed in E6 (rebuild this bootstrap before regenerating)
         await new Promise(r => setTimeout(r, 300));
         afLib.insert('res', { x: 1100, y: 120 });
         afLib.insert('gnd', { x: 1100, y: 320 });
