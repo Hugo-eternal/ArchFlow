@@ -36,6 +36,18 @@
 | `pinNames` | 兩個引腳的名稱，例如二極體 `['A','K']` | `['1','2']` |
 | `sizes`、`symSize` | 非兩腳零件（接地、電源）自己的 S／M／L 尺寸與符號 viewBox | 兩腳零件共用 `SIZES.two` |
 
+## 1b. 新增一個常用方塊（`cat:'blk'`）
+
+插入後是一般方塊（不是符號），放在 `PARTS` 開頭的 `blk_*` 之後：
+
+```js
+{item:{id:'blk_xxx',cat:'blk',icon:'i_blk_xxx',zh:'中文名',en:'English',code:'副標題',role:'converter',
+  pins:[['VIN','l','power'],['EN','l','in'],['VOUT','r','power']],rails:[],kw:'中英關鍵字'},iconSvg:'<rect …/>'},
+```
+
+- `pins`：`[名稱, 邊 l/r/t/b, 類型 in/out/io/power/gnd]`；供電接腳用 `power`，連線才會自動成為電源線。
+- `role`：電源檢視的角色，`converter`（電源轉換）、`distribution`（電源分配）或 `load`（負載）。
+
 ## 2. 新增一個模組範本（多方塊）
 
 在 `PARTS` 加一筆 `cat:'tpl'` 的項目，並附上 `module` 資料（參考 `tpl_lcd`）：
