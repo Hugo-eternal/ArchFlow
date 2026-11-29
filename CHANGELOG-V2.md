@@ -589,3 +589,8 @@
 - **golden**：功能 golden 的三個兩腳符號面板多了「兩端 ⇄ 對調正負極／對調兩端」（有意的變更）。
 - **測試**：新增 `parts.battery`（插入、接腳類型、常用值、符號圖形、旋轉後類型不變；對調正負極：水平與垂直換邊、圖形鏡像、接腳 id 不變、存檔保留；電池 + 到 LDO VIN 為電源線）；`parts.registry` 的共通檢查也涵蓋電池。
 
+### E4 NMOS／PMOS 三腳符號
+- **現在**：元件庫「被動元件」新增 NMOS 與 PMOS（代號 Q）。三個接腳：G 在左、通道側上下兩腳（NMOS 上 D 下 S；PMOS 上 S 下 D），箭頭方向區分 N／P。按 R、快捷列「旋轉」或面板「↻ 旋轉 90°」每次轉 90°（0／90／180／270），接腳跟著圖形轉、接腳 id 不變所以連線跟著走；角度存檔保留。
+- 實作：`PARTS` 新欄位 `pins3`；`canTurn`、`rotate`、`glyphSvg`、`placeSymbolPins`、符號面板、`partsStep`（約 L3941–L4119）；`docs/parts-library.md` 補欄位說明。
+- **測試**：新增 `parts.mos`（NMOS 接腳位置與類型、四次旋轉的接腳邊、回到原位、接腳 id 不變、面板按鈕、存檔 180°；PMOS 接腳）；`parts.registry` 共通檢查涵蓋兩者。
+

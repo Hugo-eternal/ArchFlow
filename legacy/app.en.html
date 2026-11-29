@@ -3890,7 +3890,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   {item:P('led','LED','LED','D','','i_led','led light emitting diode',[]),iconSvg:'<path d="M1 12h6M15 12h8M7 6l8 6-8 6zM15 6v12M16 4l3-3M18.5 1H19.5v1M19 7l3-3"/>',glyph:'<path d="M0 20H40M60 20H100"/><path d="M40 9l20 11-20 11z" fill="currentColor" fill-opacity=".14"/><path d="M60 9v22M57 6l6-6M60 0h3v3M65 9l6-6M68 3h3v3"/>',pinNames:['A','K']},
   {item:P('tvs','TVS 二極體','TVS diode','D','','i_tvs','tvs esd zener protection',[]),iconSvg:'<path d="M1 12h6M17 12h6M7 6l5 6-5 6zM17 6l-5 6 5 6zM12 6v12"/>',glyph:'<path d="M0 20H34M66 20H100"/><path d="M34 9l16 11-16 11zM66 9L50 20l16 11z" fill="currentColor" fill-opacity=".14"/><path d="M50 9v22M50 9l-3-3M50 31l3 3"/>'},
   {item:P('fuse','保險絲','Fuse','F','2A','i_fuse','fuse polyfuse 保險絲',['0.5A','1A','2A','3A']),iconSvg:'<path d="M1 12h22"/><rect x="6" y="8" width="12" height="8" rx="1.5"/>',glyph:'<path d="M0 20H100"/><rect x="30" y="13" width="40" height="14" rx="2"/>',unit:'A'}, {item:P('bat','電池','Battery','BT','12V','i_bat','battery car automotive 12v lead acid cell bat 電池 車用 蓄電池',['3.7V','12V','24V','48V']),iconSvg:'<rect x="3" y="8" width="18" height="12" rx="1.5"/><path d="M6 8V5.5h3V8M15 8V5.5h3V8M6 14h3M7.5 12.5v3M15 14h3"/>',glyph:'<path d="M0 20H26M74 20H100"/><rect x="26" y="9" width="48" height="26" rx="3" fill="currentColor" fill-opacity=".08"/><rect x="32" y="3" width="9" height="6" rx="1" fill="currentColor" fill-opacity=".3"/><rect x="59" y="3" width="9" height="6" rx="1" fill="currentColor" fill-opacity=".3"/><path d="M33 22h7M36.5 18.5v7M60 22h7"/>',unit:'V',pinNames:['+','−'],pinTypes:['power','gnd']}, /* v2-fix E3: battery; + is a power pin and − a ground pin, so its wires are power wires */
-  {item:P('xtal','石英晶體','Crystal','Y','24MHz','i_xtal','crystal oscillator xtal 晶振',['12MHz','24MHz','25MHz','32.768kHz']),iconSvg:'<path d="M1 12h6M17 12h6M7 6v12M17 6v12"/><rect x="9.5" y="5" width="5" height="14" rx=".5"/>',glyph:'<path d="M0 20H37M63 20H100M37 9v22M63 9v22"/><rect x="43" y="7" width="14" height="26" rx="1"/>',unit:'Hz'},
+  {item:P('xtal','石英晶體','Crystal','Y','24MHz','i_xtal','crystal oscillator xtal 晶振',['12MHz','24MHz','25MHz','32.768kHz']),iconSvg:'<path d="M1 12h6M17 12h6M7 6v12M17 6v12"/><rect x="9.5" y="5" width="5" height="14" rx=".5"/>',glyph:'<path d="M0 20H37M63 20H100M37 9v22M63 9v22"/><rect x="43" y="7" width="14" height="26" rx="1"/>',unit:'Hz'}, {item:P('nmos','NMOS','NMOS','Q','','i_nmos','nmos mosfet n-channel transistor switch 電晶體 開關',[]),iconSvg:'<path d="M2 12h5M7 7v10M10 6v3M10 10.5v3M10 15v3M10 7.5h6V2M10 16.5h6V22M10 12h6v4.5"/><path d="M10.5 12l3-1.5v3z" fill="currentColor"/>',glyph:'<path d="M0 30H16M16 16V44M22 14V22M22 26V34M22 38V46M22 18H40V0M22 42H40V60M22 30H40V42"/><path d="M23 30l7-3.5v7z" fill="currentColor"/>',symSize:[60,60],sizes:{S:[40,40],M:[60,60],L:[80,80]},pins3:[['G',0,30,'in'],['D',40,0,'io'],['S',40,60,'io']]}, /* v2-fix E4: three-pin MOSFETs (pins3: name, x, y in the 60×60 glyph, type) */{item:P('pmos','PMOS','PMOS','Q','','i_pmos','pmos mosfet p-channel transistor switch high side 電晶體 開關',[]),iconSvg:'<path d="M2 12h5M7 7v10M10 6v3M10 10.5v3M10 15v3M10 7.5h6V2M10 16.5h6V22M10 12h6v4.5"/><path d="M15 12l-3-1.5v3z" fill="currentColor"/>',glyph:'<path d="M0 30H16M16 16V44M22 14V22M22 26V34M22 38V46M22 18H40V0M22 42H40V60M22 30H40V42"/><path d="M31 30l-7-3.5v7z" fill="currentColor"/>',symSize:[60,60],sizes:{S:[40,40],M:[60,60],L:[80,80]},pins3:[['G',0,30,'in'],['S',40,0,'io'],['D',40,60,'io']]},
   {item:P('vcc','電源符號','Supply','','3.3V','i_vcc','supply vcc vdd power rail 電源',['1.2V','1.8V','3.3V','5V','12V']),iconSvg:'<path d="M12 22v-12M6 10h12M9 6h6"/>',glyph:'<path d="M30 40V18M16 18H44"/>',sizes:{S:[60,40],M:[60,40],L:[80,60]},symSize:[60,40],unit:'V'},
   {item:P('gnd','接地','Ground','','','i_gnd','ground gnd 接地',[]),iconSvg:'<path d="M12 2v9M5 11h14M8 15h8M10.5 19h3"/>',glyph:'<path d="M20 0V18M7 18H33M12 25H28M17 32H23"/>',sizes:{S:[40,40],M:[40,40],L:[60,60]},symSize:[40,40]},
   {item:{id:'conn_fpc',cat:'conn',icon:'i_fpc',zh:'FPC / FFC',en:'FPC / FFC',code:'CN',pins:[],rails:[],kw:'fpc ffc flex cable connector lcd panel 連接器 軟排 排線 面板',sym:'conn',kind:'fpc',prefix:'CN'},iconSvg:'<rect x="9" y="2" width="6" height="20" rx="1"/><path d="M15 6h4M15 10h4M15 14h4M15 18h4M9 4h6"/>'},
@@ -3939,10 +3939,10 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 
 
  function dims(n){const k=n.afSym,t=(PART[k]?.sizes||SIZES.two)[n.afSize||'M'];return isTwoPin(k)&&n.afRot===90?[t[1],t[0]]:[...t]}
- const isTwoPin=k=>!!GLYPH[k]&&!SYM_SIZE[k];
+ const isTwoPin=k=>!!GLYPH[k]&&!SYM_SIZE[k],canTurn=k=>isTwoPin(k)||!!PART[k]?.pins3; /* E4: three-pin parts turn in 90° steps */
  function glyphSvg(n){
   const k=n.afSym,[w,h]=SYM_SIZE[k]||(n.afRot===90?[40,100]:[100,40]);
-  const turned=n.afRot===90&&isTwoPin(k)?`<g transform="translate(40 0) rotate(90)">${GLYPH[k]}</g>`:GLYPH[k],body=n.afFlip&&isTwoPin(k)?(n.afRot===90?`<g transform="translate(0 100) scale(1 -1)">${turned}</g>`:`<g transform="translate(100 0) scale(-1 1)">${turned}</g>`):turned; /* v2-fix E3b: afFlip mirrors a two-pin part end to end (e.g. a battery's + and −) */
+  const turned=PART[k]?.pins3&&n.afRot?`<g transform="rotate(${n.afRot} ${w/2} ${h/2})">${GLYPH[k]}</g>`:n.afRot===90&&isTwoPin(k)?`<g transform="translate(40 0) rotate(90)">${GLYPH[k]}</g>`:GLYPH[k],body=n.afFlip&&isTwoPin(k)?(n.afRot===90?`<g transform="translate(0 100) scale(1 -1)">${turned}</g>`:`<g transform="translate(100 0) scale(-1 1)">${turned}</g>`):turned; /* v2-fix E3b: afFlip mirrors a two-pin part end to end (e.g. a battery's + and −) */
   return `<svg class="af24-glyph" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
  }
  function nextRef(prefix){if(!prefix)return '';let max=0;for(const m of model.nodes){const r=new RegExp('^'+prefix+'(\\d+)$').exec(m.ref||'');if(r)max=Math.max(max,+r[1])}return prefix+(max+1)}
@@ -3950,14 +3950,14 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   const k=n.afSym;
   if(k==='gnd'){n.ports=[{...(n.ports[0]||makePin('GND','t',.5,'gnd')),name:'GND',side:'t',t:.5,type:'gnd',showLabel:false}];return}
   if(k==='vcc'){n.ports=[{...(n.ports[0]||makePin('VCC','b',.5,'power')),name:n.partNumber||'VCC',side:'b',t:.5,type:'power',showLabel:false}];return}
-  const v=n.afRot===90,[a,b]=(v?['t','b']:['l','r'])[n.afFlip?'reverse':'slice'](),names=PART[k]?.pinNames||['1','2'];
+  const p3=PART[k]?.pins3;if(p3){const[W,H]=SYM_SIZE[k],r=(n.afRot||0)/90;n.ports=p3.map(([name,x,y,type],i)=>{for(let q=0;q<r;q++)[x,y]=[W-y,x];const side=x<=0?'l':x>=W?'r':y<=0?'t':'b',t=+(side==='l'||side==='r'?y/H:x/W).toFixed(4);const q={...(n.ports[i]||makePin(name,side,t,type)),name,side,t,type,showLabel:false};delete q.afGridOffset;return q});return}const v=n.afRot===90,[a,b]=(v?['t','b']:['l','r'])[n.afFlip?'reverse':'slice'](),names=PART[k]?.pinNames||['1','2'];
   const ps=n.ports.length===2?n.ports:[makePin(names[0],a,.5,'io'),makePin(names[1],b,.5,'io')],types=PART[k]?.pinTypes;
   n.ports=ps.map((p,i)=>{const q={...p,name:names[i],side:i?b:a,t:.5,showLabel:false,...(types?{type:types[i]}:{})};delete q.afGridOffset;return q});
  }
  function resize(n,sz){if(!n?.afSym||!SIZES.two[sz])return false;n.afSize=sz;[n.w,n.h]=dims(n);for(const p of n.ports)delete p.afGridOffset;render();commit();inspector();return true}
  function rotate(n){
-  if(!n?.afSym||!isTwoPin(n.afSym))return false;
-  n.afRot=n.afRot===90?0:90;[n.w,n.h]=dims(n);placeSymbolPins(n);render();commit();inspector();return true;
+  if(!n?.afSym||!canTurn(n.afSym))return false;
+  n.afRot=PART[n.afSym]?.pins3?((n.afRot||0)+90)%360:n.afRot===90?0:90;[n.w,n.h]=dims(n);placeSymbolPins(n);render();commit();inspector();return true;
  }
 
  /* ---------- voltage badges ---------- */
@@ -4091,8 +4091,8 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   if(isTwoPin(k)){const row=document.createElement('div');row.className='af24-orient';const lab=document.createElement('span');lab.textContent=T('方向','Direction');row.append(lab);
    const seg=document.createElement('div');seg.className='af24-seg';seg.setAttribute('role','radiogroup');seg.setAttribute('aria-label',T('方向','Direction'));
    for(const [rot,txt] of [[0,T('水平','Horizontal')],[90,T('垂直','Vertical')]]){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.textContent=txt;b.setAttribute('aria-checked',String((n.afRot||0)===rot));b.onclick=()=>{if((n.afRot||0)!==rot)rotate(n)};seg.append(b)}
-   const flip=document.createElement('button');flip.type='button';flip.className='af24-flip';flip.textContent=PART[k]?.pinTypes||PART[k]?.pinNames||k==='capp'?T('⇄ 對調正負極','⇄ Swap polarity'):T('⇄ 對調兩端','⇄ Swap ends');flip.setAttribute('aria-pressed',String(!!n.afFlip));flip.onclick=()=>{if(n.afFlip)delete n.afFlip;else n.afFlip=true;placeSymbolPins(n);render();commit();inspector()};row.append(seg);body.prepend(row);const row2=document.createElement('div');row2.className='af24-orient af24-flip-row';const l2=document.createElement('span');l2.textContent=T('兩端','Ends');row2.append(l2,flip);row.after(row2)}
-  {const tip=document.createElement('p');tip.className='af23-hint';tip.textContent=isTwoPin(k)?T('按 R 切換方向。從端點拖線可接到方塊、其他元件或線路上。','Press R to turn it. Drag from an end to a block, another part or a wire.'):T('從端點拖線可接到方塊、其他元件或線路上。','Drag from its end to a block, another part or a wire.');const rows=body.querySelectorAll(':scope > .af24-orient');(rows[rows.length-1]||body.firstChild)?.after?.(tip)}
+   const flip=document.createElement('button');flip.type='button';flip.className='af24-flip';flip.textContent=PART[k]?.pinTypes||PART[k]?.pinNames||k==='capp'?T('⇄ 對調正負極','⇄ Swap polarity'):T('⇄ 對調兩端','⇄ Swap ends');flip.setAttribute('aria-pressed',String(!!n.afFlip));flip.onclick=()=>{if(n.afFlip)delete n.afFlip;else n.afFlip=true;placeSymbolPins(n);render();commit();inspector()};row.append(seg);body.prepend(row);const row2=document.createElement('div');row2.className='af24-orient af24-flip-row';const l2=document.createElement('span');l2.textContent=T('兩端','Ends');row2.append(l2,flip);row.after(row2)}else if(PART[k]?.pins3){const row=document.createElement('div');row.className='af24-orient';const lab=document.createElement('span');lab.textContent=T('方向','Direction');const b=document.createElement('button');b.type='button';b.className='af24-flip af24-turn';b.textContent=T('↻ 旋轉 90°（目前 ','↻ Turn 90° (now ')+(n.afRot||0)+'°）'.replace('）',EN?')':'）');b.onclick=()=>rotate(n);row.append(lab,b);body.prepend(row)} /* E4: three-pin parts */
+  {const tip=document.createElement('p');tip.className='af23-hint';tip.textContent=canTurn(k)?T('按 R 切換方向。從端點拖線可接到方塊、其他元件或線路上。','Press R to turn it. Drag from an end to a block, another part or a wire.'):T('從端點拖線可接到方塊、其他元件或線路上。','Drag from its end to a block, another part or a wire.');const rows=body.querySelectorAll(':scope > .af24-orient');(rows[rows.length-1]||body.firstChild)?.after?.(tip)}
  }
  function arrowRow(e,panel){
   // beside the wire panel's own "Arrow: Show / Hide" row, a matching "One end / Both ends" row
@@ -4116,7 +4116,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  afValidatePost[afValidatePost.length]=function partsStep(__r,raw){const c=__r;
   if(raw&&Array.isArray(raw.nodes)&&c&&Array.isArray(c.nodes))for(const n of c.nodes){const s=raw.nodes.find(x=>x&&x.id===n.id);if(!s)continue;
    const rails=cleanRails(s.afRails);if(rails.length)n.afRails=rails;if(ITEMS.some(i=>i.id===s.afPart&&!i.sym&&!i.shape))n.afPart=s.afPart;
-   if(GLYPH[s.afSym]){n.afSym=s.afSym;n.afRot=s.afRot===90&&isTwoPin(s.afSym)?90:0;if(s.afFlip===true&&isTwoPin(s.afSym))n.afFlip=true;if(['S','M','L'].includes(s.afSize))n.afSize=s.afSize}
+   if(GLYPH[s.afSym]){n.afSym=s.afSym;n.afRot=s.afRot===90&&isTwoPin(s.afSym)?90:PART[s.afSym]?.pins3&&[90,180,270].includes(s.afRot)?s.afRot:0;if(s.afFlip===true&&isTwoPin(s.afSym))n.afFlip=true;if(['S','M','L'].includes(s.afSize))n.afSize=s.afSize}
    if(n.afSym)for(const k of['w','h'])if(Number.isFinite(s[k])&&s[k]>=20&&s[k]<=3000)n[k]=s[k]}
   if(raw&&Array.isArray(raw.edges)&&c&&Array.isArray(c.edges))for(const e of c.edges){const s=raw.edges.find(x=>x&&x.id===e.id);if(s?.afBoth===true)e.afBoth=true}
   return c};
@@ -4281,7 +4281,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  document.addEventListener('dragleave',ev=>{if(isPart(ev)&&!ev.relatedTarget)mark(null)},true);
  document.addEventListener('drop',ev=>{if(!isFn()||!isPart(ev)||!onCanvas(ev))return;const id=ev.dataTransfer.getData('text/x-af-part');ev.preventDefault();ev.stopPropagation();mark(null);insert(id,{x:ev.clientX,y:ev.clientY})},true);
  window.afLib={module:k=>PARTS.find(p=>p.item.tpl===k)?.module||null,modules:()=>PARTS.filter(p=>p.module).map(p=>p.item.tpl),pinNames:k=>PART[k]?.pinNames||['1','2'],resize:sz=>selection?.type==='node'&&resize(node(selection.id),sz),items:ITEMS,cats:CATS,icon:k=>svgIcon(k),insert,recent,available:isFn,railColor,
-  canRotate:()=>isFn()&&selection?.type==='node'&&isTwoPin(node(selection.id)?.afSym),rotate:()=>selection?.type==='node'&&rotate(node(selection.id))};
+  canRotate:()=>isFn()&&selection?.type==='node'&&canTurn(node(selection.id)?.afSym),rotate:()=>selection?.type==='node'&&rotate(node(selection.id))};
  if(typeof model!=='undefined')decorate();
 })();
 
