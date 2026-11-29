@@ -15,7 +15,7 @@ export async function openIndex(page) {
 export const engine = page => page.frame({ name: 'app' }); // Playwright names a frame by its element's name/id
 
 /** Start screen → create a project. type: card label; template: radio label or '空白設計'. */
-export async function createProject(page, app, { name = 'E2E 專案', type = '功能方塊設計', start = '空白設計' } = {}) {
+export async function createProject(page, app, { name = 'E2E 專案', type = '架構圖設計', start = '空白設計' } = {}) {
   await app.getByRole('textbox', { name: '專案名稱' }).last().fill(name);
   await app.getByRole('radio', { name: new RegExp('^' + type) }).click();
   if (start) await app.getByRole('radio', { name: start }).first().click();

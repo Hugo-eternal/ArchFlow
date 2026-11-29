@@ -14,6 +14,13 @@ test('every shell patch finds its anchors in each state', async ({ page }) => {
   const states = new Set(list.flatMap(p => p.anchors.map(a => a.when)));
   const seen = [];
 
+  // start: the start screen with the architecture design chosen (the default)
+  if (states.has('start')) {
+    await expect(app.locator('.af2-board .af2-board-stage')).toBeVisible();
+    expect(await missing(page, 'start')).toEqual([]);
+    seen.push('start');
+  }
+
   // tool: a built-in tool window is open (start screen)
   if (states.has('tool')) {
     await app.getByRole('button', { name: /^RSI BOM Converter/ }).first().click();

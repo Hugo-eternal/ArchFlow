@@ -7,7 +7,7 @@
 //    * @patch S1                     id (plan item); unique
 //    * @title 多選時殼層標題…           one line, what it does
 //    * @layer shell                  shell (changes the React shell, which has no source) | engine
-//    * @anchor editor .af2-insp-title   shell element the patch depends on; state: editor | selected | menu | keys | tool
+//    * @anchor editor .af2-insp-title   shell element the patch depends on; state: start | editor | selected | menu | keys | tool
 //    */
 //
 // The files share one scope (one IIFE), in file order; 00-core.js holds the shared helpers.
@@ -22,7 +22,7 @@ const root = path.resolve(new URL('..', import.meta.url).pathname);
 const dir = path.join(root, 'legacy/patches');
 const HTML = ['legacy/app.zh-Hant.html', 'legacy/app.en.html'];
 const OPEN = '<script id="v2-fix">', CLOSE = '</script></body></html>';
-const STATES = ['editor', 'selected', 'menu', 'keys', 'tool'];
+const STATES = ['start', 'editor', 'selected', 'menu', 'keys', 'tool'];
 
 export function readPatches() {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();
