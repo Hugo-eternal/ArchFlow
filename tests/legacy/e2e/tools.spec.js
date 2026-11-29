@@ -36,3 +36,25 @@ test('Hex/Bin editor loads a binary file and shows its bytes', async ({ page }) 
   await expect(hex.locator('body')).toContainText(/DE\s*AD\s*BE\s*EF/i, { timeout: 10000 });
   expect(errors).toEqual([]);
 });
+
+// v2-fix B16: Esc closes a tool window, also when the keyboard focus is inside the tool's iframe
+test('Esc closes a tool window (focus inside the tool)', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await button(app, 'EDID Generator').click();
+  const frame = app.locator('iframe.af2-tool-frame[title="EDID Generator"]');
+  await expect(frame).toBeVisible();
+  const inner = app.frameLocator('iframe.af2-tool-frame[title="EDID Generator"]');
+  await expect(inner.locator('body')).toContainText('產生 EDID 基本區塊', { timeout: 15000 });
+  await inner.locator('input[type=text]:visible, input:not([type]):visible').first().click();
+  await page.keyboard.press('Escape');
+  await expect(frame).toBeHidden();
+  await expect(app.getByRole('heading', { level: 1, name: '建立新專案' })).toBeVisible();
+  // and with the focus on the outer page
+  await button(app, 'Pattern Generator').click();
+  const pg = app.locator('iframe.af2-tool-frame[title="Pattern Generator"]');
+  await expect(pg).toBeVisible();
+  await page.mouse.click(5, 5);
+  await page.keyboard.press('Escape');
+  await expect(pg).toBeHidden();
+  expect(errors).toEqual([]);
+});
