@@ -29,3 +29,4 @@
 | AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點 | `legacy/patches/72-new-block-name.js` | — |
 | AD7 | 殼層 | 電源檢視選取方塊時，屬性面板的「電源設定」排在最上方 | `legacy/patches/73-power-first.js` | selected: `#inspector > .af2-arranged-mark`<br>selected: `#inspector > details` |
 | AD8 | 引擎 | 匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇） | `legacy/patches/74-export-legend.js` | — |
+| E1 | 引擎 | 方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI | `legacy/patches/75-vertical-text.js` | — |
