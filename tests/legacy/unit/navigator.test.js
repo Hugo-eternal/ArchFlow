@@ -50,4 +50,20 @@ describe('project contents list (N1)', () => {
       } finally { await app.close(); }
     });
   }
+
+  // N7: a compact list: one row per block with a colour mark; a task's dates on one line
+  it('compact rows: blocks about 30 px with a colour mark, schedule dates on one line', async () => {
+    const app = await openApp();
+    try {
+      await app.createProject('function');
+      const b = await app.eval(() => [...document.querySelectorAll('#nodeList .navitem')].filter(e => !e.hidden).map(e => ({ h: e.getBoundingClientRect().height, dot: getComputedStyle(e.querySelector('.nav-dot')).backgroundColor })));
+      expect(b.length).toBe(4);
+      for (const x of b) { expect(x.h).toBeLessThanOrEqual(32); expect(x.dot).not.toBe('rgba(0, 0, 0, 0)'); }
+      await app.createProject('schedule');
+      const t = await app.eval(() => [...document.querySelectorAll('#nodeList .schedule-navitem')].map(e => ({ h: e.getBoundingClientRect().height, date: e.querySelector('.schedule-navdate')?.textContent, tip: e.querySelector('.schedule-navdate')?.title })));
+      expect(t.length).toBeGreaterThan(0);
+      for (const x of t) { expect(x.h).toBeLessThanOrEqual(52); expect(x.date).toMatch(/^\d{4}\/\d{2}\/\d{2} → \d{4}\/\d{2}\/\d{2}$/); expect(x.tip).toMatch(/^開始 .+ · 結束 /); }
+      expect(app.errors).toEqual([]);
+    } finally { await app.close(); }
+  });
 });
