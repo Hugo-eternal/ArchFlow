@@ -1490,7 +1490,7 @@ function ggAnchor(ref,m=model){if(ref.junction){const j=m.junctions.find(j=>j.id
 function ggNormalize(m,g,{convert=false,locks=true,measure=false}={}){
  const original=clone(m),round=v=>ggSnap(v,g),up=v=>ggUp(v,g);if(!ggValid(g))throw Error(ggT('格距請輸入 5～40，並以 5 為間隔','Use 5 to 40, in increments of 5'));m.afGrid={version:1,size:g,show:m.afGrid?.show!==false,enabled:true};delete m.afNeedsPortAlignment;
  for(const n of m.nodes){const old=original.nodes.find(x=>x.id===n.id),el=measure?document.getElementById(n.id):null,measured=el?{w:el.offsetWidth,h:el.offsetHeight}:null;const oldW=old.w||measured?.w||260,oldH=old.h||measured?.h||140;
- n.x=round(n.x);n.y=round(n.y);const af24min=n.afSym?20:n.afShape?40:0;if(n.afFree){n.w=up(Math.max(20,n.w||200));n.h=up(Math.max(20,n.h||100))}else{n.w=up(Math.max(af24min||120,n.w||measured?.w||200));n.h=up(Math.max(af24min||60,n.h||measured?.h||100))}
+ n.x=round(n.x);n.y=round(n.y);if(n.afConn&&window.afConn){window.afConn.layout(n,g);continue} /* v2-fix G1: a connector lays its pins out on the new grid itself */const af24min=n.afSym?20:n.afShape?40:0;if(n.afFree){n.w=up(Math.max(20,n.w||200));n.h=up(Math.max(20,n.h||100))}else{n.w=up(Math.max(af24min||120,n.w||measured?.w||200));n.h=up(Math.max(af24min||60,n.h||measured?.h||100))}
  for(const side of ['l','r','t','b']){const vertical=['l','r'].includes(side),ports=n.ports.filter(p=>p.side===side),dim=vertical?'h':'w';let used=[];const desired=p=>{const oldP=old.ports.find(x=>x.id===p.id);return Number.isFinite(p.afGridOffset)?p.afGridOffset:(vertical?oldH:oldW)*(oldP?.t??p.t)};
  for(const p of ports.filter(p=>p.afLocked)){const v=desired(p);if(!ggOn(v,g)&&locks)throw Error(ggT('接點已鎖定，無法對齊：','Locked port cannot align: ')+p.id);p.afGridOffset=Math.max(g,round(v));used.push(p.afGridOffset);n[dim]=Math.max(n[dim],p.afGridOffset+g)}
  for(const p of ports.filter(p=>!p.afLocked).sort((a,b)=>desired(a)-desired(b))){let v=Math.max(g,round(desired(p)));while(used.some(x=>Math.abs(x-v)<2*g))v+=g;p.afGridOffset=v;used.push(v);n[dim]=Math.max(n[dim],v+g)}
@@ -4458,7 +4458,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
     so every pin lands on the grid and wires meet it exactly. Pin names are listed beside the bar on the
     side away from the wires. n.afConn={kind,side,pins,only}; each port carries afPin (index) and afEnd. */
  const EN=document.documentElement.lang==='en',T=(zh,en)=>EN?en:zh;
- const PITCH=20,BAR=30,MAXP=80;
+ const PITCH=20,BAR=30,MAXP=80;/* v2-fix G1: with a grid above 10 the pin pitch is two cells and the bar width a whole number of cells, so every pin sits on the grid */const gridOf=g=>g??(model.afGrid?.enabled?Number(model.afGrid.size)||0:0),pitch=g=>{g=gridOf(g);return g>10?2*g:PITCH},barW=g=>{g=gridOf(g);return g?Math.ceil(BAR/g)*g:BAR};
  const KINDS=[['fpc','FPC / FFC','FPC / FFC'],['b2b','板對板','Board to board'],['har','線束','Harness']];
  const SIDES=[['l','左','Left'],['r','右','Right'],['both','兩側','Both']];
  const DEFAULT={fpc:['VDD','GND','LVDS0+','LVDS0−','LVDS1+','LVDS1−','BL_PWM','GND'],b2b:['VIN','GND','SDA','SCL','INT','RST'],har:['B+','IGN','GND','SIG']};
@@ -4468,18 +4468,18 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  const pinLabel=(c,i)=>c.pins[i]||'';
 
  /* ---------- geometry: rows, ports, size ---------- */
- function layout(n){
+ function layout(n,g){
   const c=n.afConn,live=used(n),count=c.pins.length;
   const linked=new Set(n.ports.filter(p=>live.has(p.id)).map(p=>p.afPin));
   let vis=[...Array(count).keys()];if(c.only&&linked.size)vis=vis.filter(i=>linked.has(i));
   const hidden=count-vis.length,rows=vis.length+(hidden?1:0);
-  n.w=BAR;n.h=(rows+1)*PITCH;
+  n.w=barW(g);n.h=(rows+1)*pitch(g);
   const ends=c.side==='both'?['l','r']:[c.side];
   const pool=[...n.ports],slot=new Map();
   // keep port ids (and so their wires): exact pin+end first, then any leftover port of that pin (a wired one first)
   for(const i of vis)for(const e of ends){const k=pool.findIndex(p=>p.afPin===i&&p.afEnd===e);if(k>=0)slot.set(i+e,pool.splice(k,1)[0])}
   for(const i of vis)for(const e of ends){if(slot.has(i+e))continue;const c=pool.map((p,k)=>[p,k]).filter(([p])=>p.afPin===i).sort((a,b)=>live.has(b[0].id)-live.has(a[0].id));if(c.length)slot.set(i+e,pool.splice(c[0][1],1)[0])}
-  const out=[];vis.forEach((i,r)=>{for(const e of ends){const p=slot.get(i+e)||makePin(String(i+1),e,.5,'io');const q={...p,name:pinLabel(c,i)||String(i+1),side:e,t:+((r+1)/(rows+1)).toFixed(4),type:p.type||'io',showLabel:false,afPin:i,afEnd:e};delete q.afGridOffset;out.push(q)}});
+  const out=[];vis.forEach((i,r)=>{for(const e of ends){const p=slot.get(i+e)||makePin(String(i+1),e,.5,'io');const q={...p,name:pinLabel(c,i)||String(i+1),side:e,t:+((r+1)/(rows+1)).toFixed(4),type:p.type||'io',showLabel:false,afPin:i,afEnd:e};if(gridOf(g)){q.afGridOffset=(r+1)*pitch(g);q.t=q.afGridOffset/n.h}else delete q.afGridOffset;out.push(q)}});
   // wires on ports that no longer exist are removed (pin count lowered, side changed from both)
   const gone=new Set(pool.map(p=>p.id));const before=model.edges.length;
   if(gone.size)model.edges=model.edges.filter(e=>!((e.a.node===n.id&&gone.has(e.a.port))||(e.b.node===n.id&&gone.has(e.b.port))));
@@ -4498,7 +4498,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   let s=`<rect x="${x1}" y="4" width="${bw}" height="${h-8}" rx="${k==='har'?8:3}" fill="#fff"/>`;
   if(k==='fpc')s+=`<rect x="${x1}" y="4" width="${bw}" height="7" rx="2" fill="currentColor" fill-opacity=".14" stroke="none"/><path d="M${x1} 11H${x2}"/>`;
   if(k==='b2b')s+=`<path d="M${(x1+x2)/2} 8V${h-8}" stroke-dasharray="3 3" stroke-width="1"/>`;
-  rows.vis.forEach((i,r)=>{const y=(r+1)*PITCH;if(c.side!=='r')s+=`<path d="M0 ${y}H${x1}"/>`;if(c.side!=='l')s+=`<path d="M${x2} ${y}H${w}"/>`});
+  const step=h/(rows.vis.length+(rows.hidden?1:0)+1);rows.vis.forEach((i,r)=>{const y=(r+1)*step;if(c.side!=='r')s+=`<path d="M0 ${y}H${x1}"/>`;if(c.side!=='l')s+=`<path d="M${x2} ${y}H${w}"/>`});
   return `<svg class="af24-glyph af41-glyph" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
  }
  function decorate(n,el){
@@ -4508,10 +4508,10 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   el.insertAdjacentHTML('beforeend',glyph(n));
   const box=document.createElement('div');box.className='af41-pins af41-'+c.side;
   const head=document.createElement('span');head.className='af41-title';head.textContent=n.partNumber||'';if(n.partNumber)box.append(head);
-  n.afRows.vis.forEach((i,r)=>{const y=(r+1)*PITCH;
+  const step=n.h/(n.afRows.vis.length+(n.afRows.hidden?1:0)+1);n.afRows.vis.forEach((i,r)=>{const y=(r+1)*step; /* G1: rows follow the ports (h/(rows+1)), whatever the pitch */
    const num=document.createElement('span');num.className='af41-num';num.style.top=y+'px';num.textContent=String(i+1);box.append(num);
    const nm=pinLabel(c,i);if(nm){const t=document.createElement('span');t.className='af41-name';t.style.top=y+'px';t.textContent=nm;box.append(t)}});
-  if(n.afRows.hidden){const y=(n.afRows.vis.length+1)*PITCH,m=document.createElement('span');m.className='af41-more';m.style.top=y+'px';m.textContent='+'+n.afRows.hidden;m.title=T(`另有 ${n.afRows.hidden} 個未接線腳位`,`${n.afRows.hidden} more pins without wires`);box.append(m)}
+  if(n.afRows.hidden){const y=(n.afRows.vis.length+1)*step,m=document.createElement('span');m.className='af41-more';m.style.top=y+'px';m.textContent='+'+n.afRows.hidden;m.title=T(`另有 ${n.afRows.hidden} 個未接線腳位`,`${n.afRows.hidden} more pins without wires`);box.append(m)}
   el.append(box);
  }
 
