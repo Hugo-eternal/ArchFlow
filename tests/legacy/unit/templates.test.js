@@ -44,7 +44,7 @@ describe('architecture templates (B)', () => {
     });
     expect(w).toEqual(expect.arrayContaining([
       // signal path: the panel LVDS comes from the deserializer (eDP / LVDS to LVDS)
-      '車機主機.VIDEO→解串器.IN:signal', '解串器.LVDS→LCD 面板.LVDS:signal', 'MCU.I2C→解串器.I2C:signal', 'MCU.PWM→Buck-Boost.PWM:signal',
+      '車機主機.VIDEO→解串器.IN:bus', '解串器.LVDS→LCD 面板.LVDS:bus', 'MCU.I2C→解串器.I2C:signal', 'MCU.PWM→Buck-Boost.PWM:signal',
       // power: battery to HV Buck and HV LDO; HV LDO to the MCU; HV Buck to the panel VDD, the PMIC, the buck-boost and the deserializer
       '車用電池.OUT→HV Buck.VIN:power', '車用電池.OUT→HV LDO.VIN:power', 'HV LDO.OUT→MCU.VDD:power', 'HV Buck.OUT→LCD 面板.VDD:power', 'HV Buck.OUT→PMIC.VIN:power', 'HV Buck.OUT→Buck-Boost.VIN:power', 'HV Buck.OUT→解串器.VDD:power',
       // the PMIC gives the panel its four bias voltages; the buck-boost drives the backlight
