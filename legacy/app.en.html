@@ -2696,7 +2696,7 @@ dialog button.primary,dialog .primary{background:var(--af-trace)!important;borde
 .af24-orient>span{font-size:13px;color:#405366}
 #inspector .af24-seg{display:inline-flex;padding:3px;gap:2px;border-radius:8px;background:#EEF2F6}
 #inspector .af24-seg button{width:auto;min-width:64px;height:28px;margin:0;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#405366;font-size:12.5px;cursor:pointer;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
-#inspector .af24-seg button[aria-checked=true]{background:#fff;color:#14202C;font-weight:600;box-shadow:0 1px 2px rgba(20,32,44,.14)}
+#inspector .af24-seg button[aria-checked=true]{background:#fff;color:#14202C;font-weight:600;box-shadow:0 1px 2px rgba(20,32,44,.14)}#inspector .af24-presets{display:flex;flex-wrap:wrap;gap:4px;margin:-2px 0 8px}#inspector .af24-presets button{width:auto;min-width:0;height:26px;margin:0;padding:0 9px;border:1px solid #D5DEE7;border-radius:13px;background:#fff;color:#2F4558;font-size:12px;cursor:pointer;box-shadow:none}#inspector .af24-presets button[aria-pressed=true]{border-color:#2B5C8A;background:#EAF1F8;color:#14202C;font-weight:600}
 /* V2.3.2 a block (or symbol) that will take the wire being dragged */
 #blocks .block.af24-target{outline:2px dashed #2F7A4F!important;outline-offset:4px!important}
 #blocks .block.af24-sym.af24-target .af24-glyph{color:#2F7A4F}
@@ -4082,7 +4082,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   else if(k==='vcc'){rename(main,T('電壓','Voltage'),'3.3V');if(ref)ref.hidden=true}
   else{rename(main,T('標示（選填）','Label (optional)'),T('例如 D1、狀態燈，可留空','e.g. D1, status LED (optional)'));if(ref)ref.hidden=true}
   const vin=main?.querySelector('input'),item=ITEMS.find(i=>i.sym===k);
-  if(vin){const tidy=()=>{const v=normValue(k,vin.value);if(v!==vin.value)vin.value=v};vin.addEventListener('change',tidy,true);vin.addEventListener('keydown',ev=>{if(ev.key==='Enter')tidy()},true);vin.addEventListener('blur',tidy,true)}
+  if(vin){const tidy=()=>{const v=normValue(k,vin.value);if(v!==vin.value)vin.value=v};vin.addEventListener('change',tidy,true);vin.addEventListener('keydown',ev=>{if(ev.key==='Enter')tidy()},true);vin.addEventListener('blur',tidy,true)}/* v2-fix 3.6: the part's common values (PARTS presets) as quick picks under the value field; a click enters the value like typing it */if(vin&&item?.presets?.length){const row=document.createElement('div');row.className='af24-presets';row.setAttribute('role','group');row.setAttribute('aria-label',T('常用值','Common values'));for(const v of item.presets){const b=document.createElement('button');b.type='button';b.textContent=v;b.setAttribute('aria-pressed',String(vin.value===v));b.onclick=()=>{vin.value=v;vin.dispatchEvent(new Event('input',{bubbles:true}));vin.dispatchEvent(new Event('change',{bubbles:true}))};row.append(b)}main.after(row)}
   const body=basic.querySelector('.fb-group-body')||basic;
   {const row=document.createElement('div');row.className='af24-orient';const lab=document.createElement('span');lab.textContent=T('大小','Size');row.append(lab);
    const seg=document.createElement('div');seg.className='af24-seg';seg.setAttribute('role','radiogroup');seg.setAttribute('aria-label',T('大小','Size'));

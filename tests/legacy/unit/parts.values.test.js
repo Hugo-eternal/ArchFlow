@@ -33,4 +33,27 @@ describe('part value units', () => {
       expect(app.errors).toEqual([]);
     });
   }
+
+  // v2-fix plan §3.6: the registry's common values (PARTS presets) are quick picks under the value field
+  it('common values: every part with presets shows them; a click enters the value as one undo step', async () => {
+    const r = await app.eval(async () => {
+      const out = [];
+      for (const item of window.afLib.items.filter(i => i.presets?.length)) {
+        const v = document.getElementById('view').getBoundingClientRect();
+        window.afLib.insert(item.id, { x: v.left + v.width / 2, y: v.top + v.height / 2 });
+        const n = model.nodes.at(-1);
+        select({ type: 'node', id: n.id });
+        const shown = [...document.querySelectorAll('#inspector .af24-presets button')].map(b => b.textContent);
+        const pick = item.presets.at(-1), steps = past.length;
+        [...document.querySelectorAll('#inspector .af24-presets button')].find(b => b.textContent === pick).click();
+        const pressed = [...document.querySelectorAll('#inspector .af24-presets button[aria-pressed=true]')].map(b => b.textContent);
+        out.push({ id: item.id, same: JSON.stringify(shown) === JSON.stringify(item.presets), stored: (model.nodes.find(x => x.id === n.id).partNumber) === pick, steps: past.length - steps, pressed: JSON.stringify(pressed) === JSON.stringify([pick]) });
+        select(null); model.nodes = model.nodes.filter(x => x.id !== n.id); render(); commit();
+      }
+      return out;
+    });
+    expect(r.length).toBeGreaterThan(5);
+    for (const x of r) expect(x, x.id).toEqual({ id: x.id, same: true, stored: true, steps: 1, pressed: true });
+    expect(app.errors).toEqual([]);
+  });
 });
