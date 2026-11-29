@@ -359,10 +359,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] M6 「切換檢視」功能方塊 ⇄ 電源架構
 - [x] M7 合併收尾（說明、狀態列、匯出檔名、程式地圖）
 - [x] O2 攤平覆寫鏈：projectData → exportSvgDocument → drawEdges → validateDiagram → render → inspector
-- [ ] O4 屬性面板延遲改寫（microtask／timer 的 `enhance()`）改成同步產生（B12）
+- [x] O4 屬性面板延遲改寫（microtask／timer 的 `enhance()`）改成同步產生（B12）——以 O4a＋O4b 完成：面板在第一次繪製前就完整，O4c 複查不做
   - [x] O4a timer（0–500 ms）改成畫面繪製前的 `afInspectorSettle`（不再閃動）
   - [x] O4b microtask 各層（L2254、L2273、L2288、L3047、L3125、L3244、L3509）改登記到 `afInspectorSettle`（at −4…−1 = 原 microtask 深度 1…4）
-  - [ ] O4c `afInspectorSettle` 改在 `inspector()` 結尾同步執行、刪除重複的 enhance 次數
+  - [x] O4c 複查不做：把 `afRunSettle()` 改在 `inspector()` 結尾同步執行，112 種選取中有 28 種在第一個畫面後仍會變（有些步驟要等 `inspector()` 返回後的 MutationObserver、`select()` 的後續重繪先跑完），反而退步；維持 requestAnimationFrame（仍在繪製前）。只有在同一段程式裡 `select()` 後立刻讀面板的程式碼看得到差別，使用者看不到。
 - [x] D1、D2、D24、D25、D27 其他死碼
 - [ ] P3（B12–B18）與第 3 節選做項目
 - [ ] 發佈 V2.11.0（人工驗收後）
@@ -394,7 +394,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **B13、B14、B16、B17、B18 完成**（B18：`afRepairs`／`afCountRepairs`，L358；B17：匯出符號補 `color`，L4128–L4129）。
 - **O4a 完成**：`inspector()`（L314）結尾呼叫 `afQueueSettle()`；原本 7 層的 setTimeout（L2303、L3509、L3703、L3843、L10536、L10587、L10627）改成 `afSettle(延遲ms, fn)` 登記，每個畫面在繪製前（requestAnimationFrame）依原延遲順序跑一次。探測（中英、功能／電源／時程／含符號連接器區域框，112 種選取）：最終面板與修正前完全相同；修正前 16 種在第一個畫面後還會變（閃動），現在 0。探測腳本做法：select 後比較「一個 rAF 後」與「700 ms 後」的 `#inspector.innerHTML`。
 - **O4b 完成**：7 層 microtask 改成 `afSettle(-4…-1, fn)`，順序同原本的深度；112 種選取的最終面板與 V2.10.1 相同。`inspector` 層已無任何 queueMicrotask／setTimeout。
-- **下一項**：O4c（settle 改同步、刪除重複的 enhance）；D10–D12（需補整理預覽 E2E）。P3 除 B12（併入 O4）外都已完成。
+- **O4 完成**（O4a＋O4b；O4c 複查不做，原因見清單）。
+- **下一項**：D10–D12（RC1–RC3 整理介面死碼；需先補整理預覽 E2E 與依賴表）；之後是第 3 節選做項目與 V2.11.0 發佈（需使用者人工驗收）。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。

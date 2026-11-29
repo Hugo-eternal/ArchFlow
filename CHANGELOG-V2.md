@@ -313,3 +313,6 @@
 - **V2.10.1**：另有 7 層（L2254 時程標題、L2273、L2288、L3047、L3125、L3244、L3509）在 1–4 層巢狀 `queueMicrotask` 裡再改一次面板，靠巢狀深度決定先後。
 - **現在**：改成 `afSettle(-4…-1, fn)` 登記（負數代表原本的 microtask 深度，排在 O4a 的延遲步驟之前），`inspector` 的層裡不再有 `queueMicrotask` 或 `setTimeout`。最終面板內容不變（中英、功能／電源／時程／含符號連接器區域框共 112 種選取比對相同）。
 - **測試**：`inspector.settle` 沿用；全部既有測試通過。
+
+### O4c 複查不做（行為不變）
+- 試過把 O4a／O4b 的 `afInspectorSettle` 改在 `inspector()` 結尾同步執行：112 種選取中有 28 種在第一個畫面後仍會變，因為有些步驟要等 `inspector()` 返回後的 MutationObserver 與 `select()` 的後續重繪先跑完。維持 `requestAnimationFrame`（仍在繪製前），O4／B12 以 O4a＋O4b 結案。
