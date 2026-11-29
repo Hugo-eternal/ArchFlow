@@ -33,9 +33,14 @@ describe('properties panel is complete in the first frame (O4a)', () => {
     });
   }
 
-  it('the late passes run once per frame, in their old delay order', async () => {
-    const r = await app.eval(() => ({ order: afInspectorSettle.map(s => s.at), sorted: afInspectorSettle.every((s, i, a) => !i || a[i - 1].at <= s.at) }));
+  it('the late passes run once per frame, in their old order, and no layer defers its own changes', async () => {
+    const r = await app.eval(() => ({ order: afInspectorSettle.map(s => s.at), sorted: afInspectorSettle.every((s, i, a) => !i || a[i - 1].at <= s.at),
+      deferred: afInspectorLayers.filter(f => /queueMicrotask|setTimeout/.test(f.toString())).map(f => f.name) }));
     expect(r.sorted).toBe(true);
-    expect(r.order[0]).toBe(0);
+    // O4b: the old microtask passes come first (at -4…-1 = nesting depth 1…4), then the old timers (0–500 ms)
+    expect(r.order[0]).toBe(-4);
+    expect(r.order.filter(a => a < 0).length).toBe(7);
+    // no layer defers its own panel changes any more
+    expect(r.deferred).toEqual([]);
   });
 });
