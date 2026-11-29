@@ -539,3 +539,9 @@
 - 實作：殼層補丁 `legacy/patches/73-power-first.js`（`@anchor selected`：`.af2-arranged-mark`、`#inspector > details`），`window.afPowerFirst`。
 - **測試**：新增 E2E `power-first`（電源檢視第一組是電源設定、第二組是基本資料且展開；輸入 4.5 焦點留在欄位、離開後寫入方塊；功能檢視第一組仍是基本資料）。
 
+### AD8 匯出圖片可加入線路圖例
+- **之前**：畫布左上角有線路圖例（AD1），但匯出的 PNG／SVG 沒有，拿到圖的人看不出橘線、藍線、綠粗線各代表什麼。
+- **現在**：匯出視窗「透明背景」下方新增「加入線路圖例」。勾選後，圖上用到兩種以上線路時，匯出圖（含預覽與各種版面）上方多留 32 單位，左上角放上與畫布相同的圖例（顏色與粗細依線路類型）。預設不勾選，會記住上次的選擇；JSON 格式或只有一種線路時不顯示此選項。
+- 實作：補丁 `legacy/patches/74-export-legend.js`（`afExportSteps` 的具名步驟 `exportLegendStep`，不是包覆層），`window.afExportLegend`。
+- **測試**：新增 `export.legend`（預設不勾選且無圖例；勾選後 viewBox 上方與高度各多 32、背景同步加高、圖例文字與顏色依使用中的類型、選擇被記住；JSON 隱藏選項；只有一種線路時無選項也無圖例）。golden 不變（預設關閉）。
+
