@@ -35,7 +35,7 @@
 
 | # | 項目 | 位置 |
 |---|---|---|
-| D10 | RC2 整合預覽對話框 `#uiDialog` 與 `uiOpen()` 本體 | L1681–1745 |
+| D10 | RC2 整合預覽對話框 `#uiDialog` 與 `uiOpen()` 本體 | L1681–1745 **完成**：L1687–1689、1719、1721、1723–1734、1760 刪除；`uiDraw` 不再呼叫 `uiSyncView`；保留計算函式、`uiCss`（RC4 預覽用 `.ui-label`／`.ui-leader`）、`#uiOpen` 按鈕與 `ArchFlowUnified` |
 | D11 | RC3 預覽介面 `#ssPreview`、`#ssMode`、`#ssScope` | L1747–1781 **完成**：L1763–1776、L1778 刪除（保留 ss* 路線計算、`ArchFlowShared`、`layoutBtn` 提示） |
 | D12 | 路線整理 `ro*` 對話框入口、`#rcPortDialog`（接點評估）、`#rcAutoDialog` 的介面 | 散在 L1560–1650 |
 
@@ -396,7 +396,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **O4b 完成**：7 層 microtask 改成 `afSettle(-4…-1, fn)`，順序同原本的深度；112 種選取的最終面板與 V2.10.1 相同。`inspector` 層已無任何 queueMicrotask／setTimeout。
 - **O4 完成**（O4a＋O4b；O4c 複查不做，原因見清單）。
 - **D11 完成**。依賴表做法：執行期涵蓋率（Playwright `page.coverage`，跑功能／電源的所有整理入口按鈕、`autoArrange()`、分層與套用、時程整理）找出從未執行的函式，再逐一 grep 引用。結論：RC4 只用 RC2／RC3 的計算函式與 `uiDraw`；`uiDraw` 最後會呼叫 `uiSyncView()` 設定舊對話框 `#uiBefore`／`#uiAfter` 的 viewBox，**D10 刪對話框時要一併拿掉這個呼叫**。RC4 只用到 `ui-label` 這個 class（L1685 的 `uiCss` 其餘樣式只給舊對話框）。
-- **下一項**：D10（`#uiDialog` 與 uiOpen／uiGenerate／uiShow／uiApply 等介面函式；保留計算函式與 `#uiOpen` 按鈕）→ D12；之後是第 3 節選做項目與 V2.11.0 發佈（需使用者人工驗收）。
+- **D10 完成**（`var uiOpen=null` 留在 L1728，L1862 設成 `v4Open`）。
+- **下一項**：D12（`ro*` 對話框入口、`#rcPortDialog`、`#rcAutoDialog` 的介面；`#roOpen`、`#rcPortAssess`、`#layoutBtn` 是殼層驅動的按鈕，要保留）；之後是第 3 節選做項目與 V2.11.0 發佈（需使用者人工驗收）。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。

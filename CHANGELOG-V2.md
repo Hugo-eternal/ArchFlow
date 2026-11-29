@@ -321,3 +321,8 @@
 - **V2.10.1**：RC3 在 RC2 的隱藏對話框 `#uiDialog` 裡加了整理方式、預覽、方案選擇與報告按鈕（`#ssMode`、`#ssPreview`、`#ssScope`、`#ssProposal`），並包覆 `uiOpen`／`uiShow`；RC4（L1848 `v4Open`）之後把所有入口改開自己的 `#v4Dialog`，這些控制項再也看不到。
 - **現在**：刪除 L1763–1776、L1778（樣式、控制項、兩個包覆層、事件）。保留 RC4 使用的 ss* 路線計算函式、`window.ArchFlowShared` 與 `layoutBtn` 的提示文字。用執行期涵蓋率確認這些程式在所有整理入口都不會執行。
 - **測試**：`core.arrange` 新增：四個整理入口按鈕（`#uiOpen`、`#layoutBtn`、`#roOpen`、`#rcPortAssess`）都開啟 `#v4Dialog`，舊控制項不存在。
+
+### D10 刪除 RC2 整合預覽對話框（行為不變）
+- **V2.10.1**：RC2 建立隱藏對話框 `#uiDialog`（權限勾選、方案、前後對照、指標、報告、縮放），所有入口後來都被 RC4 改成開 `#v4Dialog`；另外 RC4 每次畫預覽時 `uiDraw` 會順手設定這個舊對話框裡兩張圖的 viewBox。
+- **現在**：刪除對話框與它的介面函式（`uiPermissions`、`uiFingerprint`、`uiMetricScore`、`uiSyncView`、`uiInvalidate`、`uiSelected`、`uiShow`、`uiGenerate`、`uiOpen` 本體、`uiClose`、`uiZoom` 與事件），`uiDraw` 不再呼叫 `uiSyncView`。保留 RC4 使用的方塊／接點／路線計算函式、樣式 `uiCss`、殼層會按的 `#uiOpen` 按鈕與 `window.ArchFlowUnified`。
+- **測試**：`core.arrange`（RC4 路線與分層預覽、套用、四個入口按鈕）與全部既有測試通過。
