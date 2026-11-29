@@ -316,3 +316,8 @@
 
 ### O4c 複查不做（行為不變）
 - 試過把 O4a／O4b 的 `afInspectorSettle` 改在 `inspector()` 結尾同步執行：112 種選取中有 28 種在第一個畫面後仍會變，因為有些步驟要等 `inspector()` 返回後的 MutationObserver 與 `select()` 的後續重繪先跑完。維持 `requestAnimationFrame`（仍在繪製前），O4／B12 以 O4a＋O4b 結案。
+
+### D11 刪除 RC3 整理預覽的舊控制項（行為不變）
+- **V2.10.1**：RC3 在 RC2 的隱藏對話框 `#uiDialog` 裡加了整理方式、預覽、方案選擇與報告按鈕（`#ssMode`、`#ssPreview`、`#ssScope`、`#ssProposal`），並包覆 `uiOpen`／`uiShow`；RC4（L1848 `v4Open`）之後把所有入口改開自己的 `#v4Dialog`，這些控制項再也看不到。
+- **現在**：刪除 L1763–1776、L1778（樣式、控制項、兩個包覆層、事件）。保留 RC4 使用的 ss* 路線計算函式、`window.ArchFlowShared` 與 `layoutBtn` 的提示文字。用執行期涵蓋率確認這些程式在所有整理入口都不會執行。
+- **測試**：`core.arrange` 新增：四個整理入口按鈕（`#uiOpen`、`#layoutBtn`、`#roOpen`、`#rcPortAssess`）都開啟 `#v4Dialog`，舊控制項不存在。

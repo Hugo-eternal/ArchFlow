@@ -91,6 +91,18 @@ describe('organize preview (RC4) on block designs', () => {
     const b = await layeredLayout();
     expect(b.blocks.map(x => [x.l, x.t])).toEqual(a.blocks.map(x => [x.l, x.t]));
   });
+
+  // v2-fix D10/D11: every organize entry opens the RC4 dialog; the RC2/RC3 controls are gone
+  it('all organize entry buttons open #v4Dialog', async () => {
+    await app.createProject('function');
+    for (const id of ['uiOpen', 'layoutBtn', 'roOpen', 'rcPortAssess']) {
+      await app.eval(id => document.getElementById(id).click(), id);
+      expect(await app.eval(() => document.getElementById('v4Dialog').open), id).toBe(true);
+      await waitDone(app);
+      await closeDialog(app);
+    }
+    expect(await app.eval(() => ['ssMode', 'ssPreview', 'ssScope', 'ssProposal'].filter(id => document.getElementById(id)))).toEqual([]);
+  });
 });
 
 describe('schedule auto layout', () => {
