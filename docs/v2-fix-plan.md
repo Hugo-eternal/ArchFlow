@@ -360,6 +360,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] M7 合併收尾（說明、狀態列、匯出檔名、程式地圖）
 - [x] O2 攤平覆寫鏈：projectData → exportSvgDocument → drawEdges → validateDiagram → render → inspector
 - [ ] O4 屬性面板延遲改寫（microtask／timer 的 `enhance()`）改成同步產生（B12）
+  - [x] O4a timer（0–500 ms）改成畫面繪製前的 `afInspectorSettle`（不再閃動）
+  - [ ] O4b microtask 各層（L2254、L2273、L2288、L3047、L3125、L3244、L3509）併入同步流程
+  - [ ] O4c `afInspectorSettle` 改在 `inspector()` 結尾同步執行、刪除重複的 enhance 次數
 - [x] D1、D2、D24、D25、D27 其他死碼
 - [ ] P3（B12–B18）與第 3 節選做項目
 - [ ] 發佈 V2.11.0（人工驗收後）
@@ -389,7 +392,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **O2 進行中**：`projectData` 完成（L555 單一定義）；`exportSvgDocument` 完成（L390 管線＋`afExportSteps` 具名步驟；新的匯出後處理請 `afExportSteps.push(function 名稱(prev,...args){…})`，不要再包覆）；`drawEdges` 完成（L299 管線：`afDrawPre`／`afScheduleEdges`／`afDrawPost`）；`validateDiagram` 完成（L358 管線：`afScheduleValidate`／`afValidatePost`，`afValidateBefore(step,raw)`）；`render` 完成（L308 `afRenderLayers` 具名中介層，`function 名稱(next,…)`；新的繪製行為請加一個中介層或直接改對應層，不要再 `render=function`）；`inspector` 完成（L314 `afInspectorLayers`）。**O2 完成**。跨行的層用 `清單[清單.length]=function 名稱(__r,…){…};` 寫法，只改開頭與內層呼叫、不必找結尾。轉換工具 `scripts/audit/flatten-wrappers.mjs`（只處理單行完整的包覆層，跨行的要手動改）。攤平時要注意：被包覆的層常在閉包裡用到只有該閉包看得到的名稱，需要在原層位置用 `window.X=` 公開（不是包覆層）。
 - **D1、D2、D24、D25、D27 完成**：中英兩份檔案行號完全對齊（en 不再多 8 行），`check-locales` 只剩 1 處容許（翻譯過的註解）。
 - **B13、B14、B16、B17、B18 完成**（B18：`afRepairs`／`afCountRepairs`，L358；B17：匯出符號補 `color`，L4128–L4129）。
-- **下一項**：O4／B12 屬性面板延遲改寫改成同步（風險高，分步做）、D10–D12（需補整理預覽 E2E）。P3 除 B12（併入 O4）外都已完成。
+- **O4a 完成**：`inspector()`（L314）結尾呼叫 `afQueueSettle()`；原本 7 層的 setTimeout（L2303、L3509、L3703、L3843、L10536、L10587、L10627）改成 `afSettle(延遲ms, fn)` 登記，每個畫面在繪製前（requestAnimationFrame）依原延遲順序跑一次。探測（中英、功能／電源／時程／含符號連接器區域框，112 種選取）：最終面板與修正前完全相同；修正前 16 種在第一個畫面後還會變（閃動），現在 0。探測腳本做法：select 後比較「一個 rAF 後」與「700 ms 後」的 `#inspector.innerHTML`。
+- **下一項**：O4b（microtask 各層併入同步流程）→ O4c（settle 改同步、刪除重複的 enhance）；D10–D12（需補整理預覽 E2E）。P3 除 B12（併入 O4）外都已完成。
 - **D13 完成**（L596、L609 刪除；L626 更正為使用中）。
 - **D14 完成**。行內容檢查：`node scripts/audit/statements.mjs <行號…>`。
 - **D13–D23 完成**（D13 保留 L626、D19 保留 L1214、D21 保留 L408：複查後仍在使用）。
