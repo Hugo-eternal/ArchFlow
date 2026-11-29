@@ -101,4 +101,28 @@ describe('copy, cut and paste (N2)', () => {
       expect(await en.eval(() => document.getElementById('notice').textContent)).toMatch(/^Pasted 1 block; undo removes it\./);
     } finally { await en.close(); }
   });
+
+  // N2b: cut / copy / paste buttons right after undo / redo in the toolbar
+  it('toolbar buttons next to undo: order, enabled state, click copies and pastes, hidden on a schedule', async () => {
+    await app.createProject('function');
+    const st = () => app.eval(() => [...document.querySelectorAll('.v2f-clip')].map(b => [b.dataset.cmd, b.disabled, b.hidden]));
+    const order = await app.eval(() => [...document.querySelector('.af2-cmdbar .af2-group[data-group="history"]').children].map(b => b.dataset.cmd));
+    expect(order).toEqual(['undo', 'redo', 'v2fCut', 'v2fCopy', 'v2fPaste']);
+    await app.eval(() => select(null));
+    await app.page.mouse.click(5, 5);
+    expect((await st()).map(x => x[1])).toEqual([true, true, !(await app.eval(() => window.afClipboard.has()))]);
+    const id = await app.eval(() => { const n = model.nodes[0]; select({ type: 'node', id: n.id }); return n.id; });
+    await app.page.locator('[data-cmd="v2fCopy"]').click();
+    const n0 = await app.eval(() => model.nodes.length);
+    expect((await st()).map(x => x[1])).toEqual([false, false, false]);
+    await app.page.locator('[data-cmd="v2fPaste"]').click();
+    expect(await app.eval(() => model.nodes.length)).toBe(n0 + 1);
+    expect(await app.eval(id => selection.id !== id, id)).toBe(true);
+    await app.page.locator('[data-cmd="v2fCut"]').click();
+    expect(await app.eval(() => model.nodes.length)).toBe(n0);
+    expect(await app.eval(() => document.querySelector('[data-cmd="v2fPaste"]').dataset.tip)).toBe('貼上（Ctrl + V）');
+    await app.createProject('schedule');
+    expect((await st()).every(x => x[2])).toBe(true);
+    expect(app.errors).toEqual([]);
+  });
 });
