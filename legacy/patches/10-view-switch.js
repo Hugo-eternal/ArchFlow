@@ -1,6 +1,6 @@
 /**
  * @patch M6
- * @title 設計檢視：功能方塊與電源架構就地切換（面板＋Shift＋V）
+ * @title 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）
  * @layer engine
  */
 // M6: switch the open design between the function view and the power view, in place, as one undo step
@@ -11,7 +11,7 @@ function switchView(to){
  try{if(past.length){const top=JSON.parse(past.at(-1));if(top.afViewType!=='function'&&top.afViewType!=='power'){top.afViewType=from;past[past.length-1]=JSON.stringify(top)}}}catch(e){}
  model.afViewType=to;d.type=to;if(typeof designSelect!=='undefined'&&designSelect)designSelect.dataset.signature='';
  selection=null;render();commit();try{syncProjectChrome()}catch(e){}
- notify(to==='power'?T('已切換為電源架構檢視：同一張圖，可標註電壓、電流、功率與效率；可復原。','Switched to the power view: same diagram, with voltage, current, power and efficiency fields. Undo available.'):T('已切換為功能方塊檢視：同一張圖，電源數值保留。可復原。','Switched to the function view: same diagram, power values kept. Undo available.'));
+ notify(to==='power'?T('已切換為電源檢視：同一張圖，可標註電壓、電流、功率與效率；可復原。','Switched to the power view: same diagram, with voltage, current, power and efficiency fields. Undo available.'):T('已切換為功能檢視：同一張圖，電源數值保留。可復原。','Switched to the function view: same diagram, power values kept. Undo available.'));
  return true;
 }
 function viewRow(){
@@ -23,7 +23,7 @@ function viewRow(){
  row?.remove();row=document.createElement('section');row.id='v2fViewRow';row.className='v2f-view';row.dataset.type=d.type;
  const title=document.createElement('div');title.className='section-title';title.textContent=T('設計檢視','Design view');
  const seg=document.createElement('div');seg.className='af15-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label',T('設計檢視','Design view'));
- for(const[t,z,e]of[['function','功能方塊','Function'],['power','電源架構','Power']]){const b=document.createElement('button');b.type='button';b.textContent=T(z,e);b.setAttribute('aria-pressed',String(d.type===t));b.onclick=()=>switchView(t);seg.append(b)}
+ for(const[t,z,e]of[['function','功能檢視','Function view'],['power','電源檢視','Power view']]){const b=document.createElement('button');b.type='button';b.textContent=T(z,e);b.setAttribute('aria-pressed',String(d.type===t));b.onclick=()=>switchView(t);seg.append(b)}
  const hint=document.createElement('p');hint.className='v2f-hint';hint.textContent=T('同一張圖的兩種看法：切換不會改變方塊、接腳與線路（Shift＋V）。','Two views of the same diagram: switching keeps blocks, pins and wires (Shift+V).');
  row.append(title,seg,hint);insp.prepend(row);
 }

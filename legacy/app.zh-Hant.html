@@ -524,7 +524,7 @@ afInspectorLayers[afInspectorLayers.length]=function presetInspectorL519(presetI
 // One editing surface, many independent designs. The circuit/current keys now
 // describe the active design's tool mode, not two connected workspaces.
 let designs=[],activeDesignId=null;
-const designTypeName=t=>t==='schedule'?'專案時程設計':t==='power'?'電源架構設計':'功能方塊設計';
+const designTypeName=t=>t==='schedule'?'專案時程設計':t==='power'?'架構圖（電源檢視）':'架構圖（功能檢視）'; // v2-fix AD3
 const designKey=t=>t==='power'?'current':'circuit';
 const freshDesignState=m=>({model:clone(m),past:[],future:[],camera:{x:0,y:0,z:1}});
 const currentDesign=()=>designs.find(d=>d.id===activeDesignId);
@@ -535,7 +535,7 @@ designBar.prepend(designLabel);
 function designButton(id,text,fn){const b=document.createElement('button');b.id=id;b.className='design-action';b.textContent=text;b.onclick=fn;designBar.insertBefore(b,$('.tab-meta'));return b}
 const designCount=document.createElement('span');designCount.id='designCount';designBar.insertBefore(designCount,$('.tab-meta'));
 const manager=document.createElement('dialog');manager.id='designManagerDialog';
-manager.innerHTML='<div class="dialog-head"><strong id="designManagerTitle">新增設計</strong><button type="button" id="closeDesignManager" aria-label="關閉">✕</button></div><form id="designManagerForm" class="dialog-body"><label class="export-label">設計名稱<input id="managedDesignName" maxlength="100" required></label><label class="export-label" id="managedTypeRow">設計類型<select id="managedDesignType"><option value="function">功能方塊設計</option><option value="power">電源架構設計</option><option value="schedule">專案時程設計</option></select></label><label class="export-check" id="managedExampleRow"><input id="managedDesignExample" type="checkbox" checked style="width:auto;margin:0">載入可編輯範例</label><p class="export-note">每張設計獨立保存圖面、檢視位置與復原紀錄。儲存 JSON 可一次保存所有設計；重新開啟後會重建復原紀錄。</p><button class="primary export-action" type="submit">儲存設計</button></form>';
+manager.innerHTML='<div class="dialog-head"><strong id="designManagerTitle">新增設計</strong><button type="button" id="closeDesignManager" aria-label="關閉">✕</button></div><form id="designManagerForm" class="dialog-body"><label class="export-label">設計名稱<input id="managedDesignName" maxlength="100" required></label><label class="export-label" id="managedTypeRow">設計類型<select id="managedDesignType"><option value="function">架構圖（功能檢視）</option><option value="power">架構圖（電源檢視）</option><option value="schedule">專案時程設計</option></select></label><label class="export-check" id="managedExampleRow"><input id="managedDesignExample" type="checkbox" checked style="width:auto;margin:0">載入可編輯範例</label><p class="export-note">每張設計獨立保存圖面、檢視位置與復原紀錄。儲存 JSON 可一次保存所有設計；重新開啟後會重建復原紀錄。</p><button class="primary export-action" type="submit">儲存設計</button></form>';
 document.body.append(manager);
 let managerMode='add';
 function openDesignManager(action){if(drag)return;document.activeElement?.blur();managerMode=action;$('#managedDesignName').setCustomValidity('');const d=currentDesign();$('#designManagerTitle').textContent={add:'新增設計',rename:'重新命名設計',duplicate:'複製設計'}[action];$('#managedDesignName').value=action==='rename'?d.name:action==='duplicate'?d.name+' 副本':'設計 '+(designs.length+1);$('#managedDesignType').value=d?.type||'function';$('#managedTypeRow').hidden=action!=='add';$('#managedExampleRow').hidden=action!=='add';manager.showModal();$('#managedDesignName').focus();$('#managedDesignName').select()}
@@ -551,7 +551,7 @@ function activateDesign(id,save=true){if(drag)return;const d=designs.find(x=>x.i
 designSelect.onchange=()=>activateDesign(designSelect.value);
 $('#designManagerForm').onsubmit=ev=>{ev.preventDefault();const name=$('#managedDesignName').value.trim();if(!name){$('#managedDesignName').setCustomValidity('請輸入設計名稱。');$('#managedDesignName').reportValidity();return}storeWorkspace();if(managerMode==='rename'){currentDesign().name=name;syncProjectChrome()}else{const source=currentDesign(),type=managerMode==='duplicate'?source.type:$('#managedDesignType').value;const m=managerMode==='duplicate'?source.state.model:$('#managedDesignExample').checked?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram();const d={id:uid(),name,type,state:freshDesignState(m)};if(managerMode==='duplicate')d.state.camera={...source.state.camera};designs.push(d);activateDesign(d.id);if(managerMode==='add')fit()}markDirty();manager.close()};
 $('#managedDesignName').oninput=()=>$('#managedDesignName').setCustomValidity('');
-createWorkspaceProject=function(type,name,examples){type=['power','schedule'].includes(type)?type:'function';if(examples&&type!=='schedule'&&window.afTemplateMode!=='simple'){const v=window.afTemplateFor?.(window.afTemplateList?.()||type,window.afSelectedTemplate?.()??0)?.view;if(v)type=v} /* v2-fix B: the template decides the view */projectMeta={name:name.trim()||'新專案',type,started:true,dirty:true};const d={id:uid(),name:type==='schedule'?'專案時程設計':type==='power'?'電源架構':'功能方塊',type,state:freshDesignState(examples?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram())};designs=[d];activeDesignId=null;activateDesign(d.id,false);closeStart();markDirty();syncProjectChrome();notify('專案已建立。使用「新增設計」管理更多圖面。')};
+createWorkspaceProject=function(type,name,examples){type=['power','schedule'].includes(type)?type:'function';if(examples&&type!=='schedule'&&window.afTemplateMode!=='simple'){const v=window.afTemplateFor?.(window.afTemplateList?.()||type,window.afSelectedTemplate?.()??0)?.view;if(v)type=v} /* v2-fix B: the template decides the view */projectMeta={name:name.trim()||'新專案',type,started:true,dirty:true};const d={id:uid(),name:type==='schedule'?'專案時程設計':'架構圖',type,state:freshDesignState(examples?workspaceExample(type==='schedule'?'schedule':designKey(type)):emptyDiagram())};designs=[d];activeDesignId=null;activateDesign(d.id,false);closeStart();markDirty();syncProjectChrome();notify('專案已建立。使用「新增設計」管理更多圖面。')};
 projectData=function(){/* v2-fix O2: the single projectData (was 6 layers: L555, L1008, L1057, L1126, L1359, L2325); order of steps and keys unchanged */storeWorkspace();window.afCleanJunctions(model);document.activeElement?.blur();storeWorkspace();const data={version:5,project:{name:projectMeta.name},activeDesignId,designs:designs.map(d=>({id:d.id,name:d.name,type:d.type,diagram:clone(d.state.model),camera:{...d.state.camera}})),customStyles:clone(customStyles)};data.archflowLocalization=window.afLocalizationData();data.applicationVersion=AF_VERSION;for(const d of data.designs)window.afCleanJunctions(d.diagram);data.wiringMode='direct-ports';data.camera={...camera};return data};
 function cleanDesignCamera(c){return c&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Number.isFinite(c.z)&&Math.abs(c.x)<1000000&&Math.abs(c.y)<1000000?{x:c.x,y:c.y,z:Math.max(.2,Math.min(2.5,c.z))}:{x:0,y:0,z:1}}
 // Validate the complete import before replacing the open project.
@@ -586,9 +586,9 @@ function scheduleChrome(){
  }
  const add=byId('add');if(add)add.textContent=on?'＋ 新增任務':'＋ 新增方塊';
  const emptyAdd=byId('emptyAdd');if(emptyAdd)emptyAdd.textContent=on?'＋ 新增任務':'＋ 新增方塊';
- const emptyStrong=document.querySelector('#emptyCanvas strong');if(emptyStrong)emptyStrong.textContent=on?'建立專案時程':'建立你的 IC 架構圖';
+ const emptyStrong=document.querySelector('#emptyCanvas strong');if(emptyStrong)emptyStrong.textContent=on?'建立專案時程':'建立你的架構圖';
  const emptySpan=document.querySelector('#emptyCanvas > span');if(emptySpan)emptySpan.textContent=on?'橫向節點與連線，不以距離表示天數。':'新增第一個方塊，或載入可編輯範例。';
- const nav=document.querySelector('.navigator .navsection');if(nav&&nav.firstChild)nav.firstChild.textContent=on?'任務節點 ':'功能方塊 ';
+ const nav=document.querySelector('.navigator .navsection');if(nav&&nav.firstChild)nav.firstChild.textContent=on?'任務節點 ':'方塊 ';
  const junction=byId('junctionList');if(junction){if(junction.previousElementSibling)junction.previousElementSibling.hidden=junction.hidden=on||!(model.junctions||[]).length}
  const stats=byId('stats');if(on&&stats)stats.textContent=model.nodes.length+' 個任務 · '+model.edges.length+' 條連線 · 位置固定，非日期比例';
 }
@@ -3862,7 +3862,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   return r;
  };
  function heading(){
-  const head=document.getElementById('nodeCount')?.parentElement;if(head){const tn=[...head.childNodes].find(c=>c.nodeType===3);if(tn){if(!head.dataset.af24)head.dataset.af24=tn.textContent;tn.textContent=isPower()?T('電源方塊 ','Power blocks '):/* B6 */typeof isSchedule==='function'&&isSchedule()?T('任務 ','Tasks '):head.dataset.af24}}
+  const head=document.getElementById('nodeCount')?.parentElement;if(head){const tn=[...head.childNodes].find(c=>c.nodeType===3);if(tn){if(!head.dataset.af24)head.dataset.af24=tn.textContent;tn.textContent=isPower()?T('方塊 ','Blocks '):/* B6 */typeof isSchedule==='function'&&isSchedule()?T('任務 ','Tasks '):head.dataset.af24}}
  }
 })();
 
@@ -10629,7 +10629,7 @@ try{render()}catch(e){}
 })();
 </script><script id="v2-fix">(()=>{
 /* GENERATED by tools/patches.mjs from legacy/patches/*.js: edit those files, not this block (npm run v2:check fails when they differ). */
-const afPatchList=[{"file":"00-core.js","id":"CORE","title":"共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字","layer":"engine","anchors":[]},{"file":"10-view-switch.js","id":"M6","title":"設計檢視：功能方塊與電源架構就地切換（面板＋Shift＋V）","layer":"engine","anchors":[]},{"file":"20-tool-esc.js","id":"B16","title":"Esc 關閉內建小工具視窗（焦點在小工具內也可以）","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"30-clipboard.js","id":"N2","title":"複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框","layer":"engine","anchors":[]},{"file":"31-clipboard-buttons.js","id":"N2b","title":"工具列「復原、重做」旁的剪下、複製、貼上按鈕","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar .af2-group[data-group=\"history\"]"}]},{"file":"32-selbar-placement.js","id":"S2","title":"浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"33-context-menu.js","id":"S3","title":"右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布）","layer":"shell","anchors":[{"when":"menu","selector":"[role=menu].af2-ctx"},{"when":"menu","selector":"[role=menu].af2-ctx .af2-menu-item .af2-menu-label"}]},{"file":"34-shortcut-sheet.js","id":"S4","title":"快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V","layer":"shell","anchors":[{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd"}]},{"file":"35-start-preview.js","id":"S5","title":"起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替","layer":"shell","anchors":[{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"start","selector":".af2-board figcaption"}]},{"file":"36-selbar-wire-kind.js","id":"AD1b","title":"選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"40-autosave.js","id":"N3","title":"自動暫存到瀏覽器與下次開啟時恢復","layer":"engine","anchors":[]},{"file":"50-diagram-check.js","id":"N8","title":"未選取時右側面板的「圖面檢查」","layer":"engine","anchors":[]},{"file":"60-multi-select.js","id":"N9a","title":"多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製","layer":"engine","anchors":[]},{"file":"61-multi-move.js","id":"N9b","title":"多選方塊一起拖曳與方向鍵移動","layer":"engine","anchors":[]},{"file":"62-align.js","id":"N10","title":"多選方塊的對齊與平均分配","layer":"engine","anchors":[]},{"file":"63-multi-head.js","id":"S1","title":"多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」","layer":"shell","anchors":[{"when":"editor","selector":".af2-insp-head .af2-insp-title"}]},{"file":"70-wire-legend.js","id":"AD1c","title":"畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈）","layer":"engine","anchors":[]},{"file":"71-view-emphasis.js","id":"AD2","title":"兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視","layer":"engine","anchors":[]}];
+const afPatchList=[{"file":"00-core.js","id":"CORE","title":"共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字","layer":"engine","anchors":[]},{"file":"10-view-switch.js","id":"M6","title":"設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）","layer":"engine","anchors":[]},{"file":"20-tool-esc.js","id":"B16","title":"Esc 關閉內建小工具視窗（焦點在小工具內也可以）","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"30-clipboard.js","id":"N2","title":"複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框","layer":"engine","anchors":[]},{"file":"31-clipboard-buttons.js","id":"N2b","title":"工具列「復原、重做」旁的剪下、複製、貼上按鈕","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar .af2-group[data-group=\"history\"]"}]},{"file":"32-selbar-placement.js","id":"S2","title":"浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"33-context-menu.js","id":"S3","title":"右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布）","layer":"shell","anchors":[{"when":"menu","selector":"[role=menu].af2-ctx"},{"when":"menu","selector":"[role=menu].af2-ctx .af2-menu-item .af2-menu-label"}]},{"file":"34-shortcut-sheet.js","id":"S4","title":"快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V","layer":"shell","anchors":[{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd"}]},{"file":"35-start-preview.js","id":"S5","title":"起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替","layer":"shell","anchors":[{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"start","selector":".af2-board figcaption"}]},{"file":"36-selbar-wire-kind.js","id":"AD1b","title":"選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"37-status-kind.js","id":"AD3b","title":"狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-kind"}]},{"file":"40-autosave.js","id":"N3","title":"自動暫存到瀏覽器與下次開啟時恢復","layer":"engine","anchors":[]},{"file":"50-diagram-check.js","id":"N8","title":"未選取時右側面板的「圖面檢查」","layer":"engine","anchors":[]},{"file":"60-multi-select.js","id":"N9a","title":"多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製","layer":"engine","anchors":[]},{"file":"61-multi-move.js","id":"N9b","title":"多選方塊一起拖曳與方向鍵移動","layer":"engine","anchors":[]},{"file":"62-align.js","id":"N10","title":"多選方塊的對齊與平均分配","layer":"engine","anchors":[]},{"file":"63-multi-head.js","id":"S1","title":"多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」","layer":"shell","anchors":[{"when":"editor","selector":".af2-insp-head .af2-insp-title"}]},{"file":"70-wire-legend.js","id":"AD1c","title":"畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈）","layer":"engine","anchors":[]},{"file":"71-view-emphasis.js","id":"AD2","title":"兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視","layer":"engine","anchors":[]}];
 window.afPatches={list:()=>afPatchList.map(p=>({...p,anchors:p.anchors.map(a=>({...a}))})),missing:(when)=>afPatchList.flatMap(p=>p.anchors.filter(a=>(!when||a.when===when)&&!document.querySelector(a.selector)).map(a=>({patch:p.id,...a})))};
 // ── 00-core.js ──
 /**
@@ -10645,7 +10645,7 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // ── 10-view-switch.js ──
 /**
  * @patch M6
- * @title 設計檢視：功能方塊與電源架構就地切換（面板＋Shift＋V）
+ * @title 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）
  * @layer engine
  */
 // M6: switch the open design between the function view and the power view, in place, as one undo step
@@ -10656,7 +10656,7 @@ function switchView(to){
  try{if(past.length){const top=JSON.parse(past.at(-1));if(top.afViewType!=='function'&&top.afViewType!=='power'){top.afViewType=from;past[past.length-1]=JSON.stringify(top)}}}catch(e){}
  model.afViewType=to;d.type=to;if(typeof designSelect!=='undefined'&&designSelect)designSelect.dataset.signature='';
  selection=null;render();commit();try{syncProjectChrome()}catch(e){}
- notify(to==='power'?T('已切換為電源架構檢視：同一張圖，可標註電壓、電流、功率與效率；可復原。','Switched to the power view: same diagram, with voltage, current, power and efficiency fields. Undo available.'):T('已切換為功能方塊檢視：同一張圖，電源數值保留。可復原。','Switched to the function view: same diagram, power values kept. Undo available.'));
+ notify(to==='power'?T('已切換為電源檢視：同一張圖，可標註電壓、電流、功率與效率；可復原。','Switched to the power view: same diagram, with voltage, current, power and efficiency fields. Undo available.'):T('已切換為功能檢視：同一張圖，電源數值保留。可復原。','Switched to the function view: same diagram, power values kept. Undo available.'));
  return true;
 }
 function viewRow(){
@@ -10668,7 +10668,7 @@ function viewRow(){
  row?.remove();row=document.createElement('section');row.id='v2fViewRow';row.className='v2f-view';row.dataset.type=d.type;
  const title=document.createElement('div');title.className='section-title';title.textContent=T('設計檢視','Design view');
  const seg=document.createElement('div');seg.className='af15-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label',T('設計檢視','Design view'));
- for(const[t,z,e]of[['function','功能方塊','Function'],['power','電源架構','Power']]){const b=document.createElement('button');b.type='button';b.textContent=T(z,e);b.setAttribute('aria-pressed',String(d.type===t));b.onclick=()=>switchView(t);seg.append(b)}
+ for(const[t,z,e]of[['function','功能檢視','Function view'],['power','電源檢視','Power view']]){const b=document.createElement('button');b.type='button';b.textContent=T(z,e);b.setAttribute('aria-pressed',String(d.type===t));b.onclick=()=>switchView(t);seg.append(b)}
  const hint=document.createElement('p');hint.className='v2f-hint';hint.textContent=T('同一張圖的兩種看法：切換不會改變方塊、接腳與線路（Shift＋V）。','Two views of the same diagram: switching keeps blocks, pins and wires (Shift+V).');
  row.append(title,seg,hint);insp.prepend(row);
 }
@@ -10910,6 +10910,19 @@ function kindButton(){const bar=document.querySelector('.af2-selbar');if(!bar)re
 new MutationObserver(()=>requestAnimationFrame(kindButton)).observe(document.body,{childList:true,subtree:true});
 if(typeof afSettle==='function')afSettle(1070,kindButton);
 {const css=document.createElement('style');css.textContent='.v2f-sb-kind-mark{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}';document.head.append(css)}
+// ── 37-status-kind.js ──
+/**
+ * @patch AD3b
+ * @title 狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」）
+ * @layer shell
+ * @anchor editor .af2-status .af2-status-kind
+ */
+// The shell writes the type name as a text node after the icon; it is replaced here and put back each
+// time the shell renders it again (the observer reacts to the shell's text changes only).
+const VIEW_NAMES={function:['架構圖 · 功能檢視','Architecture · function view'],power:['架構圖 · 電源檢視','Architecture · power view']};
+function statusKind(){const k=document.querySelector('.af2-status .af2-status-kind');if(!k)return;const names=VIEW_NAMES[k.dataset.kind];if(!names)return;const want=tr(...names),tn=[...k.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(tn&&tn.nodeValue!==want)tn.nodeValue=want}
+new MutationObserver(statusKind).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-kind']});
+statusKind();
 // ── 40-autosave.js ──
 /**
  * @patch N3

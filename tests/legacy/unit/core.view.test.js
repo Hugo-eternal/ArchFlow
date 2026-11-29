@@ -37,10 +37,10 @@ describe('function ⇄ power view switch', () => {
   it('Shift+V toggles the view; the panel offers the switch when nothing is selected', async () => {
     await app.createProject('power');
     await app.eval(() => select(null));
-    expect(await app.eval(() => [...document.querySelectorAll('#v2fViewRow button')].map(b => [b.textContent, b.getAttribute('aria-pressed')]))).toEqual([['功能方塊', 'false'], ['電源架構', 'true']]);
+    expect(await app.eval(() => [...document.querySelectorAll('#v2fViewRow button')].map(b => [b.textContent, b.getAttribute('aria-pressed')]))).toEqual([['功能檢視', 'false'], ['電源檢視', 'true']]  /* AD3 */);
     await app.page.keyboard.press('Shift+V');
     expect(await app.eval(() => designMode())).toBe('function');
-    expect(await app.eval(() => document.querySelector('#v2fViewRow button[aria-pressed=true]')?.textContent)).toBe('功能方塊');
+    expect(await app.eval(() => document.querySelector('#v2fViewRow button[aria-pressed=true]')?.textContent)).toBe('功能檢視');
   });
 
   it('the switched type survives save and reopen', async () => {

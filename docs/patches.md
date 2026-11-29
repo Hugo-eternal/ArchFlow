@@ -8,7 +8,7 @@
 | 編號 | 類型 | 內容 | 檔案 | 依賴的殼層元素（狀態: 選擇器） |
 |---|---|---|---|---|
 | CORE | 引擎 | 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字 | `legacy/patches/00-core.js` | — |
-| M6 | 引擎 | 設計檢視：功能方塊與電源架構就地切換（面板＋Shift＋V） | `legacy/patches/10-view-switch.js` | — |
+| M6 | 引擎 | 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V） | `legacy/patches/10-view-switch.js` | — |
 | B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框 | `legacy/patches/30-clipboard.js` | — |
 | N2b | 殼層 | 工具列「復原、重做」旁的剪下、複製、貼上按鈕 | `legacy/patches/31-clipboard-buttons.js` | editor: `.af2-cmdbar .af2-group[data-group="history"]` |
@@ -17,6 +17,7 @@
 | S4 | 殼層 | 快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V | `legacy/patches/34-shortcut-sheet.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl`<br>keys: `[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd` |
 | S5 | 殼層 | 起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替 | `legacy/patches/35-start-preview.js` | start: `.af2-board .af2-board-stage`<br>start: `.af2-board figcaption` |
 | AD1b | 殼層 | 選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排） | `legacy/patches/36-selbar-wire-kind.js` | selected: `.af2-selbar` |
+| AD3b | 殼層 | 狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」） | `legacy/patches/37-status-kind.js` | editor: `.af2-status .af2-status-kind` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |

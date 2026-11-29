@@ -18,7 +18,7 @@ test('add a power design, switch designs, save and reopen the project', async ({
   await app.getByRole('button', { name: '入門方塊圖' }).click();
   await app.getByText('新增設計…').click();
   await app.locator('#managedDesignName').fill('電源 A');
-  await app.locator('#managedDesignType').selectOption({ label: '電源架構設計' });
+  await app.locator('#managedDesignType').selectOption({ label: '架構圖（電源檢視）' });
   await app.locator('#managedDesignExample').check();
   await app.getByRole('button', { name: '儲存設計' }).click();
   await expect.poll(async () => (await state(page)).active).toBe('電源 A');
