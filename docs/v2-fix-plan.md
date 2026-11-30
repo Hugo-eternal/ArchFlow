@@ -411,6 +411,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] E6 LCD 模組照使用者草圖重做：圓角實線面板外框＋中央直書面板名稱＋左側 2 顆直式 TDDI／DDI 串接
 - [x] B19 功能檢視匯出出現巨大淺色矩形（AD2 造成，使用者回報）
 - [x] X2 時程規劃的文字框屬性問題（使用者回報）
+- [x] X3 所有設計的文字框設定一致，採用架構圖的面板（使用者要求）
 - [x] W1 線路類型（電源、訊號、匯流排）顏色統一設定（使用者要求）
 - [x] W2 新增「多條線」線路符號（LVDS、Sync 這類，使用者要求）
 - [x] X1 文字框「對齊」「底色」在非時程設計沒有作用（使用者回報）
@@ -476,6 +477,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **X2 完成**：時程文字框外觀卡在「外觀」分頁（不是隱藏）；修正字型（L32、`apply()` L2269、字型選單）與選取中的對齊（L2182）。
 - **W1 完成**：引擎補丁 `77-wire-kind-colors.js`（`window.afKindColors`；顏色存在 `model.afKindColors`，訊號線同步 `afLineDefaults.color`；面板區塊 `#v2fKindColors` 在未選取時的屬性面板）；`70-wire-legend.js` 的簽章包含顏色。
 - **W2 完成**：`mountWire`（L2983）新增「線數」欄位；引擎補丁 `78-wire-multi.js`（`afDrawPost` 在 `#edges` 畫斜線與數字，`window.afSetWireLines`；存在線上的 `afLines`）。
+- **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
+- **下一項**：等待使用者的新需求。
 - **V2.12.0 已發佈**（2026-11-30，使用者要求正式發佈；`AF_VERSION='V2.12.0'`）。內容：T1、T2、X1、B19、X2、W1、W2。發佈時使用者指示不跑完整驗證：發佈 commit 只改版本常數與文件，只跑快速檢查（patches --check、check:locales、pack）；最後一次完整驗證是 W2 後（c9ebe7c，內容與此版相同）。之後修正發 V2.12.1…，新功能發 V2.13。
 - **完整驗證第一次失敗**：W2 在線路面板加了「線數」欄位，golden `panels.json`（功能、電源）的面板文字跟著改變；確認差異只有這個欄位後更新黃金檔（記錄於 CHANGELOG W2）。
 - **下一項**：等待使用者的新需求。
@@ -503,6 +506,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
   - 完整驗證（`npm run v2:check`）：W2 後（X2、W1、W2 一起推送前）——`test:legacy` 56 個檔案 248 項、`test:legacy:e2e` 32 項全部通過。
+  - 快速檢查：X3——patches --check、check:locales、pack；`text.schedule`（改寫）、`text.style`、`schedule.*`、`tests/legacy/golden`（10 個檔案 43 項）、E2E `patch-anchors`、`smoke` 通過。
   - 快速檢查：W2——patches --check、check:locales、pack；`wire-multi`、`wire-colors`、`wire-kind`、E2E `create-and-wire`、`export-dialog`、`patch-anchors` 通過。
   - 快速檢查：W1——patches --check、check:locales、pack；`wire-colors`、`wire-kind`、E2E `wire-kind`、`patch-anchors` 通過。
   - 快速檢查：X2——patches --check、check:locales、pack；`text.schedule`、`text.style`、`schedule.*`、`tests/legacy/golden`（10 個檔案 42 項）通過。
