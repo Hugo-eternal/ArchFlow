@@ -435,7 +435,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] U9 字級與灰色太多種，說明文字對比不足（中；可直接改引擎）
 - [x] U10 狀態列訊息過期（中；可直接改（補丁檔））
 - [x] U11 屬性面板頂端與線路名稱下方有空白（低；可直接改引擎）
-- [ ] U12 中鍵不能平移；平移提示對比低（低；可直接改引擎）
+- [x] U12 中鍵不能平移；平移提示對比低（低；可直接改引擎）
 - [ ] U13 線路顏色色票換行；區域框面板圖示不一致（低；引擎＋殼層補丁）
 - [ ] U14 窄螢幕「適合畫面」沒有扣掉屬性面板（低；可直接改引擎）
 
@@ -506,7 +506,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **U8 完成**：L251 匯出視窗標記：解析度與勾選項移到可讀性提示之前，「匯出檔案」移到 `.dialog-body` 外的 `.export-foot`；N5 的黏貼按鈕樣式改為頁尾與 flex 版面（視窗高度不足時只有選項區捲動）。
 - **U10 完成**：補丁 `60-multi-select.js`：記住多選提示文字（`multiHint`），`paintMulti` 在少於兩個方塊時若狀態列仍是這段提示就清除。
 - **U11 完成**：L2544 樣式：面板第一個區塊（略過隱藏的 `.af2-arranged-mark`）不畫上框線、不留上方間距；`.p13-section` 下方內距 18→4 px、最後一個欄位不留下邊距。
-- **下一項（介面評審）**：U12。
+- **U12 完成**：L317 畫布捕捉階段處理中鍵（`ev.button===1`）：直接設定平移拖曳並阻止選取、阻止瀏覽器自動捲動；畫布提示 `#view::after` 文字色 #61758c→#4d5f72。
+- **下一項（介面評審）**：U13。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
 - **V2.12.0 已發佈**（2026-11-30，使用者要求正式發佈；`AF_VERSION='V2.12.0'`）。內容：T1、T2、X1、B19、X2、W1、W2。發佈時使用者指示不跑完整驗證：發佈 commit 只改版本常數與文件，只跑快速檢查（patches --check、check:locales、pack）；最後一次完整驗證是 W2 後（c9ebe7c，內容與此版相同）。之後修正發 V2.12.1…，新功能發 V2.13。
@@ -535,6 +536,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 快速檢查：U12——patches --check、check:locales、pack；unit core.*、golden；E2E middle-pan、create-and-wire、context-menu
   - 快速檢查：U11——patches --check、check:locales、pack；unit golden；E2E inspector-top、shell-ids
   - 快速檢查：U10——patches --check、check:locales、pack；unit core.multiselect、core.multimove、core.align
   - 快速檢查：U8——patches --check、check:locales、pack；unit export.*；E2E export-layout、export-dialog、export-and-language
