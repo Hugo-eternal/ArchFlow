@@ -1,6 +1,6 @@
 // module: tools:gamma — v2-fix T1: Gamma Tuner is the fifth built-in tool. It is listed on the start screen
 // (a tile in 小工具 and a button in the top bar, like the other tools), opens in the tool window, works inside
-// (VLC tuning, curve comparison, gray tracking), closes with × / Esc / the backdrop, and keeps its data between
+// (VLC tuning with tie-point VLC, curve comparison, gray tracking), closes with × / Esc / the backdrop, and keeps its data between
 // openings. The page is legacy/tools/gamma-tuner.html, embedded by tools/patches.mjs (@embed).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine } from './helpers.js';
@@ -30,6 +30,14 @@ test('Gamma Tuner: listed with the other tools, works inside, closes and keeps i
   await tool.locator('#bSample').click();
   await expect(tool.locator('#sum')).toContainText('2.200');
   await expect(tool.locator('#bCopy')).toBeEnabled();
+  // tie-point VLC: 20 evenly spaced points by default, adjustable, marked on the chart
+  await expect(tool.locator('#tpBody tr')).toHaveCount(20);
+  await expect(tool.locator('#chPG .mark')).toHaveCount(20);
+  await tool.locator('#tpN').fill('9');
+  await expect(tool.locator('#tpBody tr')).toHaveCount(9);
+  expect(await tool.locator('#tpBody tr td:nth-child(2)').allTextContents()).toEqual(['0', '32', '64', '96', '128', '159', '191', '223', '255']);
+  await tool.locator('[data-tpm=custom]').click(); await tool.locator('#tpList').fill('0 3 7 15 31 63 127 255');
+  await expect(tool.locator('#tpBody tr')).toHaveCount(8);
   await tool.locator('[data-v=gt]').click(); await tool.locator('#tSampleBtn').click();
   await expect(tool.locator('#tSum')).toContainText('NTSC');
   await expect(tool.locator('#tXY svg')).toBeVisible();

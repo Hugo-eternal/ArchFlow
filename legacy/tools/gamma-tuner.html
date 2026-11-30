@@ -269,6 +269,13 @@ table.st tr.off td{color:var(--faint)}
 .out .fmts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .out .pv{margin:0;max-height:150px;min-height:150px}
 .outgo{display:flex;flex-direction:column;gap:8px}
+.tp-ctl{display:grid;grid-template-columns:110px 220px minmax(0,1fr);gap:12px 16px;align-items:end;margin-bottom:12px}
+.tp-ctl textarea{height:58px;font-size:12.5px}
+.tp-ctl .tp-list.off textarea{background:var(--soft);color:var(--muted)}
+@media (max-width:900px){.tp-ctl{grid-template-columns:1fr 1fr}.tp-ctl .tp-list{grid-column:1/-1}}
+table.tp td:first-child{color:var(--faint)}
+.chart .mark{stroke:var(--pri);stroke-width:2;stroke-linecap:round}
+.chart .markl{stroke:var(--pri);stroke-opacity:.16;stroke-dasharray:2 3}
 .outgo .outrow{margin-top:0}
 @media (max-width:1240px){.out{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media (max-width:700px){.out{grid-template-columns:minmax(0,1fr)}}
@@ -413,6 +420,16 @@ tr.hl td{background:var(--pri-soft)}
           <p class="outhint" id="outHint"></p>
           <div class="outrow"><button class="btn ghost sm" id="bCsv" type="button" data-t="下載 CSV|Download CSV"></button><button class="btn ghost sm" id="bToCmp" type="button" data-t="加入曲線比較 →|Add to Compare →"></button></div></div>
         </div>
+      </div>
+      <div class="card" id="tpCard" hidden>
+        <div class="card-h"><div class="ttlb"><h2><i class="step">4</i><span data-t="綁點 VLC|Tie-point VLC"></span></h2><span class="sub" id="tpSub"></span></div>
+          <span class="imgacts"><button class="btn ghost sm" id="tpCopyPair" type="button" data-t="複製 灰階＋VLC|Copy gray + VLC"></button><button class="btn ghost sm" id="tpCopyV" type="button" data-t="複製 VLC|Copy VLC"></button><button class="btn ghost sm" id="tpCsv" type="button" data-t="下載 CSV|Download CSV"></button></span></div>
+        <div class="tp-ctl">
+          <div class="fld"><label for="tpN" data-t="點數|Points"></label><input id="tpN" class="txt num" type="number" min="2" max="256" step="1"></div>
+          <div class="fld"><span class="lbl" data-t="分布|Spacing"></span><div class="seg" role="group"><button type="button" data-tpm="even" data-t="等間距|Even"></button><button type="button" data-tpm="custom" data-t="自訂灰階|Custom grays"></button></div></div>
+          <div class="fld tp-list"><label for="tpList" data-t="綁點灰階（逗號或空白分隔，0–255）|Tie-point grays (comma or space separated, 0–255)"></label><textarea id="tpList" rows="2" spellcheck="false"></textarea></div>
+        </div>
+        <div class="tw"><table class="st tp"><thead><tr><th>#</th><th data-t="灰階|Gray"></th><th data-t="目前 VLC|VLC now"></th><th data-t="新 VLC|New VLC"></th><th>Δ mV</th></tr></thead><tbody id="tpBody"></tbody></table></div>
       </div>
       <div class="card" id="tblCard">
         <div class="card-h"><h2 data-t="逐階明細|Per-gray detail"></h2><span class="cnt" data-t="游標停在圖上會標示對應灰階|Hover the chart to find a gray"></span></div>
@@ -698,6 +715,7 @@ function chart(host, cfg) {
   const plot = el('g', { 'clip-path': `url(#${cid})` }, svg);
   if (cfg.bandPts) { const [lo, hi] = cfg.bandPts, P = p => sx(p.x).toFixed(1) + ',' + sy(Math.max(cfg.y[0], Math.min(cfg.y[1], p.y))).toFixed(1); el('path', { d: 'M' + hi.map(P).join('L') + 'L' + lo.slice().reverse().map(P).join('L') + 'Z', style: 'fill:var(--target);opacity:.1', 'data-ref': 1 }, plot); }
   if (cfg.band) { const y1 = sy(Math.min(cfg.y[1], cfg.band[1])), y0 = sy(Math.max(cfg.y[0], cfg.band[0])); el('rect', { x: m.l, y: y1, width: iw, height: Math.max(0, y0 - y1), style: 'fill:var(--target);opacity:.09', 'data-ref': 1 }, plot); }
+  if (cfg.marks) cfg.marks.forEach(x => { if (x < cfg.x[0] || x > cfg.x[1]) return; const X = sx(x); el('line', { x1: X, x2: X, y1: m.t, y2: m.t + ih, class: 'markl' }, ax); el('line', { x1: X, x2: X, y1: m.t + ih - 7, y2: m.t + ih, class: 'mark' }, ax); });
   if (cfg.zero !== undefined) el('line', { x1: m.l, x2: W - m.r, y1: sy(cfg.zero), y2: sy(cfg.zero), style: 'stroke:var(--faint)' }, plot);
   const lines = cfg.series.filter(s => !s.bars);
   cfg.series.forEach(s => {
@@ -894,7 +912,7 @@ function tipV(g) { const d = +$('dec').value;
 function emptyV(msg) {
   $('vSub').textContent = ''; $('sum').hidden = true; $('vLegend').hidden = true; $('vImgActs').hidden = true; $('tbody').innerHTML = '';
   $('vTitle').textContent = T('Gamma 曲線', 'Gamma curve'); $('chPG').innerHTML = `<div class="empty"><strong>${T('貼上量測數據開始', 'Paste measurements to start')}</strong>${esc(msg || T('左邊貼上 VLC 與亮度各 256 格。', 'Paste 256 VLC and 256 luminance values on the left.'))}<ol><li><i class="step">1</i>${T('從 Excel 貼上灰階 0–255 的 VLC 與亮度', 'Paste VLC and luminance for gray 0–255 from Excel')}</li><li><i class="step">2</i>${T('設定目標 Gamma 與 VLC 上下限', 'Set the target gamma and VLC limits')}</li><li><i class="step">3</i>${T('複製新 VLC 貼回 Excel', 'Copy the new VLC back to Excel')}</li></ol><button class="btn" type="button" data-sample>${T('載入範例', 'Load sample')}</button></div>`;
-  ['bCopy', 'bCsv', 'bToCmp'].forEach(id => $(id).disabled = true); $('outCard').hidden = true; $('tblCard').hidden = true; $('vSplit').classList.add('solo');
+  ['bCopy', 'bCsv', 'bToCmp'].forEach(id => $(id).disabled = true); $('outCard').hidden = true; $('tblCard').hidden = true; $('tpCard').hidden = true; $('vSplit').classList.add('solo');
 }
 function warnText(w) {
   const L = w.list.slice(0, 6).join(', ') + (w.list.length > 6 ? ' …' : '');
@@ -942,28 +960,28 @@ function renderV() {
 }
 function drawV() {
   if (!res || $('vVlc').hidden) return; const o = opts();
-  $('vSub').textContent = T(`目標 γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · 調整後為預估值`, `Target γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · “after” is predicted`);
+  $('vSub').textContent = T(`目標 γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · 調整後為預估值 · 下緣刻度為 ${tpGrays().length} 個綁點`, `Target γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · “after” is predicted · ${tpGrays().length} tie points marked on the axis`);
   $('vTitle').textContent = st.vv === 'norm' ? T('歸一化亮度', 'Normalised luminance') : st.vv === 'diff' ? T('與目標的亮度差 ΔTr', 'Luminance vs target, ΔTr') : T('Gamma 曲線', 'Gamma curve');
   if (st.vv === 'diff') {
     const gs = []; for (let g = 1; g < 255; g++) gs.push(g);
     const dB = gs.map(g => res.G[g] == null ? null : (res.G[g] - res.H[g]) * 100), dA = gs.map(g => (res.P[g] - res.H[g]) * 100);
     const mm = niceMax(Math.max(0.1, ...dB.concat(dA).filter(v => v != null).map(Math.abs)));
     const tip = g => `<b>${T('灰階', 'Gray')} ${g}</b><span><i style="background:var(--before)"></i>${T('目前', 'Now')} ${fmtD(res.G[g] == null ? null : (res.G[g] - res.H[g]) * 100)}</span><br><span><i style="background:var(--after)"></i>${T('調整後', 'After')} ${fmtD((res.P[g] - res.H[g]) * 100)}</span><br><span>${T('目標', 'Target')} Tr ${pctF(res.H[g])}</span>`;
-    chartD($('chPG'), 'v', { label: 'dTr', x: [0, 255], y: [-mm, mm], ar: 0.5, hMax: 480, zero: 0, xTicks: gT, xTicksN: gTN, yTicks: [-mm, -mm / 2, 0, mm / 2, mm].map(v => ({ v, l: (v > 0 ? '+' : '') + (+v.toFixed(2)) + '%' })), xTitle: T('灰階　Y：實際 Tr − 目標 Tr（百分點）', 'Gray   Y: actual Tr − target Tr (points)'), keys: gs.map(g => ({ x: g, g })), tip, onHover: hl,
+    chartD($('chPG'), 'v', { marks: tpGrays(), label: 'dTr', x: [0, 255], y: [-mm, mm], ar: 0.5, hMax: 480, zero: 0, xTicks: gT, xTicksN: gTN, yTicks: [-mm, -mm / 2, 0, mm / 2, mm].map(v => ({ v, l: (v > 0 ? '+' : '') + (+v.toFixed(2)) + '%' })), xTitle: T('灰階　Y：實際 Tr − 目標 Tr（百分點）', 'Gray   Y: actual Tr − target Tr (points)'), keys: gs.map(g => ({ x: g, g })), tip, onHover: hl,
       series: [{ color: 'var(--before)', w: 2, pts: gs.map((g, i) => ({ x: g, y: dB[i], g })) }, { color: 'var(--after)', w: 2.4, pts: gs.map((g, i) => ({ x: g, y: dA[i], g })) }] });
     return;
   }
   if (st.vv === 'norm') {
     const gs = [...Array(256).keys()], tr = v => v == null ? null : v;
     const tip = g => `<b>${T('灰階', 'Gray')} ${g}</b><span><i style="background:var(--target)"></i>${T('目標', 'Target')} ${pctF(res.H[g])}</span><br><span><i style="background:var(--before)"></i>${T('目前', 'Now')} ${pctF(res.G[g])}</span><br><span><i style="background:var(--after)"></i>${T('調整後', 'After')} ${pctF(res.P[g])}</span><br><span>VLC ${fx(data.vlc[g], 4)} → ${fx(res.out[g], 4)} V</span>`;
-    chartD($('chPG'), 'v', { label: 'Normalised luminance', x: [0, 255], y: [0, 1], ar: 0.5, hMax: 480, xTicks: gT, xTicksN: gTN, yTicks: [0, .25, .5, .75, 1].map(v => ({ v, l: (v * 100) + '%' })), xTitle: T('灰階　Y：歸一化亮度 Tr', 'Gray   Y: normalised luminance Tr'), keys: gs.map(g => ({ x: g, g })), tip, onHover: hl,
+    chartD($('chPG'), 'v', { marks: tpGrays(), label: 'Normalised luminance', x: [0, 255], y: [0, 1], ar: 0.5, hMax: 480, xTicks: gT, xTicksN: gTN, yTicks: [0, .25, .5, .75, 1].map(v => ({ v, l: (v * 100) + '%' })), xTitle: T('灰階　Y：歸一化亮度 Tr', 'Gray   Y: normalised luminance Tr'), keys: gs.map(g => ({ x: g, g })), tip, onHover: hl,
       series: [{ color: 'var(--before)', w: 2, pts: gs.map(g => ({ x: g, y: tr(res.G[g]), g })) }, { color: 'var(--after)', w: 2.4, pts: gs.map(g => ({ x: g, y: tr(g === 0 ? 0 : res.P[g]), g })) }, { color: 'var(--target)', dash: '6 5', w: 1.8, pts: gs.map(g => ({ x: g, y: res.H[g], g })) }] });
     return;
   }
   const pgG = []; for (let g = 5; g <= 250; g++) pgG.push(g);
   const vals = []; pgG.forEach(g => { if (g >= 12) vals.push(res.gB[g], res.gA[g], res.gT[g]); });
   const A = gammaAxis(vals, o.gamma);
-  chartD($('chPG'), 'v', { label: 'Gamma', x: [0, 255], y: [A.lo, A.hi], ar: 0.5, hMax: 480, xTicks: gT, xTicksN: gTN, yTicks: A.t, xTitle: T('灰階', 'Gray'), keys: pgG.map(g => ({ x: g, g })), tip: tipV, onHover: hl,
+  chartD($('chPG'), 'v', { marks: tpGrays(), label: 'Gamma', x: [0, 255], y: [A.lo, A.hi], ar: 0.5, hMax: 480, xTicks: gT, xTicksN: gTN, yTicks: A.t, xTitle: T('灰階', 'Gray'), keys: pgG.map(g => ({ x: g, g })), tip: tipV, onHover: hl,
     series: [{ color: 'var(--before)', w: 2, pts: pgG.map(g => ({ x: g, y: res.gB[g], g })) }, { color: 'var(--after)', w: 2.4, pts: pgG.map(g => ({ x: g, y: res.gA[g], g })) }, { color: 'var(--target)', dash: '6 5', w: 1.8, pts: pgG.map(g => ({ x: g, y: res.gT[g], g })) }] });
 }
 const fmtD = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '') + v.toFixed(3) + '%';
@@ -976,8 +994,30 @@ const FMT = {
   table: { hint: () => T('含 Tr 與 γ，適合存檔或回報。', 'Includes Tr and γ, for records or reports.'), label: () => T('複製完整表格', 'Copy full table'), done: () => T('已複製 8 欄表格（含標題）', 'Copied the 8-column table with header'), text: () => fullTable('\t') }
 };
 const outText = () => FMT[st.fmt].text(+$('dec').value);
+/* ---------- tie-point VLC: the new VLC at chosen grays (driver gamma taps); 20 evenly spaced by default ---------- */
+st.tp = Object.assign({ n: 20, mode: 'even', list: '' }, st.tp || {});
+const evenGrays = n => { n = Math.max(2, Math.min(256, Math.round(n) || 20)); return [...new Set([...Array(n).keys()].map(i => Math.round(i * 255 / (n - 1))))]; };
+const listGrays = t => [...new Set(String(t).split(/[\s,;、，]+/).filter(Boolean).map(Number).filter(v => Number.isInteger(v) && v >= 0 && v <= 255))].sort((a, b) => a - b);
+function tpGrays() { const g = st.tp.mode === 'custom' ? listGrays(st.tp.list) : evenGrays(st.tp.n); return st.ord === 'desc' ? g.slice().reverse() : g; }
+function renderTP() {
+  const card = $('tpCard'); card.hidden = !res; if (!res) return;
+  const G = tpGrays(), d = +$('dec').value, cus = st.tp.mode === 'custom';
+  document.querySelectorAll('[data-tpm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tpm === st.tp.mode));
+  const nIn = $('tpN'); nIn.disabled = cus; if (document.activeElement !== nIn) nIn.value = cus ? G.length : st.tp.n;
+  const li = $('tpList'); li.readOnly = !cus; li.closest('.tp-list').classList.toggle('off', !cus); if (document.activeElement !== li) li.value = (cus ? listGrays(st.tp.list) : evenGrays(st.tp.n)).join(', ');
+  $('tpSub').textContent = G.length ? T(`${G.length} 點 · ${cus ? '自訂灰階' : '等間距（含 0 與 255）'} · 小數 ${d} 位 · 順序同上方輸出`, `${G.length} points · ${cus ? 'custom grays' : 'even (0 and 255 included)'} · ${d} decimals · order as in the export above`) : T('請輸入至少一個 0–255 的灰階', 'Enter at least one gray from 0 to 255');
+  $('tpBody').innerHTML = G.map((g, i) => `<tr><td>${i + 1}</td><td>${g}</td><td class="dim">${fx(data.vlc[g], d)}</td><td class="new">${fx(res.out[g], d)}</td><td class="${res.out[g] - data.vlc[g] > 0 ? 'pos' : res.out[g] - data.vlc[g] < 0 ? 'neg' : ''}">${((res.out[g] - data.vlc[g]) * 1000).toFixed(1)}</td></tr>`).join('');
+  ['tpCopyPair', 'tpCopyV', 'tpCsv'].forEach(id => $(id).disabled = !G.length);
+}
+const tpText = (pair, sep = '\t') => { const d = +$('dec').value; return tpGrays().map(g => pair ? g + sep + res.out[g].toFixed(d) : res.out[g].toFixed(d)).join('\n'); };
+$('tpCopyPair').addEventListener('click', () => res && copy(tpText(true), T(`${tpGrays().length} 個綁點（灰階＋VLC）`, `${tpGrays().length} tie points (gray + VLC)`)));
+$('tpCopyV').addEventListener('click', () => res && copy(tpText(false), T(`${tpGrays().length} 個綁點 VLC`, `${tpGrays().length} tie-point VLC values`)));
+$('tpCsv').addEventListener('click', () => { if (!res) return; const d = +$('dec').value; download(`gamma_tiepoints_${tpGrays().length}_${(+$('gamma').value).toFixed(2)}.csv`, ['index,gray,VLC_now,VLC_new,dVLC_mV', ...tpGrays().map((g, i) => [i + 1, g, data.vlc[g].toFixed(d), res.out[g].toFixed(d), ((res.out[g] - data.vlc[g]) * 1000).toFixed(3)].join(','))].join('\n')); });
+$('tpN').addEventListener('input', e => { const v = Math.round(+e.target.value); if (!(v >= 2 && v <= 256)) return; st.tp.n = v; saveV(); renderTP(); drawV(); });
+$('tpList').addEventListener('input', e => { st.tp.list = e.target.value; saveV(); renderTP(); drawV(); });
+document.querySelectorAll('[data-tpm]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tpm === 'custom' && !listGrays(st.tp.list).length) st.tp.list = evenGrays(st.tp.n).join(', '); st.tp.mode = b.dataset.tpm; saveV(); renderTP(); drawV(); }));
 function renderOut() {
-  if (!res) return;
+  if (!res) return; renderTP();
   document.querySelectorAll('[data-fmt]').forEach(b => b.setAttribute('aria-checked', b.dataset.fmt === st.fmt));
   const txt = outText(), b = $('bCopy');
   if (!b.classList.contains('done')) { b.textContent = FMT[st.fmt].label(); const h = $('outHint'); h.className = 'outhint'; h.textContent = FMT[st.fmt].hint(); }
