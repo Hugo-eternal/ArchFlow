@@ -31,4 +31,5 @@
 | AD8 | 引擎 | 匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇） | `legacy/patches/74-export-legend.js` | — |
 | E1 | 引擎 | 方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI | `legacy/patches/75-vertical-text.js` | — |
 | E7 | 殼層 | 元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方 | `legacy/patches/76-parts-scroll.js` | editor: `[data-cmd="parts"]` |
+| W1 | 引擎 | 統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線 | `legacy/patches/77-wire-kind-colors.js` | — |
 | T1 | 殼層 | 小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC） | `legacy/patches/80-gamma-tuner.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
