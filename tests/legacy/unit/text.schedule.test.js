@@ -1,40 +1,55 @@
-// module: designs:schedule — v2-fix X2 (user report): in a schedule, the text box appearance card (外觀 tab)
-// saved its settings but the font never changed and the alignment did not show while the box was selected (a
-// schedule rule read another variable); the background only showed while editing (fixed by X1). A text box
-// with no font chosen keeps the diagram font in every design.
+// module: designs:schedule — v2-fix X2 → X3 (user request): text boxes use the same settings panel in every
+// design — the architecture panel (文字樣式: size, colour, bold/italic, alignment, fill, width) under the content
+// card, with no 屬性／外觀 tabs. The schedule's own 外觀 card is gone. Settings show while selected and after.
+// A text box with no font chosen keeps the diagram font; a font saved by an older version still shows.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
-describe('schedule text box appearance (X2)', () => {
+const panelOf = async (app) => app.eval(async () => {
+  model.texts = model.texts || []; model.texts.push({ id: 'p1', text: 'T', x: 200, y: 300, w: 220, size: 14, color: '#243e5d', align: 'left', background: 'transparent' });
+  render(); commit(); select({ type: 'text', id: 'p1' }); await new Promise(r => setTimeout(r, 400));
+  const ins = document.getElementById('inspector'), tabs = document.querySelector('.inspector-tabs');
+  return { rows: [...ins.querySelectorAll('.af15-text .af15-row-label')].map(l => l.textContent), tabs: !!tabs?.offsetParent, card: !!document.querySelector('.text-ux-appearance') };
+});
+
+describe('text box panel is the same in every design (X3)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('schedule', { examples: true }); });
+  beforeAll(async () => { app = await openApp(); });
   afterAll(async () => { await app?.close(); });
 
-  it('the 外觀 card changes font, size, colour, background, width, alignment and bold, selected or not', async () => {
+  it('architecture and schedule show the same 文字樣式 rows, no tabs, no 外觀 card', async () => {
+    await app.createProject('function', { examples: false }); const fn = await panelOf(app);
+    await app.createProject('schedule', { examples: false }); const sc = await panelOf(app);
+    expect(fn.rows.length).toBeGreaterThan(5);
+    expect(sc).toEqual(fn);
+    expect(sc).toMatchObject({ tabs: false, card: false });
+  });
+
+  it('in a schedule the panel changes size, colour, fill, width, alignment and bold, selected or not; tabs come back after', async () => {
+    await app.createProject('schedule', { examples: true });
     const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
       model.texts = model.texts || []; model.texts.push({ id: 'sx1', text: '時程文字', x: 200, y: 400, w: 220, size: 14, color: '#243e5d', bold: false, italic: false, align: 'left', background: 'transparent' });
-      render(); commit(); select({ type: 'text', id: 'sx1' }); await new Promise(r => setTimeout(r, 400));
-      [...document.querySelectorAll('.inspector-tabs button')].find(b => b.textContent.trim() === '外觀').click(); await new Promise(r => setTimeout(r, 300));
-      const card = document.querySelector('#scheduleAppearanceRegion .text-ux-appearance'), visible = !!card?.offsetParent;
-      const fontOptions = [...card.querySelector('[data-k="font"]').options].map(o => o.value);
-      const set = (k, v) => { const i = card.querySelector(`[data-k="${k}"]`); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); };
-      set('font', 'Georgia'); set('size', 20); set('color', '#c23a3a'); set('background', '#fff7d6'); set('w', 300);
-      card.querySelector('[data-a="right"]').click();
-      const b = card.querySelector('[data-c="bold"]'); b.checked = true; b.dispatchEvent(new Event('input', { bubbles: true })); b.dispatchEvent(new Event('change', { bubbles: true }));
-      await new Promise(r => setTimeout(r, 150));
-      const el = () => document.querySelector('.free-text[data-text-id="sx1"]'), look = () => { const c = getComputedStyle(el().querySelector('.free-text-content')); return [c.fontFamily.split(',')[0].replace(/"/g, ''), c.fontSize, c.color, getComputedStyle(el()).backgroundColor, el().style.width, c.textAlign, c.fontWeight]; };
-      const selected = look(); select(null); render(); await new Promise(r => setTimeout(r, 150)); const plain = look();
-      // no font chosen → the diagram font, not Segoe UI
-      model.texts.push({ id: 'sx2', text: '預設字型', x: 200, y: 480, w: 220, size: 14, color: '#243e5d', bold: false, italic: false }); render(); commit(); await new Promise(r => setTimeout(r, 200));
-      const e2 = document.querySelector('.free-text[data-text-id="sx2"]');
-      return { visible, fontOptions, selected, plain, defaultFont: getComputedStyle(e2).fontFamily === getComputedStyle(e2).getPropertyValue('--diagram-font').trim() || !/Segoe UI/.test(getComputedStyle(e2).fontFamily.split(',')[0]), hasVar: e2.style.getPropertyValue('--text-box-font') };
+      render(); commit(); select({ type: 'text', id: 'sx1' }); await wait(400);
+      const sec = () => document.querySelector('#inspector .af15-text'), btn = t => [...sec().querySelectorAll('button')].find(b => b.textContent.trim() === t);
+      btn('標題').click(); await wait(80); btn('靠右').click(); await wait(80); btn('淡黃').click(); await wait(80); btn('粗體').click(); await wait(80);
+      sec().querySelectorAll('.af15-sw:not(.af15-sw-custom)')[5].click(); await wait(80);
+      const w = sec().querySelector('input[aria-label="寬度"]'); w.value = '300'; w.dispatchEvent(new Event('input')); w.dispatchEvent(new Event('change')); await wait(150);
+      const el = () => document.querySelector('.free-text[data-text-id="sx1"]'), look = () => { const c = getComputedStyle(el().querySelector('.free-text-content')); return [c.fontSize, c.color, getComputedStyle(el()).backgroundColor, el().style.width, c.textAlign, c.fontWeight]; };
+      const selected = look(); select(null); render(); await wait(200); const plain = look();
+      const tabsBack = !!document.querySelector('.inspector-tabs')?.offsetParent;
+      // older files: a saved font still shows; no font → no font variable (diagram font)
+      model.texts.push({ id: 'sx2', text: '舊字型', x: 200, y: 480, w: 220, size: 14, font: 'Georgia' }, { id: 'sx3', text: '預設', x: 200, y: 540, w: 220, size: 14 }); render(); await wait(200);
+      const f2 = getComputedStyle(document.querySelector('.free-text[data-text-id="sx2"] .free-text-content')).fontFamily.split(',')[0].replace(/"/g, '');
+      return { selected, plain, tabsBack, f2, f3: document.querySelector('.free-text[data-text-id="sx3"]').style.getPropertyValue('--text-box-font'), saved: model.texts.find(t => t.id === 'sx1') };
     });
-    expect(r.visible).toBe(true);
-    expect(r.fontOptions[0]).toBe('');
-    const want = ['Georgia', '26.6667px', 'rgb(194, 58, 58)', 'rgb(255, 247, 214)', '300px', 'right', '700'];
+    const want = ['42.6667px', r.selected[1], 'rgb(255, 247, 214)', '300px', 'right', '700'];
     expect(r.selected).toEqual(want);
     expect(r.plain).toEqual(want);
-    expect(r.defaultFont).toBe(true);
-    expect(r.hasVar).toBe('');
+    expect(r.selected[1]).not.toBe('rgb(36, 62, 93)');
+    expect(r.saved).toMatchObject({ size: 32, align: 'right', background: '#fff7d6', bold: true, w: 300 });
+    expect(r.tabsBack).toBe(true);
+    expect(r.f2).toBe('Georgia');
+    expect(r.f3).toBe('');
   });
 });
