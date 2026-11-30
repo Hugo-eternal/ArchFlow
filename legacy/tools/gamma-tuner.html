@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gamma Tuner</title>
+<style>
+/* ArchFlow built-in tool: header, side panel, cards and buttons match EDID Generator / Hex Editor.
+   One main chart per view, three numbers that matter, everything else under 進階設定. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--line2:#DCE3EA;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;--hover:#F1F4F8;
+  --pri:#2B5C8A;--pri-h:#244E76;--pri-soft:#E7EFF7;--tool:#1F7A6B;--tool-soft:#E3F2EF;
+  --before:#8A9AAD;--after:#1F6FD1;--target:#4A5868;--pos:#B86A12;--neg:#5E7A99;
+  --ok:#1D6B43;--ok-soft:#E6F4EC;--bad:#A3321F;--bad-soft:#FDECEA;--warn:#7A5400;--warn-soft:#FFF4DC;
+  --s1:#1f6fd1;--s2:#d9611f;--s3:#0f9b82;--s4:#c23a3a;--s5:#7a5bd6;--s6:#b5850b;--s7:#d14d8f;--s8:#3d8a1f}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+textarea,.num,table{font-variant-numeric:tabular-nums}
+textarea{font-family:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:#B9C6D3;background:#FAFBFC}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.btn.pri:hover:not(:disabled){background:var(--pri-h)}
+.btn.sm{height:28px;padding:0 10px;font-size:13px}
+.btn.ghost{border-color:transparent;background:none;color:var(--pri)}
+.btn.ghost:hover:not(:disabled){background:var(--pri-soft);border-color:transparent}
+.btn svg{width:15px;height:15px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+input.txt,select{height:32px;border:1px solid var(--field);border-radius:7px;padding:0 9px;background:#fff;width:100%}
+input.num{text-align:right;font-variant-numeric:tabular-nums}
+textarea{width:100%;border:1px solid var(--field);border-radius:8px;padding:8px 10px;background:#fff;font-size:12.5px;line-height:1.5;resize:vertical}
+/* header */
+header.top{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 18px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;margin-right:6px;white-space:nowrap}
+.brand strong{font-size:18px;letter-spacing:-.2px}
+.tool-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--tool-soft);color:var(--tool);flex:none}
+.tool-icon svg{width:16px;height:16px}
+.grow{flex:1}
+.tabs{display:flex;gap:2px;background:var(--soft);border-radius:9px;padding:3px;flex:none}
+.tab{border:0;background:none;height:28px;padding:0 14px;border-radius:7px;cursor:pointer;color:#4A5B6C;white-space:nowrap}
+.tab[aria-selected=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.lang{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;flex:none}
+.lang button{border:0;background:#fff;height:30px;padding:0 10px;cursor:pointer;font-size:13px;color:var(--muted)}
+.lang button[aria-pressed=true]{background:var(--soft);color:var(--ink);font-weight:600}
+.ib.close{width:32px;height:32px;display:inline-grid;place-items:center;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--muted);flex:none;margin-left:2px}
+.ib.close:hover{background:var(--soft);color:var(--ink)}
+.ib.close svg{width:18px;height:18px}
+/* layout */
+main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(340px,26vw,400px) minmax(0,1fr)}
+aside.side{background:#fff;border-right:1px solid var(--line);overflow:auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:22px}
+.sec>h3{font-size:13px;color:var(--ink);font-weight:600;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.sec>h3 .cnt{font-weight:400}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld>label,.lbl{font-size:12.5px;color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;height:28px;padding:0 8px;border-radius:6px;cursor:pointer;color:#4A5B6C;font-size:13px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.gam{display:flex;gap:10px;align-items:center}
+.gam input[type=range]{flex:1;accent-color:var(--pri)}
+.gam input.txt{width:76px;flex:none;font-size:15px;font-weight:600}
+.cnt{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.cnt.ok{color:var(--ok)}.cnt.bad{color:var(--bad)}
+.step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pri-soft);color:var(--pri);font:600 12px/1 inherit;font-style:normal;margin-right:8px;flex:none}
+.sec>h3>.ttl,.card-h h2{display:inline-flex;align-items:center}
+.sec>h3 .acts{display:inline-flex;gap:2px}
+/* measurement grid: gray numbers + VLC + luminance share one scroll, so row n is always gray n */
+.dg{--dgl:20px;display:grid;grid-template-columns:46px minmax(var(--c1,11ch),1fr) minmax(var(--c2,11ch),1fr);max-height:340px;overflow:auto;border:1px solid var(--field);border-radius:8px;background:#fff;overscroll-behavior:contain}
+.dg{position:relative}
+.dg.tall{max-height:calc(100vh - 220px)}
+.dg-band{position:absolute;left:0;right:0;height:20px;background:rgba(43,92,138,.12);box-shadow:inset 3px 0 0 var(--pri);pointer-events:none;z-index:0}
+.dg textarea,.dg-gut{position:relative;z-index:1}.dg-gut{z-index:1}
+.dg:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.dg-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;height:30px;padding:0 10px;background:#F7F9FB;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.dg-h+.dg-h{border-left:1px solid var(--line)}
+.dg-h:first-child{position:sticky;left:0;z-index:3;justify-content:flex-end;padding:0 8px}
+.dg-h label{color:var(--ink2)}
+.dg-gut{position:sticky;left:0;z-index:1;margin:0;padding:6px 8px 8px 0;text-align:right;font:12.5px/var(--dgl) ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--faint);background:#FAFBFC;border-right:1px solid var(--line);user-select:none;white-space:pre}
+.dg-gut .x{color:var(--bad);font-weight:600}
+.dg textarea{display:block;border:0;border-radius:0;resize:none;overflow:hidden;white-space:pre;padding:6px 10px 8px;font:12.5px/var(--dgl) ui-monospace,"Cascadia Mono",Consolas,monospace;background:transparent;min-height:0}
+.dg textarea+textarea{border-left:1px solid var(--line)}
+.dg textarea:focus{outline:none;background:#FCFDFE}
+.dg textarea::placeholder{color:#AAB6C2}
+.msg{font-size:12.5px;border-radius:7px;padding:7px 10px;margin-top:10px;line-height:1.5}
+.msg.ok{background:none;padding:0;color:var(--ok)}.msg.warn{background:var(--warn-soft);color:var(--warn)}.msg.bad{background:var(--bad-soft);color:var(--bad)}
+details.adv{border-top:1px solid var(--line);padding-top:14px}
+details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::before{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details.adv[open]>summary::before{transform:rotate(45deg)}
+details.adv>summary:hover{color:var(--ink)}
+details.adv .stack{margin-top:14px}
+.adv-note{font-size:12px;color:var(--muted);line-height:1.5;background:var(--soft);border-radius:7px;padding:8px 10px}
+.adv-note b{color:var(--ink);font-weight:600}
+/* work area */
+section.work{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line)}
+.bar .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+.bar .status{font-size:12.5px;color:var(--muted);margin-left:auto}
+.scroll{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.card-h h2{font-size:15px;font-weight:600;margin:0}
+.imgacts{display:inline-flex;gap:2px;align-items:center}
+.gtgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.gtcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (max-width:1300px){.gtgrid{grid-template-columns:minmax(0,1fr)}}
+.chart.xy{min-height:300px}
+.prim{display:grid;grid-template-columns:22px 1fr 1fr;gap:6px 8px;align-items:center}
+.prim .lbl{text-align:center}
+.pk{font-size:12px;font-weight:700;text-align:center;border-radius:5px;line-height:22px}
+.pk.r{color:#B3261E;background:#FCE8E6}.pk.g{color:#1E7A34;background:#E6F4EA}.pk.b{color:#1F4FB3;background:#E8EEFC}
+.xy .locus{fill:#FAFBFC;stroke:#9AA8B8;stroke-width:1.2}
+.xy .wl{fill:var(--faint);font-size:10.5px}
+.xy .ntsc{fill:none;stroke:#1C2733;stroke-width:1.5;stroke-dasharray:6 4}
+.xy .gam{fill:#fff;fill-opacity:.18;stroke:#14202C;stroke-width:2}
+.xy .tolbox{fill:var(--ok);fill-opacity:.07;stroke:var(--ok);stroke-width:1.2;stroke-dasharray:4 3}
+.xy .trail{fill:none;stroke:#9AA8B8;stroke-width:1}
+.xy .wp{fill:#fff;stroke:var(--ink);stroke-width:1.8}
+.xy .bare{fill:none}
+.cbar{display:flex;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line2);background:#fff}
+.cbar>div{flex:1 1 0;min-width:0;position:relative;cursor:default;transition:transform .1s}
+.cbar>div:hover{outline:2px solid var(--ink);outline-offset:-2px;z-index:1}
+.cbar.big{height:auto;min-height:88px;flex-wrap:wrap;gap:0}
+.cbar.big>div{flex:1 1 120px;min-width:110px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;font-size:12px;font-variant-numeric:tabular-nums;min-height:88px}
+.cbar.big>div b{font-size:13px}
+.cbar.big>div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbar .oog{position:absolute;top:8px;right:8px;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.85);color:var(--bad)}
+.cbar-axis{position:relative;height:18px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.cbar-axis span{position:absolute;top:3px;transform:translateX(-50%)}
+.cbar-info{font-size:12.5px;color:var(--muted);min-height:20px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
+.cbar-info i{width:14px;height:14px;border-radius:4px;border:1px solid var(--line2);display:inline-block}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.chk input{width:15px;height:15px;accent-color:var(--pri);margin:0}
+.xy .locus{stroke:#5B6B7C;stroke-width:1.3}
+.xy .wlt{stroke:#5B6B7C;stroke-width:1}
+.xy .wl{fill:#5B6B7C;font-size:10.5px}
+.xy .planck{fill:none;stroke:#9C4221;stroke-width:1.4}
+.xy .planck-t{stroke:#9C4221;stroke-width:1.2}
+.xy .planck-l{fill:#7A3519;font-size:9.5px}
+.xy .gref{fill:none;stroke-width:1.4;stroke-dasharray:6 4}
+.xy .g-ntsc{stroke:#1C2733}.xy .g-srgb{stroke:#6B7785}.xy .g-p3{stroke:#8A5A00}
+.xy .pv{fill:#fff;stroke:#14202C;stroke-width:1.6}
+.xy .pl{fill:#14202C;font-size:11px;font-weight:700}
+.xy .d65{stroke:#14202C;stroke-width:1.4}
+.xy .d65l{fill:#14202C;font-size:10px;font-weight:600}
+.xy .cpt{stroke:#14202C;stroke-width:1.3}
+.xy .cptl{fill:#14202C;font-size:11px;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.btn.icon{width:30px;padding:0;justify-content:center}
+.expo{position:relative;display:inline-flex}
+.expo-m{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:230px;background:#fff;border:1px solid var(--line2);border-radius:10px;box-shadow:0 12px 32px -12px rgba(15,24,33,.35);padding:8px;display:flex;flex-direction:column;gap:2px}
+.expo-h{font-size:12px;color:var(--muted);padding:4px 8px 6px}
+.expo-m label{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;font-size:13px;cursor:pointer;white-space:nowrap}
+.expo-m label:hover{background:var(--hover)}
+.expo-m input[type=checkbox]{width:16px;height:16px;accent-color:var(--pri);margin:0}
+.expo-m.dp{width:290px;gap:0;padding:6px 6px 10px}
+.dp .expo-h{padding:10px 8px 6px;font-weight:600;color:var(--ink2)}
+.dp .expo-h:first-child{padding-top:4px}
+.dp-row{display:flex;align-items:center;gap:8px;padding:2px 8px 4px}
+.dp-row input.txt{height:30px;width:76px;flex:1}
+.dp-row .seg{flex:1}
+.dp-row>span{font-size:13px;color:var(--muted);white-space:nowrap}
+.dp-hint{font-size:11.5px;color:var(--faint);margin:2px 8px 0;line-height:1.45}
+.dp hr{border:0;border-top:1px solid var(--line);margin:8px 2px 0}
+.dp .btn.sm{height:28px}
+.lgrow{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:2px 0 10px}
+.lgrow>.seg{flex:none}
+#tXYLegend{flex-basis:100%}
+.lgrow>.legend,.lgrow>.chips{margin:0}
+.lgrow>.chips,.lgrow>.legend{flex:1;min-width:0}
+.card-h .imgacts{margin-left:auto}
+.card-h .ttlb h2{line-height:1.3}
+.zoomb{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--pri);border-radius:999px;background:var(--pri-soft);color:var(--pri);font-size:12px;cursor:pointer;white-space:nowrap}
+.zoomb:hover{background:#DCE8F4}
+.zoomb b{font-weight:600}
+.ttlb{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ttlb .sub{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hdr-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sum.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sum .v.ok{color:var(--ok)}.sum .v.bad{color:var(--bad)}
+.sum .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px 0 9px;border:1px solid var(--line2);border-radius:999px;background:#fff;font-size:12.5px;color:var(--ink2);cursor:pointer;max-width:240px;transition:background .12s,border-color .12s,opacity .12s}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip:hover{border-color:#B9C6D3;background:#FAFBFC}
+.chip.off{color:var(--faint);background:transparent;border-style:dashed}
+.chip.off .swc{opacity:.3}
+.chip.ref{cursor:default;background:transparent;border-color:transparent;color:var(--muted);padding-left:4px}
+.chip .swc{width:16px}
+.chart.focus path[data-k]{opacity:.14;transition:opacity .12s}
+.chart.focus path[data-k].on{opacity:1;stroke-width:3}
+table.st td:first-child{max-width:260px;overflow:hidden;text-overflow:ellipsis}
+table.st td .at{color:var(--faint);font-size:12px;margin-left:6px}
+table.st tbody tr{transition:background .1s}
+table.st tbody tr:hover td{background:var(--hover)}
+table.st tr.off td{color:var(--faint)}
+.ob{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--soft);vertical-align:middle;margin-left:8px;overflow:hidden}
+.ob i{display:block;height:100%;background:var(--bad);border-radius:3px}
+.badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.bad{background:var(--bad-soft);color:var(--bad)}.badge.na{background:var(--soft);color:var(--faint)}
+.cg{font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.cg::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.cg.ok::before{background:var(--ok)}.cg.bad::before{background:var(--bad)}.cg.na::before{display:none}
+@media (max-width:1100px){.sum.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.sum.c4>div:nth-child(3){border-left:0}.sum.c4>div:nth-child(n+3){border-top:1px solid var(--line)}}
+/* summary strip */
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:12px}
+.sum>div{padding:14px 18px}
+.sum>div+div{border-left:1px solid var(--line)}
+.sum .k{font-size:12.5px;color:var(--muted)}
+.sum .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:8px;margin-top:2px;white-space:nowrap}
+.sum .v .b{color:var(--faint);font-weight:500}
+.sum .v .ar{color:var(--faint);font-size:14px;font-weight:400}
+.sum .v .a{color:var(--pri)}
+.sum .v small{font-size:12.5px;color:var(--muted);font-weight:400}
+.sum .d{font-size:12px;color:var(--faint);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:9px;background:var(--soft);color:#3E4F60;margin-left:6px;font-weight:400}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+/* chart */
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:0;border-top:2.5px solid;display:inline-block}
+.sw.dash{border-top-style:dashed}
+.chart{position:relative;width:100%;min-height:260px}
+.chart svg{display:block;overflow:visible}
+.chart .axis text{fill:var(--faint);font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.chart .grid{stroke:#EEF2F6}.chart .base{stroke:var(--line2)}
+.chart .ttl{fill:var(--muted);font-size:12px}
+.chart svg.zoomable{cursor:crosshair}
+.chart .zsel{fill:var(--pri);fill-opacity:.1;stroke:var(--pri);stroke-opacity:.5}
+.chart .cross{stroke:var(--faint);stroke-dasharray:3 3}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.6;box-shadow:0 10px 26px -12px rgba(15,24,33,.35);white-space:nowrap;z-index:5;font-variant-numeric:tabular-nums}
+.tip b{display:block;font-weight:600;margin-bottom:2px}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:300px;color:var(--muted);font-size:13px;text-align:center;border:1px dashed #C5D0DB;border-radius:10px;background:#FAFBFC;padding:24px}
+.empty strong{font-size:16px;color:var(--ink)}
+.empty .btn{margin-top:8px}
+.empty ol{margin:10px 0 0;padding:0;list-style:none;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.empty li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:12.5px;color:var(--ink2)}
+/* layout split: chart + export panel */
+.split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.split.solo{grid-template-columns:minmax(0,1fr)}
+.seg.mini{flex:none}.seg.mini button{flex:none;height:26px;font-size:12.5px;padding:0 12px}
+.outhint{font-size:12px;color:var(--muted);margin:-4px 0 0;line-height:1.5;min-height:18px}
+.outhint.ok{color:var(--ok)}
+.card>.legend{margin:-2px 0 6px}
+.out{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}
+.out .card-h{margin-bottom:0}
+.fmts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fmts button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:7px 10px;cursor:pointer}
+.fmts button b{font-size:13px;font-weight:600}
+.fmts button small{font-size:11.5px;color:var(--muted)}
+.fmts button:hover{border-color:#B9C6D3}
+.fmts button[aria-checked=true]{border-color:var(--pri);background:var(--pri-soft);box-shadow:inset 0 0 0 1px var(--pri)}
+.pv{margin:0;background:#F7F9FB;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.6 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--ink2);max-height:208px;overflow:auto;white-space:pre}
+.pv .g{color:var(--faint)}
+.pv .more{color:var(--faint);font-family:inherit}
+.btn.big{height:40px;justify-content:center;font-size:14px;width:100%}
+.btn.big.done{background:var(--ok);border-color:var(--ok)}
+.outrow{display:flex;justify-content:space-between;gap:6px;margin-top:-4px}
+.out{display:grid!important;grid-template-columns:minmax(250px,1.25fr) minmax(150px,.7fr) minmax(170px,1fr) minmax(190px,.9fr);gap:12px 20px;align-items:start;position:static!important}
+.out>.card-h{grid-column:1/-1;margin-bottom:0}
+.out>.row2{grid-template-columns:1fr;gap:12px}
+.out .fmts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.out .pv{margin:0;max-height:150px;min-height:150px}
+.outgo{display:flex;flex-direction:column;gap:8px}
+.tp-ctl{display:grid;grid-template-columns:110px 220px minmax(0,1fr);gap:12px 16px;align-items:end;margin-bottom:12px}
+.tp-ctl textarea{height:58px;font-size:12.5px}
+.tp-ctl .tp-list.off textarea{background:var(--soft);color:var(--muted)}
+@media (max-width:900px){.tp-ctl{grid-template-columns:1fr 1fr}.tp-ctl .tp-list{grid-column:1/-1}}
+table.tp td:first-child{color:var(--faint)}
+.chart .mark{stroke:var(--pri);stroke-width:2;stroke-linecap:round}
+.chart .markl{stroke:var(--pri);stroke-opacity:.16;stroke-dasharray:2 3}
+.outgo .outrow{margin-top:0}
+@media (max-width:1240px){.out{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:700px){.out{grid-template-columns:minmax(0,1fr)}}
+/* table */
+.tw{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.tw.free{max-height:none}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 12px;text-align:right;border-bottom:1px solid #EEF2F6;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th{position:sticky;top:0;background:#F7F9FB;color:var(--muted);font-weight:600;font-size:12px;z-index:1}
+th:first-child,td:first-child{text-align:left}
+td.new{color:var(--pri);font-weight:600}
+td.pos{color:var(--pos)}td.neg{color:var(--neg)}td.dim{color:var(--faint)}
+td.bad{color:var(--bad);font-weight:600}td.good{color:var(--ok)}
+tr.hl td{background:var(--pri-soft)}
+/* curves */
+.paste textarea{height:96px;border-style:dashed;border-color:#B9C6D3;background:#FAFBFC;font-family:inherit;font-size:13px;line-height:1.6;padding:12px}
+.paste textarea:hover{border-color:var(--pri)}
+.paste textarea:focus{border-style:solid;background:#fff}
+.clist{display:flex;flex-direction:column;gap:2px}
+.crow{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto auto;gap:6px;align-items:center;padding:2px 2px 2px 8px;border-radius:8px}
+.crow:hover{background:var(--hover)}
+.crow.off{opacity:.45}
+.crow input{border:0;background:transparent;height:30px;padding:0 4px;border-radius:5px;font-size:13.5px;width:100%}
+.crow input:focus{background:#fff;outline:2px solid var(--pri)}
+.icb{width:30px;height:30px;display:inline-grid;place-items:center;border:0;background:none;border-radius:6px;cursor:pointer;color:var(--faint)}
+.icb:hover{background:var(--soft);color:var(--ink)}
+.icb svg{width:15px;height:15px}
+.swc{width:18px;height:0;border-top:3px solid;display:inline-block}
+.swc.dash{border-top-style:dashed}
+.swb{width:26px;height:26px;display:inline-grid;place-items:center;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;padding:0}
+.swb:hover{border-color:var(--line2);background:#fff}
+.swb .swc{width:16px;border-top-width:3px}
+.cpop{position:fixed;z-index:70;width:228px;background:#fff;border:1px solid var(--line2);border-radius:10px;box-shadow:0 12px 32px -12px rgba(15,24,33,.35);padding:10px;display:flex;flex-direction:column;gap:10px}
+.cpop .pal{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.cpop .pal button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2);cursor:pointer;padding:0}
+.cpop .pal button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.cpop .row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.cpop .row .seg{flex:1}
+.cpop input[type=color],.dp input[type=color]{width:34px;height:26px;padding:0 2px;border:1px solid var(--field);border-radius:6px;background:#fff;cursor:pointer}
+.dp .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 8px 4px}
+.dp .cols label{flex-direction:column;align-items:flex-start;gap:4px;padding:4px;font-size:12px;color:var(--muted)}
+.none{font-size:12.5px;color:var(--faint);padding:4px 0}
+#toast{position:fixed;left:50%;bottom:22px;translate:-50% 0;z-index:60;background:#14202C;color:#fff;padding:9px 16px;border-radius:9px;font-size:13.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+@media (max-width:900px){
+  html,body{height:auto}body{overflow:auto}
+  main{grid-template-columns:minmax(0,1fr)}
+  aside.side{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  section.work,.scroll{overflow:visible}
+  header.top{overflow-x:auto;scrollbar-width:none}
+}
+@media (max-width:600px){.sum{grid-template-columns:minmax(0,1fr)}.sum>div+div{border-left:0;border-top:1px solid var(--line)}.brand strong{font-size:16px}.bar .status{margin-left:0;width:100%}input.txt,select,textarea,.crow input{font-size:16px}}
+@media (prefers-reduced-motion:reduce){#toast,details.adv>summary::before{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 18c5 0 9-4 11-12"/></svg></span><strong>Gamma Tuner</strong></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="vlc" data-t="VLC 調整|VLC tuning"></button>
+    <button class="tab" role="tab" data-v="cmp" data-t="曲線比較|Compare curves"></button>
+    <button class="tab" role="tab" data-v="gt" data-t="灰階追蹤|Gray tracking"></button>
+  </div>
+  <span class="grow"></span>
+  <div class="lang" id="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
+  <button class="ib close" id="bClose" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+</header>
+
+<!-- ================= VLC TUNING ================= -->
+<main id="vVlc" role="tabpanel">
+  <aside class="side">
+    <div class="sec">
+      <h3><span class="ttl"><i class="step">1</i><span data-t="量測數據|Measurements"></span></span><span class="acts"><button class="btn ghost sm" id="bSample" type="button" data-t="範例|Sample"></button><button class="btn ghost sm" id="bExpand" type="button" aria-expanded="false" aria-controls="dg"></button><button class="btn ghost sm" id="bClear" type="button" data-t="清除|Clear"></button></span></h3>
+      <div class="dg" id="dg">
+        <div class="dg-h" aria-hidden="true" data-t="灰階|Gray"></div>
+        <div class="dg-h"><label for="inVlc">VLC (V)</label><span class="cnt" id="cntVlc"></span></div>
+        <div class="dg-h"><label for="inLv" data-t="亮度|Luminance"></label><span class="cnt" id="cntLv"></span></div>
+        <pre class="dg-gut" id="dgGut" aria-hidden="true"></pre>
+        <textarea id="inVlc" wrap="off" spellcheck="false" placeholder="0.3157&#10;0.4121&#10;…"></textarea>
+        <textarea id="inLv" wrap="off" spellcheck="false" placeholder="0.5723&#10;0.5939&#10;…"></textarea>
+      </div>
+      <p class="hint" data-t="從 Excel 複製灰階 0–255 共 256 格；兩欄一起複製貼到任一格也可以。|Copy gray 0–255 (256 cells) from Excel; both columns at once into either box also works."></p>
+      <div id="status" class="msg ok" role="status"></div>
+    </div>
+    <div class="sec">
+      <h3><span class="ttl"><i class="step">2</i><span data-t="VLC 範圍|VLC range"></span></span></h3>
+      <div class="stack">
+        <div class="row2">
+          <div class="fld"><label for="vmin" data-t="VLC 下限 (V)|VLC min (V)"></label><input id="vmin" class="txt num" type="number" step="0.001"></div>
+          <div class="fld"><label for="vmax" data-t="VLC 上限 (V)|VLC max (V)"></label><input id="vmax" class="txt num" type="number" step="0.001"></div>
+        </div>
+      </div>
+      <p class="hint" id="gNote"></p>
+    </div>
+    <details class="adv" id="advV">
+      <summary data-t="進階設定|Advanced"></summary>
+      <div class="stack">
+        <div class="fld"><label for="gamma" data-t="目標 Gamma（標準 2.2）|Target gamma (standard 2.2)"></label>
+          <div class="gam"><input id="gammaRange" type="range" min="1.6" max="2.8" step="0.01" aria-label="Gamma"><input id="gamma" class="txt num" type="number" min="1" max="3.5" step="0.01"></div></div>
+        <div class="fld"><span class="lbl" data-t="算法|Method"></span>
+          <div class="seg" role="group"><button type="button" data-alg="pchip" data-t="log＋PCHIP（建議）|log + PCHIP"></button><button type="button" data-alg="excel" data-t="原 Excel|Excel"></button></div></div>
+        <p class="adv-note" id="cvNote"></p>
+        <div class="fld"><span class="lbl" data-t="目標曲線|Target curve"></span>
+          <div class="seg" role="group"><button type="button" data-tgt="pow" data-t="純冪次|Power law"></button><button type="button" data-tgt="1886">BT.1886</button></div></div>
+        <div class="fld"><span class="lbl" data-t="黑位基準|Black reference"></span>
+          <div class="seg" role="group"><button type="button" data-ref="1" data-t="灰階 1|Gray 1"></button><button type="button" data-ref="0" data-t="灰階 0|Gray 0"></button></div></div>
+        <div class="fld"><span class="lbl" data-t="亮度不遞增時|Non-rising luminance"></span>
+          <div class="seg" role="group"><button type="button" data-iso="1" data-t="自動修正|Auto-fix"></button><button type="button" data-iso="0" data-t="只提示|Warn only"></button></div></div>
+        <div class="row2">
+          <div class="fld"><label for="damp" data-t="更新步長 α|Step α"></label><input id="damp" class="txt num" type="number" min="0.1" max="1" step="0.05"></div>
+        </div>
+        <p class="hint" data-t="雜訊大時 α 設 0.5–0.7，多輪量測較穩定收斂。|With noisy readings set α to 0.5–0.7 so repeated rounds converge smoothly."></p>
+      </div>
+    </details>
+  </aside>
+  <section class="work">
+    <div class="scroll" id="vBody">
+      <div class="sum" id="sum"></div>
+      <div class="split" id="vSplit">
+        <div class="card">
+          <div class="card-h"><div class="ttlb"><h2 id="vTitle"></h2><span class="sub" id="vSub"></span></div><span class="imgacts" id="vImgActs"><span class="expo"><button class="btn ghost sm" id="vOpt" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="vOptM" data-tt="圖表顯示與匯出設定|Chart display and export settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-t="顯示|Display"></span></button><div class="expo-m dp" id="vOptM" data-tab="v" role="group" hidden></div></span><button class="btn ghost sm icon" id="vPng" type="button" title="" data-tt="匯出 PNG|Export PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button><button class="btn ghost sm icon" id="vImg" type="button" data-tt="複製圖片|Copy image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span>
+            </div>
+          <div class="lgrow"><div class="seg mini" role="group" aria-label="view"><button type="button" data-vv="gamma" data-t="γ 值|γ"></button><button type="button" data-vv="norm" data-t="歸一化亮度|Normalised"></button><button type="button" data-vv="diff" data-t="與目標差|vs target"></button></div><div class="legend" id="vLegend"><span class="ref"><i class="sw dash" style="border-color:var(--target)"></i><span data-t="目標|Target"></span></span><span><i class="sw" style="border-color:var(--before)"></i><span data-t="目前|Now"></span></span><span><i class="sw" style="border-color:var(--after)"></i><span data-t="調整後（預估）|After (predicted)"></span></span></div><button class="zoomb" id="vZoom" type="button" hidden></button></div>
+          <div class="chart" id="chPG"></div>
+        </div>
+        <div class="card out" id="outCard">
+          <div class="card-h"><h2><i class="step">3</i><span data-t="輸出新 VLC|Export new VLC"></span></h2></div>
+          <div class="fld"><span class="lbl" data-t="格式|Format"></span>
+            <div class="fmts" role="radiogroup">
+              <button type="button" role="radio" data-fmt="col"><b data-t="單欄|Column"></b><small data-t="直接貼回 Excel|Paste into Excel"></small></button>
+              <button type="button" role="radio" data-fmt="pair"><b data-t="灰階＋VLC|Gray + VLC"></b><small data-t="兩欄|Two columns"></small></button>
+              <button type="button" role="radio" data-fmt="line"><b data-t="一行|One line"></b><small data-t="逗號分隔|Comma separated"></small></button>
+              <button type="button" role="radio" data-fmt="table"><b data-t="完整表格|Full table"></b><small data-t="含標題 8 欄|8 columns + header"></small></button>
+            </div></div>
+          <div class="row2">
+            <div class="fld"><span class="lbl" data-t="順序|Order"></span><div class="seg" role="group"><button type="button" data-ord="asc">0→255</button><button type="button" data-ord="desc">255→0</button></div></div>
+            <div class="fld"><label for="dec" data-t="小數位數|Decimals"></label><select id="dec"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
+          </div>
+          <pre class="pv" id="pv" aria-label="preview"></pre>
+          <div class="outgo"><button class="btn pri big" id="bCopy" type="button"></button>
+          <p class="outhint" id="outHint"></p>
+          <div class="outrow"><button class="btn ghost sm" id="bCsv" type="button" data-t="下載 CSV|Download CSV"></button><button class="btn ghost sm" id="bToCmp" type="button" data-t="加入曲線比較 →|Add to Compare →"></button></div></div>
+        </div>
+      </div>
+      <div class="card" id="tpCard" hidden>
+        <div class="card-h"><div class="ttlb"><h2><i class="step">4</i><span data-t="綁點 VLC|Tie-point VLC"></span></h2><span class="sub" id="tpSub"></span></div>
+          <span class="imgacts"><button class="btn ghost sm" id="tpCopyPair" type="button" data-t="複製 灰階＋VLC|Copy gray + VLC"></button><button class="btn ghost sm" id="tpCopyV" type="button" data-t="複製 VLC|Copy VLC"></button><button class="btn ghost sm" id="tpCsv" type="button" data-t="下載 CSV|Download CSV"></button></span></div>
+        <div class="tp-ctl">
+          <div class="fld"><label for="tpN" data-t="點數|Points"></label><input id="tpN" class="txt num" type="number" min="2" max="256" step="1"></div>
+          <div class="fld"><span class="lbl" data-t="分布|Spacing"></span><div class="seg" role="group"><button type="button" data-tpm="even" data-t="等間距|Even"></button><button type="button" data-tpm="custom" data-t="自訂灰階|Custom grays"></button></div></div>
+          <div class="fld tp-list"><label for="tpList" data-t="綁點灰階（逗號或空白分隔，0–255）|Tie-point grays (comma or space separated, 0–255)"></label><textarea id="tpList" rows="2" spellcheck="false"></textarea></div>
+        </div>
+        <div class="tw"><table class="st tp"><thead><tr><th>#</th><th data-t="灰階|Gray"></th><th data-t="目前 VLC|VLC now"></th><th data-t="新 VLC|New VLC"></th><th>Δ mV</th></tr></thead><tbody id="tpBody"></tbody></table></div>
+      </div>
+      <div class="card" id="tblCard">
+        <div class="card-h"><h2 data-t="逐階明細|Per-gray detail"></h2><span class="cnt" data-t="游標停在圖上會標示對應灰階|Hover the chart to find a gray"></span></div>
+        <div class="tw" id="tw"><table><thead><tr><th data-t="灰階|Gray"></th><th data-t="目前 VLC|VLC now"></th><th data-t="新 VLC|New VLC"></th><th>Δ mV</th><th data-t="γ 目前|γ now"></th><th data-t="γ 調整後|γ after"></th></tr></thead><tbody id="tbody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= COMPARE ================= -->
+<main id="vCmp" role="tabpanel" hidden>
+  <aside class="side">
+    <div class="sec">
+      <h3><span class="ttl"><i class="step">1</i><span data-t="加入曲線|Add curves"></span></span><span class="cnt" id="cCount"></span></h3>
+      <div class="paste"><textarea id="cIn" spellcheck="false"></textarea></div>
+      <p class="hint" data-t="每貼一次加入一條，最多 10 條。多欄或連續 512、768… 筆會自動拆開。|Each paste adds a curve, up to 10. Several columns, or 512, 768 … values in a row, are split automatically."></p>
+      <div id="cMsg" class="msg" role="status" hidden></div>
+    </div>
+    <div class="sec">
+      <h3><span class="ttl"><i class="step">2</i><span data-t="曲線|Curves"></span></span><button class="btn ghost sm" id="cClearAll" type="button" data-t="全部清除|Clear all"></button></h3>
+      <div class="clist" id="clist"></div>
+    </div>
+    <p class="hint" id="cRefNote"></p>
+    <details class="adv">
+      <summary data-t="進階設定|Advanced"></summary>
+      <div class="stack">
+        <div class="row2">
+          <div class="fld"><label for="cGamma" data-t="參考 Gamma|Reference gamma"></label><input id="cGamma" class="txt num" type="number" step="0.01" min="1" max="3.5"></div>
+          <div class="fld"><label for="cTol" data-t="容許 ±|Tolerance ±"></label><input id="cTol" class="txt num" type="number" step="0.01" min="0" max="1"></div>
+        </div>
+        <div class="fld"><span class="lbl" data-t="黑位扣除|Black subtraction"></span>
+          <div class="seg" role="group"><button type="button" data-cref="0">L0</button><button type="button" data-cref="1">L1</button><button type="button" data-cref="none" data-t="不扣|None"></button></div></div>
+        <div class="row2">
+          <div class="fld"><label for="cLo" data-t="統計從灰階|Stats from gray"></label><input id="cLo" class="txt num" type="number" step="1" min="2" max="250"></div>
+          <div class="fld"><label for="cHi" data-t="到灰階|to gray"></label><input id="cHi" class="txt num" type="number" step="1" min="3" max="254"></div>
+        </div>
+      </div>
+    </details>
+  </aside>
+  <section class="work">
+    <div class="scroll">
+      <div class="sum c4" id="cSum" hidden></div>
+      <div class="card">
+        <div class="card-h"><div class="ttlb"><h2 id="cTitle"></h2><span class="sub" id="cSub"></span></div>
+          <div class="hdr-acts">
+            
+            <span class="imgacts"><span class="expo"><button class="btn ghost sm" id="cOpt" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="cOptM" data-tt="圖表顯示與匯出設定|Chart display and export settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-t="顯示|Display"></span></button><div class="expo-m dp" id="cOptM" data-tab="c" role="group" hidden></div></span><button class="btn ghost sm icon" id="cPng" type="button" data-tt="匯出 PNG 圖片|Export PNG image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button><button class="btn ghost sm icon" id="cImg" type="button" data-tt="複製圖片，可直接貼到簡報|Copy image to paste into a slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span>
+          </div></div>
+        <div class="lgrow"><div class="seg mini" role="group" aria-label="view"><button type="button" data-cv="gamma" data-t="γ 值|γ"></button><button type="button" data-cv="norm" data-t="歸一化亮度|Normalised"></button><button type="button" data-cv="diff" data-t="與參考差|vs reference"></button></div><div class="chips" id="cLegend" role="group"></div><button class="zoomb" id="cZoom" type="button" hidden></button></div>
+        <div id="cStatus" class="msg warn" role="status" hidden></div>
+        <div class="chart" id="cPG"></div>
+      </div>
+      <div class="card" id="cStatsCard">
+        <div class="card-h"><div class="ttlb"><h2 data-t="曲線統計|Curve statistics"></h2><span class="sub" id="cRange"></span></div>
+          <span class="imgacts"><button class="btn ghost sm" id="cCopy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span data-t="複製統計|Copy stats"></span></button><button class="btn ghost sm" id="cCopyData" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span data-t="複製 γ 資料|Copy γ data"></span></button></span></div>
+        <div class="tw free"><table class="st"><thead><tr><th data-t="曲線|Curve"></th><th data-t="平均 γ|Avg γ"></th><th data-t="與參考差|vs ref"></th><th data-t="最大偏差|Max deviation"></th><th data-t="超出容許|Out of tolerance"></th><th data-t="結果|Result"></th></tr></thead><tbody id="cBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<!-- ================= GRAY TRACKING ================= -->
+<main id="vGt" role="tabpanel" hidden>
+  <aside class="side">
+    <div class="sec">
+      <h3><span class="ttl"><i class="step">1</i><span data-t="灰階量測 x、y、Lv|Gray x, y, Lv"></span></span><span class="acts"><button class="btn ghost sm" id="tSampleBtn" type="button" data-t="範例|Sample"></button><button class="btn ghost sm" id="tClear" type="button" data-t="清除|Clear"></button></span></h3>
+      <div class="paste"><textarea id="tIn" spellcheck="false" wrap="off"></textarea></div>
+      <p class="hint" data-t="三欄 x、y、Lv，或四欄 灰階、x、y、Lv（可含標題列）。256 列視為灰階 0–255；其他列數請加灰階欄，或依等間距推算（如 17、33 列）。|Three columns x, y, Lv, or four with gray first (a header row is fine). 256 rows are gray 0–255; for other counts add a gray column, or they are spread evenly (e.g. 17, 33 rows)."></p>
+      <div id="tMsg" class="msg" role="status" hidden></div>
+    </div>
+    <div class="sec">
+      <h3><span class="ttl"><i class="step">2</i><span data-t="色域（選填）|Gamut (optional)"></span></span></h3>
+      <div class="prim">
+        <span></span><span class="lbl">x</span><span class="lbl">y</span>
+        <span class="pk r">R</span><input id="tRx" class="txt num" type="number" step="0.0001" aria-label="R x"><input id="tRy" class="txt num" type="number" step="0.0001" aria-label="R y">
+        <span class="pk g">G</span><input id="tGx" class="txt num" type="number" step="0.0001" aria-label="G x"><input id="tGy" class="txt num" type="number" step="0.0001" aria-label="G y">
+        <span class="pk b">B</span><input id="tBx" class="txt num" type="number" step="0.0001" aria-label="B x"><input id="tBy" class="txt num" type="number" step="0.0001" aria-label="B y">
+      </div>
+      <p class="hint" data-t="紅、綠、藍全畫面的 x、y，用來計算 NTSC 面積比與覆蓋率；白點取灰階 255。|Full-screen red, green and blue x, y, for the NTSC area ratio and coverage; white is gray 255."></p>
+    </div>
+    <div class="sec">
+      <h3><span class="ttl"><i class="step">3</i><span data-t="色座標轉顏色|xy to colour"></span></span><button class="btn ghost sm" id="tXyClear" type="button" data-t="清除|Clear"></button></h3>
+      <div class="paste"><textarea id="tXyIn" spellcheck="false" wrap="off"></textarea></div>
+      <p class="hint" data-t="每行一組 x、y，前面可加名稱，例如「紅 0.645 0.329」。換算成 sRGB 顏色顯示在下方色條，並標在色度圖上。|One x, y per line, optionally with a name first, e.g. “Red 0.645 0.329”. Shown as sRGB colours in the bar below and marked on the chart."></p>
+    </div>
+    <details class="adv">
+      <summary data-t="進階設定|Advanced"></summary>
+      <div class="stack">
+        <div class="row2">
+          <div class="fld"><label for="tTol" data-t="容許 Δx、Δy ±|Tolerance Δx, Δy ±"></label><input id="tTol" class="txt num" type="number" step="0.001" min="0.001" max="0.1"></div>
+          <div class="fld"><label for="tNtsc" data-t="NTSC 規格 ≥ (%)|NTSC spec ≥ (%)"></label><input id="tNtsc" class="txt num" type="number" step="1" min="0" max="150"></div>
+        </div>
+        <div class="row2">
+          <div class="fld"><label for="tLo" data-t="判定從灰階|Judge from gray"></label><input id="tLo" class="txt num" type="number" step="1" min="0" max="254"></div>
+          <div class="fld"><label for="tHi" data-t="到灰階|to gray"></label><input id="tHi" class="txt num" type="number" step="1" min="1" max="255"></div>
+        </div>
+        <p class="hint" data-t="暗部量測雜訊大，色偏通常從 20% 灰階（約 51）開始判定。|Dark grays are noisy; colour shift is usually judged from 20 % gray (about 51)."></p>
+      </div>
+    </details>
+  </aside>
+  <section class="work">
+    <div class="scroll">
+      <div class="sum c4" id="tSum" hidden></div>
+      <div class="gtgrid">
+        <div class="card">
+          <div class="card-h"><div class="ttlb"><h2 data-t="CIE 1931 色度圖|CIE 1931 chromaticity"></h2><span class="sub" id="tXYsub"></span></div>
+            <div class="hdr-acts">
+              <span class="imgacts"><button class="btn ghost sm icon" id="tXYPng" type="button" data-tt="匯出 PNG|Export PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button><button class="btn ghost sm icon" id="tXYImg" type="button" data-tt="複製圖片|Copy image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span></div></div>
+          <div class="lgrow"><div class="seg mini" role="group" aria-label="xy view"><button type="button" data-xyv="white" data-t="白點附近|Near white"></button><button type="button" data-xyv="full" data-t="色域全圖|Full gamut"></button></div><div class="legend" id="tXYLegend"></div></div>
+          <div class="chart xy" id="tXY"></div>
+        </div>
+        <div class="gtcol">
+        <div class="card">
+          <div class="card-h"><div class="ttlb"><h2 id="tPGtitle"></h2><span class="sub" id="tPGsub"></span></div>
+            <div class="hdr-acts">
+              <span class="imgacts"><button class="btn ghost sm icon" id="tPng" type="button" data-tt="匯出 PNG|Export PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button><button class="btn ghost sm icon" id="tImg" type="button" data-tt="複製圖片|Copy image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></span></div></div>
+          <div class="lgrow"><div class="seg mini" role="group" aria-label="view"><button type="button" data-tv="dxy" data-t="色偏 Δxy|Shift Δxy"></button><button type="button" data-tv="cct" data-t="色溫|CCT"></button><button type="button" data-tv="gamma" data-t="γ 值|γ"></button></div><div class="legend" id="tLegend"></div></div>
+          <div class="chart" id="tPG"></div>
+        <div class="card" id="tBarCard" hidden>
+        <div class="card-h"><div class="ttlb"><h2 data-t="顏色預覽|Colour preview"></h2><span class="sub" id="tBarSub"></span></div>
+          <div class="hdr-acts"><div class="seg mini" role="group" aria-label="source"><button type="button" data-tcv="gray" data-t="量測灰階|Measured grays"></button><button type="button" data-tcv="xy" data-t="自訂 x、y|Typed x, y"></button></div>
+            <span class="hdr-acts" id="tBarOpts"><span class="lbl" data-t="色偏放大|Amplify"></span><div class="seg mini" role="group" aria-label="amplify"><button type="button" data-amp="1">×1</button><button type="button" data-amp="5">×5</button><button type="button" data-amp="10">×10</button></div>
+              <label class="chk"><input type="checkbox" id="tEqL"><span data-t="等亮度|Equal brightness"></span></label></span></div></div>
+        <div class="cbar" id="tBar"></div>
+        <div class="cbar-axis" id="tBarAxis"></div>
+        <div class="cbar-info" id="tBarInfo"></div>
+      </div>
+        </div>
+        </div>
+      </div>
+      <div class="card" id="tTblCard" hidden>
+        <div class="card-h"><div class="ttlb"><h2 data-t="逐階明細|Per-gray detail"></h2><span class="sub" id="tTblSub"></span></div>
+          <span class="imgacts"><button class="btn ghost sm" id="tCopy" type="button" data-t="複製表格|Copy table"></button></span></div>
+        <div class="tw"><table class="st"><thead><tr><th data-t="灰階|Gray"></th><th>x</th><th>y</th><th>Lv</th><th>Δx</th><th>Δy</th><th>Δu′v′</th><th data-t="色溫 K|CCT K"></th><th>γ</th><th data-t="結果|Result"></th></tr></thead><tbody id="tBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const HOST = (() => { try { return window.parent !== window && window.parent.afGammaHost ? window.parent.afGammaHost : null; } catch { return null; } })();
+const LS = k => 'gamma-tuner-' + k;
+const store = { get(k, d) { try { const v = localStorage.getItem(LS(k)); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(LS(k), JSON.stringify(v)); } catch { /* ignore */ } } };
+let LANG = HOST ? (HOST.lang === 'en' ? 'en' : 'zh') : store.get('lang', 'zh');
+const T = (zh, en) => (LANG === 'en' ? en : zh);
+const SAMPLE = {"vlc":[0.31571428571428584,0.4121428571428573,0.4928608533967868,0.5688153213851085,0.6381346289402441,0.7022348805318852,0.7592857142857143,0.8260536206641413,0.8875502242276475,0.9446311478915855,0.9978913413296658,1.048571428571429,1.0992253347382637,1.1463697550404703,1.193514175342677,1.2386088382404399,1.2837035011382028,1.3192052993831689,1.354707097628135,1.3902088958731011,1.4250547717486453,1.4578508902197456,1.4865474938819583,1.515244097544171,1.5439407012063837,1.5705875474641526,1.5972343937219216,1.6218314825752467,1.6464285714285718,1.6722297297297297,1.698030888030888,1.7238320463320465,1.7496332046332048,1.774261583011583,1.7988899613899614,1.82,1.8412349831548722,1.862469966309744,1.8837049494646156,1.902580490046724,1.9214560306288322,1.9387582949034217,1.9560605591780111,1.9733628234526006,1.99066508772719,2.0079673520017796,2.0252696162763693,2.041785714285714,2.0581438534941063,2.0745019927024977,2.090860131910889,2.1072182711192804,2.1235764103276717,2.139934549536063,2.1562926887444545,2.1703139509230756,2.1843352131016966,2.196798245676867,2.2092612782520376,2.221724310827208,2.2341873434023785,2.246650375977549,2.2591134085527194,2.27157644112789,2.2840394737030603,2.2965025062782307,2.308965538853401,2.3214285714285716,2.333101503759399,2.3447744360902263,2.3564473684210534,2.3681203007518805,2.3797932330827076,2.3914661654135347,2.403139097744362,2.414812030075189,2.426484962406016,2.438157894736843,2.4486635338345875,2.4591691729323317,2.469674812030076,2.4801804511278203,2.4906860902255645,2.501191729323309,2.511697368421053,2.5222030075187973,2.5327086466165416,2.543214285714286,2.5523867595818825,2.5615592334494783,2.570731707317074,2.57990418118467,2.5890766550522657,2.5982491289198615,2.6074216027874573,2.616594076655053,2.625766550522649,2.6349390243902446,2.6441114982578404,2.653283972125436,2.662456445993032,2.671628919860628,2.6808013937282236,2.6899738675958194,2.699146341463415,2.708318815331011,2.7174912891986067,2.7266637630662025,2.7358362369337983,2.745008710801394,2.75418118466899,2.7633536585365857,2.7725261324041814,2.7816986062717772,2.790871080139373,2.800043554006969,2.8092160278745646,2.8183885017421604,2.827560975609756,2.836733449477352,2.8459059233449477,2.8550783972125435,2.8642508710801393,2.873423344947735,2.882595818815331,2.8917682926829267,2.9009407665505225,2.9101132404181183,2.919285714285714,2.928421052631577,2.937556390977442,2.9466917293233066,2.9558270676691714,2.964962406015036,2.974097744360901,2.9832330827067657,2.9923684210526305,3.0015037593984952,3.01063909774436,3.019774436090225,3.0289097744360896,3.0380451127819543,3.047180451127819,3.056315789473684,3.0654511278195486,3.0745864661654134,3.083721804511278,3.092857142857143,3.102092555331992,3.111327967806841,3.1205633802816903,3.1297987927565396,3.140188631790745,3.15057847082495,3.1609683098591552,3.1713581488933604,3.1817479879275656,3.192137826961771,3.202527665995976,3.2129175050301813,3.2233073440643865,3.2336971830985917,3.245241448692153,3.256785714285714,3.2677614311219774,3.278737147958239,3.2897128647945006,3.3006885816307623,3.311664298467024,3.3226400153032856,3.333615732139547,3.344591448975809,3.3555671658120705,3.366542882648332,3.3775185994845938,3.3884943163208554,3.399470033157117,3.4104457499933787,3.4214214668296403,3.4331286054358707,3.444835744042101,3.4565428826483315,3.468250021254562,3.4799571598607923,3.4916642984670228,3.503371437073253,3.5150785756794836,3.526785714285714,3.5390356033717842,3.552817073130356,3.566598542888928,3.5803800126475,3.5941614824060717,3.6079429521646436,3.6217244219232154,3.6355058916817873,3.649287361440359,3.663068831198931,3.676850300957503,3.6906317707160747,3.7044132404746466,3.720491621859647,3.736570003244647,3.7526483846296474,3.7687267660146477,3.784805147399648,3.8008835287846483,3.8169619101696486,3.833040291554649,3.8498840038935755,3.866727716232502,3.883571428571429,3.899281135877742,3.9164193099968894,3.9335574841160366,3.9506956582351838,3.9695476497662456,3.9883996412973075,4.007251632828369,4.026103624359432,4.045384070243473,4.064664516127514,4.083944962011555,4.103225407895596,4.122505853779637,4.143928571428571,4.167164371772804,4.190400172117038,4.213635972461272,4.2368717728055065,4.260107573149741,4.285666953528398,4.311226333907056,4.336785714285714,4.363368592741456,4.3899514711971985,4.416534349652941,4.443117228108683,4.469700106564425,4.502538166281045,4.535376225997665,4.568214285714285,4.597941225889447,4.627668166064608,4.66218710004175,4.696706034018892,4.7312249679960345,4.772522277844491,4.813819587692947,4.86367444661804,4.913529305543133,4.977121795628709,5.0407142857142855,5.087147137112285,5.146785714285714,5.204642857142857],"lv":[0.5723,0.5939,0.6238,0.665,0.7177,0.7833,0.8576,0.9695,1.0994,1.2483,1.4177,1.6041,1.8267,2.0723,2.3627,2.6759,3.033,3.3544,3.7078,4.0926,4.5215,4.9173,5.3642,5.8372,6.3328,6.8103,7.3419,7.8969,8.4786,9.1187,9.827,10.564,11.3418,12.082,12.9105,13.7704,14.6693,15.5047,16.4099,17.3332,18.3189,19.2232,20.1972,21.1735,22.2088,23.2281,24.3558,25.5101,26.7677,27.9634,29.1726,30.486,31.7737,33.1097,34.527,36.0619,37.6443,39.0162,40.4062,41.8651,43.3379,44.7846,46.4059,48.0269,49.8763,51.4428,53.2611,55.053,56.9307,58.781,60.6584,62.5349,64.3218,66.268,68.5088,70.905,73.3418,75.4078,77.5199,79.7584,81.9742,84.1457,86.3586,88.6265,90.8899,93.1673,95.4874,97.8645,100.4088,102.7069,105.0238,107.4234,109.9113,112.3966,114.93,117.4595,119.9939,122.6886,125.4043,128.1313,130.9304,133.7634,136.4707,139.5295,142.401,145.2912,148.0396,151.0914,154.4285,157.5706,160.9307,164.0701,167.5349,170.9231,174.3519,177.5434,181.0545,184.6836,188.209,191.5269,195.0715,198.7189,202.6023,206.372,210.0886,213.7954,217.5628,221.3315,225.3833,229.0298,233.2482,237.1057,240.7528,244.211,248.045,252.3121,256.8036,260.5793,264.6141,268.6441,273.288,277.9633,282.2499,286.0289,290.4629,295.1128,299.4344,303.8625,308.269,312.8262,317.4015,321.8012,326.5119,331.4107,336.2978,341.3001,346.3997,351.5081,356.5767,361.6625,366.7112,372.2991,377.7158,383.3933,388.9957,394.4957,399.8741,405.3723,410.7917,416.3314,422.0846,427.5583,432.8578,438.5816,444.3845,449.8251,455.2985,460.9614,466.4954,472.0731,477.7067,483.2996,489.022,494.8231,500.477,506.032,512.0601,517.8643,523.6245,530.2956,537.002,543.6763,550.3577,556.7,563.2466,569.8303,576.4125,582.7308,589.2671,595.6812,602.0461,609.1192,616.4147,623.5659,630.7076,637.6572,644.5652,651.4631,658.426,665.4037,672.4399,679.2601,686.219,693.314,700.5563,707.666,714.752,722.0634,729.5509,736.6786,743.9418,751.0649,758.2282,765.2562,772.1034,779.85,788.2333,796.2971,804.0572,811.9594,820.1348,827.8901,835.4849,843.488,851.6985,859.6554,867.3293,874.8625,882.2577,890.9891,899.4947,907.7905,914.9963,922.0088,930.1094,937.9395,945.4383,954.1349,962.4656,971.9442,981.0233,991.8649,1001.986,1009.0228,1017.3406,1024.843]};
+
+/*CORE*/
+function pchip(x,y){
+  const n=x.length,h=[],d=[],m=new Array(n);
+  for(let i=0;i<n-1;i++){h[i]=x[i+1]-x[i];d[i]=(y[i+1]-y[i])/h[i];}
+  if(n===2){m[0]=m[1]=d[0];}
+  else{
+    m[0]=((2*h[0]+h[1])*d[0]-h[0]*d[1])/(h[0]+h[1]); if(m[0]*d[0]<=0)m[0]=0; else if(d[0]*d[1]<0&&Math.abs(m[0])>3*Math.abs(d[0]))m[0]=3*d[0];
+    const k=n-1; m[k]=((2*h[k-1]+h[k-2])*d[k-1]-h[k-1]*d[k-2])/(h[k-1]+h[k-2]); if(m[k]*d[k-1]<=0)m[k]=0; else if(d[k-1]*d[k-2]<0&&Math.abs(m[k])>3*Math.abs(d[k-1]))m[k]=3*d[k-1];
+    for(let i=1;i<n-1;i++){ if(d[i-1]*d[i]<=0) m[i]=0; else { const w1=2*h[i]+h[i-1], w2=h[i]+2*h[i-1]; m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i]); } }
+  }
+  return t=>{
+    if(t<=x[0]) return y[0]; if(t>=x[n-1]) return y[n-1];
+    let lo=0,hi=n-1; while(hi-lo>1){const md=(lo+hi)>>1; if(x[md]<=t)lo=md; else hi=md;}
+    const hh=h[lo], s=(t-x[lo])/hh, s2=s*s, s3=s2*s;
+    return (2*s3-3*s2+1)*y[lo]+(s3-2*s2+s)*hh*m[lo]+(-2*s3+3*s2)*y[lo+1]+(s3-s2)*hh*m[lo+1];
+  };
+}
+function lin(x,y){ return t=>{ if(t<=x[0])return y[0]; if(t>=x[x.length-1])return y[y.length-1]; let lo=0,hi=x.length-1; while(hi-lo>1){const md=(lo+hi)>>1; if(x[md]<=t)lo=md; else hi=md;} return y[lo]+(y[lo+1]-y[lo])*(t-x[lo])/(x[lo+1]-x[lo]); }; }
+function pav(a){ // isotonic (non-decreasing) regression, equal weights
+  const v=[],w=[],c=[];
+  for(const x of a){ v.push(x);w.push(1);c.push(1);
+    while(v.length>1&&v[v.length-2]>v[v.length-1]){ const n=v.length; const nv=(v[n-2]*w[n-2]+v[n-1]*w[n-1])/(w[n-2]+w[n-1]); w[n-2]+=w[n-1]; c[n-2]+=c[n-1]; v[n-2]=nv; v.pop();w.pop();c.pop(); } }
+  const out=[]; v.forEach((x,i)=>{for(let k=0;k<c[i];k++)out.push(x)}); return out;
+}
+// strictly increasing (x,y) knots from index list, dropping ties
+function knots(idx, X, Y){ const x=[],y=[]; idx.forEach(i=>{ if(!x.length||X[i]>x[x.length-1]+1e-12){x.push(X[i]);y.push(Y[i]);} }); return {x,y}; }
+// Original Excel inverse: last k (ref..253) with G[k]<=h, linear on G
+function excelInv(G,vlc,ref,h){ let k=ref; for(let j=ref;j<=253;j++){ if(G[j]<=h) k=j; } const J=G[k],L=G[k+1]; return L===J?vlc[k]:vlc[k]+(vlc[k+1]-vlc[k])*(h-J)/(L-J); }
+
+function targetTr(o, Fref){ // returns G-domain target per gray, and F-domain
+  const N=256, H=new Array(N), Ft=new Array(N), g=o.gamma;
+  for(let i=0;i<N;i++){
+    if(o.tgt==='1886'){
+      const Lb=Fref, Lw=1, r=Math.pow(Lw,1/g)-Math.pow(Lb,1/g), a=Math.pow(r,g), b=Math.pow(Lb,1/g)/r;
+      Ft[i]=a*Math.pow(i/255+b,g); H[i]=(Ft[i]-Fref)/(1-Fref);
+    } else { H[i]=Math.pow(i/255,g); Ft[i]=Fref+H[i]*(1-Fref); }
+  }
+  return {H,Ft};
+}
+function compute(vlc, lv0, o){
+  const N=256, ref=o.ref;
+  const warns=[];
+  const nonInc=[]; for(let i=ref+1;i<N;i++) if(!(lv0[i]>lv0[i-1])) nonInc.push(i);
+  let lv=lv0;
+  if(nonInc.length){
+    if(o.iso){ lv=lv0.slice(0,ref).concat(pav(lv0.slice(ref))); let ch=0; for(let i=0;i<N;i++) if(Math.abs(lv[i]-lv0[i])>1e-12) ch++;
+      warns.push({k:'iso',list:nonInc,n:ch}); }
+    else warns.push({k:'lv',list:nonInc});
+  }
+  const vInc=[]; for(let i=1;i<N;i++) if(!(vlc[i]>vlc[i-1])) vInc.push(i);
+  if(vInc.length) warns.push({k:'vlc',list:vInc});
+  const F=lv.map(v=>v/lv[255]);
+  const G=F.map((f,i)=> i<ref ? null : (f-F[ref])/(1-F[ref]));
+  const {H,Ft}=targetTr(o,F[ref]);
+  const idx=[]; for(let i=ref;i<N;i++) idx.push(i);
+  const lnF=F.map(f=>Math.log(Math.max(f,1e-12)));
+  let inv, fwd;
+  if(o.alg==='excel'){
+    inv=i=>excelInv(G,vlc,ref,H[i]);
+    const kv=knots(idx,vlc,G); const f=lin(kv.x,kv.y); fwd=v=>f(v);
+  } else {
+    const kl=knots(idx,lnF,vlc); const f=pchip(kl.x,kl.y); inv=i=>f(Math.log(Math.max(Ft[i],1e-12)));
+    const kv=knots(idx,vlc,lnF); const fb=pchip(kv.x,kv.y); fwd=v=>(Math.exp(fb(v))-F[ref])/(1-F[ref]);
+  }
+  const out=new Array(N), calc=new Array(N), flag=new Array(N).fill('');
+  out[0]=o.vmin; flag[0]='fix'; out[255]=o.vmax; flag[255]='fix';
+  for(let i=1;i<255;i++){
+    calc[i]=inv(i);
+    let v=vlc[i]+o.damp*(calc[i]-vlc[i]);
+    if(v>o.vmax){v=o.vmax;flag[i]='clip'} else if(v<o.vmin){v=o.vmin;flag[i]='clip'}
+    out[i]=v;
+  }
+  const P=new Array(N).fill(null); for(let i=1;i<N;i++) P[i]=fwd(out[i]);
+  const pg=arr=>arr.map((t,i)=>(i>=1&&i<255&&t>0)?Math.log(t)/Math.log(i/255):null);
+  return {F,G,H,out,flag,P,gB:pg(G),gA:pg(P),gT:pg(H),warns,lv};
+}
+// half-holdout interpolation error: build from every other gray, predict the rest
+function cvError(vlc, lv, ref, alg){
+  const F=lv.map(v=>v/lv[255]); const G=F.map(f=>(f-F[ref])/(1-F[ref]));
+  const tr=[],te=[]; for(let i=ref;i<=255;i++) ((i-ref)%2===0?tr:te).push(i); if(tr[tr.length-1]!==255) tr.push(255);
+  let f;
+  if(alg==='excel'){ const k=knots(tr,G,vlc); f=lin(k.x,k.y); }
+  else { const lnF=F.map(x=>Math.log(Math.max(x,1e-12))); const k=knots(tr,lnF,vlc); const p=pchip(k.x,k.y); f=null; f=i=>p(lnF[i]); }
+  let s=0,n=0,mx=0;
+  te.forEach(i=>{ if(i<2||i>254) return; const e=((alg==='excel'?f(G[i]):f(i))-vlc[i])*1000; s+=e*e;n++; mx=Math.max(mx,Math.abs(e)); });
+  return {rms:Math.sqrt(s/Math.max(n,1)),max:mx};
+}
+/*ENDCORE*/
+
+/* ---------- helpers ---------- */
+const fx = (v, d) => v == null || !isFinite(v) ? '—' : v.toFixed(d);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = v => v >= 0.01 ? (v * 100).toFixed(0) + '%' : v >= 0.001 ? (v * 100).toFixed(1) + '%' : v >= 0.0001 ? (v * 100).toFixed(2) + '%' : (v * 100).toFixed(3) + '%';
+function toast(msg) { if (HOST) { try { HOST.toast(msg); return; } catch { /* fall back */ } } const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1900); }
+function copy(text, label) {
+  const ok = () => toast(T('已複製', 'Copied') + (label ? ' · ' + label : ''));
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); let done = false; try { done = document.execCommand('copy'); } catch { /* ignore */ } ta.remove(); done ? ok() : toast(T('無法複製，請手動選取', 'Copy failed; select the text manually')); };
+  try { navigator.clipboard.writeText(text).then(ok, fb); } catch { fb(); }
+}
+function copyQuiet(text, ok) { const fb = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); let d = false; try { d = document.execCommand('copy'); } catch { /* ignore */ } ta.remove(); d ? ok() : toast(T('無法複製，請改用下載 CSV', 'Copy failed; use Download CSV')); }; try { navigator.clipboard.writeText(text).then(ok, fb); } catch { fb(); } }
+function download(name, text) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch { toast(T('無法下載，請改用複製', 'Download blocked; use copy instead')); } }
+const colNums = text => { const out = []; for (const line of text.split(/\r?\n/)) { const tok = line.trim().split(/[\t,;\s]+/).filter(Boolean)[0]; if (tok === undefined) continue; const n = Number(tok); if (isFinite(n)) out.push(n); } return out; };
+function table(text) { // rows of tokens, header row split off
+  const rows = text.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(/\t|;|,|\s+/).map(t => t.trim()).filter((t, i, a) => t !== '' || a.length > 1));
+  let head = null; if (rows.length && rows[0].some(t => t !== '' && !isFinite(Number(t)))) head = rows.shift();
+  const nums = rows.map(r => r.map(t => t === '' ? NaN : Number(t))).filter(r => r.some(isFinite));
+  const nc = nums.length ? Math.max(...nums.map(r => r.length)) : 0;
+  const cols = []; for (let c = 0; c < nc; c++) cols.push(nums.map(r => r[c]));
+  return { head, cols };
+}
+const niceMax = m => { const p = Math.pow(10, Math.floor(Math.log10(m))); const n = m / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+
+/* ---------- chart, drawn at real pixel size ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, at, p) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (p) p.appendChild(e); return e; };
+function chart(host, cfg) {
+  const W = Math.round(host.clientWidth); if (W < 60) return;
+  host.innerHTML = '';
+  const narrow = W < 520, Hh = Math.round(Math.max(220, Math.min(cfg.hMax || 400, W * (cfg.ar || 0.5))));
+  const m = { l: narrow ? 46 : 56, r: 12, t: 10, b: 38 }, iw = W - m.l - m.r, ih = Hh - m.t - m.b;
+  const lg = Math.log10;
+  const sx = cfg.xLog ? v => m.l + iw * (lg(v) - lg(cfg.x[0])) / (lg(cfg.x[1]) - lg(cfg.x[0])) : v => m.l + iw * (v - cfg.x[0]) / (cfg.x[1] - cfg.x[0]);
+  const sy = cfg.yLog ? v => m.t + ih * (1 - (lg(v) - lg(cfg.y[0])) / (lg(cfg.y[1]) - lg(cfg.y[0]))) : v => m.t + ih * (1 - (v - cfg.y[0]) / (cfg.y[1] - cfg.y[0]));
+  const svg = el('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: 'img', 'aria-label': cfg.label });
+  const ax = el('g', { class: 'axis' }, svg);
+  cfg.yTicks.forEach(t => { const y = sy(t.v); if (cfg.grid !== false) el('line', { x1: m.l, x2: W - m.r, y1: y, y2: y, class: 'grid' }, ax); el('text', { x: m.l - 6, y: y + 4, 'text-anchor': 'end' }, ax).textContent = t.l; });
+  (narrow && cfg.xTicksN ? cfg.xTicksN : cfg.xTicks).forEach(t => { const x = sx(t.v); if (cfg.grid !== false) el('line', { x1: x, x2: x, y1: m.t, y2: m.t + ih, class: 'grid' }, ax); el('text', { x, y: m.t + ih + 15, 'text-anchor': 'middle' }, ax).textContent = t.l; });
+  el('line', { x1: m.l, x2: W - m.r, y1: m.t + ih, y2: m.t + ih, class: 'base' }, ax);
+  el('line', { x1: m.l, x2: m.l, y1: m.t, y2: m.t + ih, class: 'base' }, ax);
+  el('text', { x: m.l + iw / 2, y: Hh - 4, 'text-anchor': 'middle', class: 'ttl' }, svg).textContent = cfg.xTitle;
+  const cid = 'c' + Math.random().toString(36).slice(2);
+  el('rect', { x: m.l, y: m.t, width: iw, height: ih }, el('clipPath', { id: cid }, svg));
+  const plot = el('g', { 'clip-path': `url(#${cid})` }, svg);
+  if (cfg.bandPts) { const [lo, hi] = cfg.bandPts, P = p => sx(p.x).toFixed(1) + ',' + sy(Math.max(cfg.y[0], Math.min(cfg.y[1], p.y))).toFixed(1); el('path', { d: 'M' + hi.map(P).join('L') + 'L' + lo.slice().reverse().map(P).join('L') + 'Z', style: 'fill:var(--target);opacity:.1', 'data-ref': 1 }, plot); }
+  if (cfg.band) { const y1 = sy(Math.min(cfg.y[1], cfg.band[1])), y0 = sy(Math.max(cfg.y[0], cfg.band[0])); el('rect', { x: m.l, y: y1, width: iw, height: Math.max(0, y0 - y1), style: 'fill:var(--target);opacity:.09', 'data-ref': 1 }, plot); }
+  if (cfg.marks) cfg.marks.forEach(x => { if (x < cfg.x[0] || x > cfg.x[1]) return; const X = sx(x); el('line', { x1: X, x2: X, y1: m.t, y2: m.t + ih, class: 'markl' }, ax); el('line', { x1: X, x2: X, y1: m.t + ih - 7, y2: m.t + ih, class: 'mark' }, ax); });
+  if (cfg.zero !== undefined) el('line', { x1: m.l, x2: W - m.r, y1: sy(cfg.zero), y2: sy(cfg.zero), style: 'stroke:var(--faint)' }, plot);
+  const lines = cfg.series.filter(s => !s.bars);
+  cfg.series.forEach(s => {
+    if (s.bars) { const bw = Math.max(1, iw / 256 * 0.8); s.pts.forEach(p => { if (p.y == null) return; const y0 = sy(0), y1 = sy(Math.max(cfg.y[0], Math.min(cfg.y[1], p.y))); el('rect', { x: sx(p.x) - bw / 2, y: Math.min(y0, y1), width: bw, height: Math.max(.5, Math.abs(y1 - y0)), style: `fill:${p.y >= 0 ? 'var(--pos)' : 'var(--neg)'};opacity:.85` }, plot); }); return; }
+    let d = '', pen = false;
+    s.pts.forEach(p => { const ok = p.y != null && isFinite(p.y) && (!cfg.yLog || p.y > 0) && (!cfg.xLog || p.x > 0); if (!ok) { pen = false; return; } d += (pen ? 'L' : 'M') + sx(p.x).toFixed(1) + ',' + sy(p.y).toFixed(1); pen = true; });
+    el('path', { d, fill: 'none', ...(s.k != null ? { 'data-k': s.k } : {}), ...(s.color === 'var(--target)' ? { 'data-ref': 1 } : {}), style: `stroke:${s.color}`, 'stroke-width': s.w || 2, 'stroke-dasharray': s.dash || '', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, plot);
+  });
+  const cross = el('line', { y1: m.t, y2: m.t + ih, class: 'cross', visibility: 'hidden' }, svg);
+  const dots = lines.map(s => el('circle', { r: 4, style: `fill:${s.color};stroke:#fff`, 'stroke-width': 2, visibility: 'hidden' }, svg));
+  host.appendChild(svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; host.appendChild(tip);
+  const at = cx => { const r = svg.getBoundingClientRect(), px = (cx - r.left) * W / r.width; let best = null, bd = 1e9; cfg.keys.forEach(k => { const dd = Math.abs(sx(k.x) - px); if (dd < bd) { bd = dd; best = k; } }); return best; };
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); tip.hidden = true; };
+  const show = k => { if (!k) return hide(); const x = sx(k.x); cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    lines.forEach((s, i) => { const p = s.pts.find(p => p.g === k.g); const ok = p && p.y != null && isFinite(p.y) && (!cfg.yLog || p.y > 0) && p.y >= cfg.y[0] && p.y <= cfg.y[1]; dots[i].setAttribute('visibility', ok ? 'visible' : 'hidden'); if (ok) { dots[i].setAttribute('cx', x); dots[i].setAttribute('cy', sy(p.y)); } });
+    tip.innerHTML = cfg.tip(k.g); tip.hidden = false; const tw = tip.offsetWidth; let left = x + 14; if (left + tw > W) left = x - 14 - tw; tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '6px'; if (cfg.onHover) cfg.onHover(k.g); };
+  svg.addEventListener('pointermove', e => show(at(e.clientX)));
+  svg.addEventListener('pointerleave', hide);
+  // drag across the plot to zoom into those grays; double-click to see all again
+  if (cfg.onZoom) {
+    svg.classList.add('zoomable'); const toX = cx => { const r = svg.getBoundingClientRect(); return Math.max(m.l, Math.min(W - m.r, (cx - r.left) * W / r.width)); }, toG = x => cfg.x[0] + (x - m.l) / iw * (cfg.x[1] - cfg.x[0]);
+    let z0 = null, zr = null;
+    svg.addEventListener('pointerdown', e => { show(at(e.clientX)); if (e.button !== 0 || e.pointerType === 'touch') return; z0 = toX(e.clientX); zr = el('rect', { x: z0, y: m.t, width: 0, height: ih, class: 'zsel' }, svg); svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener('pointermove', e => { if (z0 == null) return; const x = toX(e.clientX); zr.setAttribute('x', Math.min(x, z0)); zr.setAttribute('width', Math.abs(x - z0)); });
+    svg.addEventListener('pointerup', e => { if (z0 == null) return; const x = toX(e.clientX), a = Math.round(toG(Math.min(x, z0))), b = Math.round(toG(Math.max(x, z0))); zr.remove(); zr = null; const wide = Math.abs(x - z0) > 10; z0 = null; if (wide && b - a >= 4) cfg.onZoom(a, b); });
+    svg.addEventListener('dblclick', () => cfg.onZoom(null));
+  } else svg.addEventListener('pointerdown', e => show(at(e.clientX)));
+}
+/* ---------- chart → PNG: title + legend + chart, styles resolved, 2× ---------- */
+const PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'font-size', 'font-family', 'font-weight', 'paint-order', 'stroke-linejoin'];
+function chartImage(hostId, title, legendId, corner) {
+  if (!expo.title) title = '';
+  const host = $(hostId), src = host.querySelector('svg'); if (!src) return null;
+  const W = +src.getAttribute('width'), H = +src.getAttribute('height'), pad = 24, FONT = getComputedStyle(document.body).fontFamily;
+  const copyEl = src.cloneNode(true), a = [src, ...src.querySelectorAll('*')], b = [copyEl, ...copyEl.querySelectorAll('*')];
+  a.forEach((e, i) => { const c = b[i]; if (e.getAttribute('visibility') === 'hidden') { c.remove(); return; } const cs = getComputedStyle(e); PROPS.forEach(p => { const v = cs.getPropertyValue(p); if (v && v !== 'normal' && !(p === 'opacity' && v === '1')) c.setAttribute(p, v); }); c.removeAttribute('style'); c.removeAttribute('class'); });
+  copyEl.removeAttribute('role');
+  // the chart's own text one step larger (axis numbers 11 → 13 px), so it stays readable at slide size
+  copyEl.querySelectorAll('text').forEach(t => { const f = parseFloat(t.getAttribute('font-size')) || 11; t.setAttribute('font-size', (f * 1.2).toFixed(1)); });
+  // legend: read the on-screen legend (swatch colour, dashed or not, label), drawn as a box inside the plot
+  const LF = 13, cv = document.createElement('canvas').getContext('2d'); cv.font = `${LF}px ${FONT}`;
+  const items = [...($(legendId)?.children || [])].filter(sp => !sp.hidden && !sp.classList.contains('off')).map(sp => { const sw = sp.querySelector('.sw,.swc'), cs = sw && getComputedStyle(sw); return { color: cs ? cs.borderTopColor : '#888', dash: cs && cs.borderTopStyle === 'dashed', label: sp.textContent.trim() }; });
+  const top = title ? 34 : 0, TW = W + pad * 2, TH = H + top + pad * 2;
+  const esx = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pr = copyEl.querySelector('clipPath rect'), px = +pr.getAttribute('x'), py = +pr.getAttribute('y'), pw = +pr.getAttribute('width');
+  let lg = '';
+  if (items.length) {
+    const rh = 20, bw = 8 + 22 + Math.max(...items.map(it => cv.measureText(it.label).width)) + 10, bh = items.length * rh + 10;
+    const bx = corner === 'tl' ? px + 8 : px + pw - bw - 8, by = top + py + 8;
+    lg = `<rect x="${bx}" y="${by}" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#ffffff" fill-opacity="0.92" stroke="#DCE3EA"/>` + items.map((it, k) => { const y = by + 5 + k * rh + rh / 2; return `<line x1="${bx + 8}" x2="${bx + 26}" y1="${y}" y2="${y}" stroke="${it.color}" stroke-width="2.5"${it.dash ? ' stroke-dasharray="5 3"' : ''}/><text x="${bx + 32}" y="${y + 4.5}" font-size="${LF}" fill="#33414F" font-family="${esx(FONT)}">${esx(it.label)}</text>`; }).join('');
+  }
+  copyEl.setAttribute('x', 0); copyEl.setAttribute('y', top); copyEl.setAttribute('overflow', 'visible');
+  const svg = `<svg xmlns="${NS}" width="${TW}" height="${TH}" viewBox="0 0 ${TW} ${TH}"><rect width="100%" height="100%" fill="#ffffff"/><g transform="translate(${pad} ${pad})">${title ? `<text x="0" y="18" font-size="19" font-weight="600" fill="#14202C" font-family="${esx(FONT)}">${esx(title)}</text>` : ''}${new XMLSerializer().serializeToString(copyEl)}${lg}</g></svg>`;
+  return { svg, w: TW, h: TH };
+}
+/* slide size: the chart is redrawn 600 px wide for the export and the PNG says 192 dpi, so PowerPoint places it
+   about 6.1 in wide (about 4 in high): two fit side by side, or one above the other, on a 16:9 slide */
+const EXPORT_W = 540, EXPORT_DPI = 192;
+const expo = Object.assign({ title: true }, store.get('export', {}));
+function syncExpo() { document.querySelectorAll('[data-exp]').forEach(i => { i.checked = !!expo[i.dataset.exp]; }); }
+function openExpo(btn, on) { const m = $(btn.getAttribute('aria-controls')); m.hidden = !on; btn.setAttribute('aria-expanded', on); if (on) { paintDisp(m.dataset.tab); m.querySelector('input,button')?.focus(); } }
+document.querySelectorAll('.expo > button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const on = b.getAttribute('aria-expanded') !== 'true'; document.querySelectorAll('.expo > button').forEach(o => o !== b && openExpo(o, false)); openExpo(b, on); }));
+document.addEventListener('click', e => { if (!e.target.closest('.expo')) document.querySelectorAll('.expo > button[aria-expanded=true]').forEach(b => openExpo(b, false)); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const b = document.querySelector('.expo > button[aria-expanded=true]'); if (b) { e.preventDefault(); openExpo(b, false); b.focus(); } }, true);
+syncExpo();
+function crc32(u8) { let c, crc = -1; for (let i = 0; i < u8.length; i++) { c = (crc ^ u8[i]) & 255; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; crc = (crc >>> 8) ^ c; } return (crc ^ -1) >>> 0; }
+function withDpi(blob, dpi) { return blob.arrayBuffer().then(buf => { const src = new Uint8Array(buf), ppm = Math.round(dpi / 0.0254), ch = new Uint8Array(21), dv = new DataView(ch.buffer);
+  dv.setUint32(0, 9); ch.set([112, 72, 89, 115], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); ch[16] = 1; dv.setUint32(17, crc32(ch.subarray(4, 17)));
+  const at = 33, out = new Uint8Array(src.length + 21); out.set(src.subarray(0, at)); out.set(ch, at); out.set(src.subarray(at), at + 21); return new Blob([out], { type: 'image/png' }); }); }
+function chartPng(hostId, title, legendId, sub) {
+  focusCurve(null); const host = $(hostId), redraw = () => (hostId === 'cPG' ? drawC() : hostId === 'chPG' ? drawV() : hostId === 'tXY' ? drawXY() : drawTL());
+  host.style.width = EXPORT_W + 'px'; redraw(); let im; try { im = chartImage(hostId, title, legendId, hostId === 'tXY' ? (tS.xyv === 'full' ? 'tr' : 'tl') : hostId === 'tPG' ? 'tr' : (hostId === 'cPG' ? cs.view : st.vv) === 'norm' ? 'tl' : 'tr'); } finally { host.style.width = ''; redraw(); } if (!im) return Promise.reject(new Error('no chart'));
+  return new Promise((ok, no) => { const img = new Image(); img.onload = () => { const k = 2, c = document.createElement('canvas'); c.width = im.w * k; c.height = im.h * k; const g = c.getContext('2d'); g.scale(k, k); g.drawImage(img, 0, 0); c.toBlob(b => b ? withDpi(b, EXPORT_DPI).then(ok, () => ok(b)) : no(new Error('png')), 'image/png'); }; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(im.svg); });
+}
+function savePng(hostId, title, legendId, name, sub) {
+  chartPng(hostId, title, legendId, sub).then(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); toast(T('已匯出 ', 'Exported ') + name); }, () => toast(T('目前沒有圖可以匯出', 'No chart to export')));
+}
+function copyPng(hostId, title, legendId, sub) {
+  if (!navigator.clipboard || typeof ClipboardItem === 'undefined') { toast(T('此瀏覽器不支援複製圖片，請改用匯出 PNG', 'This browser cannot copy images; use Export PNG')); return; }
+  navigator.clipboard.write([new ClipboardItem({ 'image/png': chartPng(hostId, title, legendId, sub) })]).then(() => toast(T('已複製圖片，可直接貼到簡報', 'Image copied; paste it into a slide')), () => toast(T('無法複製圖片，請改用匯出 PNG', 'Could not copy the image; use Export PNG')));
+}
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
+/* ---------- chart display settings (per tab; y range per view) ---------- */
+const LC0 = { before: '#8A9AAD', after: '#1F6FD1', target: '#4A5868' }, lc = Object.assign({}, LC0, store.get('line-colors', {}));
+function applyLc() { for (const k in lc) document.documentElement.style.setProperty('--' + k, lc[k]); }
+applyLc();
+const DISP0 = () => ({ x0: 0, x1: 255, ref: true, grid: true, lw: 1, y: { gamma: { auto: true }, norm: { auto: true }, diff: { auto: true } } });
+const disp = { c: Object.assign(DISP0(), store.get('disp-c', {})), v: Object.assign(DISP0(), store.get('disp-v', {})) };
+const saveDisp = k => store.set('disp-' + k, disp[k]);
+const modeOf = k => k === 'c' ? cs.view : st.vv;
+const redrawOf = k => k === 'c' ? drawC() : drawV();
+function niceTicks(a, b, n) { const span = b - a; if (!(span > 0)) return [a]; const raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p, out = []; for (let v = Math.ceil(a / step - 1e-9) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10)); return out; }
+const yFmt = (mode, v) => mode === 'norm' ? +(v * 100).toFixed(2) + '%' : mode === 'diff' ? (v > 0 ? '+' : '') + +v.toFixed(3) + '%' : v.toFixed(Math.abs(v) < 10 ? 2 : 1);
+function chartD(host, k, cfg) {
+  const D = disp[k], mode = modeOf(k), full = D.x0 <= 0 && D.x1 >= 255, Y = D.y[mode] || { auto: true };
+  if (!D.ref) { cfg.series = cfg.series.filter(s => s.color !== 'var(--target)'); cfg.band = null; cfg.bandPts = null; }
+  cfg.series.forEach(s => { s.w = (s.w || 2) * D.lw; });
+  cfg.grid = D.grid;
+  if (!full) { cfg.x = [D.x0, D.x1]; cfg.xTicks = niceTicks(D.x0, D.x1, 8).map(v => ({ v, l: String(v) })); cfg.xTicksN = niceTicks(D.x0, D.x1, 4).map(v => ({ v, l: String(v) })); cfg.keys = cfg.keys.filter(q => q.x >= D.x0 && q.x <= D.x1); }
+  let y = null;
+  if (!Y.auto && isFinite(Y.min) && isFinite(Y.max) && Y.max > Y.min) y = [Y.min, Y.max];
+  else if (!full) { // zoomed in: fit y to what is visible
+    const vs = []; cfg.series.forEach(s => s.pts.forEach(p => { if (p.x >= D.x0 && p.x <= D.x1 && p.y != null && isFinite(p.y)) vs.push(p.y); }));
+    if (cfg.band) vs.push(...cfg.band);
+    if (vs.length) { let lo = Math.min(...vs), hi = Math.max(...vs); if (mode === 'gamma') { lo = Math.max(lo, (cfg.y[0])); hi = Math.min(hi, cfg.y[1]); } const pd = (hi - lo || Math.abs(hi) * 0.1 || 0.01) * 0.08; y = [lo - pd, hi + pd]; }
+  }
+  if (y) { cfg.y = y; cfg.yTicks = niceTicks(y[0], y[1], 6).map(v => ({ v, l: yFmt(mode, v) })); }
+  cfg.onZoom = (a, b) => { if (a == null) { D.x0 = 0; D.x1 = 255; } else { D.x0 = Math.max(0, a); D.x1 = Math.min(255, b); } saveDisp(k); redrawOf(k); paintDisp(k); };
+  const zb = $(k + 'Zoom'); zb.hidden = full; if (!full) zb.innerHTML = `${T('灰階', 'Gray')} <b>${D.x0}–${D.x1}</b> · ${T('還原', 'Reset')}`;
+  { const r = k === 'v' ? $('vLegend').querySelector('.ref') : $('cLegend').querySelector('.chip.ref'); if (r) r.hidden = !D.ref; }
+  chart(host, cfg);
+}
+['c', 'v'].forEach(k => $(k + 'Zoom').addEventListener('click', () => disp[k] && (disp[k].x0 = 0, disp[k].x1 = 255, saveDisp(k), redrawOf(k), paintDisp(k))));
+const VIEWN = { gamma: ['γ 值', 'γ'], norm: ['歸一化亮度', 'normalised'], diff: ['與參考差', 'difference'] };
+function paintDisp(k) {
+  const m = $(k + 'OptM'); if (!m || m.hidden) return; const D = disp[k], mode = modeOf(k), Y = D.y[mode] || { auto: true }, vn = VIEWN[mode] || VIEWN.gamma;
+  const unit = mode === 'gamma' ? '' : '（%）';
+  m.innerHTML = `<div class="expo-h">${T('灰階範圍', 'Gray range')}</div>
+    <div class="dp-row"><input class="txt num" type="number" min="0" max="254" step="1" data-d="x0" value="${D.x0}" aria-label="${T('起始灰階', 'From gray')}"><span>–</span><input class="txt num" type="number" min="1" max="255" step="1" data-d="x1" value="${D.x1}" aria-label="${T('結束灰階', 'To gray')}"><button class="btn sm" type="button" data-d="xall">${T('全部', 'All')}</button></div>
+    <p class="dp-hint">${T('也可以在圖上拖曳框選放大，雙擊圖表還原。', 'Or drag across the chart to zoom; double-click to see all.')}</p>
+    <hr><div class="expo-h">${T(`Y 軸 · ${vn[0]}`, `Y axis · ${vn[1]}`)}</div>
+    <div class="dp-row"><div class="seg" role="group"><button type="button" data-d="yauto" aria-pressed="${!!Y.auto}">${T('自動', 'Auto')}</button><button type="button" data-d="ycustom" aria-pressed="${!Y.auto}">${T('自訂', 'Custom')}</button></div></div>
+    <div class="dp-row"${Y.auto ? ' hidden' : ''}><input class="txt num" type="number" step="${mode === 'gamma' ? 0.05 : 1}" data-d="ymin" value="${Y.min == null ? '' : mode === 'norm' ? +(Y.min * 100).toFixed(2) : Y.min}" aria-label="${T('下限', 'Min')}"><span>–</span><input class="txt num" type="number" step="${mode === 'gamma' ? 0.05 : 1}" data-d="ymax" value="${Y.max == null ? '' : mode === 'norm' ? +(Y.max * 100).toFixed(2) : Y.max}" aria-label="${T('上限', 'Max')}"><span>${mode === 'gamma' ? 'γ' : '%'}</span></div>
+    <hr><div class="expo-h">${T('顯示', 'Show')}</div>
+    <label><input type="checkbox" data-d="ref"${D.ref ? ' checked' : ''}><span>${T('參考線與容許範圍', 'Reference line and tolerance band')}</span></label>
+    <label><input type="checkbox" data-d="grid"${D.grid ? ' checked' : ''}><span>${T('格線', 'Grid lines')}</span></label>
+    <div class="dp-row"><span>${T('線寬', 'Line width')}</span><div class="seg" role="group">${[[0.75, '細', 'Thin'], [1, '標準', 'Normal'], [1.5, '粗', 'Bold']].map(([v, z, e]) => `<button type="button" data-d="lw" data-v="${v}" aria-pressed="${D.lw === v}">${T(z, e)}</button>`).join('')}</div></div>
+    <hr><div class="expo-h">${T('線條顏色', 'Line colours')}</div>
+    <div class="cols">${(k === 'v' ? [['before', '目前', 'Now'], ['after', '調整後', 'After'], ['target', '目標', 'Target']] : [['target', '參考線', 'Reference']]).map(([n, z, e]) => `<label>${T(z, e)}<input type="color" data-lc="${n}" value="${lc[n].toLowerCase()}"></label>`).join('')}</div>
+    ${k === 'c' ? `<p class="dp-hint">${T('各曲線的顏色：點左側清單中的色塊。', 'Curve colours: click the swatch in the list on the left.')}</p>` : ''}
+    <hr><div class="expo-h">${T('匯出圖片', 'Exported image')}</div>
+    <label><input type="checkbox" data-exp="title"${expo.title ? ' checked' : ''}><span>${T('包含標題', 'Include the title')}</span></label>
+    <p class="dp-hint">${T('其餘與畫面一致：範圍、Y 軸、參考線、格線與線寬。', 'Everything else follows the screen: range, Y axis, reference, grid and line width.')}</p>
+    <hr><div class="dp-row" style="padding-top:8px"><button class="btn ghost sm" type="button" data-d="reset">${T('全部還原預設', 'Reset all to defaults')}</button></div>`;
+}
+function onDisp(e) {
+  const m = e.target.closest('.dp'); if (!m) return; const k = m.dataset.tab, D = disp[k], mode = modeOf(k), t = e.target.closest('[data-d],[data-exp]'); if (!t) return;
+  if (t.dataset.exp) { if (e.type !== 'change') return; expo.title = t.checked; store.set('export', expo); return; }
+  if (t.dataset.lc) { if (e.type !== 'change') return; lc[t.dataset.lc] = t.value; store.set('line-colors', lc); applyLc(); drawV(); drawC(); return; }
+  const d = t.dataset.d, Y = D.y[mode] || (D.y[mode] = { auto: true });
+  if (e.type === 'click') {
+    if (d === 'xall') { D.x0 = 0; D.x1 = 255; }
+    else if (d === 'yauto') Y.auto = true;
+    else if (d === 'ycustom') { Y.auto = false; if (!isFinite(Y.min) || !isFinite(Y.max)) { const sv = $(k === 'c' ? 'cPG' : 'chPG').querySelector('svg'); const tk = [...(sv ? sv.querySelectorAll('.axis text[text-anchor=end]') : [])].map(x => parseFloat(x.textContent)).filter(isFinite); if (tk.length) { const f = mode === 'norm' ? 0.01 : 1; Y.min = Math.min(...tk) * f; Y.max = Math.max(...tk) * f; } } }
+    else if (d === 'lw') D.lw = +t.dataset.v;
+    else if (d === 'reset') { disp[k] = DISP0(); saveDisp(k); Object.assign(lc, LC0); store.set('line-colors', lc); applyLc(); redrawOf(k); paintDisp(k); return; }
+    else return;
+  } else if (e.type === 'change') {
+    if (d === 'ref' || d === 'grid') D[d] = t.checked;
+    else if (d === 'x0' || d === 'x1') { const v = Math.round(+t.value); if (!isFinite(v)) return; D[d] = Math.max(0, Math.min(255, v)); if (D.x1 - D.x0 < 4) { if (d === 'x0') D.x0 = Math.max(0, D.x1 - 4); else D.x1 = Math.min(255, D.x0 + 4); } }
+    else if (d === 'ymin' || d === 'ymax') { const v = +t.value; if (t.value === '' || !isFinite(v)) return; Y[d === 'ymin' ? 'min' : 'max'] = mode === 'norm' ? v / 100 : v; }
+    else return;
+  } else return;
+  saveDisp(k); redrawOf(k); paintDisp(k);
+}
+document.addEventListener('click', onDisp); document.addEventListener('change', onDisp);
+document.addEventListener('input', e => { const t = e.target; if (!t.dataset || !t.dataset.lc) return; lc[t.dataset.lc] = t.value; applyLc(); store.set('line-colors', lc); }); // live preview while picking
+const gT = [0, 32, 64, 96, 128, 160, 192, 224, 255].map(v => ({ v, l: String(v) })), gTN = [0, 64, 128, 192, 255].map(v => ({ v, l: String(v) }));
+function gammaAxis(vals, target, tol) {
+  let lo = target - 0.15 - (tol || 0), hi = target + 0.15 + (tol || 0);
+  vals.forEach(v => { if (v != null && isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+  lo = Math.floor(Math.max(lo, target - 1) * 20) / 20; hi = Math.ceil(Math.min(hi, target + 1) * 20) / 20;
+  const step = (hi - lo) > 0.8 ? 0.2 : (hi - lo) > 0.4 ? 0.1 : 0.05, t = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) t.push({ v, l: v.toFixed(2) });
+  return { lo, hi, t };
+}
+const llX = [1, 2, 4, 8, 16, 32, 64, 128, 255], llXN = [1, 4, 16, 64, 255];
+
+
+
+/* ======================= VLC TUNING ======================= */
+const st = Object.assign({ ref: 1, ord: 'asc', alg: 'pchip', tgt: 'pow', iso: 1, fmt: 'col', vv: 'gamma' }, store.get('vlc-opts', {}));
+let data = null, res = null;
+function saveV() { store.set('vlc', { vlc: $('inVlc').value, lv: $('inLv').value, gamma: $('gamma').value, vmin: $('vmin').value, vmax: $('vmax').value, damp: $('damp').value, dec: $('dec').value }); store.set('vlc-opts', st); }
+function setCnt(id, n) { const e = $(id); e.textContent = n ? `${n}/256` : ''; e.className = 'cnt ' + (n === 256 ? 'ok' : n ? 'bad' : ''); }
+function parseV() {
+  const vlc = colNums($('inVlc').value), lv = colNums($('inLv').value);
+  setCnt('cntVlc', vlc.length); setCnt('cntLv', lv.length);
+  if (!vlc.length && !lv.length) return { empty: true };
+  if (!vlc.length) return { err: T('請貼上 VLC 欄。', 'Paste the VLC column.') };
+  if (!lv.length) return { err: T('請貼上亮度欄。', 'Paste the luminance column.') };
+  if (vlc.length !== 256 || lv.length !== 256) return { err: T(`VLC ${vlc.length} 格、亮度 ${lv.length} 格，兩欄都要 256 格。`, `VLC has ${vlc.length} values and luminance ${lv.length}; both need 256.`) };
+  if (lv.some(v => !(v > 0))) return { err: T('亮度需要全部大於 0。', 'Every luminance value must be above 0.') };
+  return { vlc, lv };
+}
+const opts = () => ({ gamma: +$('gamma').value, vmin: +$('vmin').value, vmax: +$('vmax').value, ref: st.ref, alg: st.alg, tgt: st.tgt, iso: !!st.iso, damp: Math.min(1, Math.max(0.05, +$('damp').value || 1)) });
+function stats(arr, lo, hi, tgt) { let s = 0, n = 0, mx = 0; for (let i = lo; i <= hi; i++) { const v = arr[i]; if (v == null || !isFinite(v)) continue; const t = Array.isArray(tgt) ? tgt[i] : tgt; s += v; n++; mx = Math.max(mx, Math.abs(v - t)); } return { avg: n ? s / n : NaN, dev: mx }; }
+function tipV(g) { const d = +$('dec').value;
+  return `<b>${T('灰階', 'Gray')} ${g}</b><span><i style="background:var(--target)"></i>${T('目標', 'Target')} γ ${fx(res.gT[g], 3)}</span><br>` +
+    `<span><i style="background:var(--before)"></i>${T('目前', 'Now')} γ ${fx(res.gB[g], 3)}</span><br>` +
+    `<span><i style="background:var(--after)"></i>${T('調整後', 'After')} γ ${fx(res.gA[g], 3)}</span><br>` +
+    `<span>VLC ${fx(data.vlc[g], d)} → ${fx(res.out[g], d)} V</span>`; }
+function emptyV(msg) {
+  $('vSub').textContent = ''; $('sum').hidden = true; $('vLegend').hidden = true; $('vImgActs').hidden = true; $('tbody').innerHTML = '';
+  $('vTitle').textContent = T('Gamma 曲線', 'Gamma curve'); $('chPG').innerHTML = `<div class="empty"><strong>${T('貼上量測數據開始', 'Paste measurements to start')}</strong>${esc(msg || T('左邊貼上 VLC 與亮度各 256 格。', 'Paste 256 VLC and 256 luminance values on the left.'))}<ol><li><i class="step">1</i>${T('從 Excel 貼上灰階 0–255 的 VLC 與亮度', 'Paste VLC and luminance for gray 0–255 from Excel')}</li><li><i class="step">2</i>${T('設定目標 Gamma 與 VLC 上下限', 'Set the target gamma and VLC limits')}</li><li><i class="step">3</i>${T('複製新 VLC 貼回 Excel', 'Copy the new VLC back to Excel')}</li></ol><button class="btn" type="button" data-sample>${T('載入範例', 'Load sample')}</button></div>`;
+  ['bCopy', 'bCsv', 'bToCmp'].forEach(id => $(id).disabled = true); $('outCard').hidden = true; $('tblCard').hidden = true; $('tpCard').hidden = true; $('vSplit').classList.add('solo');
+}
+function warnText(w) {
+  const L = w.list.slice(0, 6).join(', ') + (w.list.length > 6 ? ' …' : '');
+  if (w.k === 'iso') return T(`灰階 ${L} 亮度沒有遞增，已自動修正。`, `Luminance does not rise at gray ${L}; fixed automatically.`);
+  if (w.k === 'lv') return T(`灰階 ${L} 亮度沒有遞增，結果可能不準。`, `Luminance does not rise at gray ${L}; results may be off.`);
+  return T(`灰階 ${L} 的 VLC 沒有遞增，預估可能不準。`, `VLC does not rise at gray ${L}; the prediction may be off.`);
+}
+/* measurement grid: one row per line, gray numbers alongside, columns as wide as the longest value */
+function fitGrid() {
+  const a = $('inVlc'), b = $('inLv'), la = a.value.replace(/\n+$/, '').split('\n'), lb = b.value.replace(/\n+$/, '').split('\n');
+  const used = Math.max(a.value.trim() ? la.length : 0, b.value.trim() ? lb.length : 0), rows = Math.max(used, 12);
+  const h = rows * 20 + 14 + 'px'; a.style.height = h; b.style.height = h;
+  const w = l => Math.max(11, ...l.map(x => x.length)) + 2 + 'ch'; const g = $('dg'); g.style.setProperty('--c1', w(la)); g.style.setProperty('--c2', w(lb));
+  let t = ''; for (let i = 0; i < rows; i++) t += (i < used ? (i > 255 ? `<span class="x">${i}</span>` : i) : '') + '\n';
+  $('dgGut').innerHTML = t;
+}
+function expandGrid(on) { $('dg').classList.toggle('tall', on); const e = $('bExpand'); e.setAttribute('aria-expanded', on); e.textContent = on ? T('收合', 'Collapse') : T('展開', 'Expand'); }
+$('bExpand').addEventListener('click', () => expandGrid(!$('dg').classList.contains('tall')));
+function renderV() {
+  fitGrid(); { const g = +$('gamma').value; $('gNote').innerHTML = `${T('目標', 'Target')} γ ${isFinite(g) ? g.toFixed(2) : '—'}${g === 2.2 ? T('（標準）', ' (standard)') : `<span class="pill warn">${T('非標準', 'non-standard')}</span>`} · ${T('在進階設定調整', 'change in Advanced')}`; }
+  const s = $('status'); data = parseV();
+  if (data.empty) { s.className = 'msg'; s.textContent = ''; s.hidden = true; res = null; emptyV(); saveV(); return; }
+  if (data.err) { s.hidden = false; s.className = 'msg bad'; s.textContent = data.err; res = null; emptyV(data.err); saveV(); return; }
+  const o = opts();
+  if (!(o.gamma > 0) || !(o.vmax > o.vmin)) { s.className = 'msg bad'; s.textContent = T('Gamma 要大於 0，VLC 上限要大於下限。', 'Gamma must be above 0 and VLC max above VLC min.'); res = null; emptyV(s.textContent); return; }
+  res = compute(data.vlc, data.lv, o);
+  ['bCopy', 'bCsv', 'bToCmp'].forEach(id => $(id).disabled = false); $('outCard').hidden = false; $('tblCard').hidden = false; $('vSplit').classList.remove('solo');
+  $('sum').hidden = false; $('vLegend').hidden = false; $('vImgActs').hidden = false; s.hidden = false;
+  if (res.warns.length) { s.className = 'msg warn'; s.innerHTML = res.warns.map(w => esc(warnText(w))).join('<br>'); }
+  else { s.className = 'msg ok'; s.textContent = T('✓ 已讀取 256 階', '✓ 256 grays read'); }
+  const cE = cvError(data.vlc, res.lv, o.ref, 'excel'), cP = cvError(data.vlc, res.lv, o.ref, 'pchip');
+  $('cvNote').innerHTML = T(`在這組數據上的內插誤差：原 Excel <b>${cE.rms.toFixed(2)} mV</b>，log＋PCHIP <b>${cP.rms.toFixed(2)} mV</b>（rms）。`, `Interpolation error on this data: Excel <b>${cE.rms.toFixed(2)} mV</b>, log + PCHIP <b>${cP.rms.toFixed(2)} mV</b> (rms).`);
+  const d = +$('dec').value, tg = o.tgt === 'pow' ? o.gamma : res.gT;
+  const sb = stats(res.gB, 16, 240, tg), sa = stats(res.gA, 16, 240, tg);
+  let maxDv = 0, maxG = 0; for (let i = 1; i < 255; i++) { const dv = Math.abs(res.out[i] - data.vlc[i]); if (dv > maxDv) { maxDv = dv; maxG = i; } }
+  const clips = res.flag.filter(f => f === 'clip').length;
+  $('sum').innerHTML =
+    `<div><div class="k">${T('平均 γ', 'Average γ')}</div><div class="v"><span class="b">${fx(sb.avg, 3)}</span><span class="ar">→</span><span class="a">${fx(sa.avg, 3)}</span></div><div class="d">${T('目標', 'Target')} ${o.gamma.toFixed(2)}${o.tgt === '1886' ? ' · BT.1886' : ''} · ${T('灰階', 'gray')} 16–240</div></div>` +
+    `<div><div class="k">${T('最大偏差', 'Max deviation')}</div><div class="v"><span class="b">${fx(sb.dev, 3)}</span><span class="ar">→</span><span class="a">${fx(sa.dev, 3)}</span></div><div class="d">|γ − ${T('目標', 'target')}|</div></div>` +
+    `<div><div class="k">${T('最大 VLC 調整', 'Largest VLC change')}${clips ? `<span class="pill warn">${T(`${clips} 階限幅`, `${clips} clipped`)}</span>` : ''}</div><div class="v">${(maxDv * 1000).toFixed(1)}<small>mV</small></div><div class="d">${T('在灰階', 'at gray')} ${maxG}</div></div>`;
+  let h = '';
+  for (let i = 0; i < 256; i++) { const dd = (res.out[i] - data.vlc[i]) * 1000, fixed = res.flag[i] === 'fix';
+    h += `<tr id="r${i}"><td>${i}</td><td class="dim">${fx(data.vlc[i], d)}</td><td class="new">${fx(res.out[i], d)}${res.flag[i] === 'clip' ? `<span class="pill warn">${T('限幅', 'clip')}</span>` : ''}</td><td class="${fixed ? 'dim' : dd > 0.05 ? 'pos' : dd < -0.05 ? 'neg' : 'dim'}">${dd >= 0 ? '+' : ''}${dd.toFixed(1)}</td><td class="dim">${fx(res.gB[i], 3)}</td><td>${fx(res.gA[i], 3)}</td></tr>`; }
+  $('tbody').innerHTML = h; drawV(); renderOut(); saveV();
+}
+function drawV() {
+  if (!res || $('vVlc').hidden) return; const o = opts();
+  $('vSub').textContent = T(`目標 γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · 調整後為預估值 · 下緣刻度為 ${tpGrays().length} 個綁點`, `Target γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · “after” is predicted · ${tpGrays().length} tie points marked on the axis`);
+  $('vTitle').textContent = st.vv === 'norm' ? T('歸一化亮度', 'Normalised luminance') : st.vv === 'diff' ? T('與目標的亮度差 ΔTr', 'Luminance vs target, ΔTr') : T('Gamma 曲線', 'Gamma curve');
+  if (st.vv === 'diff') {
+    const gs = []; for (let g = 1; g < 255; g++) gs.push(g);
+    const dB = gs.map(g => res.G[g] == null ? null : (res.G[g] - res.H[g]) * 100), dA = gs.map(g => (res.P[g] - res.H[g]) * 100);
+    const mm = niceMax(Math.max(0.1, ...dB.concat(dA).filter(v => v != null).map(Math.abs)));
+    const tip = g => `<b>${T('灰階', 'Gray')} ${g}</b><span><i style="background:var(--before)"></i>${T('目前', 'Now')} ${fmtD(res.G[g] == null ? null : (res.G[g] - res.H[g]) * 100)}</span><br><span><i style="background:var(--after)"></i>${T('調整後', 'After')} ${fmtD((res.P[g] - res.H[g]) * 100)}</span><br><span>${T('目標', 'Target')} Tr ${pctF(res.H[g])}</span>`;
+    chartD($('chPG'), 'v', { marks: tpGrays(), label: 'dTr', x: [0, 255], y: [-mm, mm], ar: 0.5, hMax: 480, zero: 0, xTicks: gT, xTicksN: gTN, yTicks: [-mm, -mm / 2, 0, mm / 2, mm].map(v => ({ v, l: (v > 0 ? '+' : '') + (+v.toFixed(2)) + '%' })), xTitle: T('灰階　Y：實際 Tr − 目標 Tr（百分點）', 'Gray   Y: actual Tr − target Tr (points)'), keys: gs.map(g => ({ x: g, g })), tip, onHover: hl,
+      series: [{ color: 'var(--before)', w: 2, pts: gs.map((g, i) => ({ x: g, y: dB[i], g })) }, { color: 'var(--after)', w: 2.4, pts: gs.map((g, i) => ({ x: g, y: dA[i], g })) }] });
+    return;
+  }
+  if (st.vv === 'norm') {
+    const gs = [...Array(256).keys()], tr = v => v == null ? null : v;
+    const tip = g => `<b>${T('灰階', 'Gray')} ${g}</b><span><i style="background:var(--target)"></i>${T('目標', 'Target')} ${pctF(res.H[g])}</span><br><span><i style="background:var(--before)"></i>${T('目前', 'Now')} ${pctF(res.G[g])}</span><br><span><i style="background:var(--after)"></i>${T('調整後', 'After')} ${pctF(res.P[g])}</span><br><span>VLC ${fx(data.vlc[g], 4)} → ${fx(res.out[g], 4)} V</span>`;
+    chartD($('chPG'), 'v', { marks: tpGrays(), label: 'Normalised luminance', x: [0, 255], y: [0, 1], ar: 0.5, hMax: 480, xTicks: gT, xTicksN: gTN, yTicks: [0, .25, .5, .75, 1].map(v => ({ v, l: (v * 100) + '%' })), xTitle: T('灰階　Y：歸一化亮度 Tr', 'Gray   Y: normalised luminance Tr'), keys: gs.map(g => ({ x: g, g })), tip, onHover: hl,
+      series: [{ color: 'var(--before)', w: 2, pts: gs.map(g => ({ x: g, y: tr(res.G[g]), g })) }, { color: 'var(--after)', w: 2.4, pts: gs.map(g => ({ x: g, y: tr(g === 0 ? 0 : res.P[g]), g })) }, { color: 'var(--target)', dash: '6 5', w: 1.8, pts: gs.map(g => ({ x: g, y: res.H[g], g })) }] });
+    return;
+  }
+  const pgG = []; for (let g = 5; g <= 250; g++) pgG.push(g);
+  const vals = []; pgG.forEach(g => { if (g >= 12) vals.push(res.gB[g], res.gA[g], res.gT[g]); });
+  const A = gammaAxis(vals, o.gamma);
+  chartD($('chPG'), 'v', { marks: tpGrays(), label: 'Gamma', x: [0, 255], y: [A.lo, A.hi], ar: 0.5, hMax: 480, xTicks: gT, xTicksN: gTN, yTicks: A.t, xTitle: T('灰階', 'Gray'), keys: pgG.map(g => ({ x: g, g })), tip: tipV, onHover: hl,
+    series: [{ color: 'var(--before)', w: 2, pts: pgG.map(g => ({ x: g, y: res.gB[g], g })) }, { color: 'var(--after)', w: 2.4, pts: pgG.map(g => ({ x: g, y: res.gA[g], g })) }, { color: 'var(--target)', dash: '6 5', w: 1.8, pts: pgG.map(g => ({ x: g, y: res.gT[g], g })) }] });
+}
+const fmtD = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '') + v.toFixed(3) + '%';
+const pctF = v => v == null || !isFinite(v) ? '—' : (v * 100 >= 1 ? (v * 100).toFixed(2) : (v * 100).toFixed(4)) + '%';
+const order = () => { const i = [...Array(256).keys()]; return st.ord === 'desc' ? i.reverse() : i; };
+const FMT = {
+  col: { hint: () => T('貼到 Excel：點 VLC 欄灰階 0 那格再貼上。', 'In Excel, click the gray-0 cell of the VLC column and paste.'), label: () => T('複製 256 格 VLC', 'Copy 256 VLC values'), done: () => T('已複製 256 格，到 Excel 點灰階 0 那格貼上', 'Copied 256 values; paste at the gray-0 cell in Excel'), text: d => order().map(i => res.out[i].toFixed(d)).join('\n') },
+  pair: { hint: () => T('第一欄灰階、第二欄新 VLC，不含標題。', 'Gray in the first column, new VLC in the second; no header.'), label: () => T('複製灰階＋VLC', 'Copy gray + VLC'), done: () => T('已複製 256 列 × 2 欄', 'Copied 256 rows × 2 columns'), text: d => order().map(i => i + '\t' + res.out[i].toFixed(d)).join('\n') },
+  line: { hint: () => T('適合貼進程式碼或設定檔。', 'Handy for code or config files.'), label: () => T('複製一行', 'Copy as one line'), done: () => T('已複製 256 個值（逗號分隔）', 'Copied 256 comma-separated values'), text: d => order().map(i => res.out[i].toFixed(d)).join(', ') },
+  table: { hint: () => T('含 Tr 與 γ，適合存檔或回報。', 'Includes Tr and γ, for records or reports.'), label: () => T('複製完整表格', 'Copy full table'), done: () => T('已複製 8 欄表格（含標題）', 'Copied the 8-column table with header'), text: () => fullTable('\t') }
+};
+const outText = () => FMT[st.fmt].text(+$('dec').value);
+/* ---------- tie-point VLC: the new VLC at chosen grays (driver gamma taps); 20 evenly spaced by default ---------- */
+st.tp = Object.assign({ n: 20, mode: 'even', list: '' }, st.tp || {});
+const evenGrays = n => { n = Math.max(2, Math.min(256, Math.round(n) || 20)); return [...new Set([...Array(n).keys()].map(i => Math.round(i * 255 / (n - 1))))]; };
+const listGrays = t => [...new Set(String(t).split(/[\s,;、，]+/).filter(Boolean).map(Number).filter(v => Number.isInteger(v) && v >= 0 && v <= 255))].sort((a, b) => a - b);
+function tpGrays() { const g = st.tp.mode === 'custom' ? listGrays(st.tp.list) : evenGrays(st.tp.n); return st.ord === 'desc' ? g.slice().reverse() : g; }
+function renderTP() {
+  const card = $('tpCard'); card.hidden = !res; if (!res) return;
+  const G = tpGrays(), d = +$('dec').value, cus = st.tp.mode === 'custom';
+  document.querySelectorAll('[data-tpm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tpm === st.tp.mode));
+  const nIn = $('tpN'); nIn.disabled = cus; if (document.activeElement !== nIn) nIn.value = cus ? G.length : st.tp.n;
+  const li = $('tpList'); li.readOnly = !cus; li.closest('.tp-list').classList.toggle('off', !cus); if (document.activeElement !== li) li.value = (cus ? listGrays(st.tp.list) : evenGrays(st.tp.n)).join(', ');
+  $('tpSub').textContent = G.length ? T(`${G.length} 點 · ${cus ? '自訂灰階' : '等間距（含 0 與 255）'} · 小數 ${d} 位 · 順序同上方輸出`, `${G.length} points · ${cus ? 'custom grays' : 'even (0 and 255 included)'} · ${d} decimals · order as in the export above`) : T('請輸入至少一個 0–255 的灰階', 'Enter at least one gray from 0 to 255');
+  $('tpBody').innerHTML = G.map((g, i) => `<tr><td>${i + 1}</td><td>${g}</td><td class="dim">${fx(data.vlc[g], d)}</td><td class="new">${fx(res.out[g], d)}</td><td class="${res.out[g] - data.vlc[g] > 0 ? 'pos' : res.out[g] - data.vlc[g] < 0 ? 'neg' : ''}">${((res.out[g] - data.vlc[g]) * 1000).toFixed(1)}</td></tr>`).join('');
+  ['tpCopyPair', 'tpCopyV', 'tpCsv'].forEach(id => $(id).disabled = !G.length);
+}
+const tpText = (pair, sep = '\t') => { const d = +$('dec').value; return tpGrays().map(g => pair ? g + sep + res.out[g].toFixed(d) : res.out[g].toFixed(d)).join('\n'); };
+$('tpCopyPair').addEventListener('click', () => res && copy(tpText(true), T(`${tpGrays().length} 個綁點（灰階＋VLC）`, `${tpGrays().length} tie points (gray + VLC)`)));
+$('tpCopyV').addEventListener('click', () => res && copy(tpText(false), T(`${tpGrays().length} 個綁點 VLC`, `${tpGrays().length} tie-point VLC values`)));
+$('tpCsv').addEventListener('click', () => { if (!res) return; const d = +$('dec').value; download(`gamma_tiepoints_${tpGrays().length}_${(+$('gamma').value).toFixed(2)}.csv`, ['index,gray,VLC_now,VLC_new,dVLC_mV', ...tpGrays().map((g, i) => [i + 1, g, data.vlc[g].toFixed(d), res.out[g].toFixed(d), ((res.out[g] - data.vlc[g]) * 1000).toFixed(3)].join(','))].join('\n')); });
+$('tpN').addEventListener('input', e => { const v = Math.round(+e.target.value); if (!(v >= 2 && v <= 256)) return; st.tp.n = v; saveV(); renderTP(); drawV(); });
+$('tpList').addEventListener('input', e => { st.tp.list = e.target.value; saveV(); renderTP(); drawV(); });
+document.querySelectorAll('[data-tpm]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tpm === 'custom' && !listGrays(st.tp.list).length) st.tp.list = evenGrays(st.tp.n).join(', '); st.tp.mode = b.dataset.tpm; saveV(); renderTP(); drawV(); }));
+function renderOut() {
+  if (!res) return; renderTP();
+  document.querySelectorAll('[data-fmt]').forEach(b => b.setAttribute('aria-checked', b.dataset.fmt === st.fmt));
+  const txt = outText(), b = $('bCopy');
+  if (!b.classList.contains('done')) { b.textContent = FMT[st.fmt].label(); const h = $('outHint'); h.className = 'outhint'; h.textContent = FMT[st.fmt].hint(); }
+  let pv;
+  if (st.fmt === 'line') pv = esc(txt.slice(0, 150)) + `<span class="more"> … ${T('共 256 個', '256 in all')}</span>`;
+  else { const L = txt.split('\n'), n = st.fmt === 'table' ? 1 : 0, fmtL = s => esc(s).replace(/\t/g, '   ');
+    pv = L.slice(0, 7 + n).map(fmtL).join('\n') + `\n<span class="more">⋮ ${T(`共 ${L.length - n} 列`, `${L.length - n} rows`)}</span>\n` + L.slice(-2).map(fmtL).join('\n'); }
+  $('pv').innerHTML = pv;
+}
+let lastHl = null;
+function hl(g) { if (lastHl !== null) $('r' + lastHl)?.classList.remove('hl'); const r = $('r' + g); if (!r) return; r.classList.add('hl'); lastHl = g; const w = $('tw'); w.scrollTop = Math.max(0, r.offsetTop - w.clientHeight / 2); gridRow(g); }
+/* the hovered gray is also marked in the measurement grid (not while typing there) */
+function gridRow(g) { const dg = $('dg'); if (dg.contains(document.activeElement)) return; let b = dg.querySelector('.dg-band'); if (!b) { b = document.createElement('div'); b.className = 'dg-band'; b.setAttribute('aria-hidden', 'true'); dg.appendChild(b); } const top = 30 + 6 + g * 20; b.style.top = top + 'px'; b.hidden = false; dg.scrollTop = Math.max(0, top - dg.clientHeight / 2); }
+function fullTable(sep) { const d = +$('dec').value; const L = [['gray', 'VLC_now', 'VLC_new', 'dVLC_mV', 'Tr_meas', 'Tr_target', 'gamma_now', 'gamma_after'].join(sep)];
+  order().forEach(i => L.push([i, fx(data.vlc[i], d), fx(res.out[i], d), ((res.out[i] - data.vlc[i]) * 1000).toFixed(3), fx(res.G[i], 6), fx(res.H[i], 6), fx(res.gB[i], 4), fx(res.gA[i], 4)].join(sep))); return L.join('\n'); }
+function splitPaste(e) {
+  const text = e.clipboardData && e.clipboardData.getData('text'); if (!text) return;
+  const t = table(text); if (t.cols.length < 2) return;
+  const a = t.cols[0].filter(isFinite), b = t.cols[1].filter(isFinite); if (a.length < 2 || b.length !== a.length) return;
+  e.preventDefault(); $('inVlc').value = a.join('\n'); $('inLv').value = b.join('\n'); renderV(); toast(T('已分成 VLC 與亮度兩欄', 'Split into VLC and luminance'));
+}
+function setSegV() {
+  document.querySelectorAll('[data-ref]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.ref === st.ref));
+  document.querySelectorAll('[data-ord]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ord === st.ord));
+  document.querySelectorAll('[data-alg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.alg === st.alg));
+  document.querySelectorAll('[data-tgt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tgt === st.tgt));
+  document.querySelectorAll('[data-iso]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.iso === st.iso));
+  document.querySelectorAll('[data-vv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vv === st.vv));
+}
+[['ref', v => +v], ['alg', v => v], ['tgt', v => v], ['iso', v => +v]].forEach(([k, f]) => document.querySelectorAll(`[data-${k}]`).forEach(b => b.addEventListener('click', () => { st[k] = f(b.dataset[k]); setSegV(); renderV(); })));
+document.querySelectorAll('[data-ord]').forEach(b => b.addEventListener('click', () => { st.ord = b.dataset.ord; setSegV(); renderOut(); saveV(); }));
+$('gammaRange').addEventListener('input', e => { $('gamma').value = (+e.target.value).toFixed(2); renderV(); });
+$('gamma').addEventListener('input', e => { $('gammaRange').value = e.target.value; renderV(); });
+['vmin', 'vmax', 'damp'].forEach(id => $(id).addEventListener('input', renderV));
+$('dec').addEventListener('input', () => { renderV(); });
+let pt; ['inVlc', 'inLv'].forEach(id => { $(id).addEventListener('input', () => { fitGrid(); clearTimeout(pt); pt = setTimeout(renderV, 200); }); $(id).addEventListener('paste', splitPaste); });
+function loadSampleV() { $('inVlc').value = SAMPLE.vlc.join('\n'); $('inLv').value = SAMPLE.lv.join('\n'); $('gamma').value = '2.20'; $('gammaRange').value = 2.2; $('vmin').value = '0.32'; $('vmax').value = '5.205'; renderV(); }
+$('bSample').addEventListener('click', () => { loadSampleV(); toast(T('已載入範例', 'Sample loaded')); });
+$('vBody').addEventListener('click', e => { if (e.target.closest('[data-sample]')) loadSampleV(); });
+$('bClear').addEventListener('click', () => { $('inVlc').value = ''; $('inLv').value = ''; renderV(); $('inVlc').focus(); });
+$('bCopy').addEventListener('click', () => { if (!res) return; const b = $('bCopy'), msg = FMT[st.fmt].done();
+  const ok = () => { b.classList.add('done'); b.textContent = T('✓ 已複製', '✓ Copied'); const h = $('outHint'); h.textContent = msg; h.className = 'outhint ok'; clearTimeout(b.t); b.t = setTimeout(() => { b.classList.remove('done'); renderOut(); }, 2400); };
+  copyQuiet(outText(), ok); });
+document.querySelectorAll('[data-fmt]').forEach(b => b.addEventListener('click', () => { st.fmt = b.dataset.fmt; renderOut(); saveV(); }));
+document.querySelectorAll('[data-vv]').forEach(b => b.addEventListener('click', () => { st.vv = b.dataset.vv; setSegV(); drawV(); saveV(); }));
+$('bCsv').addEventListener('click', () => { if (res) download(`gamma_vlc_${(+$('gamma').value).toFixed(2)}.csv`, fullTable(',')); });
+$('bToCmp').addEventListener('click', () => { if (!res) return;
+  const g = [...Array(256).keys()], L255 = res.lv[255], Fr = res.F[st.ref];
+  const n = addCurves([{ name: T('目前', 'Now'), g, L: data.lv.slice() }, { name: T('調整後（預估）', 'After (predicted)'), g, L: g.map(i => i === 0 ? data.lv[0] : (Fr + res.P[i] * (1 - Fr)) * L255) }]);
+  show('cmp'); toast(n ? T(`已加入 ${n} 條曲線`, `${n} curves added`) : T('曲線已滿 10 條', 'Already 10 curves')); });
+
+/* ======================= COMPARE ======================= */
+const MAXC = 10, COLORS = [1, 2, 3, 4, 5, 6, 7, 8, 1, 2].map(i => `var(--s${i})`), PAL = ['#1f6fd1', '#d9611f', '#0f9b82', '#c23a3a', '#7a5bd6', '#b5850b', '#d14d8f', '#3d8a1f'];
+const colorOf = c => c.color || COLORS[c.slot], dashOf = c => c.dash != null ? c.dash : c.slot >= 8;
+const cs = Object.assign({ curves: [], cref: '0', gamma: 2.2, tol: 0.2, lo: 16, hi: 240, view: 'gamma' }, store.get('cmp', {}));
+const saveC = () => store.set('cmp', cs);
+const freeSlot = () => { const u = new Set(cs.curves.map(c => c.slot)); for (let i = 0; i < MAXC; i++) if (!u.has(i)) return i; return -1; };
+let seq = cs.curves.length;
+function addCurves(list) { let n = 0; for (const c of list) { const s = freeSlot(); if (s < 0) break; cs.curves.push({ name: c.name, g: c.g, L: c.L, on: true, slot: s }); n++; } saveC(); renderC(); return n; }
+const nextName = () => `${T('曲線', 'Curve')} ${++seq}`;
+function parseCurves(text) {
+  const { head, cols } = table(text);
+  if (!cols.length) return { err: T('找不到數字。', 'No numbers found.') };
+  let gcol = null;
+  if (cols.length >= 2) { const c0 = cols[0]; if (c0.every((v, i) => Number.isInteger(v) && v >= 0 && v <= 255 && (i === 0 || v > c0[i - 1])) && !(c0.length === 256 && c0[0] !== 0)) gcol = c0; }
+  const out = [];
+  for (let c = gcol ? 1 : 0; c < cols.length; c++) {
+    const vals = cols[c], nm0 = head && head[c] ? head[c] : '';
+    if (gcol) { const g = [], L = []; vals.forEach((v, i) => { if (isFinite(v) && v > 0) { g.push(gcol[i]); L.push(v); } });
+      if (g[g.length - 1] !== 255) return { err: T(`第 ${c + 1} 欄缺少灰階 255。`, `Column ${c + 1} has no gray 255.`) };
+      out.push({ name: nm0 || nextName(), g, L }); continue; }
+    const v = vals.filter(isFinite); if (!v.length) continue;
+    if (v.length % 256 !== 0) return { err: T(`收到 ${v.length} 筆，每條曲線需要 256 筆（L0–L255）。`, `Got ${v.length} values; each curve needs 256 (L0–L255).`) };
+    if (v.some(x => !(x > 0))) return { err: T('亮度有 0 或負值。', 'Luminance has zero or negative values.') };
+    const k = v.length / 256;
+    for (let j = 0; j < k; j++) out.push({ name: nm0 ? (k > 1 ? `${nm0} ${j + 1}` : nm0) : nextName(), g: [...Array(256).keys()], L: v.slice(j * 256, j * 256 + 256) });
+  }
+  return out.length ? { curves: out } : { err: T('找不到亮度數據。', 'No luminance data found.') };
+}
+function ingest(text) {
+  const m = $('cMsg'); m.hidden = false;
+  if (cs.curves.length >= MAXC) { m.className = 'msg warn'; m.textContent = T('已滿 10 條，請先刪除一些。', 'Already 10 curves; delete some first.'); return; }
+  const before = seq, r = parseCurves(text);
+  if (r.err) { seq = before; m.className = 'msg bad'; m.textContent = r.err; return; }
+  const n = addCurves(r.curves);
+  if (n < r.curves.length) { m.className = 'msg warn'; m.textContent = T(`加入 ${n} 條，另 ${r.curves.length - n} 條超過 10 條上限。`, `Added ${n}; ${r.curves.length - n} more went over the limit of 10.`); }
+  else { m.className = 'msg ok'; m.textContent = T(`✓ 已加入 ${r.curves.map(c => c.name).join('、')}`, `✓ Added ${r.curves.map(c => c.name).join(', ')}`); }
+}
+const trOf = (c, ref) => { const mp = new Map(c.g.map((g, i) => [g, c.L[i]])), L255 = mp.get(255); let Lb = 0; if (ref !== 'none') { Lb = mp.get(+ref); if (Lb === undefined) return null; } return c.g.map((g, i) => ({ g, tr: (c.L[i] - Lb) / (L255 - Lb) })); };
+const seriesC = () => cs.curves.map(c => { const tr = trOf(c, cs.cref); return { c, pts: tr ? tr.map(p => ({ g: p.g, tr: p.tr, gm: (p.g > 0 && p.g < 255 && p.tr > 0) ? Math.log(p.tr) / Math.log(p.g / 255) : null })) : null }; });
+const swatch = c => `<i class="swc${dashOf(c) ? ' dash' : ''}" style="border-color:${colorOf(c)}"></i>`;
+const I_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const I_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></svg>';
+const I_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+let cRows = [];
+/* colour and line style per curve (palette of 8 validated colours, or any custom colour) */
+function closeCpop() { document.querySelector('.cpop')?.remove(); }
+function openCpop(i, anchor) {
+  closeCpop(); const c = cs.curves[i]; if (!c) return; const cur = (colorOf(c).startsWith('#') ? colorOf(c) : PAL[c.slot % 8]).toLowerCase();
+  const p = document.createElement('div'); p.className = 'cpop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', T('線條顏色', 'Line colour'));
+  p.innerHTML = `<div class="pal">${PAL.map(h => `<button type="button" data-h="${h}" style="background:${h}" aria-pressed="${h === cur}" aria-label="${h}"></button>`).join('')}</div>
+    <div class="row"><span>${T('自訂', 'Custom')}</span><input type="color" value="${cur}" aria-label="${esc(T('自訂顏色', 'Custom colour'))}"><span style="flex:1"></span><button class="btn ghost sm" type="button" data-reset>${T('預設', 'Default')}</button></div>
+    <div class="row"><span>${T('線型', 'Line')}</span><div class="seg" role="group"><button type="button" data-ls="0" aria-pressed="${!dashOf(c)}">${T('實線', 'Solid')}</button><button type="button" data-ls="1" aria-pressed="${dashOf(c)}">${T('虛線', 'Dashed')}</button></div></div>`;
+  document.body.append(p); const r = anchor.getBoundingClientRect(); p.style.left = Math.min(innerWidth - 240, r.left) + 'px'; p.style.top = Math.min(innerHeight - p.offsetHeight - 8, r.bottom + 6) + 'px';
+  const set = (patch, keep) => { Object.assign(c, patch); saveC(); renderC(); if (keep) openCpop(i, document.querySelector(`[data-col="${i}"]`) || anchor); };
+  p.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.h) set({ color: b.dataset.h }, true); else if (b.dataset.ls) set({ dash: b.dataset.ls === '1' }, true); else if (b.dataset.reset !== undefined) { delete c.color; delete c.dash; saveC(); renderC(); openCpop(i, document.querySelector(`[data-col="${i}"]`) || anchor); } });
+  p.querySelector('input[type=color]').addEventListener('input', e => { c.color = e.target.value; saveC(); renderC(); });
+  p.querySelector('button').focus();
+}
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.cpop,[data-col]')) closeCpop(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.cpop')) { e.preventDefault(); closeCpop(); } }, true);
+function renderC() {
+  const S = seriesC(), vis = S.filter(s => s.c.on && s.pts);
+  const lo = +cs.lo, hi = +cs.hi, G = +cs.gamma, tol = +cs.tol;
+  cRows = S.map(s => { const c = s.c, mp = new Map(c.g.map((g, i) => [g, c.L[i]])), L0 = mp.get(0), L255 = mp.get(255);
+    let sum = 0, n = 0, mx = 0, mxG = null, out = 0; if (s.pts) s.pts.forEach(p => { if (p.g >= lo && p.g <= hi && p.gm != null) { sum += p.gm; n++; const d = Math.abs(p.gm - G); if (d > mx) { mx = d; mxG = p.g; } if (d > tol) out++; } });
+    return { c, L0, L255, avg: n ? sum / n : null, mx: n ? mx : null, mxG, out: n ? out : null, n, pass: n ? out === 0 : null }; });
+  const row = c => cRows.find(r => r.c === c), sgn = v => { const t = v.toFixed(3); return +t === 0 ? '±0.000' : (v > 0 ? '+' : '') + t; };
+  $('cCount').textContent = `${cs.curves.length} / ${MAXC}`; $('cCount').className = 'cnt ' + (cs.curves.length >= MAXC ? 'bad' : '');
+  $('clist').innerHTML = cs.curves.length ? cs.curves.map((c, i) => { const r = row(c), st = r.pass == null ? 'na' : r.pass ? 'ok' : 'bad';
+    return `<div class="crow${c.on ? '' : ' off'}" data-k="${c.slot}"><button class="swb" type="button" data-col="${i}" aria-label="${esc(T('線條顏色', 'Line colour'))}" title="${esc(T('變更顏色與線型', 'Change colour and line style'))}">${swatch(c)}</button><input type="text" value="${esc(c.name)}" data-i="${i}" aria-label="${esc(T('曲線名稱', 'Curve name'))}"><span class="cg ${st}" title="${esc(T('平均 γ', 'Average γ'))}">${r.avg == null ? '—' : fx(r.avg, 3)}</span><button class="icb" type="button" data-tog="${i}" aria-pressed="${c.on}" aria-label="${esc(c.on ? T('隱藏', 'Hide') : T('顯示', 'Show'))}" title="${esc(c.on ? T('隱藏', 'Hide') : T('顯示', 'Show'))}">${c.on ? I_EYE : I_OFF}</button><button class="icb" type="button" data-del="${i}" aria-label="${esc(T('刪除', 'Delete'))}" title="${esc(T('刪除', 'Delete'))}">${I_DEL}</button></div>`; }).join('')
+    : `<div class="none">${T('還沒有曲線', 'No curves yet')}</div>`;
+  $('cClearAll').hidden = !cs.curves.length;
+  const refTxt = `${T('參考', 'Reference')} γ ${G.toFixed(2)} ± ${tol.toFixed(2)}`, std = G === 2.2 && tol === 0.2;
+  $('cRefNote').innerHTML = `${esc(refTxt)}${std ? T('（標準）', ' (standard)') : `<span class="pill warn">${T('非標準', 'non-standard')}</span>`} · ${T('在進階設定調整', 'change in Advanced')}`;
+  $('cLegend').innerHTML = S.some(s => s.pts) ? S.map((s, i) => s.pts ? `<button type="button" class="chip${s.c.on ? '' : ' off'}" data-ctog="${i}" data-k="${s.c.slot}" aria-pressed="${s.c.on}" title="${esc(s.c.on ? T('點一下隱藏', 'Click to hide') : T('點一下顯示', 'Click to show'))}">${swatch(s.c)}<span>${esc(s.c.name)}</span></button>` : '').join('') + (true ? `<span class="chip ref"><i class="sw dash" style="border-color:var(--target)"></i><span>${refTxt}</span></span>` : '') : '';
+  const bad = S.filter(s => !s.pts).map(s => s.c.name), stEl = $('cStatus');
+  stEl.hidden = !bad.length; stEl.textContent = bad.length ? T(`${bad.join('、')} 缺少灰階 ${cs.cref}，請到進階設定改黑位扣除。`, `${bad.join(', ')} has no gray ${cs.cref}; change black subtraction in Advanced.`) : '';
+  $('cSub').textContent = vis.length ? `${refTxt} · ${T(`統計灰階 ${lo}–${hi}`, `stats over gray ${lo}–${hi}`)}` : '';
+  $('cRange').textContent = T(`灰階 ${lo}–${hi} · 參考 γ ${G.toFixed(2)} ± ${tol.toFixed(2)}`, `Gray ${lo}–${hi} · reference γ ${G.toFixed(2)} ± ${tol.toFixed(2)}`);
+  // summary strip over the visible curves
+  const R = cRows.filter(r => r.c.on && r.n), sm = $('cSum'); sm.hidden = !R.length;
+  if (R.length) {
+    const okN = R.filter(r => r.pass).length, best = R.reduce((a, r) => Math.abs(r.avg - G) < Math.abs(a.avg - G) ? r : a), worst = R.reduce((a, r) => r.mx > a.mx ? r : a);
+    sm.innerHTML =
+      `<div><div class="k">${T('顯示中的曲線', 'Curves shown')}</div><div class="v">${R.length}<small>/ ${cs.curves.length}</small></div><div class="d">${T('最多 10 條', 'up to 10')}</div></div>` +
+      `<div><div class="k">${T('符合容許', 'Within tolerance')}</div><div class="v ${okN === R.length ? 'ok' : 'bad'}">${okN}<small>/ ${R.length}</small></div><div class="d">|γ − ${G.toFixed(2)}| ≤ ${tol.toFixed(2)}</div></div>` +
+      `<div><div class="k">${T('最接近參考', 'Closest to reference')}</div><div class="v"><span class="nm">${esc(best.c.name)}</span></div><div class="d">${T('平均 γ', 'avg γ')} ${fx(best.avg, 3)}${T(`（${sgn(best.avg - G)}）`, ` (${sgn(best.avg - G)})`)}</div></div>` +
+      `<div><div class="k">${T('最大偏差', 'Largest deviation')}</div><div class="v ${worst.mx > tol ? 'bad' : ''}">${fx(worst.mx, 3)}</div><div class="d">${esc(worst.c.name)}${worst.mx >= 0.0005 ? ` · ${T('灰階', 'gray')} ${worst.mxG}` : ''}</div></div>`;
+  }
+  $('cStatsCard').hidden = !cRows.length;
+  $('cBody').innerHTML = cRows.map(r => { const d = r.avg == null ? null : r.avg - G, frac = r.n ? r.out / r.n : 0;
+    return `<tr class="${r.c.on ? '' : 'off'}" data-k="${r.c.slot}"><td>${swatch(r.c)} ${esc(r.c.name)}${r.c.on ? '' : ` <span class="at">${T('（隱藏）', '(hidden)')}</span>`}</td>` +
+      `<td>${fx(r.avg, 3)}</td><td class="${d == null ? 'dim' : Math.abs(d) <= tol ? '' : d > 0 ? 'pos' : 'neg'}">${d == null ? '—' : sgn(d)}</td>` +
+      `<td class="${r.mx != null && r.mx > tol ? 'bad' : ''}">${fx(r.mx, 3)}${r.mxG != null && r.mx >= 0.0005 ? `<span class="at">@ ${r.mxG}</span>` : ''}</td>` +
+      `<td>${r.out == null ? '—' : `${r.out}<span class="at">/ ${r.n}</span><span class="ob" title="${(frac * 100).toFixed(0)}%"><i style="width:${(frac * 100).toFixed(1)}%"></i></span>`}</td>` +
+      `<td>${r.pass == null ? `<span class="badge na">—</span>` : r.pass ? `<span class="badge ok">${T('合格', 'Pass')}</span>` : `<span class="badge bad">${T('超出', 'Out')}</span>`}</td></tr>`; }).join('');
+  ['cCopy', 'cCopyData'].forEach(id => $(id).disabled = !cs.curves.length); ['cPng', 'cImg'].forEach(id => $(id).disabled = !vis.length);
+  drawC(vis);
+}
+/* hovering a curve in the legend, the list or the table brings it forward in the chart */
+function focusCurve(k) { const h = $('cPG'); h.classList.toggle('focus', k != null); h.querySelectorAll('path[data-k]').forEach(p => p.classList.toggle('on', p.dataset.k === String(k))); }
+['cLegend', 'clist', 'cBody'].forEach(id => { const e = $(id); e.addEventListener('mouseover', ev => { const t = ev.target.closest('[data-k]'); focusCurve(t ? t.dataset.k : null); }); e.addEventListener('mouseleave', () => focusCurve(null)); });
+$('cLegend').addEventListener('click', e => { const b = e.target.closest('[data-ctog]'); if (!b) return; const c = cs.curves[+b.dataset.ctog]; c.on = !c.on; saveC(); renderC(); });
+function drawC(vis) {
+  if ($('vCmp').hidden) return;
+  if (!vis) vis = seriesC().filter(s => s.c.on && s.pts);
+  if (!vis.length) { $('cTitle').textContent = T('Gamma 曲線', 'Gamma curves'); $('cPG').innerHTML = `<div class="empty"><strong>${T('貼上 L0–L255 開始比較', 'Paste L0–L255 to compare')}</strong>${T('在 Excel 複製一欄，點左邊的框按 Ctrl+V；接著複製下一欄再貼。', 'Copy a column in Excel, click the box on the left and press Ctrl+V; then copy the next column and paste again.')}<button class="btn" type="button" id="cSample">${T('載入範例', 'Load sample')}</button></div>`; return; }
+  const G = +cs.gamma, tol = +cs.tol, all = [...new Set(vis.flatMap(s => s.pts.map(p => p.g)))].sort((a, b) => a - b);
+  const vals = []; vis.forEach(s => s.pts.forEach(p => { if (p.g >= 12 && p.g <= 250) vals.push(p.gm); }));
+  const A = gammaAxis(vals, G, tol);
+  $('cTitle').textContent = cs.view === 'norm' ? T('歸一化亮度', 'Normalised luminance') : cs.view === 'diff' ? T('與參考的亮度差 ΔTr', 'Luminance vs reference, ΔTr') : T('Gamma 曲線', 'Gamma curves');
+  if (cs.view === 'diff') {
+    const ref = g => Math.pow(g / 255, G), dv = p => (p.tr - ref(p.g)) * 100;
+    const vs = []; vis.forEach(s => s.pts.forEach(p => { if (p.g > 0 && p.g < 255) vs.push(Math.abs(dv(p))); }));
+    const mm = niceMax(Math.max(0.1, ...vs));
+    const xs = []; for (let g = 1; g < 255; g++) xs.push(g);
+    const tipD = g => `<b>${T('灰階', 'Gray')} ${g}</b>` + vis.map(s => { const p = s.pts.find(p => p.g === g); return `<span><i style="background:${colorOf(s.c)}"></i>${esc(s.c.name)}  ${fmtD(p ? dv(p) : null)}</span>`; }).join('<br>');
+    chartD($('cPG'), 'c', { label: 'dTr', x: [0, 255], y: [-mm, mm], ar: 0.5, hMax: 500, zero: 0, xTicks: gT, xTicksN: gTN, yTicks: [-mm, -mm / 2, 0, mm / 2, mm].map(v => ({ v, l: (v > 0 ? '+' : '') + (+v.toFixed(2)) + '%' })), xTitle: T('灰階　Y：Tr − 參考 Tr（百分點）', 'Gray   Y: Tr − reference Tr (points)'),
+      bandPts: tol > 0 ? [xs.map(g => ({ x: g, y: (Math.pow(g / 255, G + tol) - ref(g)) * 100 })), xs.map(g => ({ x: g, y: (Math.pow(g / 255, Math.max(0.1, G - tol)) - ref(g)) * 100 }))] : null,
+      keys: all.filter(g => g > 0 && g < 255).map(g => ({ x: g, g })), tip: tipD,
+      series: vis.map(s => ({ color: colorOf(s.c), dash: dashOf(s.c) ? '7 4' : '', w: 2, k: s.c.slot, pts: s.pts.filter(p => p.g > 0 && p.g < 255).map(p => ({ x: p.g, y: dv(p), g: p.g })) })) });
+    return;
+  }
+  if (cs.view === 'norm') {
+    const tipN = g => `<b>${T('灰階', 'Gray')} ${g}</b><span><i style="background:var(--target)"></i>${T('參考', 'Ref')} ${pctF(Math.pow(g / 255, G))}</span><br>` + vis.map(s => { const p = s.pts.find(p => p.g === g); return `<span><i style="background:${colorOf(s.c)}"></i>${esc(s.c.name)}  ${pctF(p && p.tr)}</span>`; }).join('<br>');
+    const xs = [...Array(256).keys()];
+    chartD($('cPG'), 'c', { label: 'Normalised luminance', x: [0, 255], y: [0, 1], ar: 0.5, hMax: 500, xTicks: gT, xTicksN: gTN, yTicks: [0, .25, .5, .75, 1].map(v => ({ v, l: (v * 100) + '%' })), xTitle: T('灰階　Y：歸一化亮度 Tr', 'Gray   Y: normalised luminance Tr'),
+      bandPts: tol > 0 ? [xs.map(g => ({ x: g, y: Math.pow(g / 255, G + tol) })), xs.map(g => ({ x: g, y: Math.pow(g / 255, Math.max(0.1, G - tol)) }))] : null,
+      keys: all.map(g => ({ x: g, g })), tip: tipN,
+      series: [{ color: 'var(--target)', dash: '6 5', w: 1.5, pts: xs.map(g => ({ x: g, y: Math.pow(g / 255, G), g: -1 })) }, ...vis.map(s => ({ color: colorOf(s.c), dash: dashOf(s.c) ? '7 4' : '', w: 2, k: s.c.slot, pts: s.pts.map(p => ({ x: p.g, y: p.tr, g: p.g })) }))] });
+    return;
+  }
+  const tip = g => `<b>${T('灰階', 'Gray')} ${g}</b>` + vis.map(s => { const p = s.pts.find(p => p.g === g); return `<span><i style="background:${colorOf(s.c)}"></i>${esc(s.c.name)}  γ ${fx(p && p.gm, 3)}</span>`; }).join('<br>');
+  chartD($('cPG'), 'c', { label: 'Gamma', x: [0, 255], y: [A.lo, A.hi], ar: 0.48, hMax: 500, xTicks: gT, xTicksN: gTN, yTicks: A.t, band: tol > 0 ? [G - tol, G + tol] : null, xTitle: T('灰階', 'Gray'),
+    keys: all.filter(g => g >= 3 && g <= 252).map(g => ({ x: g, g })), tip,
+    series: [{ color: 'var(--target)', dash: '6 5', w: 1.5, pts: [{ x: 0, y: G, g: -1 }, { x: 255, y: G, g: -2 }] }, ...vis.map(s => ({ color: colorOf(s.c), dash: dashOf(s.c) ? '7 4' : '', w: 2, k: s.c.slot, pts: s.pts.filter(p => p.g >= 3 && p.g <= 252).map(p => ({ x: p.g, y: p.gm, g: p.g })) }))] });
+}
+function sampleC() { const g = [...Array(256).keys()], L = SAMPLE.lv, mk = (gm, nm) => ({ name: nm, g, L: g.map(i => L[0] + (L[255] - L[0]) * Math.pow(i / 255, gm)) });
+  addCurves([{ name: T('範例實測', 'Sample'), g, L: L.slice() }, mk(2.2, T('理論 γ2.2', 'Ideal γ2.2')), mk(2.4, T('理論 γ2.4', 'Ideal γ2.4'))]); }
+$('cIn').addEventListener('paste', e => { const text = e.clipboardData && e.clipboardData.getData('text'); if (!text) return; e.preventDefault(); ingest(text); });
+$('cIn').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ingest($('cIn').value); $('cIn').value = ''; } });
+document.addEventListener('paste', e => { if ($('vCmp').hidden) return; const t = e.target; if (t && t.closest && t.closest('input,textarea,select')) return; const text = e.clipboardData && e.clipboardData.getData('text'); if (!text) return; e.preventDefault(); ingest(text); });
+$('cPG').addEventListener('click', e => { if (e.target.closest('#cSample')) sampleC(); });
+$('clist').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.col !== undefined) { openCpop(+b.dataset.col, b); return; } if (b.dataset.del !== undefined) cs.curves.splice(+b.dataset.del, 1); else if (b.dataset.tog !== undefined) { const c = cs.curves[+b.dataset.tog]; c.on = !c.on; } saveC(); renderC(); });
+$('clist').addEventListener('change', e => { const t = e.target; if (t.dataset.i === undefined) return; cs.curves[+t.dataset.i].name = t.value.trim() || T('未命名', 'Untitled'); saveC(); renderC(); });
+$('clist').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.i !== undefined) e.target.blur(); });
+$('cClearAll').addEventListener('click', () => { const n = cs.curves.length; cs.curves = []; seq = 0; saveC(); $('cMsg').hidden = true; renderC(); toast(T(`已清除 ${n} 條`, `${n} cleared`)); });
+document.querySelectorAll('[data-cref]').forEach(b => b.addEventListener('click', () => { cs.cref = b.dataset.cref; setSegC(); saveC(); renderC(); }));
+function setSegC() { document.querySelectorAll('[data-cref]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cref === cs.cref)); document.querySelectorAll('[data-cv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cv === cs.view)); }
+document.querySelectorAll('[data-cv]').forEach(b => b.addEventListener('click', () => { cs.view = b.dataset.cv; setSegC(); saveC(); drawC(); }));
+[['cGamma', 'gamma'], ['cTol', 'tol'], ['cLo', 'lo'], ['cHi', 'hi']].forEach(([id, k]) => $(id).addEventListener('input', e => { const v = +e.target.value; if (e.target.value !== '' && isFinite(v)) { cs[k] = v; saveC(); renderC(); } }));
+$('cCopy').addEventListener('click', () => { const L = ['curve\tavg_gamma\tmax_dev\tout_of_tol\tL0\tL255'];
+  cRows.forEach(r => L.push([r.c.name, fx(r.avg, 4), fx(r.mx, 4), r.out == null ? '' : r.out, fx(r.L0, 4), fx(r.L255, 3)].join('\t'))); copy(L.join('\n'), T('統計', 'stats')); });
+$('cCopyData').addEventListener('click', () => { const S = seriesC().filter(s => s.pts); const L = [['gray', ...S.map(s => s.c.name)].join('\t')];
+  for (let g = 0; g < 256; g++) { const row = S.map(s => { const p = s.pts.find(p => p.g === g); return p && p.gm != null ? p.gm.toFixed(4) : ''; }); if (row.some(Boolean)) L.push([g, ...row].join('\t')); } copy(L.join('\n'), T('γ 資料', 'γ data')); });
+
+/* ======================= GRAY TRACKING (CIE 1931) ======================= */
+// spectral locus, CIE 1931 2°, 380–700 nm
+const LOCUS = [[380,.1741,.0050],[400,.1733,.0048],[420,.1714,.0051],[430,.1689,.0069],[440,.1644,.0109],[450,.1566,.0177],[460,.1440,.0297],[470,.1241,.0578],[475,.1096,.0868],[480,.0913,.1327],[485,.0687,.2007],[490,.0454,.2950],[495,.0235,.4127],[500,.0082,.5384],[505,.0039,.6548],[510,.0139,.7502],[515,.0389,.8120],[520,.0743,.8338],[530,.1547,.8059],[540,.2296,.7543],[550,.3016,.6923],[560,.3731,.6245],[570,.4441,.5547],[580,.5125,.4866],[590,.5752,.4242],[600,.6270,.3725],[610,.6658,.3340],[620,.6915,.3083],[630,.7079,.2920],[640,.7190,.2809],[650,.7260,.2740],[660,.7300,.2700],[680,.7334,.2666],[700,.7347,.2653]];
+const NTSC = [[.67, .33], [.21, .71], [.14, .08]];
+/* the coloured horseshoe: each xy (Y = 1) → linear sRGB, scaled to its brightest channel, lightened a little so the
+   overlays stay readable; drawn once into a canvas (0–0.8 × 0–0.9) and reused as an SVG image clipped by the locus */
+let XY_IMG = null;
+function xyImage() {
+  if (XY_IMG) return XY_IMG; const W = 640, H = 720, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), enc = v => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + 0.5) / W * 0.8, y = (1 - (j + 0.5) / H) * 0.9, k = (j * W + i) * 4; if (y <= 0.001) continue;
+    const X = x / y, Z = (1 - x - y) / y; let r = 3.2406 * X - 1.5372 - 0.4986 * Z, gg = -0.9689 * X + 1.8758 + 0.0415 * Z, b = 0.0557 * X - 0.2040 + 1.0570 * Z;
+    const mn = Math.min(r, gg, b); if (mn < 0) { r -= mn; gg -= mn; b -= mn; } const mx = Math.max(r, gg, b) || 1; [r, gg, b] = [r / mx, gg / mx, b / mx].map(v => enc(Math.max(0, v)) * 0.74 + 0.26);
+    im.data[k] = r * 255; im.data[k + 1] = gg * 255; im.data[k + 2] = b * 255; im.data[k + 3] = 255; }
+  g.putImageData(im, 0, 0); XY_IMG = c.toDataURL('image/png'); return XY_IMG; }
+const tS = Object.assign({ text: '', R: [], G: [], B: [], tol: 0.01, ntsc: 72, lo: 51, hi: 255, tv: 'dxy', xyv: 'white', xyIn: '', cv: 'gray', amp: 5, eqL: true }, store.get('gt', {}));
+tS.ov = Object.assign({ ntsc: true, srgb: false, p3: false, panel: true, planck: true }, tS.ov || {});
+const saveT = () => store.set('gt', tS);
+const area = P => Math.abs(P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+function clipPoly(subj, clip) { // Sutherland–Hodgman, clip is convex
+  let out = subj; const cw = (() => { let s = 0; clip.forEach((p, i) => { const q = clip[(i + 1) % clip.length]; s += (q[0] - p[0]) * (q[1] + p[1]); }); return s > 0; })();
+  for (let i = 0; i < clip.length && out.length; i++) { const A = clip[i], B = clip[(i + 1) % clip.length], inside = p => { const c = (B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0]); return cw ? c <= 0 : c >= 0; };
+    const inp = out; out = []; inp.forEach((P, j) => { const Q = inp[(j + 1) % inp.length], pi = inside(P), qi = inside(Q);
+      const X = () => { const d = (A[0] - B[0]) * (P[1] - Q[1]) - (A[1] - B[1]) * (P[0] - Q[0]), t = ((A[0] - P[0]) * (P[1] - Q[1]) - (A[1] - P[1]) * (P[0] - Q[0])) / d; return [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])]; };
+      if (pi) { out.push(P); if (!qi) out.push(X()); } else if (qi) out.push(X()); }); }
+  return out; }
+const uv = (x, y) => { const d = -2 * x + 12 * y + 3; return [4 * x / d, 9 * y / d]; };
+const cct = (x, y) => { const n = (x - 0.3320) / (0.1858 - y); return 449 * n ** 3 + 3525 * n ** 2 + 6823.3 * n + 5520.33; }; // McCamy
+function parseT(text) {
+  if (!text.trim()) return { empty: true };
+  const { cols } = table(text); if (cols.length < 3) return { err: T('需要三欄 x、y、Lv（或四欄 灰階、x、y、Lv）。', 'Needs three columns x, y, Lv (or four: gray, x, y, Lv).') };
+  const four = cols.length >= 4, X = cols[four ? 1 : 0], Y = cols[four ? 2 : 1], L = cols[four ? 3 : 2], n = X.length;
+  let G = four ? cols[0] : n === 256 ? [...Array(256).keys()] : [...Array(n).keys()].map(i => Math.round(i * 255 / (n - 1)));
+  const rows = []; for (let i = 0; i < n; i++) { const g = G[i], x = X[i], y = Y[i], lv = L[i]; if (![g, x, y, lv].every(isFinite)) continue; rows.push({ g: Math.round(g), x, y, lv }); }
+  if (rows.length < 3) return { err: T('至少需要 3 個灰階。', 'Needs at least 3 grays.') };
+  if (rows.some(r => !(r.x > 0 && r.x < 0.8 && r.y > 0 && r.y < 0.9))) return { err: T('x、y 應介於 0–0.8；請確認欄位順序為 x、y、Lv。', 'x, y should be within 0–0.8; check the column order x, y, Lv.') };
+  rows.sort((a, b) => a.g - b.g); const w = rows.find(r => r.g === 255) || rows[rows.length - 1];
+  return { rows, w, inferred: !four && n !== 256, four };
+}
+let tD = null;
+function prims() { const v = id => +$(id).value, P = [[v('tRx'), v('tRy')], [v('tGx'), v('tGy')], [v('tBx'), v('tBy')]]; return P.every(p => p.every(q => q > 0 && q < 0.9)) ? P : null; }
+function renderT() {
+  const m = $('tMsg'), r = parseT($('tIn').value); tS.text = $('tIn').value; tS.tol = +$('tTol').value || 0.01; tS.ntsc = +$('tNtsc').value || 0; tS.lo = Math.max(0, Math.min(254, +$('tLo').value || 0)); tS.hi = Math.max(tS.lo + 1, Math.min(255, +$('tHi').value || 255)); saveT();
+  if (r.empty || r.err) { tD = null; m.hidden = !r.err; m.className = 'msg bad'; m.textContent = r.err || ''; $('tSum').hidden = true; $('tTblCard').hidden = true; emptyT(); if (xyList().length) drawT(); else $('tBarCard').hidden = true; return; }
+  const { rows, w } = r, L0 = (rows.find(q => q.g === 0) || rows[0]).lv, [wu, wv] = uv(w.x, w.y), tol = tS.tol;
+  rows.forEach(q => { q.dx = q.x - w.x; q.dy = q.y - w.y; const [u, v] = uv(q.x, q.y); q.duv = Math.hypot(u - wu, v - wv); q.cct = cct(q.x, q.y); const tr = (q.lv - L0) / (w.lv - L0); q.gm = q.g > 0 && q.g < 255 && tr > 0 ? Math.log(tr) / Math.log(q.g / 255) : null; q.inR = q.g >= tS.lo && q.g <= tS.hi; q.pass = !q.inR || (Math.abs(q.dx) <= tol + 1e-12 && Math.abs(q.dy) <= tol + 1e-12); });
+  const J = rows.filter(q => q.inR), worst = J.reduce((a, q) => Math.max(Math.abs(q.dx), Math.abs(q.dy)) > Math.max(Math.abs(a.dx), Math.abs(a.dy)) ? q : a, J[0] || rows[0]);
+  const P = prims(); let ntsc = null; if (P) { const a = area(P), c = area(clipPoly(P, NTSC)), n0 = area(NTSC); ntsc = { ratio: a / n0 * 100, cover: c / n0 * 100 }; }
+  tD = { rows, w, worst, ntsc, P, J, cr: L0 > 0 ? w.lv / L0 : null };
+  m.hidden = false; m.className = 'msg ok'; m.textContent = T(`✓ 已讀取 ${rows.length} 個灰階`, `✓ ${rows.length} grays read`) + (r.inferred ? T(`（灰階依等間距推算：${rows.slice(0, 4).map(q => q.g).join('、')}…）`, ` (grays spread evenly: ${rows.slice(0, 4).map(q => q.g).join(', ')}…)`) : '');
+  const failN = J.filter(q => !q.pass).length, wd = Math.max(Math.abs(worst.dx), Math.abs(worst.dy)), cts = J.map(q => q.cct).filter(isFinite);
+  $('tSum').hidden = false;
+  $('tSum').innerHTML =
+    `<div><div class="k">${T('白點（灰階 255）', 'White (gray 255)')}</div><div class="v" style="font-size:19px">${w.x.toFixed(4)}, ${w.y.toFixed(4)}</div><div class="d">${Math.round(w.lv)} cd/m² · ${Math.round(w.cct = cct(w.x, w.y))} K${tD.cr ? ` · ${T('對比', 'contrast')} ${Math.round(tD.cr).toLocaleString()}:1` : ''}</div></div>` +
+    `<div><div class="k">${T('最大色偏 |Δx|、|Δy|', 'Largest shift |Δx|, |Δy|')}</div><div class="v ${wd > tol ? 'bad' : 'ok'}">${wd.toFixed(4)}</div><div class="d">${T('灰階', 'gray')} ${worst.g} · Δx ${sgnF(worst.dx)} Δy ${sgnF(worst.dy)} · ${failN ? T(`${failN} 階超出 ±${tol}`, `${failN} out of ±${tol}`) : T(`全部在 ±${tol} 內`, `all within ±${tol}`)}</div></div>` +
+    `<div><div class="k">${T('色溫範圍', 'CCT range')}</div><div class="v" style="font-size:19px">${cts.length ? `${Math.round(Math.min(...cts))}–${Math.round(Math.max(...cts))}<small>K</small>` : '—'}</div><div class="d">${T(`灰階 ${tS.lo}–${tS.hi}`, `gray ${tS.lo}–${tS.hi}`)} · ${T('最大', 'max')} Δu′v′ ${Math.max(...J.map(q => q.duv)).toFixed(4)}</div></div>` +
+    `<div><div class="k">NTSC ${T('面積比', 'area ratio')}</div><div class="v ${ntsc ? (tS.ntsc && ntsc.ratio < tS.ntsc ? 'bad' : 'ok') : ''}">${ntsc ? ntsc.ratio.toFixed(1) + '<small>%</small>' : '—'}</div><div class="d">${ntsc ? `${T('覆蓋率', 'coverage')} ${ntsc.cover.toFixed(1)}%${tS.ntsc ? ` · ${T('規格', 'spec')} ≥ ${tS.ntsc}%` : ''}` : T('輸入 R、G、B 色座標即可計算', 'Enter R, G, B to compute')}</div></div>`;
+  $('tTblCard').hidden = false; $('tTblSub').textContent = T(`白點為灰階 255 · 判定灰階 ${tS.lo}–${tS.hi} · 容許 ±${tol}`, `White = gray 255 · judged over gray ${tS.lo}–${tS.hi} · tolerance ±${tol}`);
+  $('tBody').innerHTML = rows.map(q => `<tr class="${q.inR ? '' : 'off'}"><td>${q.g}</td><td>${q.x.toFixed(4)}</td><td>${q.y.toFixed(4)}</td><td>${q.lv < 10 ? q.lv.toFixed(3) : q.lv.toFixed(1)}</td><td class="${Math.abs(q.dx) > tol && q.inR ? 'bad' : ''}">${sgnF(q.dx)}</td><td class="${Math.abs(q.dy) > tol && q.inR ? 'bad' : ''}">${sgnF(q.dy)}</td><td>${q.duv.toFixed(4)}</td><td>${isFinite(q.cct) ? Math.round(q.cct) : '—'}</td><td>${fx(q.gm, 3)}</td><td>${!q.inR ? '<span class="badge na">—</span>' : q.pass ? `<span class="badge ok">${T('合格', 'Pass')}</span>` : `<span class="badge bad">${T('超出', 'Out')}</span>`}</td></tr>`).join('');
+  drawT();
+}
+const sgnF = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(4);
+function emptyT() { const e = `<div class="empty"><strong>${T('貼上灰階的 x、y、Lv 開始分析', 'Paste gray x, y, Lv to start')}</strong>${T('從色彩分析儀匯出的表格直接複製貼上；白點取灰階 255。', 'Copy the table from your colour analyser; white is gray 255.')}<button class="btn" type="button" data-tsample>${T('載入範例', 'Load sample')}</button></div>`; $('tXY').innerHTML = e; $('tPG').innerHTML = ''; $('tXYLegend').innerHTML = ''; $('tLegend').innerHTML = ''; $('tXYsub').textContent = ''; $('tPGsub').textContent = ''; $('tPGtitle').textContent = T('色偏', 'Colour shift'); }
+const grayFill = g => { const t = Math.round(30 + (g / 255) * 190); return `rgb(${t},${t},${t + 6})`; };
+const GAMUTS = { ntsc: { pts: NTSC, zh: 'NTSC', en: 'NTSC', cls: 'g-ntsc' }, srgb: { pts: [[.64, .33], [.30, .60], [.15, .06]], zh: 'sRGB', en: 'sRGB', cls: 'g-srgb' }, p3: { pts: [[.68, .32], [.265, .69], [.15, .06]], zh: 'DCI-P3', en: 'DCI-P3', cls: 'g-p3' } };
+const D65 = [0.3127, 0.3290];
+function planck(T) { const x = T <= 4000 ? -0.2661239e9 / T ** 3 - 0.2343589e6 / T ** 2 + 0.8776956e3 / T + 0.179910 : -3.0258469e9 / T ** 3 + 2.1070379e6 / T ** 2 + 0.2226347e3 / T + 0.240390;
+  const y = T <= 2222 ? -1.1063814 * x ** 3 - 1.34811020 * x ** 2 + 2.18555832 * x - 0.20219683 : T <= 4000 ? -0.9549476 * x ** 3 - 1.37418593 * x ** 2 + 2.09137015 * x - 0.16748867 : 3.0817580 * x ** 3 - 5.87338670 * x ** 2 + 3.75112997 * x - 0.37001483; return [x, y]; } // Kim et al.
+const smooth = P => { let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`; for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2; d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; } return d; };
+function drawXY() {
+  const host = $('tXY'); if ($('vGt').hidden) return; const W = Math.round(host.clientWidth); if (W < 60) return;
+  const C = xyList(); if (!tD && !C.length) return; host.innerHTML = '';
+  const rows = tD ? tD.rows : [], w = tD ? tD.w : { x: D65[0], y: D65[1] }, P = prims(), tol = tS.tol, full = tS.xyv === 'full' || !tD, ov = tS.ov;
+  let x0, x1, y0, y1; if (full) { x0 = 0; x1 = 0.8; y0 = 0; y1 = 0.9; } else { const sp = Math.max(tol * 2.5, 0.012, ...tD.J.map(q => Math.max(Math.abs(q.dx), Math.abs(q.dy)) * 1.35)); x0 = w.x - sp; x1 = w.x + sp; y0 = w.y - sp; y1 = w.y + sp; }
+  const m = { l: 58, r: 14, t: 10, b: 40 }, side = Math.max(200, Math.min(W - m.l - m.r, full ? 520 : 440)), iw = side, ih = full ? side * (y1 - y0) / (x1 - x0) : side, Hh = ih + m.t + m.b, Wt = m.l + iw + m.r;
+  const sx = x => m.l + iw * (x - x0) / (x1 - x0), sy = y => m.t + ih * (1 - (y - y0) / (y1 - y0)), S2 = p => [sx(p[0]), sy(p[1])];
+  const svg = el('svg', { viewBox: `0 0 ${Wt} ${Hh}`, width: Wt, height: Hh, role: 'img', 'aria-label': 'CIE 1931 xy' }), ax = el('g', { class: 'axis' }, svg);
+  const tx = niceTicks(x0, x1, full ? 8 : 6), ty = niceTicks(y0, y1, full ? 9 : 6), dec = full ? 1 : 3;
+  tx.forEach(v => { el('line', { x1: sx(v), x2: sx(v), y1: m.t, y2: m.t + ih, class: 'grid' }, ax); el('text', { x: sx(v), y: m.t + ih + 15, 'text-anchor': 'middle' }, ax).textContent = v.toFixed(dec); });
+  ty.forEach(v => { el('line', { x1: m.l, x2: m.l + iw, y1: sy(v), y2: sy(v), class: 'grid' }, ax); el('text', { x: m.l - 6, y: sy(v) + 4, 'text-anchor': 'end' }, ax).textContent = v.toFixed(dec); });
+  el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'none', class: 'base' }, ax);
+  el('text', { x: m.l + iw / 2, y: Hh - 4, 'text-anchor': 'middle', class: 'ttl' }, svg).textContent = 'x';
+  el('text', { x: 14, y: m.t + ih / 2, 'text-anchor': 'middle', class: 'ttl', transform: `rotate(-90 14 ${m.t + ih / 2})` }, svg).textContent = 'y';
+  const cid = 'xy' + Math.random().toString(36).slice(2); el('rect', { x: m.l, y: m.t, width: iw, height: ih }, el('clipPath', { id: cid }, svg)); const g = el('g', { 'clip-path': `url(#${cid})` }, svg);
+  const poly = (pts, cls, close = true) => el('path', { d: 'M' + pts.map(p => sx(p[0]).toFixed(1) + ',' + sy(p[1]).toFixed(1)).join('L') + (close ? 'Z' : ''), class: cls }, g);
+  // spectral locus: smooth curve + purple line, filled with the colours
+  const LP = LOCUS.map(p => S2([p[1], p[2]])), locusD = smooth(LP) + 'Z';
+  const lid = cid + 'l'; el('path', { d: locusD }, el('clipPath', { id: lid }, svg));
+  el('image', { href: xyImage(), x: sx(0), y: sy(0.9), width: sx(0.8) - sx(0), height: sy(0) - sy(0.9), preserveAspectRatio: 'none', 'clip-path': `url(#${lid})`, opacity: full ? 1 : 0.55 }, g);
+  el('path', { d: locusD, class: 'locus bare' }, g);
+  if (full) { // wavelength ticks pointing outward, labels on the main ones
+    const lab = [460, 470, 480, 490, 500, 510, 520, 540, 560, 580, 600, 620, 700];
+    LOCUS.forEach((p, i) => { if (p[0] % 10 || p[0] < 450 || p[0] > 640 && p[0] !== 700) return; const a = LP[Math.max(0, i - 1)], b = LP[Math.min(LP.length - 1, i + 1)], [px, py] = LP[i]; let nx = b[1] - a[1], ny = -(b[0] - a[0]); const len = Math.hypot(nx, ny) || 1; nx /= len; ny /= len; const cx = sx(0.33), cy = sy(0.33); if ((px - cx) * nx + (py - cy) * ny < 0) { nx = -nx; ny = -ny; }
+      el('line', { x1: px, y1: py, x2: px + nx * 5, y2: py + ny * 5, class: 'wlt' }, svg);
+      if (lab.includes(p[0])) { const out = px + nx * 15 > m.l + 18, k = out ? 15 : -10; el('text', { x: px + nx * k, y: py + ny * k + 3.5, 'text-anchor': out ? (nx < -0.4 ? 'end' : nx > 0.4 ? 'start' : 'middle') : 'start', class: 'wl' }, svg).textContent = p[0]; } }); }
+  // Planckian locus with temperature marks
+  if (ov.planck) { const Ts = []; for (let T = 1700; T <= 20000; T *= 1.04) Ts.push(T); el('path', { d: smooth(Ts.map(T => S2(planck(T)))), class: 'planck' }, g);
+    (full ? [2000, 3000, 4000, 6500, 10000] : [3000, 4000, 5000, 6500, 8000, 10000]).forEach(T => { const [px, py] = S2(planck(T)), [qx, qy] = S2(planck(T * 1.02)); let nx = -(qy - py), ny = qx - px; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (ny < 0) { nx = -nx; ny = -ny; }
+      if (px < m.l || px > m.l + iw || py < m.t || py > m.t + ih) return; el('line', { x1: px - nx * 4, y1: py - ny * 4, x2: px + nx * 4, y2: py + ny * 4, class: 'planck-t' }, g); el('text', { x: px + nx * 13, y: py + ny * 13 + 3, 'text-anchor': 'middle', class: 'planck-l' }, g).textContent = (T >= 10000 ? T / 1000 + 'k' : T) + (T === 6500 ? ' K' : ''); }); }
+  // reference gamuts and the panel
+  ['ntsc', 'srgb', 'p3'].forEach(k => { if (ov[k]) poly(GAMUTS[k].pts, 'gref ' + GAMUTS[k].cls); });
+  if (P && ov.panel) { poly(P, full ? 'gam' : 'gam bare'); if (full) P.forEach((p, i) => { const [px, py] = S2(p), c = S2([0.31, 0.33]), dx = px - c[0], dy = py - c[1], l = Math.hypot(dx, dy) || 1; el('circle', { cx: px, cy: py, r: 3.5, class: 'pv' }, g); el('text', { x: px + dx / l * 14, y: py + dy / l * 14 + 4, 'text-anchor': 'middle', class: 'pl' }, g).textContent = 'RGB'[i]; }); }
+  // D65
+  { const [px, py] = S2(D65); el('path', { d: `M${px - 5},${py}H${px + 5}M${px},${py - 5}V${py + 5}`, class: 'd65' }, g); el('text', { x: px + 7, y: py - 7, class: 'd65l' }, g).textContent = 'D65'; }
+  // grays: tolerance box, trail, dots, white
+  let pts = [];
+  if (tD) { el('rect', { x: sx(w.x - tol), y: sy(w.y + tol), width: sx(w.x + tol) - sx(w.x - tol), height: sy(w.y - tol) - sy(w.y + tol), class: 'tolbox' }, g);
+    pts = rows.filter(q => q.g > 0); poly(pts.map(q => [q.x, q.y]), 'trail', false);
+    pts.forEach(q => el('circle', { cx: sx(q.x), cy: sy(q.y), r: full ? 3 : 4.5, fill: grayFill(q.g), stroke: q.inR && !q.pass ? 'var(--bad)' : '#fff', 'stroke-width': q.inR && !q.pass ? 2 : 1.2 }, g));
+    el('circle', { cx: sx(w.x), cy: sy(w.y), r: 6, class: 'wp' }, g); el('circle', { cx: sx(w.x), cy: sy(w.y), r: 1.6, fill: 'var(--ink)' }, g); }
+  // points typed in the colour tool
+  C.forEach(c => { const [px, py] = S2([c.x, c.y]); el('path', { d: `M${px},${py - 6.5}L${px + 6.5},${py}L${px},${py + 6.5}L${px - 6.5},${py}Z`, fill: c.hex, class: 'cpt' }, g); if (c.name) el('text', { x: px + 9, y: py + 4, class: 'cptl' }, g).textContent = c.name; });
+  host.appendChild(svg);
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; host.appendChild(tip);
+  svg.addEventListener('pointermove', e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * Wt / r.width, py = (e.clientY - r.top) * Hh / r.height; let best = null, bd = 18, kind = '';
+    pts.forEach(q => { const d = Math.hypot(sx(q.x) - px, sy(q.y) - py); if (d < bd) { bd = d; best = q; kind = 'g'; } }); C.forEach(c => { const d = Math.hypot(sx(c.x) - px, sy(c.y) - py); if (d < bd) { bd = d; best = c; kind = 'c'; } });
+    if (!best) { const x = x0 + (px - m.l) / iw * (x1 - x0), y = y0 + (1 - (py - m.t) / ih) * (y1 - y0); if (px < m.l || px > m.l + iw || py < m.t || py > m.t + ih) { tip.hidden = true; return; } tip.innerHTML = `x ${x.toFixed(4)}  y ${y.toFixed(4)}`; }
+    else if (kind === 'g') tip.innerHTML = `<b>${T('灰階', 'Gray')} ${best.g}</b>x ${best.x.toFixed(4)}  y ${best.y.toFixed(4)}<br>Δx ${sgnF(best.dx)}  Δy ${sgnF(best.dy)}<br>${isFinite(best.cct) ? Math.round(best.cct) + ' K · ' : ''}Lv ${best.lv < 10 ? best.lv.toFixed(3) : best.lv.toFixed(1)}`;
+    else tip.innerHTML = `<b><i style="background:${best.hex}"></i>${esc(best.name || T('色座標', 'Point'))}</b>x ${best.x.toFixed(4)}  y ${best.y.toFixed(4)}<br>${best.hex.toUpperCase()}${best.oog ? ' · ' + T('超出 sRGB', 'outside sRGB') : ''}`;
+    tip.hidden = false; tip.style.left = Math.min(px + 14, Wt - tip.offsetWidth) + 'px'; tip.style.top = Math.max(0, py - 40) + 'px'; });
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; });
+  $('tXYsub').textContent = full ? T('光譜軌跡（nm）、黑體軌跡與參考色域', 'Spectral locus (nm), Planckian locus and reference gamuts') : T(`白點 ± ${tol} 容許框；點由暗到亮代表灰階`, `White ± ${tol} box; dots dark → light by gray`);
+  const chip = (k, cls, label, on, sw) => `<button type="button" class="chip${on ? '' : ' off'}" data-ov="${k}" aria-pressed="${on}"><i class="swc${sw.dash ? ' dash' : ''}" style="border-color:${sw.c}"></i><span>${label}</span></button>`;
+  $('tXYLegend').innerHTML = chip('ntsc', '', 'NTSC', ov.ntsc, { c: '#1C2733', dash: 1 }) + chip('srgb', '', 'sRGB', ov.srgb, { c: '#6B7785', dash: 1 }) + chip('p3', '', 'DCI-P3', ov.p3, { c: '#8A5A00', dash: 1 }) + (P ? chip('panel', '', T('面板色域', 'Panel gamut'), ov.panel, { c: '#14202C' }) : '') + chip('planck', '', T('黑體軌跡', 'Planckian'), ov.planck, { c: '#9C4221' }) +
+    (tD ? `<span class="chip ref"><i class="swc dash" style="border-color:var(--ok)"></i><span>${T('白點容許', 'White tol.')} ±${tol}</span></span>` : '');
+}
+function drawTL() {
+  if (!tD || $('vGt').hidden) return; const { rows } = tD, tol = tS.tol, xs = rows.filter(q => q.g > 0), base = { x: [0, 255], ar: 0.48, hMax: 400, xTicks: gT, xTicksN: gTN, xTitle: T('灰階', 'Gray'), keys: xs.map(q => ({ x: q.g, g: q.g })) };
+  const at = g => rows.find(q => q.g === g);
+  if (tS.tv === 'cct') {
+    const v = xs.map(q => q.cct).filter(isFinite), lo = Math.min(...v, tD.w.cct), hi = Math.max(...v, tD.w.cct), pd = Math.max(200, (hi - lo) * 0.15), y = [Math.floor((lo - pd) / 100) * 100, Math.ceil((hi + pd) / 100) * 100];
+    $('tPGtitle').textContent = T('色溫 CCT', 'Correlated colour temperature'); $('tPGsub').textContent = T(`白點 ${Math.round(tD.w.cct)} K（McCamy 近似）`, `White ${Math.round(tD.w.cct)} K (McCamy)`);
+    $('tLegend').innerHTML = `<span><i class="sw" style="border-color:var(--s1)"></i>CCT</span><span class="ref"><i class="sw dash" style="border-color:var(--target)"></i>${T('白點色溫', 'White CCT')}</span>`;
+    chart($('tPG'), { ...base, label: 'CCT', y, yTicks: niceTicks(y[0], y[1], 6).map(v => ({ v, l: String(Math.round(v)) })), tip: g => { const q = at(g); return `<b>${T('灰階', 'Gray')} ${g}</b>${isFinite(q.cct) ? Math.round(q.cct) + ' K' : '—'}`; },
+      series: [{ color: 'var(--target)', dash: '6 5', w: 1.5, pts: [{ x: 0, y: tD.w.cct, g: -1 }, { x: 255, y: tD.w.cct, g: -2 }] }, { color: 'var(--s1)', w: 2, pts: xs.map(q => ({ x: q.g, y: isFinite(q.cct) ? q.cct : null, g: q.g })) }] });
+    return;
+  }
+  if (tS.tv === 'gamma') {
+    const G = +cs.gamma || 2.2, gt = +cs.tol || 0.2, vals = xs.filter(q => q.gm != null && q.g >= 12).map(q => q.gm), A = gammaAxis(vals, G, gt);
+    $('tPGtitle').textContent = T('Gamma 曲線', 'Gamma curve'); $('tPGsub').textContent = T(`參考 γ ${G.toFixed(2)} ± ${gt.toFixed(2)}（由 Lv 計算）`, `Reference γ ${G.toFixed(2)} ± ${gt.toFixed(2)} (from Lv)`);
+    $('tLegend').innerHTML = `<span><i class="sw" style="border-color:var(--s1)"></i>γ</span><span class="ref"><i class="sw dash" style="border-color:var(--target)"></i>${T('參考', 'Reference')} γ ${G.toFixed(2)} ± ${gt.toFixed(2)}</span>`;
+    chart($('tPG'), { ...base, label: 'Gamma', y: [A.lo, A.hi], yTicks: A.t, band: [G - gt, G + gt], keys: xs.filter(q => q.g > 0 && q.g < 255).map(q => ({ x: q.g, g: q.g })), tip: g => `<b>${T('灰階', 'Gray')} ${g}</b>γ ${fx(at(g).gm, 3)}`,
+      series: [{ color: 'var(--target)', dash: '6 5', w: 1.5, pts: [{ x: 0, y: G, g: -1 }, { x: 255, y: G, g: -2 }] }, { color: 'var(--s1)', w: 2, pts: xs.filter(q => q.gm != null).map(q => ({ x: q.g, y: q.gm, g: q.g })) }] });
+    return;
+  }
+  const mm = Math.max(tol * 1.6, ...xs.map(q => Math.max(Math.abs(q.dx), Math.abs(q.dy)) * 1.15)), step = niceTicks(-mm, mm, 6);
+  $('tPGtitle').textContent = T('色偏 Δx、Δy', 'Colour shift Δx, Δy'); $('tPGsub').textContent = T(`相對白點（灰階 255）· 容許 ±${tol} · 判定灰階 ${tS.lo}–${tS.hi}`, `vs white (gray 255) · tolerance ±${tol} · judged over gray ${tS.lo}–${tS.hi}`);
+  $('tLegend').innerHTML = `<span><i class="sw" style="border-color:var(--s1)"></i>Δx</span><span><i class="sw" style="border-color:var(--s2)"></i>Δy</span><span class="ref"><i class="sw dash" style="border-color:var(--target)"></i>${T('容許', 'Tolerance')} ±${tol}</span>`;
+  chart($('tPG'), { ...base, label: 'dxy', y: [-mm, mm], yTicks: step.map(v => ({ v, l: (v > 0 ? '+' : '') + v.toFixed(3) })), zero: 0, band: [-tol, tol], tip: g => { const q = at(g); return `<b>${T('灰階', 'Gray')} ${g}</b><span><i style="background:var(--s1)"></i>Δx ${sgnF(q.dx)}</span><br><span><i style="background:var(--s2)"></i>Δy ${sgnF(q.dy)}</span><br>Δu′v′ ${q.duv.toFixed(4)}`; },
+    series: [{ color: 'var(--s1)', w: 2, pts: xs.map(q => ({ x: q.g, y: q.dx, g: q.g })) }, { color: 'var(--s2)', w: 2, pts: xs.map(q => ({ x: q.g, y: q.dy, g: q.g })) }] });
+}
+/* ---------- xy → colour ---------- */
+const enc = v => v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+function xyLin(x, y, Y = 1) { const X = x / y * Y, Z = (1 - x - y) / y * Y; return [3.2406 * X - 1.5372 * Y - 0.4986 * Z, -0.9689 * X + 1.8758 * Y + 0.0415 * Z, 0.0557 * X - 0.2040 * Y + 1.0570 * Z]; }
+const hexOf = lin => '#' + lin.map(v => Math.round(enc(Math.min(1, Math.max(0, v))) * 255).toString(16).padStart(2, '0')).join('');
+function xyColour(x, y) { let l = xyLin(x, y); const oog = Math.min(...l) < -1e-4; const mn = Math.min(...l); if (mn < 0) l = l.map(v => v - mn); const mx = Math.max(...l) || 1; l = l.map(v => v / mx); return { hex: hexOf(l), rgb: l.map(v => Math.round(enc(v) * 255)), oog }; }
+function xyList() { return (($('tXyIn') || {}).value || '').split(/\r?\n/).map(line => { const t = line.trim().split(/[\t,;\s]+/).filter(Boolean); if (t.length < 2) return null; const x = +t[t.length - 2], y = +t[t.length - 1]; if (!(x > 0 && x < 0.8 && y > 0 && y < 0.9)) return null; const c = xyColour(x, y); return { name: t.slice(0, -2).join(' '), x, y, ...c }; }).filter(Boolean); }
+const inkOn = hex => { const n = parseInt(hex.slice(1), 16), l = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; return l > 0.6 ? '#14202C' : '#ffffff'; };
+function drawBar() {
+  const card = $('tBarCard'), C = xyList(), bar = $('tBar'), axis = $('tBarAxis'), info = $('tBarInfo');
+  if (tS.cv === 'gray' && !tD && C.length) tS.cv = 'xy'; if (tS.cv === 'xy' && !C.length && tD) tS.cv = 'gray';
+  card.hidden = !tD && !C.length; if (card.hidden) return; setSegT();
+  $('tBarOpts').hidden = tS.cv !== 'gray'; info.innerHTML = ''; axis.innerHTML = '';
+  if (tS.cv === 'xy') {
+    bar.className = 'cbar big'; $('tBarSub').textContent = C.length ? T(`${C.length} 組色座標 · 以 sRGB（D65）顯示，各自調到最亮`, `${C.length} points · shown in sRGB (D65), each at full brightness`) : T('在左側第 3 區輸入 x、y', 'Type x, y in section 3 on the left');
+    bar.innerHTML = C.map(c => `<div style="background:${c.hex};color:${inkOn(c.hex)}">${c.oog ? `<span class="oog">${T('超出 sRGB', 'outside sRGB')}</span>` : ''}<b>${c.name ? esc(c.name) : c.hex.toUpperCase()}</b>${c.name ? `<span>${c.hex.toUpperCase()}</span>` : ''}<span>RGB ${c.rgb.join(', ')}</span><span>x ${c.x.toFixed(4)} y ${c.y.toFixed(4)}</span></div>`).join('');
+    return; }
+  const { rows, w } = tD, amp = +tS.amp || 1, eq = !!tS.eqL, s = 1 / Math.max(...xyLin(w.x, w.y, 1));
+  const cols = rows.map(q => { const x = w.x + amp * (q.x - w.x), y = w.y + amp * (q.y - w.y); let l = xyLin(x, y, eq ? 1 : q.lv / w.lv).map(v => v * s); const mx = Math.max(...l); if (mx > 1) l = l.map(v => v / mx); return { q, hex: hexOf(l), x, y }; });
+  bar.className = 'cbar'; $('tBarSub').textContent = T(`每一階灰階的實際顏色（sRGB）· 色偏放大 ×${amp}${eq ? ' · 等亮度' : ' · 實際亮度'}`, `Each gray's colour (sRGB) · shift ×${amp}${eq ? ' · equal brightness' : ' · actual brightness'}`);
+  bar.innerHTML = cols.map((c, i) => `<div data-i="${i}" style="background:${c.hex}"></div>`).join('');
+  const n = rows.length, every = Math.ceil(n / 9); axis.innerHTML = rows.map((q, i) => i % every === 0 || i === n - 1 ? `<span style="left:${((i + 0.5) / n * 100).toFixed(2)}%">${q.g}</span>` : '').join('');
+  const show = i => { const c = cols[i]; info.innerHTML = `<i style="background:${c.hex}"></i><b>${T('灰階', 'Gray')} ${c.q.g}</b> x ${c.q.x.toFixed(4)} y ${c.q.y.toFixed(4)} · Δx ${sgnF(c.q.dx)} Δy ${sgnF(c.q.dy)} · ${c.hex.toUpperCase()}${amp > 1 ? ` · ${T(`顏色已放大 ×${amp}`, `colour ×${amp}`)}` : ''}`; };
+  bar.onmousemove = e => { const d = e.target.closest('[data-i]'); if (d) show(+d.dataset.i); }; bar.onmouseleave = () => { info.innerHTML = `<span>${T('游標移到色條上查看各灰階數值；放大色偏只是為了看清楚趨勢，判定以 Δx、Δy 為準。', 'Hover the bar for values. Amplifying only makes the trend visible; judge by Δx, Δy.')}</span>`; }; bar.onmouseleave();
+}
+function drawT() { drawXY(); if (tD) drawTL(); drawBar(); }
+function setSegT() { document.querySelectorAll('[data-tcv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tcv === tS.cv)); document.querySelectorAll('[data-amp]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.amp === +tS.amp)); if ($('tEqL')) $('tEqL').checked = !!tS.eqL; document.querySelectorAll('[data-tv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tv === tS.tv)); document.querySelectorAll('[data-xyv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.xyv === tS.xyv)); }
+document.querySelectorAll('[data-tv]').forEach(b => b.addEventListener('click', () => { tS.tv = b.dataset.tv; saveT(); setSegT(); drawTL(); }));
+document.querySelectorAll('[data-xyv]').forEach(b => b.addEventListener('click', () => { tS.xyv = b.dataset.xyv; saveT(); setSegT(); drawXY(); }));
+document.querySelectorAll('[data-tcv]').forEach(b => b.addEventListener('click', () => { tS.cv = b.dataset.tcv; saveT(); setSegT(); drawBar(); }));
+document.querySelectorAll('[data-amp]').forEach(b => b.addEventListener('click', () => { tS.amp = +b.dataset.amp; saveT(); setSegT(); drawBar(); }));
+$('tEqL').addEventListener('change', e => { tS.eqL = e.target.checked; saveT(); drawBar(); });
+$('tXYLegend').addEventListener('click', e => { const b = e.target.closest('[data-ov]'); if (!b) return; tS.ov[b.dataset.ov] = !tS.ov[b.dataset.ov]; saveT(); drawXY(); });
+let tx2; $('tXyIn').addEventListener('input', () => { tS.xyIn = $('tXyIn').value; saveT(); clearTimeout(tx2); tx2 = setTimeout(() => { if (xyList().length) tS.cv = 'xy'; renderT(); }, 200); });
+$('tXyClear').addEventListener('click', () => { $('tXyIn').value = ''; tS.xyIn = ''; saveT(); renderT(); });
+function sampleT() { // automotive-style panel: dark grays drift blue-green, a mild warm shift near white
+  const L = [], gs = [...Array(33).keys()].map(i => Math.min(255, i * 8)); gs[32] = 255;
+  gs.forEach(g => { const t = g / 255, d = Math.pow(1 - t, 2.2), x = 0.3070 - 0.016 * d + 0.0012 * Math.sin(g / 21), y = 0.3260 - 0.010 * d + 0.0009 * Math.cos(g / 17), lv = 0.28 + 820 * Math.pow(t, 2.21 + 0.03 * Math.sin(g / 40)); L.push([g, x.toFixed(4), y.toFixed(4), lv.toFixed(3)].join('\t')); });
+  $('tIn').value = 'Gray\tx\ty\tLv\n' + L.join('\n'); [['tRx', 0.6450], ['tRy', 0.3290], ['tGx', 0.3100], ['tGy', 0.6150], ['tBx', 0.1500], ['tBy', 0.0560]].forEach(([id, v]) => { $(id).value = v; }); savePrims(); renderT(); }
+function savePrims() { tS.R = [$('tRx').value, $('tRy').value]; tS.G = [$('tGx').value, $('tGy').value]; tS.B = [$('tBx').value, $('tBy').value]; saveT(); }
+$('tSampleBtn').addEventListener('click', () => { sampleT(); toast(T('已載入範例', 'Sample loaded')); });
+$('vGt').addEventListener('click', e => { if (e.target.closest('[data-tsample]')) sampleT(); });
+$('tClear').addEventListener('click', () => { $('tIn').value = ''; renderT(); $('tIn').focus(); });
+let tt; $('tIn').addEventListener('input', () => { clearTimeout(tt); tt = setTimeout(renderT, 200); });
+['tRx', 'tRy', 'tGx', 'tGy', 'tBx', 'tBy'].forEach(id => $(id).addEventListener('input', () => { savePrims(); renderT(); }));
+['tTol', 'tNtsc', 'tLo', 'tHi'].forEach(id => $(id).addEventListener('input', renderT));
+$('tCopy').addEventListener('click', () => { if (!tD) return; const L = [['gray', 'x', 'y', 'Lv', 'dx', 'dy', 'du_v', 'CCT', 'gamma', 'result'].join('\t')]; tD.rows.forEach(q => L.push([q.g, q.x.toFixed(4), q.y.toFixed(4), q.lv, q.dx.toFixed(4), q.dy.toFixed(4), q.duv.toFixed(4), isFinite(q.cct) ? Math.round(q.cct) : '', q.gm == null ? '' : q.gm.toFixed(4), q.inR ? (q.pass ? 'pass' : 'out') : ''].join('\t'))); copy(L.join('\n'), T('逐階明細', 'per-gray table')); });
+$('tXYPng').addEventListener('click', () => savePng('tXY', 'CIE 1931', 'tXYLegend', `gray_tracking_xy_${stamp()}.png`));
+$('tXYImg').addEventListener('click', () => copyPng('tXY', 'CIE 1931', 'tXYLegend'));
+$('tPng').addEventListener('click', () => savePng('tPG', $('tPGtitle').textContent, 'tLegend', `gray_tracking_${tS.tv}_${stamp()}.png`));
+$('tImg').addEventListener('click', () => copyPng('tPG', $('tPGtitle').textContent, 'tLegend'));
+$('tIn').value = tS.text || ''; $('tXyIn').value = tS.xyIn || ''; $('tTol').value = tS.tol; $('tNtsc').value = tS.ntsc; $('tLo').value = tS.lo; $('tHi').value = tS.hi;
+[['tRx', tS.R[0]], ['tRy', tS.R[1]], ['tGx', tS.G[0]], ['tGy', tS.G[1]], ['tBx', tS.B[0]], ['tBy', tS.B[1]]].forEach(([id, v]) => { if (v != null && v !== '') $(id).value = v; });
+
+/* ======================= shell ======================= */
+$('cPng').addEventListener('click', () => savePng('cPG', $('cTitle').textContent, 'cLegend', `gamma_compare_${stamp()}.png`));
+$('cImg').addEventListener('click', () => copyPng('cPG', $('cTitle').textContent, 'cLegend'));
+$('vPng').addEventListener('click', () => savePng('chPG', $('vTitle').textContent, 'vLegend', `gamma_vlc_${(+$('gamma').value).toFixed(2)}_${stamp()}.png`));
+$('vImg').addEventListener('click', () => copyPng('chPG', $('vTitle').textContent, 'vLegend'));
+/* summary details are cut to one line; the full text is in the tooltip */
+new MutationObserver(ms => ms.forEach(m => m.target.closest?.('.sum')?.querySelectorAll('.d').forEach(d => { d.title = d.textContent; }))).observe(document.body, { childList: true, subtree: true });
+let view = store.get('view', 'vlc');
+function show(v) { view = v; store.set('view', v); $('vVlc').hidden = v !== 'vlc'; $('vCmp').hidden = v !== 'cmp'; $('vGt').hidden = v !== 'gt';
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v)); if (v === 'vlc') drawV(); else if (v === 'gt') renderT(); else renderC(); }
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.v)));
+function applyLang() {
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
+  document.querySelectorAll('[data-t]').forEach(e => { const [zh, en] = e.dataset.t.split('|'); e.textContent = T(zh, en); });
+  document.querySelectorAll('[data-tt]').forEach(e => { const [zh, en] = e.dataset.tt.split('|'); e.title = T(zh, en); e.setAttribute('aria-label', T(zh, en)); });
+  document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === LANG));
+  $('cIn').placeholder = T('點這裡按 Ctrl+V 貼上一欄 L0–L255\n也可以一次貼多欄（第一欄可為灰階）', 'Click here and press Ctrl+V to paste L0–L255\nSeveral columns at once also work (first may be gray)');
+  $('cMsg').hidden = true; expandGrid($('dg').classList.contains('tall')); $('tIn').placeholder = T('點這裡按 Ctrl+V 貼上 x、y、Lv', 'Click here and press Ctrl+V to paste x, y, Lv'); $('tXyIn').placeholder = T('紅 0.645 0.329\n綠 0.310 0.615\n0.3127 0.3290', 'Red 0.645 0.329\nGreen 0.310 0.615\n0.3127 0.3290'); renderV(); renderC(); renderT();
+}
+document.querySelectorAll('#lang button').forEach(b => b.addEventListener('click', () => { LANG = b.dataset.l; store.set('lang', LANG); applyLang(); }));
+if (HOST) { const c = $('bClose'); c.hidden = false; c.title = T('關閉（Esc）', 'Close (Esc)'); c.setAttribute('aria-label', T('關閉 Gamma Tuner', 'Close Gamma Tuner')); c.onclick = () => { try { HOST.close(); } catch { /* ignore */ } }; $('lang').hidden = true; }
+document.addEventListener('keydown', e => { if (HOST && e.key === 'Escape' && !e.defaultPrevented && !(e.target.closest && e.target.closest('input,textarea,select'))) { try { HOST.close(); } catch { /* ignore */ } } });
+
+/* ---------- init ---------- */
+const sv = store.get('vlc', null);
+if (sv) { $('inVlc').value = sv.vlc || ''; $('inLv').value = sv.lv || ''; }
+$('gamma').value = sv && sv.gamma ? sv.gamma : '2.20'; $('gammaRange').value = $('gamma').value;
+$('vmin').value = sv && sv.vmin ? sv.vmin : '0.32'; $('vmax').value = sv && sv.vmax ? sv.vmax : '5.205';
+$('damp').value = sv && sv.damp ? sv.damp : '1'; if (sv && sv.dec) $('dec').value = sv.dec;
+$('cGamma').value = cs.gamma; $('cTol').value = cs.tol; $('cLo').value = cs.lo; $('cHi').value = cs.hi;
+setSegV(); setSegC(); setSegT(); show(['cmp', 'gt'].includes(view) ? view : 'vlc'); applyLang();
+let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (view === 'vlc') drawV(); else if (view === 'gt') drawT(); else drawC(); }, 120); }).observe(document.body);
+}
+</script>
+</body>
+</html>

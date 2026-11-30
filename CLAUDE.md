@@ -8,12 +8,32 @@ V3 重構已暫停，最後狀態在 `v3-refactor` 分支（`docs/v3-progress.md
 2. 讀 `docs/v2-fix-plan.md` 底部的「## 進度與交接」。
 3. 從第一個未勾選（`- [ ]`）的項目繼續。若上一項只做了一半（有未提交的變更或測試失敗），先判斷要修完還是還原，並在交接中說明。
 
-## 每完成一項
-1. 驗證：`npm run v2:check`（locale 檢查、`node tools/pack.mjs`、`test:legacy`、`test:legacy:e2e -- --workers=1`）全部通過。
-2. 有新行為就補 `tests/legacy` 的測試；刪死碼前先用測試確認它真的沒有作用。
-3. 在 `docs/v2-fix-plan.md` 勾選該項，更新「進度與交接」：下一項、已知問題、最後通過的驗證。
-4. 行為改變記在 `CHANGELOG-V2.md`（V2 修正專用的變更紀錄）。
-5. commit 並 push 到 `v2-fix`。
+## 每完成一項（分層驗證）
+驗證分三層，依時機選擇，不必每次都跑完整 `v2:check`。
+
+1. **開發中**：只跑與改動相關的測試——相關的 `tests/legacy/unit` 單元測試與相關的 E2E spec
+   （例：`npx vitest run -c vitest.legacy.config.js tests/legacy/unit/<檔名>`；
+   `npx playwright test -c playwright.legacy.config.js tests/legacy/e2e/<檔名> --workers=1 --trace off`）。
+2. **每次 commit 前必過（快速檢查）**：
+   - `node tools/patches.mjs --check`
+   - `npm run check:locales`
+   - `node tools/pack.mjs`
+   - 與本次改動相關的單元測試與 E2E；在 commit 訊息或交接中列出跑了哪些。
+3. **完整驗證 `npm run v2:check`**（含全部單元、golden 與 E2E）只在以下時機執行：
+   - 一批修改準備推送前（累積數項後一起跑一次）；
+   - 發佈新版本前（必跑）；
+   - 改到共用核心時：`render`、匯出管線（`exportSvgDocument`／`baseSvgExport`／`afExportSteps`）、
+     補丁產生器 `tools/patches.mjs`、殼層補丁（`@layer shell`）。
+4. **完整驗證失敗**：先修好再推送；在交接中記錄是哪一項造成的、怎麼修的。
+5. **其餘步驟不變**：
+   - 有新行為就補 `tests/legacy` 的測試；刪死碼前先用測試確認它真的沒有作用。
+   - 在 `docs/v2-fix-plan.md` 勾選該項，更新「進度與交接」：下一項、已知問題、最後通過的驗證
+     （**註明是快速檢查或完整驗證**，並列出相關測試）。
+   - 行為改變記在 `CHANGELOG-V2.md`（V2 修正專用的變更紀錄）。
+   - 每項一個 commit。快速檢查通過即可 commit；推送依第 3 點（一批推送前跑完整驗證）。
+     額度或時間快用完時，可只以快速檢查推送，並在交接中註明「完整驗證未跑」。
+6. **驗證執行中**若使用者提出新需求，可以先回覆分析與計畫，等驗證結束再改檔案
+   （驗證會讀取 HTML 與 `index.html`，執行中改檔會讓結果不可信）。
 
 ## 禁止事項
 - 不可一次做好幾項才提交；每一項一個 commit。
@@ -28,6 +48,7 @@ V3 重構已暫停，最後狀態在 `v3-refactor` 分支（`docs/v3-progress.md
 
 ## 補丁管理（`legacy/patches/`）
 - 兩份 `legacy/app.*.html` 檔尾的 `<script id="v2-fix">` 區塊是**產生的**：來源是 `legacy/patches/*.js`（依檔名順序串接在同一個作用域；`00-core.js` 放共用小工具）。**不要直接改 HTML 裡的區塊**；改完補丁檔執行 `npm run patches`（再 `node tools/pack.mjs`）。`npm run v2:check` 第一步 `tools/patches.mjs --check` 會擋下不一致。
+- 內建小工具的頁面原始碼放在 `legacy/tools/`（例如 `gamma-tuner.html`），由補丁檔頭 `@embed 常數名 legacy/tools/檔名` 嵌入成字串常數（產生器把 `<` 寫成 `\u003c`）；改工具就改這個檔，再 `npm run patches`。
 - 一個清單項目一個檔案，檔頭必填：`@patch 編號`、`@title 一行說明`、`@layer shell|engine`；**殼層補丁必須用 `@anchor 狀態 選擇器` 列出依賴的殼層元素**（狀態：start／editor／selected／menu／keys／tool）。產生器會檢查編號不重複、殼層補丁有 anchor，並產生 `docs/patches.md` 與執行期的 `window.afPatches.list()`／`missing(狀態)`。
 - E2E `tests/legacy/e2e/patch-anchors.spec.js` 會進入每個狀態檢查所有 anchor 都存在：殼層若被更新或替換，會直接指出哪個補丁失效。新增狀態時要同時更新產生器的 `STATES` 與這個測試。
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。

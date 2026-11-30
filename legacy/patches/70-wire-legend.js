@@ -7,7 +7,7 @@
 const LEGEND_KINDS=[['power','電源','Power'],['signal','訊號','Signal'],['bus','匯流排','Bus'],['clock','時脈','Clock']];
 function wireLegend(){const v=document.getElementById('view');if(!v)return;let lg=document.getElementById('v2fLegend');const used=blockDesign()?new Set(model.edges.map(e=>e.kind)):new Set(),list=LEGEND_KINDS.filter(([k])=>used.has(k));
  if(list.length<2){lg?.remove();return}
- const sig=list.map(x=>x[0]).join(',')+document.documentElement.lang;if(lg&&lg.dataset.sig===sig)return;
+ const sig=list.map(x=>x[0]+styles[x[0]].color).join(',')+document.documentElement.lang; // W1: colours are part of the signatureif(lg&&lg.dataset.sig===sig)return;
  if(!lg){lg=document.createElement('div');lg.id='v2fLegend';lg.className='v2f-legend';lg.setAttribute('aria-label',tr('線路圖例','Wire legend'));v.append(lg)}
  lg.dataset.sig=sig;lg.replaceChildren(...list.map(([k,zh,en])=>{const s=document.createElement('span');const i=document.createElement('i');i.style.background=styles[k].color;i.style.height=Math.max(2,Math.round(styles[k].width))+'px';s.append(i,document.createTextNode(tr(zh,en)));return s}))}
 afDrawPost.push(function wireLegendStep(r){wireLegend();return r}); // drawEdges runs on every render and after a wire is drawn
