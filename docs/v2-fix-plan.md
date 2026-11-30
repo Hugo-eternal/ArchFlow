@@ -409,6 +409,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] E4 NMOS、PMOS 三腳符號（G 左、D 上、S 下，可旋轉）
 - [x] E5 背對背 MOS（常用方塊）：使用者取消，不加入
 - [x] E6 LCD 模組照使用者草圖重做：圓角實線面板外框＋中央直書面板名稱＋左側 2 顆直式 TDDI／DDI 串接
+- [x] B19 功能檢視匯出出現巨大淺色矩形（AD2 造成，使用者回報）
+- [ ] W1 線路類型（電源、訊號、匯流排）顏色統一設定（使用者要求）
+- [ ] W2 新增「多條線」線路符號（LVDS、Sync 這類，使用者要求）
 - [x] X1 文字框「對齊」「底色」在非時程設計沒有作用（使用者回報）
 - [x] T2 Gamma Tuner 綁點 VLC 輸出（點數可調，預設 20；等間距或自訂灰階）
 - [x] T1 Gamma Tuner 併入小工具（第五個內建工具：VLC 調整、曲線比較、灰階追蹤 CIE 1931／NTSC）
@@ -468,6 +471,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **E5 取消**（使用者決定不加背對背 MOS）；同一個 commit 把 Source IC 的 OUT 改到右側（下方接腳名稱會壓到副標題）。
 - **E6 完成**：`tpl_lcd` 的 `module` 改為面板外框（區域框新樣式 `panel`「粗框」、新顏色 `ink`「黑」）＋直書面板名稱＋兩顆直書 TDDI／DDI 串接；模組方塊新欄位 `free`／`vertical`／`look`、接腳第 5 欄隱藏名稱；`block()` 不再繼承原型方塊的 `afTextDir` 等欄位。舊 LCD 模組（FPC、TCON、Source／Gate、背光）已移除；`conn.grid` 改為自己放 FPC 並拉線。E1–E6 全部完成。
 - **E7 完成**：`PARTS` 項目可標 `hidden:true`（`window.afLib.items` 不列出，插入與繪製照常，供舊檔使用）；殼層補丁 `76-parts-scroll.js`。**驗證**：使用者要求只驗證修改部分：`parts.blocks`、`parts.scroll`、`parts.registry`、`parts.values`、E2E `patch-anchors`、locale 與補丁檢查通過；下一次提交前請跑完整 `npm run v2:check`。
+- **B19 完成**：`baseSvgExport` 不量測隱藏的數值區與元件代號。
+- **下一項**：W1、W2。
 - **X1 完成**：L32 樣式讀取文字框面板設的 CSS 變數；L507 `appendFreeTextExport` 匯出底色。
 - **T2 完成**：`legacy/tools/gamma-tuner.html` 的「綁點 VLC」卡（`tpGrays`／`renderTP`，設定存在 `st.tp`）；`chart()` 新增 `cfg.marks`。
 - **T1 完成**：工具頁面 `legacy/tools/gamma-tuner.html`；`tools/patches.mjs` 新增 `@embed`；殼層補丁 `80-gamma-tuner.js`（起始畫面小工具磚與上方工具列按鈕、工具視窗、`window.afGammaHost`／`window.afGamma`）；`20-tool-esc.js` 的 Esc 對照加入 Gamma Tuner。下一版發佈時版本號改 V2.12（新功能）。
@@ -489,4 +494,4 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **B5 完成**。
 - **B6 完成**。
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
-- **最後通過的驗證**：`npm run v2:check`（X1 後）：`test:legacy` 52 個檔案 243 項、`test:legacy:e2e` 32 項全部通過。
+- **最後通過的驗證**：`npm run v2:check`（B19 後）：`test:legacy` 53 個檔案 244 項、`test:legacy:e2e` 32 項全部通過。
