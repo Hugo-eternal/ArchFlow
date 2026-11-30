@@ -428,7 +428,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] U2 首次提示卡長時間蓋住畫布左下（高；只能在殼層之後補丁）
 - [x] U3 接腳有兩套不同的編輯介面（高；可直接改引擎）
 - [x] U4 浮動元件互相遮擋（縮放、選取列、右鍵選單）（中；引擎＋殼層補丁）
-- [ ] U5 新增方塊會疊在文字框上（中；可直接改引擎）
+- [x] U5 新增方塊會疊在文字框上（中；可直接改引擎）
 - [ ] U6 選取列的方塊配色點難以分辨（中；只能在殼層之後補丁）
 - [ ] U7 方塊屬性面板太長、重複（中；可直接改引擎）
 - [ ] U8 匯出視窗選項被固定按鈕擋住（中；可直接改引擎）
@@ -500,7 +500,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **U2 完成**：殼層補丁 `81-tips-compact.js`（`window.afTips`）；產生器 `STATES` 與 `patch-anchors` 新增 `tips` 狀態（建立專案後、標記提示已讀之前）。
 - **U4 完成**：L336 `fit` 上 52／下 70 px 邊界（圖例與縮放控制）；補丁 `32-selbar-placement.js` 障礙物加入 `.zoomtools` 與 `.af2-tips`（固定定位元素用 `getClientRects` 判斷可見）、右鍵選單開啟時隱藏選取列。黃金檔 `layout`（power、scrambled）只有 camera.y 改變 9 px，已更新。
 - **U9 完成**：引擎規則就地修改：`.empty-inspector`、`.p13-hint`、`.gg-help`、`.rc-muted`、`.custom-caption`、`.add-custom-style`、自訂外觀按鈕文字色、`.p13-unit>span` 改為 ≥ 4.5:1 的灰；`.af15-hint`／`.af15-ports-hint` 12 px；補丁 `10-view-switch`（`.v2f-hint`）、`70-wire-legend`（圖例 12 px）；殼層字級用新殼層補丁 `82-type-scale.js`。字級表：10（接腳標籤）、11、12、13、14、15、18、24。
-- **下一項（介面評審）**：U5。
+- **U5 完成**：L1917 新增方塊找空位時，`freeTextBounds()` 的文字框（四周 10 單位）也算障礙。
+- **下一項（介面評審）**：U6。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
 - **V2.12.0 已發佈**（2026-11-30，使用者要求正式發佈；`AF_VERSION='V2.12.0'`）。內容：T1、T2、X1、B19、X2、W1、W2。發佈時使用者指示不跑完整驗證：發佈 commit 只改版本常數與文件，只跑快速檢查（patches --check、check:locales、pack）；最後一次完整驗證是 W2 後（c9ebe7c，內容與此版相同）。之後修正發 V2.12.1…，新功能發 V2.13。
@@ -529,6 +530,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 快速檢查：U5——patches --check、check:locales、pack；unit core.add（新增項目，未修正前會失敗）、golden；E2E new-block-name、create-and-wire
   - 快速檢查：U9——patches --check、check:locales、pack；unit golden、wire-colors、wire-kind、parts.blocks；E2E type-scale、patch-anchors、smoke、selbar
   - 快速檢查：U4——patches --check、check:locales、pack；unit golden（含 layout 更新）、templates.zoom；E2E floating-overlap、selbar、context-menu、patch-anchors
   - 快速檢查：U2——patches --check、check:locales、pack；E2E tips-compact、patch-anchors（含新 tips 狀態）、start-screen、smoke

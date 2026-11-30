@@ -31,4 +31,17 @@ describe('add block placement', () => {
       expect(app.errors).toEqual([]);
     });
   }
+
+  it('U5: a new block does not land on a text box (the template title)', async () => {
+    await app.createProject('function');
+    const r = await app.eval(async () => {
+      model.texts = model.texts || []; const v = document.getElementById('view');
+      const c = { x: (v.clientWidth / 2 - camera.x) / camera.z, y: (v.clientHeight / 2 - camera.y) / camera.z };
+      model.texts.push({ id: 'tt1', text: '標題文字　標題文字　標題文字', x: c.x - 200, y: c.y - 40, w: 400, size: 22 }); render(); commit(); await new Promise(r => setTimeout(r, 100));
+      const t = freeTextBounds()[0], out = [];
+      for (let k = 0; k < 3; k++) { document.getElementById('add').click(); const n = model.nodes.at(-1), s = size(n); out.push(!(n.x + s.w <= t.x || t.x + t.w <= n.x || n.y + s.h <= t.y || t.y + t.h <= n.y)); }
+      return out;
+    });
+    expect(r).toEqual([false, false, false]);
+  });
 });
