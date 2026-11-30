@@ -329,7 +329,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **工具備註**
 - impeccable skill 是使用者上傳的 zip（不在 repo）；換帳號要重新上傳才能用。啟動器沒有執行權限時用 `sh <skill>/scripts/impeccable …`。審核報告存在 `.impeccable/audit/`（自帶 .gitignore，不會提交），所以發現項目已抄到下方 AU 清單。
-- 完整驗證 `npm run v2:check` 有 590 秒逾時，E2E 階段可能被截斷；被截斷時另外執行 `npm run test:legacy:e2e`。
+- 完整驗證 `npm run v2:check` 已加速（2026-11-30）：E2E 預設 3 個 worker（原本 1 個），單元測試的字型改由暫存檔載入。實測：單元＋golden 155 s、E2E 207 s，合計約 6 分鐘（原本 E2E 單一 worker 約 7–9 分鐘，常被 590 秒逾時截斷）。每步會印出耗時；`-- --e2e-only` 只跑 E2E；懷疑時序問題時用 `V2_E2E_WORKERS=1` 逐一跑。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
 
 ### 審核待修（impeccable audit 2026-11-30；尚未排入實作）
