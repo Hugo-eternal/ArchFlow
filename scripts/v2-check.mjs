@@ -11,7 +11,7 @@ import os from 'node:os';
 const root = new URL('..', import.meta.url).pathname;
 const quick = process.argv.includes('--quick');
 const e2eOnly = process.argv.includes('--e2e-only');
-const workers = process.env.V2_E2E_WORKERS || String(Math.max(1, Math.min(3, os.cpus().length - 1)));
+const workers = process.env.V2_E2E_WORKERS || String(Math.max(1, Math.min(4, os.cpus().length)));
 
 const steps = [];
 if (!e2eOnly) {
