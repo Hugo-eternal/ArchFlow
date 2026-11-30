@@ -439,6 +439,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] U13 線路顏色色票換行；區域框面板圖示不一致（低；引擎＋殼層補丁）
 - [x] U14 窄螢幕「適合畫面」沒有扣掉屬性面板（低；可直接改引擎）
 
+### 使用者回報（2026-11-30，修正後直接發 V2.13.1，只驗元件庫）
+- [x] V1 元件庫的連接器不能旋轉（R、選取列「旋轉」與面板都沒有作用）
+
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。
 - **已完成**（細節見 `CHANGELOG-V2.md`）：O8、O6、O1、O3、B2+D9、B1、B3、O5、F1–F9、D4、D5、D7、D8、D17–D23。
@@ -511,6 +514,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **U14 完成**：L317 畫布 `ResizeObserver`：尺寸改變時保持畫面中央的點不動；原本整張圖都看得到、改變後放不下時重新「適合畫面」（時程設計不處理）。評審建議的「1366 px 以下預設收合屬性面板」未做：收合會讓使用者找不到設定，改用此項處理圖面被切掉的問題。
 - **完整驗證第一次失敗**：`inspector.layout`（N6）預設色票會換行，U13 改成一列後前提不成立；改為檢查不換行、標籤仍對齊（有意的行為改變）。
 - **V2.13.0 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.13.0'`）。內容：U1–U14。發佈 commit 只改版本常數與文件，跑快速檢查；完整驗證在相同程式碼（2c180f0）已通過。之後修正發 V2.13.1…，新功能發 V2.14。
+- **V1 完成**：連接器模組 af41（約 L4455 起）：`afConn.rot`（0／90／180／270，順時針）；`layout` 先排直立再轉；`glyph` 外包 `<g transform>`；`decorate` 依轉向放編號與名稱（橫放時名稱直書，不會上下顛倒）；面板加「方向 ↻ 旋轉 90°」；存檔保留 `rot`。L3942 `canTurn` 與 L3959 `rotate` 把 `conn` 轉給 `afConn.rotate`（殼層的 R 與選取列「旋轉」走 `afLib.canRotate/rotate`）。
+- **V2.13.1 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.13.1'`）。內容：V1。依使用者指示只驗元件庫相關測試（快速檢查），完整驗證未跑；最後一次完整驗證是 2c180f0（U1–U14 後）。
 - **下一項**：等待使用者的新需求。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
@@ -540,6 +545,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 快速檢查：V1——patches --check、check:locales、pack；unit conn.rotate（新增）、conn.grid、io.roundtrip、io.validate、export.*、parts.*、golden（function 的 `panels.json` 因連接器面板新增「方向」列與 R 提示而更新）；E2E create-and-wire、context-menu、selbar、smoke。完整驗證未跑（使用者指示）。
   - 完整驗證：U1–U14 後（b3560d0）——patches、locales、pack、`test:legacy` 58 個檔案 253 項、`test:legacy:e2e` 42 項全部通過（E2E 另外執行：v2:check 的 590 秒逾時截斷在 E2E 階段）。
   - 快速檢查：U14——patches --check、check:locales、pack；unit golden、zoom／template／view／schedule 相關；E2E resize-center、floating-overlap、selbar、smoke、designs-save-reopen
   - 快速檢查：U13——patches --check、check:locales、pack；unit golden、frame／text／wire 相關；E2E swatch-row、frames-panel、type-scale

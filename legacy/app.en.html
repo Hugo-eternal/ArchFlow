@@ -2756,7 +2756,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 .af41-l .af41-name{left:calc(100% + 6px)}
 .af41-both .af41-name{right:calc(100% + 10px);transform:translateY(calc(-100% - 2px));font-size:10.5px;color:#405366}
 .af41-more{left:50%;transform:translate(-50%,-50%);font-size:10px;color:#647282;font-weight:600}
-.af41-title{left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);font-size:12px;font-weight:600;color:#22313F}
+.af41-title{left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);font-size:12px;font-weight:600;color:#22313F}.af41-rot .af41-num,.af41-rot .af41-more{transform:translate(-50%,-50%)}.af41-to-L .af41-name{right:calc(100% + 6px);transform:translateY(-50%)}.af41-to-R .af41-name{left:calc(100% + 6px);transform:translateY(-50%)}.af41-to-U .af41-name,.af41-to-D .af41-name{writing-mode:vertical-rl;text-orientation:sideways;transform:translateX(-50%)}.af41-to-U .af41-name{bottom:calc(100% + 6px)}.af41-to-D .af41-name{top:calc(100% + 6px)}.af41-rboth .af41-name{font-size:10.5px;color:#405366}.af41-rboth.af41-to-L .af41-name{right:calc(100% + 10px);transform:translateY(calc(-100% - 2px))}.af41-rboth.af41-to-R .af41-name{left:calc(100% + 10px);transform:translateY(calc(-100% - 2px))}.af41-rboth.af41-to-U .af41-name{bottom:calc(100% + 10px);transform:translateX(calc(-100% - 2px))}.af41-rboth.af41-to-D .af41-name{top:calc(100% + 10px);transform:translateX(calc(-100% - 2px))}.af41-h .af41-title{left:auto;right:calc(100% + 6px);top:50%;bottom:auto;transform:translateY(-50%)}
 #inspector .af41-stepper{display:inline-flex;align-items:center;gap:4px}
 #inspector .af41-stepper button{display:inline-flex;align-items:center;justify-content:center;text-align:center;width:28px;height:28px;margin:0;padding:0;border:1px solid #D5DEE8;border-radius:6px;background:#fff;color:#22313F;font-size:15px;line-height:1;cursor:pointer}
 #inspector .af41-stepper input{width:58px;height:28px;margin:0;text-align:center}
@@ -3939,7 +3939,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 
 
  function dims(n){const k=n.afSym,t=(PART[k]?.sizes||SIZES.two)[n.afSize||'M'];return isTwoPin(k)&&n.afRot===90?[t[1],t[0]]:[...t]}
- const isTwoPin=k=>!!GLYPH[k]&&!SYM_SIZE[k],canTurn=k=>isTwoPin(k)||!!PART[k]?.pins3; /* E4: three-pin parts turn in 90° steps */
+ const isTwoPin=k=>!!GLYPH[k]&&!SYM_SIZE[k],canTurn=k=>isTwoPin(k)||!!PART[k]?.pins3||k==='conn'; /* E4: three-pin parts turn in 90° steps; v2-fix V1: so does a connector */
  function glyphSvg(n){
   const k=n.afSym,[w,h]=SYM_SIZE[k]||(n.afRot===90?[40,100]:[100,40]);
   const turned=PART[k]?.pins3&&n.afRot?`<g transform="rotate(${n.afRot} ${w/2} ${h/2})">${GLYPH[k]}</g>`:n.afRot===90&&isTwoPin(k)?`<g transform="translate(40 0) rotate(90)">${GLYPH[k]}</g>`:GLYPH[k],body=n.afFlip&&isTwoPin(k)?(n.afRot===90?`<g transform="translate(0 100) scale(1 -1)">${turned}</g>`:`<g transform="translate(100 0) scale(-1 1)">${turned}</g>`):turned; /* v2-fix E3b: afFlip mirrors a two-pin part end to end (e.g. a battery's + and −) */
@@ -3956,7 +3956,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  }
  function resize(n,sz){if(!n?.afSym||!SIZES.two[sz])return false;n.afSize=sz;[n.w,n.h]=dims(n);for(const p of n.ports)delete p.afGridOffset;render();commit();inspector();return true}
  function rotate(n){
-  if(!n?.afSym||!canTurn(n.afSym))return false;
+  if(!n?.afSym||!canTurn(n.afSym))return false;if(n.afSym==='conn')return !!window.afConn?.rotate(n);
   n.afRot=PART[n.afSym]?.pins3?((n.afRot||0)+90)%360:n.afRot===90?0:90;[n.w,n.h]=dims(n);placeSymbolPins(n);render();commit();inspector();return true;
  }
 
@@ -4465,7 +4465,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  const node=id=>model.nodes.find(n=>n.id===id);
  const isConn=n=>n?.afSym==='conn';
  const used=n=>{const s=new Set();for(const e of model.edges)for(const r of[e.a,e.b])if(r.node===n.id)s.add(r.port);return s};
- const pinLabel=(c,i)=>c.pins[i]||'';
+ const pinLabel=(c,i)=>c.pins[i]||''; /* v2-fix V1: c.rot (0/90/180/270, clockwise) turns the upright layout; turnPt maps a point of the upright W×H box */const turns=c=>((Math.round((+c?.rot||0)/90)%4)+4)%4;const turnPt=(x,y,W,H,q)=>q===1?[H-y,x]:q===2?[W-x,H-y]:q===3?[y,W-x]:[x,y];const TURN=['',`translate(H 0) rotate(90)`,`translate(W H) rotate(180)`,`translate(0 W) rotate(270)`];
 
  /* ---------- geometry: rows, ports, size ---------- */
  function layout(n,g){
@@ -4473,13 +4473,13 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   const linked=new Set(n.ports.filter(p=>live.has(p.id)).map(p=>p.afPin));
   let vis=[...Array(count).keys()];if(c.only&&linked.size)vis=vis.filter(i=>linked.has(i));
   const hidden=count-vis.length,rows=vis.length+(hidden?1:0);
-  n.w=barW(g);n.h=(rows+1)*pitch(g);
+  const W=barW(g),H=(rows+1)*pitch(g),q=turns(c);n.w=q%2?H:W;n.h=q%2?W:H; /* v2-fix V1: laid out upright, then turned c.rot clockwise */
   const ends=c.side==='both'?['l','r']:[c.side];
   const pool=[...n.ports],slot=new Map();
   // keep port ids (and so their wires): exact pin+end first, then any leftover port of that pin (a wired one first)
   for(const i of vis)for(const e of ends){const k=pool.findIndex(p=>p.afPin===i&&p.afEnd===e);if(k>=0)slot.set(i+e,pool.splice(k,1)[0])}
   for(const i of vis)for(const e of ends){if(slot.has(i+e))continue;const c=pool.map((p,k)=>[p,k]).filter(([p])=>p.afPin===i).sort((a,b)=>live.has(b[0].id)-live.has(a[0].id));if(c.length)slot.set(i+e,pool.splice(c[0][1],1)[0])}
-  const out=[];vis.forEach((i,r)=>{for(const e of ends){const p=slot.get(i+e)||makePin(String(i+1),e,.5,'io');const q={...p,name:pinLabel(c,i)||String(i+1),side:e,t:+((r+1)/(rows+1)).toFixed(4),type:p.type||'io',showLabel:false,afPin:i,afEnd:e};if(gridOf(g)){q.afGridOffset=(r+1)*pitch(g);q.t=q.afGridOffset/n.h}else delete q.afGridOffset;out.push(q)}});
+  const out=[];vis.forEach((i,r)=>{for(const e of ends){const p=slot.get(i+e)||makePin(String(i+1),e,.5,'io');const o=(r+1)*pitch(g),[x,y]=turnPt(e==='l'?0:W,o,W,H,q),side=x<=0?'l':x>=n.w?'r':y<=0?'t':'b',off=side==='l'||side==='r'?y:x,len=side==='l'||side==='r'?n.h:n.w;const q2={...p,name:pinLabel(c,i)||String(i+1),side,t:+(off/len).toFixed(4),type:p.type||'io',showLabel:false,afPin:i,afEnd:e};if(gridOf(g)){q2.afGridOffset=off;q2.t=off/len}else delete q2.afGridOffset;out.push(q2)}});
   // wires on ports that no longer exist are removed (pin count lowered, side changed from both)
   const gone=new Set(pool.map(p=>p.id));const before=model.edges.length;
   if(gone.size)model.edges=model.edges.filter(e=>!((e.a.node===n.id&&gone.has(e.a.port))||(e.b.node===n.id&&gone.has(e.b.port))));
@@ -4489,29 +4489,29 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   n.afSym='conn';n.afRot=0;n.afSize='M';n.ref='';n.title=EN?item.en:item.zh;n.partNumber=ref||'CN1';
   n.afConn={kind:item.kind||'fpc',side:'r',pins:[...(DEFAULT[item.kind]||DEFAULT.fpc)],only:false};n.afMpn='';n.ports=[];
   layout(n);
- }
+ }  function rotate(n){if(!n?.afConn)return false;const q=(turns(n.afConn)+1)%4,cx=n.x+n.w/2,cy=n.y+n.h/2;if(q)n.afConn.rot=q*90;else delete n.afConn.rot;layout(n);const g=typeof ggSize==='function'&&model.afGrid?.enabled?ggSize():10;n.x=Math.round((cx-n.w/2)/g)*g;n.y=Math.round((cy-n.h/2)/g)*g;render();commit();inspector();notify(T(`連接器已旋轉為 ${q*90}°。`,`Connector turned to ${q*90}°.`));return true}
 
  /* ---------- drawing ---------- */
  function glyph(n){
-  const c=n.afConn,w=n.w,h=n.h,k=c.kind,rows=n.afRows||{vis:c.pins.map((_,i)=>i),hidden:0};
+  const c=n.afConn,q=turns(c),w=q%2?n.h:n.w,h=q%2?n.w:n.h,k=c.kind,rows=n.afRows||{vis:c.pins.map((_,i)=>i),hidden:0};
   const x1=c.side==='l'||c.side==='both'?6:2,x2=c.side==='r'||c.side==='both'?w-6:w-2,bw=x2-x1;
   let s=`<rect x="${x1}" y="4" width="${bw}" height="${h-8}" rx="${k==='har'?8:3}" fill="#fff"/>`;
   if(k==='fpc')s+=`<rect x="${x1}" y="4" width="${bw}" height="7" rx="2" fill="currentColor" fill-opacity=".14" stroke="none"/><path d="M${x1} 11H${x2}"/>`;
   if(k==='b2b')s+=`<path d="M${(x1+x2)/2} 8V${h-8}" stroke-dasharray="3 3" stroke-width="1"/>`;
   const step=h/(rows.vis.length+(rows.hidden?1:0)+1);rows.vis.forEach((i,r)=>{const y=(r+1)*step;if(c.side!=='r')s+=`<path d="M0 ${y}H${x1}"/>`;if(c.side!=='l')s+=`<path d="M${x2} ${y}H${w}"/>`});
-  return `<svg class="af24-glyph af41-glyph" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
+  if(q)s=`<g transform="${TURN[q].replace(/W/g,w).replace(/H/g,h)}">${s}</g>`;return `<svg class="af24-glyph af41-glyph" viewBox="0 0 ${n.w} ${n.h}" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
  }
  function decorate(n,el){
   if(!n.afConn)return;if(!n.afRows)layout(n);
   const c=n.afConn,key=JSON.stringify([c,n.w,n.h,n.partNumber,n.afRows]);if(el.dataset.af41===key)return;el.dataset.af41=key;
   el.querySelector(':scope > .af24-glyph')?.remove();el.querySelector(':scope > .af24-label')?.remove();el.querySelector(':scope > .af41-pins')?.remove();
   el.insertAdjacentHTML('beforeend',glyph(n));
-  const box=document.createElement('div');box.className='af41-pins af41-'+c.side;
+  const q=turns(c),W=q%2?n.h:n.w,H=q%2?n.w:n.h,away=[c.side==='l'?'R':'L',c.side==='l'?'D':'U',c.side==='l'?'L':'R',c.side==='l'?'U':'D'][q];const box=document.createElement('div');box.className='af41-pins '+(q?`af41-rot af41-to-${away}${q%2?' af41-h':''}${c.side==='both'?' af41-rboth':''}`:'af41-'+c.side); /* v2-fix V1: a turned connector places each label where its row went; names stay readable (vertical text, never upside down) */const at=(el,y,both)=>{if(!q){el.style.top=y+'px';return}const[x2,y2]=turnPt(W/2,y,W,H,q);if(both||!/U|D/.test(away))el.style.top=y2+'px';if(both||/U|D/.test(away))el.style.left=x2+'px'};
   const head=document.createElement('span');head.className='af41-title';head.textContent=n.partNumber||'';if(n.partNumber)box.append(head);
-  const step=n.h/(n.afRows.vis.length+(n.afRows.hidden?1:0)+1);n.afRows.vis.forEach((i,r)=>{const y=(r+1)*step; /* G1: rows follow the ports (h/(rows+1)), whatever the pitch */
-   const num=document.createElement('span');num.className='af41-num';num.style.top=y+'px';num.textContent=String(i+1);box.append(num);
-   const nm=pinLabel(c,i);if(nm){const t=document.createElement('span');t.className='af41-name';t.style.top=y+'px';t.textContent=nm;box.append(t)}});
-  if(n.afRows.hidden){const y=(n.afRows.vis.length+1)*step,m=document.createElement('span');m.className='af41-more';m.style.top=y+'px';m.textContent='+'+n.afRows.hidden;m.title=T(`另有 ${n.afRows.hidden} 個未接線腳位`,`${n.afRows.hidden} more pins without wires`);box.append(m)}
+  const step=H/(n.afRows.vis.length+(n.afRows.hidden?1:0)+1);n.afRows.vis.forEach((i,r)=>{const y=(r+1)*step; /* G1: rows follow the ports (h/(rows+1)), whatever the pitch */
+   const num=document.createElement('span');num.className='af41-num';at(num,y,true);num.textContent=String(i+1);box.append(num);
+   const nm=pinLabel(c,i);if(nm){const t=document.createElement('span');t.className='af41-name';at(t,y,false);t.textContent=nm;box.append(t)}});
+  if(n.afRows.hidden){const y=(n.afRows.vis.length+1)*step,m=document.createElement('span');m.className='af41-more';at(m,y,true);m.textContent='+'+n.afRows.hidden;m.title=T(`另有 ${n.afRows.hidden} 個未接線腳位`,`${n.afRows.hidden} more pins without wires`);box.append(m)}
   el.append(box);
  }
 
@@ -4534,7 +4534,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   if(main){const tn=[...main.childNodes].find(x=>x.nodeType===3);if(tn)tn.textContent=T('名稱','Name');const i=main.querySelector('input');if(i)i.placeholder=T('例如 CN1 面板 FPC','e.g. CN1 panel FPC')}
   const body=basic.querySelector('.fb-group-body')||basic;const frag=document.createDocumentFragment();
   frag.append(seg(T('類型','Type'),KINDS,c.kind,v=>apply(n,{kind:v})));
-  frag.append(seg(T('接線側','Wire side'),SIDES,c.side,v=>apply(n,{side:v})));
+  frag.append(seg(T('接線側','Wire side'),SIDES,c.side,v=>apply(n,{side:v})));{const row=document.createElement('div');row.className='af24-orient';const lab=document.createElement('span');lab.textContent=T('方向','Direction');const b=document.createElement('button');b.type='button';b.className='af24-flip af24-turn';b.textContent=T(`↻ 旋轉 90°（目前 ${turns(c)*90}°）`,`↻ Turn 90° (now ${turns(c)*90}°)`);b.onclick=()=>rotate(n);row.append(lab,b);frag.append(row)} /* v2-fix V1 */
   // pin count
   {const row=document.createElement('div');row.className='af24-orient';const l=document.createElement('label');l.textContent=T('腳位數','Pins');l.htmlFor='af41-count';
    const wrap=document.createElement('div');wrap.className='af41-stepper';
@@ -4561,7 +4561,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
    const i=document.createElement('input');i.type='text';i.maxLength=60;i.value=n.afMpn||'';i.placeholder=T('例如 FH12-40S-0.5SH','e.g. FH12-40S-0.5SH');
    const save=()=>{const v=i.value.trim();if(v===(n.afMpn||''))return;n.afMpn=v;commit();notify(T('已更新料號。','Part number updated.'))};
    i.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();save()}});i.addEventListener('blur',save);l.append(cap,i);frag.append(l)}
-  const tip=document.createElement('p');tip.className='af23-hint';tip.textContent=T('從腳位拖線可接到方塊、其他元件或線路上。拖到區域框邊線附近會自動貼齊框邊。','Drag from a pin to a block, another part or a wire. Near a frame edge it snaps onto the edge.');frag.append(tip);
+  const tip=document.createElement('p');tip.className='af23-hint';tip.textContent=T('按 R 旋轉 90°。從腳位拖線可接到方塊、其他元件或線路上。拖到區域框邊線附近會自動貼齊框邊。','Press R to turn it 90°. Drag from a pin to a block, another part or a wire. Near a frame edge it snaps onto the edge.');frag.append(tip);
   const first=main||body.firstChild;if(main)main.after(frag);else body.prepend(frag);
  }
 
@@ -4575,7 +4575,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 
  /* ---------- keep connector data in saved files ---------- */
  const clean=(a)=>{if(!a||typeof a!=='object')return null;const pins=Array.isArray(a.pins)?a.pins.slice(0,MAXP).map(x=>typeof x==='string'?x.slice(0,24):''):[];if(!pins.length)return null;
-  return{kind:KINDS.some(k=>k[0]===a.kind)?a.kind:'fpc',side:SIDES.some(s=>s[0]===a.side)?a.side:'r',pins,only:!!a.only}};
+  const rot=[90,180,270].includes(a.rot)?a.rot:0;return{kind:KINDS.some(k=>k[0]===a.kind)?a.kind:'fpc',side:SIDES.some(s=>s[0]===a.side)?a.side:'r',pins,only:!!a.only,...(rot?{rot}:{})}};
  afValidatePost[afValidatePost.length]=function connectorStep(__r,raw,...rest){const c=__r;
   try{if(raw&&Array.isArray(raw.nodes)&&c&&Array.isArray(c.nodes))for(const n of c.nodes){const s=raw.nodes.find(x=>x&&x.id===n.id);if(!s||s.afSym!=='conn')continue;const a=clean(s.afConn);if(!a)continue;
    n.afSym='conn';n.afRot=0;n.afSize='M';n.afConn=a;n.afMpn=typeof s.afMpn==='string'?s.afMpn.slice(0,60):'';
@@ -4585,7 +4585,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
    const rows=new Set(n.ports.map(p=>p.afPin));let vis=[...rows].sort((x,y)=>x-y);n.afRows={vis,hidden:a.pins.length-vis.length}}}catch(e){console.warn('connector validate',e)}
   return c};
 
- window.afConn={shape,decorate,panel,layout,isConn};
+ window.afConn={shape,decorate,panel,layout,isConn,rotate};
 })();
 
 (()=>{
