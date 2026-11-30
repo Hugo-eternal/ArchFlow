@@ -1,5 +1,6 @@
 // module: inspector — v2-fix N6: a row label next to colour swatches lines up with the first row of
-// swatches (V2.10.1 centred it on the whole grid, so "顏色" sat beside the second row).
+// swatches (V2.10.1 centred it on the whole grid, so "顏色" sat beside the second row). Since U13 the swatches
+// sit on one row.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -23,7 +24,8 @@ describe('properties panel layout (N6)', () => {
       return out;
     });
     expect(r.length).toBeGreaterThan(0);
-    expect(r.some(x => x.wraps)).toBe(true);
+    // U13: the 9 swatches now fit on one row (they used to wrap, which is what N6 was about); the label stays level
+    expect(r.some(x => x.wraps)).toBe(false);
     for (const x of r) expect(x.diff, x.label).toBeLessThan(2);
   });
 });
