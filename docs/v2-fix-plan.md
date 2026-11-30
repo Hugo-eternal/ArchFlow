@@ -432,7 +432,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [ ] U6 選取列的方塊配色點難以分辨（中；只能在殼層之後補丁）
 - [ ] U7 方塊屬性面板太長、重複（中；可直接改引擎）
 - [ ] U8 匯出視窗選項被固定按鈕擋住（中；可直接改引擎）
-- [ ] U9 字級與灰色太多種，說明文字對比不足（中；可直接改引擎）
+- [x] U9 字級與灰色太多種，說明文字對比不足（中；可直接改引擎）
 - [ ] U10 狀態列訊息過期（中；可直接改（補丁檔））
 - [ ] U11 屬性面板頂端與線路名稱下方有空白（低；可直接改引擎）
 - [ ] U12 中鍵不能平移；平移提示對比低（低；可直接改引擎）
@@ -499,6 +499,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **U3 完成**：L310 接點的 pointerdown 改為 `select({type:'node',id,port})`；L329 刪除時 `selection.port` 仍只刪接點；L314 移除接點專用的舊面板分支（`ioSettings` 單獨顯示）；L1247 用 `selection.port`；`enhance()`（L3040）標亮該列並捲到可見；L2544 樣式 `.af15-port.is-focus`。
 - **U2 完成**：殼層補丁 `81-tips-compact.js`（`window.afTips`）；產生器 `STATES` 與 `patch-anchors` 新增 `tips` 狀態（建立專案後、標記提示已讀之前）。
 - **U4 完成**：L336 `fit` 上 52／下 70 px 邊界（圖例與縮放控制）；補丁 `32-selbar-placement.js` 障礙物加入 `.zoomtools` 與 `.af2-tips`（固定定位元素用 `getClientRects` 判斷可見）、右鍵選單開啟時隱藏選取列。黃金檔 `layout`（power、scrambled）只有 camera.y 改變 9 px，已更新。
+- **U9 完成**：引擎規則就地修改：`.empty-inspector`、`.p13-hint`、`.gg-help`、`.rc-muted`、`.custom-caption`、`.add-custom-style`、自訂外觀按鈕文字色、`.p13-unit>span` 改為 ≥ 4.5:1 的灰；`.af15-hint`／`.af15-ports-hint` 12 px；補丁 `10-view-switch`（`.v2f-hint`）、`70-wire-legend`（圖例 12 px）；殼層字級用新殼層補丁 `82-type-scale.js`。字級表：10（接腳標籤）、11、12、13、14、15、18、24。
 - **下一項（介面評審）**：U5。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
@@ -528,6 +529,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 快速檢查：U9——patches --check、check:locales、pack；unit golden、wire-colors、wire-kind、parts.blocks；E2E type-scale、patch-anchors、smoke、selbar
   - 快速檢查：U4——patches --check、check:locales、pack；unit golden（含 layout 更新）、templates.zoom；E2E floating-overlap、selbar、context-menu、patch-anchors
   - 快速檢查：U2——patches --check、check:locales、pack；E2E tips-compact、patch-anchors（含新 tips 狀態）、start-screen、smoke
   - 快速檢查：U3——patches --check、check:locales、pack；unit port-select、core.pinside、power.pins、conn.grid、wire-*、io.*、export.*、golden（22 檔 89 項）；E2E create-and-wire、context-menu、selbar、shell-ids、patch-anchors
