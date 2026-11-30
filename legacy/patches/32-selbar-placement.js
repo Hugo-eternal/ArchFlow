@@ -3,6 +3,7 @@
  * @title 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置
  * @layer shell
  * @anchor selected .af2-selbar
+ * @anchor selected .zoomtools
  */
 // The shell positions .af2-selbar with the CSS `translate` property. After it does, this picks the
 // candidate spot (the shell's own, above / below the selection, just outside nearby blocks) that covers
@@ -17,7 +18,7 @@ function coverScore(r,obstacles){let s=0;for(const[o,wt]of obstacles){const w=Ma
 function placeSelbar(){const bar=document.querySelector('.af2-selbar');if(!bar||!blockDesign())return;const cur=bar.style.translate||'';if(cur&&cur===bar.dataset.v2fPlaced)return;
  const sel=selectionRect();if(!sel)return;const m=/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(cur);if(!m)return;
  const tx=Number(m[1]),ty=Number(m[2]),r=bar.getBoundingClientRect(),W=r.width,H=r.height,offX=r.left-tx,offY=r.top-ty,v=view.getBoundingClientRect(),gap=10;
- const obstacles=[...[...document.querySelectorAll('#blocks .block')].map(e=>[e.getBoundingClientRect(),1]),...[...document.querySelectorAll('#edges .netlabel')].map(e=>[e.getBoundingClientRect(),3]),[sel,2]];
+ const obstacles=[...[...document.querySelectorAll('#blocks .block')].map(e=>[e.getBoundingClientRect(),1]),...[...document.querySelectorAll('#edges .netlabel')].map(e=>[e.getBoundingClientRect(),3]),[sel,2],...[...document.querySelectorAll('.zoomtools,.af2-tips')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),4])]; // U4: also the zoom control and the tips card
  const near=obstacles.filter(([o])=>o.right>sel.left-W&&o.left<sel.right+W&&o.bottom>sel.top-200&&o.top<sel.bottom+200).map(([o])=>o);
  const cx=(sel.left+sel.right)/2,xs=[r.left,cx-W/2],ys=[r.top,sel.top-H-gap,sel.bottom+gap,...near.flatMap(o=>[o.top-H-gap,o.bottom+gap])];
  const clampX=x=>Math.max(v.left+8,Math.min(v.right-W-8,x)),clampY=y=>Math.max(v.top+8,Math.min(v.bottom-H-8,y));
@@ -30,3 +31,5 @@ const selbarWatch=new MutationObserver(()=>requestAnimationFrame(placeSelbar));l
 function watchSelbar(){const bar=document.querySelector('.af2-selbar');if(bar===watchedBar)return;selbarWatch.disconnect();watchedBar=bar;if(bar){selbarWatch.observe(bar,{attributes:true,attributeFilter:['style']});requestAnimationFrame(placeSelbar)}}
 new MutationObserver(watchSelbar).observe(document.body,{childList:true,subtree:true});watchSelbar();
 window.afPlaceSelbar=placeSelbar;
+// U4: the floating bar steps aside while a context menu is open (two menus for one item at once)
+{const css=document.createElement('style');css.textContent='body:has(.af2-ctx[data-state=open]) .af2-selbar{visibility:hidden}';document.head.append(css)}
