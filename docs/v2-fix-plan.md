@@ -539,6 +539,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 完整驗證：U1–U14 後（b3560d0）——patches、locales、pack、`test:legacy` 58 個檔案 253 項、`test:legacy:e2e` 42 項全部通過（E2E 另外執行：v2:check 的 590 秒逾時截斷在 E2E 階段）。
   - 快速檢查：U14——patches --check、check:locales、pack；unit golden、zoom／template／view／schedule 相關；E2E resize-center、floating-overlap、selbar、smoke、designs-save-reopen
   - 快速檢查：U13——patches --check、check:locales、pack；unit golden、frame／text／wire 相關；E2E swatch-row、frames-panel、type-scale
   - 快速檢查：U12——patches --check、check:locales、pack；unit core.*、golden；E2E middle-pan、create-and-wire、context-menu
