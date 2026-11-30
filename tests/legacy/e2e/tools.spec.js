@@ -1,4 +1,4 @@
-// module: tools:bom, tools:edid, tools:hex, tools:pattern — each built-in tool opens from the
+// module: tools:bom, tools:edid, tools:hex, tools:pattern, tools:gamma — each built-in tool opens from the
 // start screen in its own iframe, shows its UI, and closes through its host object
 // (window.af*Host.close(), the vendor interface V3 must keep — audit §5.2).
 import { test, expect } from '@playwright/test';
@@ -9,6 +9,7 @@ const TOOLS = [
   { name: 'EDID Generator', host: 'afEdidHost', expect: '產生 EDID 基本區塊' },
   { name: 'Hex/Bin Editor & Compare', host: 'afHexHost', expect: '支援的格式' },
   { name: 'Pattern Generator', host: 'afPgHost', expect: '尺寸' },
+  { name: 'Gamma Tuner', host: 'afGammaHost', expect: '量測數據' }, // v2-fix T1 (patch 80-gamma-tuner.js)
 ];
 const button = (app, name) => app.getByRole('button', { name: new RegExp('^' + name.replace(/[/&.]/g, m => '\\' + m)) }).first();
 

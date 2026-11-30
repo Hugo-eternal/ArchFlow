@@ -28,6 +28,7 @@ V3 重構已暫停，最後狀態在 `v3-refactor` 分支（`docs/v3-progress.md
 
 ## 補丁管理（`legacy/patches/`）
 - 兩份 `legacy/app.*.html` 檔尾的 `<script id="v2-fix">` 區塊是**產生的**：來源是 `legacy/patches/*.js`（依檔名順序串接在同一個作用域；`00-core.js` 放共用小工具）。**不要直接改 HTML 裡的區塊**；改完補丁檔執行 `npm run patches`（再 `node tools/pack.mjs`）。`npm run v2:check` 第一步 `tools/patches.mjs --check` 會擋下不一致。
+- 內建小工具的頁面原始碼放在 `legacy/tools/`（例如 `gamma-tuner.html`），由補丁檔頭 `@embed 常數名 legacy/tools/檔名` 嵌入成字串常數（產生器把 `<` 寫成 `\u003c`）；改工具就改這個檔，再 `npm run patches`。
 - 一個清單項目一個檔案，檔頭必填：`@patch 編號`、`@title 一行說明`、`@layer shell|engine`；**殼層補丁必須用 `@anchor 狀態 選擇器` 列出依賴的殼層元素**（狀態：start／editor／selected／menu／keys／tool）。產生器會檢查編號不重複、殼層補丁有 anchor，並產生 `docs/patches.md` 與執行期的 `window.afPatches.list()`／`missing(狀態)`。
 - E2E `tests/legacy/e2e/patch-anchors.spec.js` 會進入每個狀態檢查所有 anchor 都存在：殼層若被更新或替換，會直接指出哪個補丁失效。新增狀態時要同時更新產生器的 `STATES` 與這個測試。
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。
