@@ -313,6 +313,43 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ## 進度與交接
 
+### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
+**現況**
+- 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
+- 之後只有文件提交：PRODUCT.md、DESIGN.md＋`.impeccable/design.json`、LCD 模組規格（`docs/lcd-module.md`、`docs/lcd-module-spec.png`、提案圖原稿 `docs/lcd-module-mock.html`，瀏覽器直接開）。
+- 分支：在 `v2-fix` 開發，每次同時推送 `v2-fix` 與 `claude/lucid-turing-qr3qvw`（兩者目前相同）。工作規則見 `CLAUDE.md`（分層驗證、每項一個 commit、不加覆寫層、補丁管理）。
+
+**下一步（依序）**
+1. **LCD 模組 LM1–LM5**（下方清單；規格已定案，使用者說開始即做，完成後發 **V2.14.0**）。LM1 會改共用核心的機會不大，但插入／存檔／匯出要補 `tests/legacy` 測試；發佈前必跑完整驗證。
+2. **審核待修 AU1–AU14**（下方清單，來源：impeccable audit 2026-11-30，分數 9/20）。使用者尚未要求修，排在 LCD 模組之後或依使用者指示。
+
+**待使用者決定**
+- 最小支援寬度（PRODUCT.md 寫「建議 1024 px，待確認」）→ 影響 AU8。
+- 接腳標籤 10 px：DESIGN.md 字級表允許 10 px 只給接腳標籤，但 impeccable 偵測器下限 11 px → AU7 要改 11 px 還是保留。
+
+**工具備註**
+- impeccable skill 是使用者上傳的 zip（不在 repo）；換帳號要重新上傳才能用。啟動器沒有執行權限時用 `sh <skill>/scripts/impeccable …`。審核報告存在 `.impeccable/audit/`（自帶 .gitignore，不會提交），所以發現項目已抄到下方 AU 清單。
+- 完整驗證 `npm run v2:check` 有 590 秒逾時，E2E 階段可能被截斷；被截斷時另外執行 `npm run test:legacy:e2e`。
+- 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### 審核待修（impeccable audit 2026-11-30；尚未排入實作）
+- [ ] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`
+- [ ] AU2 P1 屬性面板輸入框焦點看不清：`#inspector input:focus` 等 `outline:none`，只剩 `#EAF0F6` 3 px 陰影（約 1.1:1，WCAG 2.4.11）→ 框線 `#2B5C8A` 或 2 px 外框
+- [ ] AU3 P1 方塊多時很慢：124 個方塊 `render()` 1,007 ms；103 個方塊 `commit` 151 ms、復原 696 ms → 減少 render 層重掃（共用核心，需完整驗證）
+- [ ] AU4 P1 畫布只能用滑鼠：方塊 `tabIndex=-1`、無 role；線路無法用鍵盤選 → 左側清單加入線路、選取後方向鍵移動、Delete 刪除、live region 唸出
+- [ ] AU5 P2 SVG 匯出沒有內嵌字型（只寫字型名稱），沒有思源黑體的電腦字寬會變 → 內嵌用到的字（woff2）或「文字轉外框」選項；PNG 不受影響
+- [ ] AU6 P2 預留文字太淡：起始畫面「新專案」2.3:1、搜尋框「搜尋任務或元件」4.0:1
+- [ ] AU7 P2 接腳標籤 IN／I/O／PWR（`.af15-tag`）10 px，低於偵測器 11 px 下限（見「待使用者決定」）
+- [ ] AU8 P2 窄於約 768 px 時「儲存／開啟」被擠出畫面、屬性面板寬 0；沒有最小寬度提示
+- [ ] AU9 P2 `index.html` 13.8 MB、本機載入約 4.1 s → 字型只留用到的字、woff2、兩語系共用一份（仍是單一離線檔）
+- [ ] AU10 P2 顏色未集中：約 1,150 種不同色值、37 個 `--af` 變數、1,745 個 `!important` → 依 DESIGN.md 逐步換成變數
+- [ ] AU11 P2 三個對話框沒有名稱：`designManagerDialog`、`ggCheckDialog`、`scheduleSnapDialog`（補 `aria-labelledby`）
+- [ ] AU12 P2 點擊範圍小於 24 px：選取列配色點 18×18、「個別設定」52×17、「還原預設」60×23
+- [ ] AU13 P2 起始畫面小工具卡片蓋住示意圖下方說明（1440×900）
+- [ ] AU14 P3 `.gg-help` 11 px；Gamma Tuner 預留文字 2.1:1、空狀態卡片套卡片；匯出 SVG 沒有 `<title>`
+- 不改（審核結論）：方塊上緣類別色條、左側清單選中的側邊色條雖被偵測器標為 AI 樣式，但有實際功能，保留。
+
+
 依 7.1 的順序，區域框提前到 P1 之後；每項一個 commit。
 
 - [x] O8 `npm run v2:check`（locale 檢查、pack、test:legacy、test:legacy:e2e）
