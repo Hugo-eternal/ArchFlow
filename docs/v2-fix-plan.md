@@ -424,7 +424,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 架構圖介面評審（2026-11-30，使用者要求依全部建議逐項修正；建議順序 U1→U3→U2→U4→U9，其餘依編號）
 評審報告的現象、原因與建議見 commit 訊息與 CHANGELOG；每項一個 commit。
-- [ ] U1 「格線與對齊」打開舊版功能列，對齊功能分散三處（高；可直接改引擎）
+- [x] U1 「格線與對齊」打開舊版功能列，對齊功能分散三處（高；可直接改引擎）
 - [ ] U2 首次提示卡長時間蓋住畫布左下（高；只能在殼層之後補丁）
 - [ ] U3 接腳有兩套不同的編輯介面（高；可直接改引擎）
 - [ ] U4 浮動元件互相遮擋（縮放、選取列、右鍵選單）（中；引擎＋殼層補丁）
@@ -495,7 +495,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **W1 完成**：引擎補丁 `77-wire-kind-colors.js`（`window.afKindColors`；顏色存在 `model.afKindColors`，訊號線同步 `afLineDefaults.color`；面板區塊 `#v2fKindColors` 在未選取時的屬性面板）；`70-wire-legend.js` 的簽章包含顏色。
 - **W2 完成**：`mountWire`（L2983）新增「線數」欄位；引擎補丁 `78-wire-multi.js`（`afDrawPost` 在 `#edges` 畫斜線與數字，`window.afSetWireLines`；存在線上的 `afLines`）。
 - **V2.12.1 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.12.1'`）。內容：X3。依使用者指示不跑完整驗證，只跑快速檢查；最後一次完整驗證是 c9ebe7c（W2 後）。
-- **下一項（介面評審）**：U1。
+- **U1 完成**：L1876 工作區只放格線列（對齊按鈕留在多選面板）；L1882 `rfApply` 後 `mPlace()` 把 `#rfPanels` 變成按鈕下方的彈出面板（`.m-pop`），`mClose` 處理 Esc 與點外面（window 捕捉階段：畫布在 window 上攔截事件）；L1873 樣式。
+- **下一項（介面評審）**：U2。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
 - **V2.12.0 已發佈**（2026-11-30，使用者要求正式發佈；`AF_VERSION='V2.12.0'`）。內容：T1、T2、X1、B19、X2、W1、W2。發佈時使用者指示不跑完整驗證：發佈 commit 只改版本常數與文件，只跑快速檢查（patches --check、check:locales、pack）；最後一次完整驗證是 W2 後（c9ebe7c，內容與此版相同）。之後修正發 V2.12.1…，新功能發 V2.13。
@@ -524,6 +525,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 快速檢查：U1——patches --check、check:locales、pack；unit conn.grid、core.align、core.multiselect、golden；E2E grid-popover、patch-anchors、shell-ids
   - 完整驗證（`npm run v2:check`）：W2 後（X2、W1、W2 一起推送前）——`test:legacy` 56 個檔案 248 項、`test:legacy:e2e` 32 項全部通過。
   - 快速檢查：X3——patches --check、check:locales、pack；`text.schedule`（改寫）、`text.style`、`schedule.*`、`tests/legacy/golden`（10 個檔案 43 項）、E2E `patch-anchors`、`smoke` 通過。
   - 快速檢查：W2——patches --check、check:locales、pack；`wire-multi`、`wire-colors`、`wire-kind`、E2E `create-and-wire`、`export-dialog`、`patch-anchors` 通過。
