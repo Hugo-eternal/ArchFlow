@@ -24,7 +24,7 @@ const root = path.resolve(new URL('..', import.meta.url).pathname);
 const dir = path.join(root, 'legacy/patches');
 const HTML = ['legacy/app.zh-Hant.html', 'legacy/app.en.html'];
 const OPEN = '<script id="v2-fix">', CLOSE = '</script></body></html>';
-const STATES = ['start', 'editor', 'selected', 'menu', 'keys', 'tool'];
+const STATES = ['start', 'editor', 'tips', 'selected', 'menu', 'keys', 'tool'];
 
 export function readPatches() {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();

@@ -12,7 +12,7 @@
 | B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框 | `legacy/patches/30-clipboard.js` | — |
 | N2b | 殼層 | 工具列「復原、重做」旁的剪下、複製、貼上按鈕 | `legacy/patches/31-clipboard-buttons.js` | editor: `.af2-cmdbar .af2-group[data-group="history"]` |
-| S2 | 殼層 | 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置 | `legacy/patches/32-selbar-placement.js` | selected: `.af2-selbar` |
+| S2 | 殼層 | 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置 | `legacy/patches/32-selbar-placement.js` | selected: `.af2-selbar`<br>selected: `.zoomtools` |
 | S3 | 殼層 | 右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布） | `legacy/patches/33-context-menu.js` | menu: `[role=menu].af2-ctx`<br>menu: `[role=menu].af2-ctx .af2-menu-item .af2-menu-label` |
 | S4 | 殼層 | 快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V | `legacy/patches/34-shortcut-sheet.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl`<br>keys: `[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd` |
 | S5 | 殼層 | 起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替 | `legacy/patches/35-start-preview.js` | start: `.af2-board .af2-board-stage`<br>start: `.af2-board figcaption` |
@@ -34,3 +34,6 @@
 | W1 | 引擎 | 統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線 | `legacy/patches/77-wire-kind-colors.js` | — |
 | W2 | 引擎 | 多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有 | `legacy/patches/78-wire-multi.js` | — |
 | T1 | 殼層 | 小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC） | `legacy/patches/80-gamma-tuner.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
+| U2 | 殼層 | 首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉 | `legacy/patches/81-tips-compact.js` | tips: `.af2-tips`<br>tips: `.af2-tips-head` |
+| U9 | 殼層 | 殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題 | `legacy/patches/82-type-scale.js` | editor: `.af2-ver`<br>editor: `.af2-insp-kind`<br>editor: `.af2-insp-hint`<br>selected: `.af2-insp-name`<br>selected: `.af2-sb-btn.has-label` |
+| U6 | 殼層 | 浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍放大到 26 px | `legacy/patches/83-selbar-swatches.js` | selected: `.af2-sb-swatches`<br>selected: `.af2-sb-sw` |

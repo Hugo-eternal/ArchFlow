@@ -16,6 +16,9 @@ test('the selection bar avoids blocks and wire labels for every wire and block, 
   await createProject(page, app, { start: '範本' });
   const f = engine(page);
   await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+  // U2/U4: the bar also avoids the tips card; selections here are made in code, so collapse the card the way
+  // the first click on the canvas does
+  await f.evaluate(() => window.afTips?.collapse());
   const items = await f.evaluate(() => [...model.edges.map(e => ({ type: 'edge', id: e.id })), ...model.nodes.map(n => ({ type: 'node', id: n.id }))]);
   for (const zoom of [false, true]) {
     if (zoom) await f.evaluate(() => { camera.z *= 1.15; applyCamera(); });

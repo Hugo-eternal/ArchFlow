@@ -57,4 +57,18 @@ describe('selecting several blocks (N9a)', () => {
     expect((await st()).nodes).toBe(r0.nodes);
     expect(app.errors).toEqual([]);
   });
+
+  it('U10: the multi-select hint leaves the status bar when the multi-selection ends (Esc or a plain click)', async () => {
+    await app.createProject('function');
+    const ids = await app.eval(() => model.nodes.map(n => n.id));
+    const notice = () => app.eval(() => document.getElementById('notice').textContent);
+    await head(ids[0]).click(); await head(ids[1]).click({ modifiers: ['Shift'] });
+    expect(await notice()).toContain('Shift／Ctrl');
+    await app.page.keyboard.press('Escape');
+    expect(await notice()).not.toContain('Shift／Ctrl');
+    await head(ids[0]).click(); await head(ids[1]).click({ modifiers: ['Shift'] });
+    expect(await notice()).toContain('Shift／Ctrl');
+    await head(ids[2]).click();
+    expect(await notice()).not.toContain('Shift／Ctrl');
+  });
 });

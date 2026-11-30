@@ -422,6 +422,23 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] G1 調整格線後連接器（元件庫 FPC／板對板／線束、LCD 模組的 CN1）接點、編號與連線錯位（使用者回報）
 - [x] 發佈 V2.11.0（2026-11-29，使用者同意發佈）
 
+### 架構圖介面評審（2026-11-30，使用者要求依全部建議逐項修正；建議順序 U1→U3→U2→U4→U9，其餘依編號）
+評審報告的現象、原因與建議見 commit 訊息與 CHANGELOG；每項一個 commit。
+- [x] U1 「格線與對齊」打開舊版功能列，對齊功能分散三處（高；可直接改引擎）
+- [x] U2 首次提示卡長時間蓋住畫布左下（高；只能在殼層之後補丁）
+- [x] U3 接腳有兩套不同的編輯介面（高；可直接改引擎）
+- [x] U4 浮動元件互相遮擋（縮放、選取列、右鍵選單）（中；引擎＋殼層補丁）
+- [x] U5 新增方塊會疊在文字框上（中；可直接改引擎）
+- [x] U6 選取列的方塊配色點難以分辨（中；只能在殼層之後補丁）
+- [x] U7 方塊屬性面板太長、重複（中；可直接改引擎）
+- [x] U8 匯出視窗選項被固定按鈕擋住（中；可直接改引擎）
+- [x] U9 字級與灰色太多種，說明文字對比不足（中；可直接改引擎）
+- [x] U10 狀態列訊息過期（中；可直接改（補丁檔））
+- [x] U11 屬性面板頂端與線路名稱下方有空白（低；可直接改引擎）
+- [x] U12 中鍵不能平移；平移提示對比低（低；可直接改引擎）
+- [x] U13 線路顏色色票換行；區域框面板圖示不一致（低；引擎＋殼層補丁）
+- [x] U14 窄螢幕「適合畫面」沒有扣掉屬性面板（低；可直接改引擎）
+
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。
 - **已完成**（細節見 `CHANGELOG-V2.md`）：O8、O6、O1、O3、B2+D9、B1、B3、O5、F1–F9、D4、D5、D7、D8、D17–D23。
@@ -478,6 +495,23 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **W1 完成**：引擎補丁 `77-wire-kind-colors.js`（`window.afKindColors`；顏色存在 `model.afKindColors`，訊號線同步 `afLineDefaults.color`；面板區塊 `#v2fKindColors` 在未選取時的屬性面板）；`70-wire-legend.js` 的簽章包含顏色。
 - **W2 完成**：`mountWire`（L2983）新增「線數」欄位；引擎補丁 `78-wire-multi.js`（`afDrawPost` 在 `#edges` 畫斜線與數字，`window.afSetWireLines`；存在線上的 `afLines`）。
 - **V2.12.1 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.12.1'`）。內容：X3。依使用者指示不跑完整驗證，只跑快速檢查；最後一次完整驗證是 c9ebe7c（W2 後）。
+- **U1 完成**：L1876 工作區只放格線列（對齊按鈕留在多選面板）；L1882 `rfApply` 後 `mPlace()` 把 `#rfPanels` 變成按鈕下方的彈出面板（`.m-pop`），`mClose` 處理 Esc 與點外面（window 捕捉階段：畫布在 window 上攔截事件）；L1873 樣式。
+- **U3 完成**：L310 接點的 pointerdown 改為 `select({type:'node',id,port})`；L329 刪除時 `selection.port` 仍只刪接點；L314 移除接點專用的舊面板分支（`ioSettings` 單獨顯示）；L1247 用 `selection.port`；`enhance()`（L3040）標亮該列並捲到可見；L2544 樣式 `.af15-port.is-focus`。
+- **U2 完成**：殼層補丁 `81-tips-compact.js`（`window.afTips`）；產生器 `STATES` 與 `patch-anchors` 新增 `tips` 狀態（建立專案後、標記提示已讀之前）。
+- **U4 完成**：L336 `fit` 上 52／下 70 px 邊界（圖例與縮放控制）；補丁 `32-selbar-placement.js` 障礙物加入 `.zoomtools` 與 `.af2-tips`（固定定位元素用 `getClientRects` 判斷可見）、右鍵選單開啟時隱藏選取列。黃金檔 `layout`（power、scrambled）只有 camera.y 改變 9 px，已更新。
+- **U9 完成**：引擎規則就地修改：`.empty-inspector`、`.p13-hint`、`.gg-help`、`.rc-muted`、`.custom-caption`、`.add-custom-style`、自訂外觀按鈕文字色、`.p13-unit>span` 改為 ≥ 4.5:1 的灰；`.af15-hint`／`.af15-ports-hint` 12 px；補丁 `10-view-switch`（`.v2f-hint`）、`70-wire-legend`（圖例 12 px）；殼層字級用新殼層補丁 `82-type-scale.js`。字級表：10（接腳標籤）、11、12、13、14、15、18、24。
+- **U5 完成**：L1917 新增方塊找空位時，`freeTextBounds()` 的文字框（四周 10 單位）也算障礙。
+- **U6 完成**：殼層補丁 `83-selbar-swatches.js`（只有 CSS）。
+- **U7 完成**：L10518 `syncAll` 依各接腳是否一致切換 `.af-pos-collapsed`；L10523「全部」列加「個別設定」按鈕（狀態 `window.afPinEach`）；L2544 樣式。
+- **U8 完成**：L251 匯出視窗標記：解析度與勾選項移到可讀性提示之前，「匯出檔案」移到 `.dialog-body` 外的 `.export-foot`；N5 的黏貼按鈕樣式改為頁尾與 flex 版面（視窗高度不足時只有選項區捲動）。
+- **U10 完成**：補丁 `60-multi-select.js`：記住多選提示文字（`multiHint`），`paintMulti` 在少於兩個方塊時若狀態列仍是這段提示就清除。
+- **U11 完成**：L2544 樣式：面板第一個區塊（略過隱藏的 `.af2-arranged-mark`）不畫上框線、不留上方間距；`.p13-section` 下方內距 18→4 px、最後一個欄位不留下邊距。
+- **U12 完成**：L317 畫布捕捉階段處理中鍵（`ev.button===1`）：直接設定平移拖曳並阻止選取、阻止瀏覽器自動捲動；畫布提示 `#view::after` 文字色 #61758c→#4d5f72。
+- **U13 完成**：L2725 區域框標題：虛線框圖示（隱藏殼層的游標 svg）、字級 12／15 px；`.af15-swatches` 改為單列格線（9 欄平均分配、最大 22 px，自訂色的 label 對齊）。
+- **U14 完成**：L317 畫布 `ResizeObserver`：尺寸改變時保持畫面中央的點不動；原本整張圖都看得到、改變後放不下時重新「適合畫面」（時程設計不處理）。評審建議的「1366 px 以下預設收合屬性面板」未做：收合會讓使用者找不到設定，改用此項處理圖面被切掉的問題。
+- **完整驗證第一次失敗**：`inspector.layout`（N6）預設色票會換行，U13 改成一列後前提不成立；改為檢查不換行、標籤仍對齊（有意的行為改變）。
+- **V2.13.0 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.13.0'`）。內容：U1–U14。發佈 commit 只改版本常數與文件，跑快速檢查；完整驗證在相同程式碼（2c180f0）已通過。之後修正發 V2.13.1…，新功能發 V2.14。
+- **下一項**：等待使用者的新需求。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
 - **V2.12.0 已發佈**（2026-11-30，使用者要求正式發佈；`AF_VERSION='V2.12.0'`）。內容：T1、T2、X1、B19、X2、W1、W2。發佈時使用者指示不跑完整驗證：發佈 commit 只改版本常數與文件，只跑快速檢查（patches --check、check:locales、pack）；最後一次完整驗證是 W2 後（c9ebe7c，內容與此版相同）。之後修正發 V2.12.1…，新功能發 V2.13。
@@ -506,6 +540,21 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 完整驗證：U1–U14 後（b3560d0）——patches、locales、pack、`test:legacy` 58 個檔案 253 項、`test:legacy:e2e` 42 項全部通過（E2E 另外執行：v2:check 的 590 秒逾時截斷在 E2E 階段）。
+  - 快速檢查：U14——patches --check、check:locales、pack；unit golden、zoom／template／view／schedule 相關；E2E resize-center、floating-overlap、selbar、smoke、designs-save-reopen
+  - 快速檢查：U13——patches --check、check:locales、pack；unit golden、frame／text／wire 相關；E2E swatch-row、frames-panel、type-scale
+  - 快速檢查：U12——patches --check、check:locales、pack；unit core.*、golden；E2E middle-pan、create-and-wire、context-menu
+  - 快速檢查：U11——patches --check、check:locales、pack；unit golden；E2E inspector-top、shell-ids
+  - 快速檢查：U10——patches --check、check:locales、pack；unit core.multiselect、core.multimove、core.align
+  - 快速檢查：U8——patches --check、check:locales、pack；unit export.*；E2E export-layout、export-dialog、export-and-language
+  - 快速檢查：U7——patches --check、check:locales、pack；unit ports-compact、port-select、pin／port／label 相關、golden；E2E shell-ids、patch-anchors
+  - 快速檢查：U6——patches --check、check:locales、pack；E2E selbar-swatches、patch-anchors、selbar
+  - 快速檢查：U5——patches --check、check:locales、pack；unit core.add（新增項目，未修正前會失敗）、golden；E2E new-block-name、create-and-wire
+  - 快速檢查：U9——patches --check、check:locales、pack；unit golden、wire-colors、wire-kind、parts.blocks；E2E type-scale、patch-anchors、smoke、selbar
+  - 快速檢查：U4——patches --check、check:locales、pack；unit golden（含 layout 更新）、templates.zoom；E2E floating-overlap、selbar、context-menu、patch-anchors
+  - 快速檢查：U2——patches --check、check:locales、pack；E2E tips-compact、patch-anchors（含新 tips 狀態）、start-screen、smoke
+  - 快速檢查：U3——patches --check、check:locales、pack；unit port-select、core.pinside、power.pins、conn.grid、wire-*、io.*、export.*、golden（22 檔 89 項）；E2E create-and-wire、context-menu、selbar、shell-ids、patch-anchors
+  - 快速檢查：U1——patches --check、check:locales、pack；unit conn.grid、core.align、core.multiselect、golden；E2E grid-popover、patch-anchors、shell-ids
   - 完整驗證（`npm run v2:check`）：W2 後（X2、W1、W2 一起推送前）——`test:legacy` 56 個檔案 248 項、`test:legacy:e2e` 32 項全部通過。
   - 快速檢查：X3——patches --check、check:locales、pack；`text.schedule`（改寫）、`text.style`、`schedule.*`、`tests/legacy/golden`（10 個檔案 43 項）、E2E `patch-anchors`、`smoke` 通過。
   - 快速檢查：W2——patches --check、check:locales、pack；`wire-multi`、`wire-colors`、`wire-kind`、E2E `create-and-wire`、`export-dialog`、`patch-anchors` 通過。

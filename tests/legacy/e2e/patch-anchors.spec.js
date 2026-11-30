@@ -31,6 +31,12 @@ test('every shell patch finds its anchors in each state', async ({ page }) => {
   }
 
   await createProject(page, app, { start: '範本' });
+  // tips: the first-run tips card (a fresh profile shows it after a project is created)
+  if (states.has('tips')) {
+    await expect(app.locator('.af2-tips')).toBeVisible();
+    expect(await missing(page, 'tips')).toEqual([]);
+    seen.push('tips');
+  }
   await f.evaluate(() => { localStorage.setItem('archflow-v2-tips-seen', '1'); });
   expect(await missing(page, 'editor')).toEqual([]);
   seen.push('editor');
