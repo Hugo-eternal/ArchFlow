@@ -1,7 +1,7 @@
 // module: designs:function — v2-fix LM2 (docs/lcd-module.md §2–3): the LCD module's driver ICs (1–3, default 2, on the
 // glass edge, names "TDDI 1"… or edited), one FPC and connector per IC, default pins VDD AVDD AVEE VGH VGL (power) and
 // LVDS (bus input), no GND. Wires end on the connector pins (the node's ports, on the grid); renaming or reordering pins
-// keeps the wires by name; removed pins / connectors take their wires; "wired pins only"; connectors never overlap.
+// keeps the wires by name; removed pins / connectors take their wires; connectors never overlap.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -41,7 +41,8 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
 
   it('defaults: two ICs on the left glass edge, CN1 and CN2 with VDD AVDD AVEE VGH VGL LVDS on the outer edge, on the grid', async () => {
     const s = await state(app);
-    expect(s.a).toMatchObject({ ics: 2, icBase: 'TDDI', icNames: ['', '', ''], only: false, side: 'l' });
+    expect(s.a).toMatchObject({ ics: 2, icBase: 'TDDI', icNames: ['', '', ''], side: 'l' });
+    expect(s.a.only).toBeUndefined(); // LM8f: no "wired pins only"
     expect(s.ports.map(p => [p.cn, p.name, p.type, p.bus])).toEqual([0, 1].flatMap(cn => [['VDD', 'power'], ['AVDD', 'power'], ['AVEE', 'power'], ['VGH', 'power'], ['VGL', 'power'], ['LVDS', 'in']].map(([nm, t]) => [cn, nm, t, nm === 'LVDS'])));
     expect(new Set(s.ports.map(p => p.side))).toEqual(new Set(['l']));
     for (const p of s.ports) expect(Math.round(p.at) % 10, p.name).toBe(0);
@@ -88,17 +89,6 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
     expect(s.edges.length).toBe(2);
     expect(s.notice).toMatch(/1 條接在已移除腳位上的線已刪除/);
     expect(await app.eval(() => window.afLcd.icName(model.nodes.find(x => x.afSym === 'lcd'), 0))).toBe('Source IC');
-  });
-
-  it('"wired pins only" hides the other rows (+N) and makes the connector shorter; the wires stay', async () => {
-    const before = await state(app);
-    await panel(app, async ({ P }) => { P.querySelector('.af50-only input').click(); });
-    const s = await state(app);
-    expect(s.ports.map(p => p.name)).toEqual(['VDD', 'LVDS']);
-    expect(s.cns[0][1] - s.cns[0][0]).toBeLessThan(before.cns[0][1] - before.cns[0][0]);
-    expect(s.edges.length).toBe(2);
-    expect(await app.eval(() => document.querySelector('.lcd-more')?.textContent)).toBe('+4');
-    await panel(app, async ({ P }) => { P.querySelector('.af50-only input').click(); });
   });
 
   it('moving the ICs to another edge or turning the module keeps the wires; ports follow the side', async () => {

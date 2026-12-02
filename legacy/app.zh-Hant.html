@@ -11727,7 +11727,7 @@ window.afLcd = { shape: lcdShape, decorate: lcdDecorate, panel: lcdPanel, layout
  */
 // docs/lcd-module.md §2–3. Registers on the LM1 extension points (90-lcd-module.js). Saved in afLcd:
 //   ics (1–3), icBase ('TDDI'…; names are "TDDI 1", "TDDI 2" unless edited), icNames[i] ('' = automatic),
-//   pins[i] (pin names of connector CN(i+1), one per row), only (show wired pins only).
+//   pins[i] (pin names of connector CN(i+1), one per row). (LM8f: no "wired pins only" — a saved `only` is ignored.)
 // The ICs sit in the glass edge (afLcd.side, which R turns); each has an FPC to its own connector outside the glass.
 // Wires end only on connector pins: the node's ports, one per visible row, on the node's outer edge on that side,
 // carrying afCn (connector) and afPin (row). Port ids are kept by (afCn, afPin), so renaming or reordering keeps wires;
@@ -11766,7 +11766,6 @@ lcdCleanSteps.push(function driversClean(raw, out) {
   out.icBase = LCD_IC_BASES.includes(raw.icBase) ? raw.icBase : (typeof raw.icBase === 'string' && raw.icBase.trim() ? raw.icBase.trim().slice(0, 16) : 'TDDI');
   out.icNames = [0, 1, 2].map(i => typeof raw.icNames?.[i] === 'string' ? raw.icNames[i].trim().slice(0, 16) : '');
   out.pins = [0, 1, 2].map(i => { const p = raw.pins?.[i]; if (!Array.isArray(p)) return [...LCD_PINS]; const c = p.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : ''); return c.length ? c : [...LCD_PINS]; });
-  out.only = raw.only === true;
   out.ptypes = [0, 1, 2].map(i => out.pins[i].map((_, j) => LCD_KINDS.includes(raw.ptypes?.[i]?.[j]) ? raw.ptypes[i][j] : ''));
   // LM7b: the FPC look (a preset or a custom #rrggbb fill) and how many traces each FPC shows
   out.fpcColor = LCD_FPC_COLORS[raw.fpcColor] || /^#[0-9a-f]{6}$/i.test(raw.fpcColor || '') ? String(raw.fpcColor).toLowerCase() : 'copper';
@@ -11785,7 +11784,7 @@ function lcdRows(n, a, d) {
   const rows = [];
   for (const cn of lcdConns(a)) {
     const i = cn.i, pins = cn.pins, wired = new Set((n.ports || []).filter(p => p.afCn === i && live.has(p.id)).map(p => p.afPin));
-    let vis = pins.map((_, j) => j); if (a.only && wired.size) vis = vis.filter(j => wired.has(j));
+    const vis = pins.map((_, j) => j); void wired;
     rows.push({ vis, hidden: pins.length - vis.length });
   }
   return rows;
@@ -11923,7 +11922,6 @@ lcdPanelSteps.push(function driversPanel(n, root) {
     ta.addEventListener('blur', save); l.append(cap, ta); body.append(l);
     body.append(lcdTypeList(cur, cur.map((x, j) => lcdKindOf(lcdKindType(cn.types[j], x))), (j, kind) => { const types = cur.map((x, q) => q === j ? kind : (cn.types[q] || '')); lcdApply(n, cn.save([...cur], types), T(`${cur[j]} 改為${lcdKindLabel(kind)}腳。`, `${cur[j]} is now a ${lcdKindLabel(kind)} pin.`)); }));
     const hint = document.createElement('p'); hint.className = 'af23-hint'; hint.textContent = T('類型預設依名稱（VDD、AVDD 這類為電源，GND 為接地，LVDS 為匯流排），可逐腳改；電源腳接出的線自動為電源線，匯流排腳為匯流排。不含 GND，可自行加入。', 'Types follow the names (VDD, AVDD… power, GND ground, LVDS bus) and can be changed per pin; wires from power pins become power wires, from bus pins bus wires. GND is not included; add it if needed.'); body.append(hint); }
-  { const l = document.createElement('label'); l.className = 'af41-check af50-only'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.only; cb.onchange = () => lcdApply(n, { only: cb.checked }, cb.checked ? T('只顯示已接線的腳位。', 'Showing wired pins only.') : T('顯示全部腳位。', 'Showing all pins.')); l.append(cb, document.createTextNode(T('只顯示已接線的腳位', 'Show wired pins only'))); body.append(l); }
   // LM7b: FPC colour (presets + custom) and trace count, for every FPC of the module (the backlight's too)
   { const row = document.createElement('div'); row.className = 'af24-orient af50-fpc-color'; const lab = document.createElement('span'); lab.textContent = T('FPC 顏色', 'FPC colour'); const g = document.createElement('div'); g.className = 'af50-swatches'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', lab.textContent);
     for (const [key, c] of Object.entries(LCD_FPC_COLORS)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'af50-sw'; b.style.background = c[0]; b.style.borderColor = c[1]; b.title = T(c[3], c[4]); b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(a.fpcColor === key)); b.onclick = () => lcdApply(n, { fpcColor: key }, T(`FPC 改為${c[3]}。`, `FPC colour: ${c[4]}.`)); g.append(b); }
