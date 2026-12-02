@@ -46,3 +46,4 @@
 | LM5 | 引擎 | LCD 模組背光：模塊上的摘要（型式・區數／燈條、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫） | `legacy/patches/96-lcd-summary.js` | — |
 | LM6 | 引擎 | LCD 模組 GOA：在與 IC 邊垂直的玻璃邊畫淡紫色斜線帶並標「GOA」，可選無／單側／雙側（示意，不能接線） | `legacy/patches/97-lcd-goa.js` | — |
 | LM10 | 殼層 | 選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」 | `legacy/patches/98-lcd-head.js` | selected: `.af2-insp-head .af2-insp-kind` |
+| LM12c | 引擎 | LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方 | `legacy/patches/99-lcd-panel.js` | — |

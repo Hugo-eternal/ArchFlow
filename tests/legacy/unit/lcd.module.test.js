@@ -74,18 +74,23 @@ describe('LCD module (LM1)', () => {
     expect(await glyph(app, id)).toMatchObject({ name: '10.25 inch Display', sub: '1920 × 720', aa: false, diag: false, inch: null });
   });
 
-  it('the panel is grouped: 面板, 驅動 IC, FPC 與連接器, 背光 — collapsible, and a closed group stays closed (user 2026-12-02)', async () => {
+  it('the panel is grouped (面板 open by default, the others closed, remembered); LM12c: 進階 boxes, evaluation up front', async () => {
     const r = await app.eval(async () => {
-      const wait = ms => new Promise(r => setTimeout(r, ms)), n = model.nodes.find(x => x.afSym === 'lcd'); select({ type: 'node', id: n.id }); await wait(250);
+      const wait = ms => new Promise(r => setTimeout(r, ms)), n = model.nodes.find(x => x.afSym === 'lcd');
+      n.afLcd.bl = { ...n.afLcd.bl, type: 'direct' }; window.afLcd.layout(n); render(); select({ type: 'node', id: n.id }); await wait(250);
       const groups = () => [...document.querySelectorAll('#inspector .af50-group')].map(d => [d.querySelector('summary').textContent, d.open]);
-      const g0 = groups(); document.querySelector('#inspector .af50-group[data-lcd-group="ic"]').open = false; await wait(50);
+      const g0 = groups(); document.querySelector('#inspector .af50-group[data-lcd-group="ic"]').open = true; await wait(50);
       select(null); await wait(100); select({ type: 'node', id: n.id }); await wait(250); const g1 = groups();
-      document.querySelector('#inspector .af50-group[data-lcd-group="ic"]').open = true; await wait(50);
-      return { g0, g1, fpcHasLvds: !!document.querySelector('#inspector [data-lcd-group="fpc"] .af24-seg[aria-label="LVDS 輸入"]') };
+      document.querySelector('#inspector .af50-group[data-lcd-group="ic"]').open = false; await wait(50);
+      const P = document.getElementById('inspector'), adv = k => P.querySelector(`[data-lcd-adv="${k}"]`), bl = P.querySelector('[data-lcd-group="bl"] > .af50-gbody');
+      const order = [...bl.children].map(c => c.classList.contains('af50-eval') ? 'eval' : c.querySelector?.('[aria-label="型式"]') ? 'type' : '').filter(Boolean);
+      return { g0, g1, advs: ['panel', 'ic', 'fpc', 'bl'].map(k => [k, !!adv(k), adv(k)?.open]), vfInAdv: [...adv('bl').querySelectorAll('.af50-num')].some(f => f.textContent.startsWith('Vf')), lvdsInAdv: !!adv('fpc').querySelector('[aria-label="LVDS 輸入"]'), scaleInAdv: !!adv('panel').querySelector('#af50-scale'), order, turn: P.querySelector('.af50-turn')?.textContent };
     });
-    expect(r.g0).toEqual([['面板', true], ['驅動 IC', true], ['FPC 與連接器', true], ['背光', true]]);
-    expect(r.g1[1]).toEqual(['驅動 IC', false]);
-    expect(r.fpcHasLvds).toBe(true);
+    expect(r.g0).toEqual([['面板', true], ['驅動 IC', false], ['FPC 與連接器', false], ['背光', false]]);
+    expect(r.g1[1]).toEqual(['驅動 IC', true]);
+    expect(r.advs).toEqual([['panel', true, false], ['ic', true, false], ['fpc', true, false], ['bl', true, false]]);
+    expect(r).toMatchObject({ vfInAdv: true, lvdsInAdv: true, scaleInAdv: true, order: ['type', 'eval'], turn: '↻ 90°' });
+    await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.bl = { ...n.afLcd.bl, type: 'none' }; window.afLcd.layout(n); render(); commit(); });
   });
 
   it('R turns it clockwise: orientation flips, the glass edge moves l → t → r → b, the glass keeps its centre, one undo step each', async () => {
