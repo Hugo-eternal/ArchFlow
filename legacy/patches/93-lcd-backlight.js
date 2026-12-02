@@ -21,7 +21,7 @@ function lcdBluAuto(name) { const s = String(name || '').trim(); return /^LED\s*
 function lcdBluPins(bl) {
   if (bl.type === 'none') return [];
   const def = LCD_BL_DEF[bl.type], names = bl.pins || def.map(x => x[0]), types = bl.pins ? (bl.types || []) : def.map(x => x[1]);
-  return names.map((nm, j) => ({ name: nm, type: ['power', 'signal', 'bus'].includes(types[j]) ? types[j] : lcdBluAuto(nm) }));
+  return names.map((nm, j) => ({ name: nm, type: LCD_KINDS.includes(types[j]) ? types[j] : lcdBluAuto(nm) }));
 }
 /** Board evaluation: total LEDs, string voltage, total current, power. */
 function lcdBluEval(bl) { const leds = bl.ser * bl.par, v = bl.ser * bl.vf, i = bl.par * bl.ifmA; return { leds, v: +v.toFixed(2), mA: +i.toFixed(1), w: +(v * i / 1000).toFixed(2) }; }
@@ -31,7 +31,7 @@ lcdCleanSteps.push(function bluClean(raw, out) {
   const pins = Array.isArray(b.pins) && b.pins.length ? b.pins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
   out.bl = { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser, 1, 99, 8), par: lcdNum(b.par, 1, 99, 12), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
     zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers, 1, 8, 2),
-    pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => ['power', 'signal', 'bus'].includes(b.types[j]) ? b.types[j] : '') : null };
+    pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => LCD_KINDS.includes(b.types[j]) ? b.types[j] : '') : null };
 });
 
 /* ---------- geometry ---------- */
@@ -137,14 +137,7 @@ lcdPanelSteps.push(function bluPanel(n, body) {
       lcdRemapPins(n, LCD_BLU_CN, names, next); const old = new Map(pins.map(p => [p.name, bl.pins ? (bl.types?.[names.indexOf(p.name)] || '') : ''])); lcdBl(n, { pins: next, types: next.map(x => old.get(x) || '') }, T(`BLU 連接器已更新為 ${next.length} 腳。`, `BLU connector now has ${next.length} pins.`)); };
     ta.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); save(); } if (ev.key === 'Escape') { ta.value = names.join('\n'); ta.blur(); } });
     ta.addEventListener('blur', save); l.append(cap, ta); body.append(l); }
-  { const list = document.createElement('div'); list.className = 'af50-blu-types';
-    pins.forEach((p, j) => { const row = document.createElement('label'); row.className = 'af50-blu-type'; const nm = document.createElement('span'); nm.textContent = p.name; const sel = document.createElement('select');
-      for (const [v, t] of [['power', T('電源', 'Power')], ['signal', T('訊號', 'Signal')], ['bus', T('匯流排', 'Bus')]]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }
-      sel.value = p.type === 'gnd' ? 'power' : p.type; sel.setAttribute('aria-label', T(`${p.name} 類型`, `${p.name} type`));
-      sel.addEventListener('keydown', ev => ev.stopPropagation());
-      sel.onchange = () => { const types = names.map((x, q) => q === j ? sel.value : (bl.pins ? (bl.types?.[q] || '') : pins[q].type)); lcdBl(n, { pins: [...names], types }, T(`${p.name} 改為${sel.options[sel.selectedIndex].text}腳。`, `${p.name} is now a ${sel.value} pin.`)); };
-      row.append(nm, sel); list.append(row); });
-    body.append(list); }
+  body.append(lcdTypeList(names, pins.map(p => p.type), (j, kind) => { const types = names.map((x, q) => q === j ? kind : (bl.pins ? (bl.types?.[q] || '') : pins[q].type)); lcdBl(n, { pins: [...names], types }, T(`${names[j]} 改為${lcdKindLabel(kind)}腳。`, `${names[j]} is now a ${lcdKindLabel(kind)} pin.`)); }));
   if (bl.pins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'af24-flip af50-auto'; b.textContent = T('BLU 腳位還原預設', 'Default BLU pins'); b.onclick = () => { lcdRemapPins(n, LCD_BLU_CN, names, LCD_BL_DEF[bl.type].map(x => x[0])); lcdBl(n, { pins: null, types: null }, T('BLU 腳位已還原預設。', 'Default BLU pins restored.')); }; body.append(b); }
 });
 lcdValidateSteps.push(function bluValidate(n, s) { for (const p of n.ports || []) { const q = (s.ports || []).find(x => x && x.id === p.id); if (q && q.afCn === LCD_BLU_CN && Number.isInteger(q.afPin) && q.afPin >= 0 && q.afPin < LCD_MAXPINS) { p.afCn = LCD_BLU_CN; p.afPin = q.afPin; } } });

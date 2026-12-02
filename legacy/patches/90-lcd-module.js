@@ -56,7 +56,7 @@ function lcdGeom(n, g) {
 }
 /** Size, ports and names from afLcd; returns how many wires were removed with ports that no longer exist. */
 function lcdLayout(n, g, d = model) {
-  if (!n?.afLcd) return 0; const z = lcdGeom(n, g); n.w = z.w; n.h = z.h; n.partNumber = lcdName(n.afLcd); n.title = n.afLcd.sub || '';
+  if (!n?.afLcd) return 0; n.afLcd = lcdClean(n.afLcd); /* settings changed in place stay consistent (e.g. one type per pin) */ const z = lcdGeom(n, g); n.w = z.w; n.h = z.h; n.partNumber = lcdName(n.afLcd); n.title = n.afLcd.sub || '';
   const pool = [...(n.ports || [])], ports = []; for (const f of lcdLayoutSteps) ports.push(...(f(n, z, d, pool) || []));
   n.ports = ports; return lcdDropWires(n, new Set(ports.map(p => p.id)), d);
 }

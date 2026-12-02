@@ -19,11 +19,12 @@ lcdCleanSteps.push(function fpcLvdsClean(raw, out) {
   out.fpc = raw.fpc === 'merged' ? 'merged' : 'each';
   out.lvdsPorts = +raw.lvdsPorts === 2 ? 2 : 1;
   out.cascade = raw.cascade !== false; // the spec's default style shows SYNC between the ICs
+  out.mtypes = Array.isArray(raw.mtypes) ? raw.mtypes.slice(0, LCD_MAXPINS).map(x => LCD_KINDS.includes(x) ? x : '') : null;
   out.mpins = Array.isArray(raw.mpins) && raw.mpins.length ? raw.mpins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
 });
 lcdConnSteps.push(function mergedConn(a, list) {
   if (a.fpc !== 'merged' || a.ics < 2) return list;
-  return [{ i: 0, ics: [...Array(a.ics).keys()], pins: lcdMergedPins(a), save: pins => ({ mpins: pins }) }];
+  return [{ i: 0, ics: [...Array(a.ics).keys()], pins: lcdMergedPins(a), types: a.mtypes || [], save: (pins, types) => ({ mpins: pins, mtypes: types }) }];
 });
 
 /** Apply an afLcd patch that changes the connectors; each wired port moves to the pin named map(cn, name) → [cn, name]. */
@@ -43,7 +44,7 @@ const lcdExpand = list => list.flatMap(x => lcdLvdsBase(x) ? [x.trim() + ' Odd',
 const lcdContract = list => { const out = []; for (const x of list) { const m = /^(LVDS\d*) (Odd|Even)$/i.exec(String(x).trim()); if (!m) { out.push(x); continue; } if (!out.includes(m[1])) out.push(m[1]); } return out; };
 function lcdSetLvds(n, ports) {
   const a = n.afLcd; if (a.lvdsPorts === ports) return;
-  const f = ports === 2 ? lcdExpand : lcdContract, patch = { lvdsPorts: ports, pins: a.pins.map(f), mpins: a.mpins ? f(a.mpins) : null };
+  const f = ports === 2 ? lcdExpand : lcdContract, pins = a.pins.map(f), patch = { lvdsPorts: ports, pins, ptypes: pins.map((p, i) => lcdTypesByName(a.pins[i], a.ptypes?.[i], p)), mpins: a.mpins ? f(a.mpins) : null, mtypes: a.mpins ? lcdTypesByName(a.mpins, a.mtypes, f(a.mpins)) : null };
   lcdSwitch(n, patch, (cn, name) => [cn, ports === 2 ? (lcdLvdsBase(name) ? name.trim() + ' Odd' : name) : String(name).replace(/^(LVDS\d*) (Odd|Even)$/i, '$1')],
     ports === 2 ? T('LVDS 改為 2 Port（Odd／Even）。', 'LVDS now 2 ports (Odd / Even).') : T('LVDS 改為 1 Port。', 'LVDS now 1 port.'));
 }

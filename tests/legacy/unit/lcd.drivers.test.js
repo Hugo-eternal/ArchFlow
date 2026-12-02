@@ -136,6 +136,22 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
     await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); Object.assign(n.afLcd, { fpcColor: 'copper', fpcLines: 4 }); n.afLcd.bl = { ...n.afLcd.bl, type: 'none' }; window.afLcd.layout(n); render(); commit(); });
   });
 
+  it('each IC connector pin has a type (電源／接地／訊號／匯流排), from its name until changed; it follows renames (LM7c)', async () => {
+    await panel(app, async ({ P }) => { const ta = P.querySelector('.af50-pins textarea'); ta.value = 'Power\nVDD\nLVDS'; ta.dispatchEvent(new Event('blur')); });
+    const kinds = () => app.eval(() => [...document.querySelectorAll('#inspector .af50-pin-types select')].map(s => [s.closest('label').querySelector('span').textContent, s.value]));
+    await panel(app, async () => {});
+    expect(await kinds()).toEqual([['Power', 'signal'], ['VDD', 'power'], ['LVDS', 'bus']]);
+    await panel(app, async ({ P }) => { const s = P.querySelector('.af50-pin-types select'); s.value = 'power'; s.dispatchEvent(new Event('change')); });
+    let r = await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return { port: n.ports.find(p => p.afCn === 0 && p.name === 'Power').type, ink: document.getElementById(n.id).querySelector('.lcd-pin').getAttribute('fill'), t: n.afLcd.ptypes[0] }; });
+    expect(r).toEqual({ port: 'power', ink: '#A2541A', t: ['power', '', ''] });
+    await panel(app, async ({ P }) => { const ta = P.querySelector('.af50-pins textarea'); ta.value = 'GND\nPower\nVDD\nLVDS'; ta.dispatchEvent(new Event('blur')); });
+    await panel(app, async () => {});
+    expect(await kinds()).toEqual([['GND', 'gnd'], ['Power', 'power'], ['VDD', 'power'], ['LVDS', 'bus']]);
+    await app.eval(() => window.afLcd.setLvds(model.nodes.find(x => x.afSym === 'lcd'), 2));
+    expect(await app.eval(() => model.nodes.find(x => x.afSym === 'lcd').afLcd.ptypes[0])).toEqual(['', 'power', '', '', '']);
+    await app.eval(() => window.afLcd.setLvds(model.nodes.find(x => x.afSym === 'lcd'), 1));
+  });
+
   it('is saved and reopened with its ICs, pins and wires; the export draws ICs and connectors', async () => {
     const before = await state(app);
     const svg = await app.eval(() => exportSvgDocument(false).source);
