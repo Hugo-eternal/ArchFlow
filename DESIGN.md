@@ -60,7 +60,7 @@ typography:
     lineHeight: 1.5
   pin-badge:
     fontFamily: "Source Han Sans TC, Noto Sans CJK TC, Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
-    fontSize: "10px"
+    fontSize: "11px"
     fontWeight: 700
     lineHeight: 1
   block-title:
@@ -240,10 +240,10 @@ ArchFlow 是一張安靜的繪圖桌：灰綠的檯面（#ECEFED）圍著一張�
 - **Body**（400，13 px，1.5）：介面正文、面板欄位、清單。
 - **Label**（500，12 px）：工具列標籤、分段開關、狀態列。
 - **Caption**（400，11 px）：快速鍵提示、次要說明。
-- **Pin Badge**（700，10 px）：接腳方向標籤（IN／I/O／PWR）；字級表中唯一的 10 px。
+- **Pin Badge**（700，11 px）：接腳方向標籤（IN／I/O／PWR）；AU7（2026-12-02）起由 10 px 改為 11 px。
 
 ### Named Rules
-**The One Scale Rule.** 介面文字只用 10、11、12、13、14、15、18、24 px（V2.13.0 U9 起，E2E `type-scale` 把關）；不用半像素字級。18 px 只給圖示字元；10 px 只給接腳標籤。
+**The One Scale Rule.** 介面文字只用 11、12、13、14、15、18、24 px（V2.13.0 U9 起，E2E `type-scale` 把關；AU7 起不再有 10 px）；不用半像素字級。18 px 只給圖示字元。
 
 **The One Family Rule.** 中英文共用同一套黑體；等寬字只用在數值、位址與程式碼。
 
@@ -323,7 +323,7 @@ ArchFlow 是一張安靜的繪圖桌：灰綠的檯面（#ECEFED）圍著一張�
 選取方塊或線路後浮在其上方的深色快捷列：繪圖墨底、白字、10 px 圓角、內距 4 px，含名稱、輸入／輸出、配色點與刪除。它是介面中唯一的深色元件，代表「正在處理圖上的這個東西」。
 
 ### Pin Badges（Signature）
-接腳方向標籤：10 px、字重 700、6 px 圓角。IN 用淡藍曬底與主色字；PWR 用淡銅底與深銅字（#8A5A16）；I/O 用淡灰底與淡墨字。
+接腳方向標籤：11 px、字重 700、6 px 圓角。IN 用淡藍曬底與主色字；PWR 用淡銅底與深銅字（#8A5A16）；I/O 用淡灰底與淡墨字。
 
 ### Blocks（Signature）
 畫布上的方塊：紙張或配色底、1 px 淡框、上緣 3 px 類別色條、5 px 圓角、紙張浮起陰影；名稱 20 px 字重 600、副標題與接腳名 13 px；接點為 6 px 白色圓點、1 px 框。連接器為窄條，每 20 px 一腳（格距大於 10 時為兩格），可旋轉 90°。

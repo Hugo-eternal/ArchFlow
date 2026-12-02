@@ -12,6 +12,7 @@
 - **AU4** 不用滑鼠也能操作圖面：左側「專案內容」新增「線路」區（名稱與「起點 → 終點」，可搜尋），Enter／空白鍵選取、Delete 刪除；選取後清單重建時焦點留在同一項（原本掉回頁面，Tab 要從頭來）；單一選取的方塊也能用方向鍵移動（原本只有多選，N9b）；選取與移動由螢幕報讀唸出（`#afA11yLive`）。補丁 `64-keyboard-canvas.js`、`61-multi-move.js`；`updateExplorer` 的項目加上 `data-af-nav`。測試：E2E `keyboard-canvas`。
 - **AU5** SVG 內嵌字型：匯出 SVG 原本只寫字型名稱，沒有思源黑體的電腦會換字、字寬改變。匯出視窗新增「SVG 內嵌字型」（只在 SVG 時出現，預設開啟並記住），下載的 SVG 會加入圖上用到的字重（`@font-face` woff2，每種字重約 2.8 MB；瀏覽器內無法離線子集化）；PNG 與預覽不變。說明文字同步更新。補丁 `79-svg-fonts.js`，L399 下載 SVG 時呼叫 `afSvgFonts`。測試：E2E `svg-fonts`。
 - **AU6** 預留文字（placeholder）看得清楚：起始畫面「新專案」`#A3ADB8`（2.3:1）、左側搜尋框「搜尋任務或元件」`#708291`（4.0:1），以及同樣問題的電源時序表格 `.cell` `#B5BEC6`（約 1.9:1），都改為 `#607386`（4.9:1），直接改原規則。測試：E2E `text-contrast`（新增 AU6 項）。
+- **AU7** 字級表不再有 10 px（使用者決定 2026-12-02）：接腳方向標籤 IN／I/O／PWR（`.af15-tag`，L2524、L2591）、接腳列摘要「輸入／雙向」（L241）、版面預覽小字（L2605）由 10 px 改為 11 px；左側清單小字 `.navitem small`（L2439）由 10.5 px 改為 11 px（AU4 的線路清單用到它，讓 E2E `type-scale` 失敗）。DESIGN.md 與 `.impeccable/design.json` 字級表同步。測試：E2E `type-scale`（允許字級移除 10 px）。
 
 ## V2.14.0（2026-12-02）
 

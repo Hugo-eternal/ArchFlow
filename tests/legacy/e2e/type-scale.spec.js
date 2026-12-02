@@ -1,11 +1,12 @@
 // module: shell — v2-fix U9 (UI review): text in the editor uses one size scale and secondary text is readable.
+// AU7 (2026-12-02, user decision): the pin badges went from 10 to 11 px, so 10 px is no longer allowed.
 // V2.12.1 had 15 sizes (10–24 px with half-pixel steps) and hint text at about 3:1 contrast on white.
-// Allowed: 10 (pin badges), 11, 12, 13, 14, 15, 18 (icon glyphs), 24 (diagram title); contrast ≥ 4.5:1 except
+// Allowed: 11, 12, 13, 14, 15, 18 (icon glyphs), 24 (diagram title); contrast ≥ 4.5:1 except
 // the decorative "/" between the project and design names.
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject } from './helpers.js';
 
-const SCALE = ['10px', '11px', '12px', '13px', '14px', '15px', '18px', '24px'];
+const SCALE = ['11px', '12px', '13px', '14px', '15px', '18px', '24px'];
 const probe = () => {
   const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
   const bg = el => { for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|, 0\)$/.test(c)) return c; } return 'rgb(255, 255, 255)'; };

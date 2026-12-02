@@ -244,7 +244,7 @@
    },
    "pin-badge": {
     "displayName": "Pin Badge",
-    "purpose": "接腳方向標籤（字級表唯一的 10 px）。"
+    "purpose": "接腳方向標籤（11 px，AU7 起）。"
    },
    "mono": {
     "displayName": "Mono",
@@ -376,7 +376,7 @@
    "refersTo": "pin-badge-in",
    "description": "接腳方向：IN 淡藍曬、PWR 淡銅、I/O 淡灰；10 px 字重 700。",
    "html": "<span class=\"ds-pin ds-pin-in\">IN</span> <span class=\"ds-pin ds-pin-pwr\">PWR</span> <span class=\"ds-pin ds-pin-io\">I/O</span>",
-   "css": ".ds-pin{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:26px;padding:0 6px;border-radius:6px;font:700 10px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;letter-spacing:.02em}.ds-pin-in{background:#EAF0F6;color:#2B5C8A}.ds-pin-pwr{background:#F7EBDD;color:#8A5A16}.ds-pin-io{background:#EEF0F2;color:#5F6C77}"
+   "css": ".ds-pin{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:26px;padding:0 6px;border-radius:6px;font:700 11px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;letter-spacing:.02em}.ds-pin-in{background:#EAF0F6;color:#2B5C8A}.ds-pin-pwr{background:#F7EBDD;color:#8A5A16}.ds-pin-io{background:#EEF0F2;color:#5F6C77}"
   },
   {
    "name": "方塊 Block",
