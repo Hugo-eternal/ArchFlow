@@ -128,3 +128,35 @@ describe('LCD module backlight: output edge and name (LM8b, LM8g)', () => {
     s = await blu(app); expect([s.bl.label, s.label, s.title]).toEqual(['', ['BLU・直下式'], 'CN3・BLU']);
   });
 });
+
+describe('LCD module: two backlights (LM8a)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); await setup(app); await set(app, { type: 'direct' }); });
+  afterAll(async () => { await app?.close(); });
+  const two = () => app.eval(() => {
+    const n = model.nodes.find(x => x.afSym === 'lcd'), g = document.getElementById(n.id).querySelector('.af24-glyph'), q = c => [...g.querySelectorAll(c)].map(t => t.textContent), z = window.afLcd.geom(n);
+    return { a: [n.afLcd.blN, n.afLcd.bl.type, n.afLcd.bl2.type, n.afLcd.bl2.alt], ports: [9, 10].map(cn => [...new Set(n.ports.filter(p => p.afCn === cn).map(p => p.side))]), layers: g.querySelectorAll('.lcd-blu').length, labels: q('.lcd-blu-label'), titles: q('.lcd-cn-title').slice(-2), spans: z.blus.map(b => [b.side, b.top, b.top + b.H]) };
+  });
+
+  it('one by default; "2" adds a second backlight leaving from the other edge, with its own layer, label and CN', async () => {
+    expect((await two()).a).toEqual([1, 'direct', 'none', false]);
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="片數"]').querySelectorAll('button')].find(b => b.textContent === '2').click(); });
+    const s = await two();
+    expect(s).toMatchObject({ a: [2, 'direct', 'direct', true], ports: [['b'], ['t']], layers: 2, labels: ['BLU2・直下式', 'BLU1・直下式'], titles: ['CN3・BLU1', 'CN4・BLU2'] });
+  });
+
+  it('the BLU2 tab edits only the second one; on the same edge the two connectors do not overlap; back to one removes BLU2', async () => {
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="編輯"]').querySelectorAll('button')].find(b => b.textContent === 'BLU2').click(); });
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="型式"]').querySelectorAll('button')].find(b => b.textContent === '側入式').click(); });
+    let s = await two(); expect(s.a.slice(1, 3)).toEqual(['direct', 'edge']);
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="輸出邊"]').querySelectorAll('button')].find(b => b.textContent === '下').click(); });
+    s = await two(); expect(s.ports).toEqual([['b'], ['b']]); expect(s.spans[1][1]).toBeGreaterThanOrEqual(s.spans[0][2]);
+    const saved = await app.eval(() => projectData());
+    app.page.on('dialog', d => d.accept());
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await app.page.waitForTimeout(800);
+    expect((await two()).ports).toEqual([['b'], ['b']]);
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="片數"]').querySelectorAll('button')].find(b => b.textContent === '1').click(); });
+    s = await two(); expect(s.ports).toEqual([['b'], []]); expect(s.layers).toBe(1); expect(s.labels).toEqual(['BLU・直下式']);
+  });
+});
