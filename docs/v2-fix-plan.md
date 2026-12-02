@@ -317,6 +317,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
 - **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
+- **2026-12-02 LM1b 完成**（使用者要求：LCD 模組等比例縮放，`afLcd.scale`，右下角把手與面板比例欄位）。**完整驗證通過**（單元＋golden 265 項、E2E 全過）。
 - **2026-12-02 LM1 完成**（LCD 模組本體，補丁 `legacy/patches/90-lcd-module.js`／`window.afLcd`；引擎元件庫在連接器的同一組接點交給它）。**完整驗證通過**（f92cf99 之後：單元＋golden 264 項 85 s、E2E 173 s）。LM2 從 `lcdGeom` 的 `pad`（外框外留給 FPC／連接器的空間）與 `n.ports` 開始；腳位與接線保留規則參考 af41 `layout`（約 L4471）。已知小問題：選取 LCD 模組時殼層面板標題的類型寫「電路符號」（殼層依 afSym 判斷），可在 LM5 一併處理。
 - 再之前只有文件提交：PRODUCT.md、DESIGN.md＋`.impeccable/design.json`、LCD 模組規格（`docs/lcd-module.md`、`docs/lcd-module-spec.png`、提案圖原稿 `docs/lcd-module-mock.html`，瀏覽器直接開）。
 - 分支：在 `v2-fix` 開發，每次同時推送 `v2-fix` 與 `claude/lucid-turing-qr3qvw`（兩者目前相同）。工作規則見 `CLAUDE.md`（分層驗證、每項一個 commit、不加覆寫層、補丁管理）。
@@ -494,6 +495,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### LCD 模組（使用者 2026-11-30 定案，規格 `docs/lcd-module.md`，參考圖 `docs/lcd-module-spec.png`；完成後發 V2.14.0）
 - [x] LM1 元件本體：登錄表「常用方塊」項目；面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉；存檔 `afLcd`
+- [x] LM1b LCD 模組等比例縮放：右下角把手、面板「比例（%）」50–300%，存檔 `afLcd.scale`（使用者要求 2026-12-02）
 - [ ] LM2 驅動 IC 1–3 顆（位置、名稱）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS 匯流排，無 GND；只顯示已接線；連接器錯開不重疊）
 - [ ] LM3 合併 FPC、LVDS 2 Port（LVDS Odd／Even）、Cascade SYNC
 - [ ] LM4 背光：直下式（LED Driver 模組內、顆數文字、BLU 連接器 VIN／EN／PWM）與側入式（外部 Driver、LED+／LED− 匯流排）；疊層錯位呈現；燈板評估計算；BLU 連接器腳位可新增、改名、設類型
