@@ -40,7 +40,7 @@
 | U9 | 殼層 | 殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題 | `legacy/patches/82-type-scale.js` | editor: `.af2-ver`<br>editor: `.af2-insp-kind`<br>editor: `.af2-insp-hint`<br>selected: `.af2-insp-name`<br>selected: `.af2-sb-btn.has-label` |
 | U6 | 殼層 | 浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍 24 px（AU12：以置中的 ::after 計，不受外框粗細影響） | `legacy/patches/83-selbar-swatches.js` | selected: `.af2-sb-swatches`<br>selected: `.af2-sb-sw` |
 | AU8 | 殼層 | 窄視窗：支援 1024 px 以上；更窄時狀態列提示「建議至少 1024 px」，720 px 以下應用列縮減，儲存／開啟／匯出不被擠出畫面 | `legacy/patches/84-narrow-window.js` | editor: `.af2-appbar .af2-actions`<br>editor: `.af2-appbar .af2-crumbs`<br>editor: `.af2-status` |
-| SF1 | 引擎 | 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），隨內容自動貼合；匯出可直接選「投影片框」 | `legacy/patches/85-slide-frame.js` | — |
+| SF1 | 引擎 | 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」 | `legacy/patches/85-slide-frame.js` | — |
 | LM1 | 引擎 | LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd | `legacy/patches/90-lcd-module.js` | — |
 | LM2 | 引擎 | LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊） | `legacy/patches/91-lcd-drivers.js` | — |
 | LM3 | 引擎 | LCD 模組：合併一條 FPC（電源共用、LVDS 依 IC 編號）、LVDS 2 Port（Odd／Even）、Cascade SYNC 連線 | `legacy/patches/92-lcd-fpc-lvds.js` | — |

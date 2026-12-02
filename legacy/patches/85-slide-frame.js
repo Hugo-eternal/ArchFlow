@@ -1,6 +1,6 @@
 /**
  * @patch SF1
- * @title 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），隨內容自動貼合；匯出可直接選「投影片框」
+ * @title 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」
  * @layer engine
  */
 // A dashed rectangle on the canvas showing exactly what lands on one slide. It is not a block: it cannot be
@@ -22,19 +22,30 @@ const slideCm = v => { const n = Math.round(Number(v) * 100) / 100; return Numbe
 function slideConf() {
   const s = model.afSlide || {}, r = SLIDE_RATIOS.find(x => x[0] === s.ratio) || SLIDE_RATIOS[0];
   const w = r[0] === 'custom' ? slideCm(s.w) || 33.87 : r[1], h = r[0] === 'custom' ? slideCm(s.h) || 19.05 : r[2];
-  return { on: !!s.on && blockDesign(), ratio: r[0], name: tr(r[3], r[4]), w, h };
+  return { on: !!s.on && blockDesign(), ratio: r[0], name: tr(r[3], r[4]), w, h, fit: s.fit === true };
 }
 /** Export page for the frame, as the export dialog's "W x H" value: long side 2560 px. */
 function slidePage(c = slideConf()) { const k = SLIDE_LONG / Math.max(c.w, c.h); return [Math.round(c.w * k), Math.round(c.h * k)]; }
 const fmtCm = v => String(Math.round(v * 100) / 100);
 function slideSizeText(c = slideConf()) { return fmtCm(c.w) + ' × ' + fmtCm(c.h) + ' cm'; }
+/** SF4 (user decision 2026-12-02): the frame has a fixed size, 1 diagram px = 1 pt on the slide (16:9 = 960 x 540 px),
+ *  so the canvas shows the real text size. Content that fits is exported 1:1 (no extra page margin: the export already
+ *  pads the drawing); content larger than the frame is shrunk to fit as before and the frame says by how much.
+ *  { fit: true } keeps the SF1 behaviour (the frame follows the content, 3% margin, at most 3x).
+ *  Returns the export scale s (page px per diagram px), the frame's scale s0 and the shrink factor over (1 = fits). */
+function slideScale(c, w, h, W, H) {
+  if (c.fit) { const m = Math.round(Math.min(W, H) * .03); return { s: Math.min((W - m * 2) / w, (H - m * 2) / h, 3), s0: 0, over: 1 }; }
+  const s0 = W / (c.w * CM_PT), s = Math.min(s0, W / w, H / h); return { s, s0, over: s / s0 };
+}
+/** For pageExportDocument (L441): the scale of the "Slide frame" page in fixed mode, or null (any other page, or fit mode). */
+function slidePageScale(w, h, W, H) { const o = document.getElementById('v2fSlideOpt'), c = slideConf(); if (!o || !o.selected || !c.on || c.fit) return null; return slideScale(c, w, h, W, H).s; }
 /** The frame in diagram coordinates: the exported viewBox placed on the page exactly like pageExportDocument. */
 function slideRect(c = slideConf()) {
   if (!model.nodes.length && !model.texts?.length) return null;
   const root = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement, vb = root.getAttribute('viewBox').split(/\s+/).map(Number);
   const [x, y, w, h] = vb, [W, H] = slidePage(c); if (!(w > 0 && h > 0)) return null;
-  const m = Math.round(Math.min(W, H) * .03), s = Math.min((W - m * 2) / w, (H - m * 2) / h, 3);
-  return { x: x - (W - w * s) / 2 / s, y: y - (H - h * s) / 2 / s, w: W / s, h: H / s, scale: s, root };
+  const { s, s0, over } = slideScale(c, w, h, W, H), f = s0 || s; // fixed: the frame stays W/s0 wide even when the content overflows
+  return { x: x + w / 2 - W / f / 2, y: y + h / 2 - H / f / 2, w: W / f, h: H / f, scale: s, over, root };
 }
 /** SF3: every text the export draws (block names, function names, values and their labels, pin and wire names, frame
  *  names, LCD module text, heading), as { px, text } in diagram px. The export has no classes for most of them, so
@@ -56,7 +67,7 @@ function slideTextPt(root, k) {
 }
 /** The frame's numbers: pt per diagram px from the slide's real width. */
 function slideMinPt(rect, c = slideConf(), root) {
-  if (!rect || !model.nodes.length) return null; const k = c.w * CM_PT / rect.w;
+  if (!rect || !model.nodes.length) return null; const k = c.w * CM_PT * rect.scale / slidePage(c)[0]; // pt per diagram px as exported
   return slideTextPt(root || new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement, k);
 }
 /** Text for the frame tag and the export dialog. */
@@ -76,14 +87,16 @@ function drawSlide() {
   const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideLast = null; return null; }
   const el = slideEl(); Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
   const pt = slideMinPt(rect, c, rect.root), warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
-  tag.textContent = c.name + ' · ' + slideSizeText(c) + (pt ? ' · ' + slidePtText(pt) : '');
-  el.classList.toggle('warn', warn); scaleSlideTag();
-  slideLast = { ...rect, root: undefined, pt: pt && pt.min, ptText: pt && pt.text, titlePt: pt && pt.title, ratio: c.ratio, page: slidePage(c) }; return slideLast;
+  const over = rect.over < .999 ? tr('內容超出框，匯出縮為 ', 'content overflows: exported at ') + Math.round(rect.over * 100) + '% · ' : '';
+  tag.textContent = c.name + ' · ' + slideSizeText(c) + ' · ' + over + (pt ? slidePtText(pt) : '');
+  el.classList.toggle('warn', warn || rect.over < .999); scaleSlideTag();
+  slideLast = { ...rect, root: undefined, fit: c.fit, pt: pt && pt.min, ptText: pt && pt.text, titlePt: pt && pt.title, ratio: c.ratio, page: slidePage(c) }; return slideLast;
 }
 function queueSlide() { if (slideTimer) clearTimeout(slideTimer); if (!slideConf().on) { drawSlide(); return; }
   slideTimer = setTimeout(function again() { if (typeof drag !== 'undefined' && drag) { slideTimer = setTimeout(again, 250); return; } drawSlide(); }, 250); }
 function setSlide(patch) {
   if (!blockDesign()) return; const next = { ...slideConf(), ...(model.afSlide || {}), ...patch }, out = { on: !!next.on, ratio: SLIDE_RATIOS.some(r => r[0] === next.ratio) ? next.ratio : '16:9' };
+  if (next.fit === true) out.fit = true; // SF4: absent = fixed size
   if (out.ratio === 'custom') { out.w = slideCm(next.w) || 33.87; out.h = slideCm(next.h) || 19.05; }
   if (JSON.stringify(out) === JSON.stringify(model.afSlide || { on: false, ratio: '16:9' })) return;
   const was = slideConf().on; model.afSlide = out; commit(); slideRow(true); drawSlide();
@@ -93,7 +106,7 @@ function setSlide(patch) {
 }
 afRenderLayers[afRenderLayers.length] = function slideFrameLayer(next, ...a) { const r = next(...a); queueSlide(); slideRow(); return r; };
 afValidatePost[afValidatePost.length] = function slideFrameStep(__r, raw) { const c = __r, s = raw && raw.afSlide;
-  if (s && typeof s === 'object' && SLIDE_RATIOS.some(r => r[0] === s.ratio)) { const o = { on: s.on === true, ratio: s.ratio }; if (s.ratio === 'custom') { o.w = slideCm(s.w) || 33.87; o.h = slideCm(s.h) || 19.05; } c.afSlide = o; }
+  if (s && typeof s === 'object' && SLIDE_RATIOS.some(r => r[0] === s.ratio)) { const o = { on: s.on === true, ratio: s.ratio }; if (s.ratio === 'custom') { o.w = slideCm(s.w) || 33.87; o.h = slideCm(s.h) || 19.05; } if (s.fit === true) o.fit = true; c.afSlide = o; }
   return c; };
 { const w = document.getElementById('world'); if (w) new MutationObserver(scaleSlideTag).observe(w, { attributes: true, attributeFilter: ['style'] }); }
 
@@ -114,6 +127,11 @@ function slideRow(force) {
   for (const [k, w, h, z, en] of SLIDE_RATIOS) { const o = document.createElement('option'); o.value = k; o.textContent = tr(z, en) + (w ? ' · ' + fmtCm(w) + ' × ' + fmtCm(h) + ' cm' : ''); sel.append(o); }
   sel.value = c.ratio; sel.addEventListener('change', () => setSlide({ on: true, ratio: sel.value }));
   row.append(sel);
+  { const seg = document.createElement('div'); seg.className = 'af24-seg v2f-slide-mode'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', tr('投影片框大小', 'Slide frame size'));
+    for (const [fit, zh, en, tz, te] of [[false, '實際大小', 'Actual size', '1 px＝投影片上 1 pt：畫布上的字級就是簡報上的字級', '1 px = 1 pt on the slide: text on the canvas is its size in the presentation'], [true, '貼合內容', 'Fit content', '框跟著內容縮放（V2.15.0 的方式）', 'The frame follows the content (as in V2.15.0)']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = tr(zh, en); b.title = tr(tz, te); b.setAttribute('aria-checked', String(c.fit === fit));
+      b.addEventListener('click', () => { if (c.fit !== fit) setSlide({ on: true, fit }); }); seg.append(b); }
+    row.append(seg); }
   if (c.ratio === 'custom') {
     const box = document.createElement('div'); box.className = 'v2f-slide-custom';
     const num = (key, label) => { const i = document.createElement('input'); i.type = 'number'; i.min = SLIDE_MIN; i.max = SLIDE_MAX; i.step = '0.01'; i.value = fmtCm(c[key]); i.id = 'v2fSlide' + key.toUpperCase(); i.setAttribute('aria-label', label);
@@ -122,7 +140,8 @@ function slideRow(force) {
     box.append(num('w', tr('寬度（cm）', 'Width (cm)')), x, num('h', tr('高度（cm）', 'Height (cm)')), u); row.append(box);
   }
   const hint = document.createElement('p'); hint.className = 'v2f-hint';
-  hint.textContent = c.on ? tr('框隨內容自動貼合；匯出時頁面選「投影片框」，圖片就和框內一樣。', 'The frame fits the content; export with the "Slide frame" page and the image matches the frame.')
+  hint.textContent = c.on ? (c.fit ? tr('框隨內容自動貼合；匯出時頁面選「投影片框」，圖片就和框內一樣。', 'The frame fits the content; export with the "Slide frame" page and the image matches the frame.')
+    : tr('框是實際投影片大小：畫布 1 px＝投影片 1 pt。內容超出框時匯出會縮小。', 'The frame is the real slide: 1 px on the canvas = 1 pt on the slide. Content outside the frame is shrunk on export.'))
     : tr('在畫布上顯示一張投影片的範圍與實際字級（pt）。', 'Shows one slide\'s area and the real text size (pt) on the canvas.');
   row.append(hint);
   const after = document.getElementById('v2fKindColors') || document.getElementById('v2fViewRow');
@@ -152,6 +171,6 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
   '#inspector .v2f-slide-head input{width:18px!important;height:18px!important;margin:0!important;flex:none;accent-color:#2B5C8A}' +
   '#inspector .v2f-slide-row select{width:100%}' +
   '.v2f-slide-custom{display:flex;align-items:center;gap:6px;font-size:12px;color:#4A5B6E}#inspector .v2f-slide-custom input{width:84px!important;flex:none}' +
-  '.v2f-slide-row .v2f-hint{margin:0}';
+  '.v2f-slide-row .v2f-hint{margin:0}#inspector .v2f-slide-mode{display:grid;grid-template-columns:1fr 1fr}';
   document.head.append(css); }
-window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText };
+window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageScale: slidePageScale };
