@@ -49,6 +49,18 @@ describe('LCD module: drag the connectors and the backlight module (LM9b)', () =
     const s2 = await state(app); expect(s2.boxes.find(b => b[0] === 'blu0')[3] - x0).toBe(80); expect(s2.off.blu0).toBe(80);
   });
 
+  it('LM12b: the backlight module can be dragged to another edge (any but the IC edge); its pins follow', async () => {
+    const r = await app.eval(async () => {
+      const n = model.nodes.find(x => x.afSym === 'lcd'), b = window.afLcd.boxes(n).find(x => x.key === 'blu0'), z = window.afLcd.geom(n), v = document.getElementById('view').getBoundingClientRect();
+      const C = (wx, wy) => [v.left + camera.x + wx * camera.z, v.top + camera.y + wy * camera.z], [sx, sy] = C(n.x + b.x + b.w / 2, n.y + b.y + b.h / 2), [tx, ty] = C(n.x + z.panel.x + z.panel.w + 120, n.y + z.panel.y + z.panel.h / 2);
+      const ev = (t, x, y) => (t === 'pointerdown' ? (document.elementFromPoint(x, y)?.closest('#blocks .block') ? document.elementFromPoint(x, y) : document.getElementById(n.id).querySelector('.head')) : window).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: 1, pointerId: 1 }));
+      ev('pointerdown', sx, sy); for (let i = 1; i <= 5; i++) { ev('pointermove', sx + (tx - sx) * i / 5, sy + (ty - sy) * i / 5); await new Promise(r => setTimeout(r, 30)); } ev('pointerup', tx, ty); await new Promise(r => setTimeout(r, 150));
+      const m = model.nodes.find(x => x.afSym === 'lcd'); return { rel: m.afLcd.bl.rel, sides: [...new Set(m.ports.filter(p => p.afCn === 9).map(p => p.side))], ic: [...new Set(m.ports.filter(p => p.afCn < 9).map(p => p.side))] };
+    });
+    expect(r).toEqual({ rel: 2, sides: ['r'], ic: ['l'] });
+    await app.eval(() => undo());
+  });
+
   it('"align with the ICs" puts them all back; the offsets are saved and reopened', async () => {
     const saved = await app.eval(() => projectData());
     app.page.on('dialog', d => d.accept());
