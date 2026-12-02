@@ -12060,6 +12060,7 @@ lcdCleanSteps.push(function bluClean(raw, out) {
   const pins = Array.isArray(b.pins) && b.pins.length ? b.pins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
   out.bl = { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser, 1, 99, 8), par: lcdNum(b.par, 1, 99, 12), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
     zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers, 1, 8, 2),
+    alt: b.alt === true, label: typeof b.label === 'string' ? b.label.trim().slice(0, 24) : '',
     pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => LCD_KINDS.includes(b.types[j]) ? b.types[j] : '') : null };
 });
 
@@ -12068,7 +12069,7 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   const bl = n.afLcd.bl; if (!bl || bl.type === 'none') { z.blu = null; return; }
   const G = z.G, k = z.k, up = v => Math.ceil(v / G) * G, R = v => Math.round(v / G) * G, P = lcdPitch(G);
   // the BLU layer: offset behind the glass towards the sides away from the IC edge and the BLU edge
-  const bs = LCD_BLU_SIDE[z.side], ax = LCD_OPP[z.side], ay = LCD_OPP[bs], off = up(Math.max(10, 8 * k)), lab = 20;
+  const bs = bl.alt ? LCD_OPP[LCD_BLU_SIDE[z.side]] : LCD_BLU_SIDE[z.side], ax = LCD_OPP[z.side], ay = LCD_OPP[bs], off = up(Math.max(10, 8 * k)), lab = 20;
   z.pad[ax] = Math.max(z.pad[ax], off + lab); z.pad[ay] = Math.max(z.pad[ay], off);
   // the BLU connector: outermost on its edge (past whatever the IC connectors already take there)
   const pins = lcdBluPins(bl), rows = pins.length, A = bs === 'l' || bs === 'r' ? z.ph : z.pw, H = (rows + 2) * P;
@@ -12106,7 +12107,7 @@ lcdDrawSteps.push(function bluDraw(n, z, ctx) {
   const dx = B.ax === 'r' ? B.off : B.ax === 'l' ? -B.off : B.ay === 'r' ? B.off : B.ay === 'l' ? -B.off : 0, dy = B.ax === 'b' ? B.off : B.ax === 't' ? -B.off : B.ay === 'b' ? B.off : B.ay === 't' ? -B.off : 0;
   under.push(`<rect class="lcd-blu" x="${ox + dx + 2}" y="${oy + dy + 2}" width="${z.pw - 4}" height="${z.ph - 4}" rx="${+(12 * k).toFixed(1)}" fill="#E6EBF1" stroke="#8C9AAB" stroke-width="1.5"/>`);
   { const side = B.ax, lx = side === 'r' ? ox + z.pw + dx + 10 : side === 'l' ? ox + dx - 10 : ox + z.pw / 2 + dx, ly = side === 'b' ? oy + z.ph + dy + 10 : side === 't' ? oy + dy - 10 : oy + z.ph / 2 + dy;
-    under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="10" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc('BLU・' + kind)}</text>`); }
+    under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="10" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc(bl.label || 'BLU・' + kind)}</text>`); }
   // the backlight FPC from the glass edge to the connector, with the LED Driver on it (direct-lit)
   const look = lcdFpcLook(n.afLcd), half = Math.min(B.A / 4, Math.max(24, 30 * k)), a1 = B.top + B.P * 1.7, a2 = B.top + B.H - B.P * 0.7, c = (a1 + a2) / 2;
   over.push(`<path class="lcd-blu-fpc" d="M${P(0, c - half).join(' ')}L${P(B.F * 0.4, c - half).join(' ')}L${P(B.F, a1).join(' ')}L${P(B.F, a2).join(' ')}L${P(B.F * 0.4, c + half).join(' ')}L${P(0, c + half).join(' ')}Z" fill="${look.fill}" stroke="${look.stroke}" stroke-width="1"/>`);
@@ -12121,7 +12122,7 @@ lcdDrawSteps.push(function bluDraw(n, z, ctx) {
   const r = rect(B.F, B.F + B.CW, B.top + B.P * 1.3, B.top + B.H - B.P * 0.5), nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side];
   over.push(`<rect class="lcd-cn lcd-blu-cn" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.2"/>`);
   const cnNo = lcdConns(n.afLcd).length + 1;
-  over.push(text(B.F + B.CW / 2, B.top + B.P * 0.75, `CN${cnNo}・BLU`, { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
+  over.push(text(B.F + B.CW / 2, B.top + B.P * 0.75, `CN${cnNo}・${bl.label || 'BLU'}`, { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
   B.pins.forEach((pin, j) => {
     const v = B.top + (j + 2) * B.P, label = pin.type === 'bus' && /^LED\s*[−-]/i.test(pin.name) ? `${pin.name} ×${bl.par}` : pin.name;
     over.push(`<path class="lcd-stub" d="M${P(B.F + B.CW, v).join(' ')}L${P(B.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`);
@@ -12145,6 +12146,11 @@ lcdPanelSteps.push(function bluPanel(n, body) {
   body = lcdSection(body, 'bl', T('背光', 'Backlight'));
   body.append(lcdSeg(T('型式', 'Type'), [['none', T('無', 'None')], ['direct', T('直下式', 'Direct')], ['edge', T('側入式', 'Edge')]], bl.type, v => { if (!bl.pins && bl.type !== 'none' && v !== 'none') lcdRemapPins(n, LCD_BLU_CN, LCD_BL_DEF[bl.type].map(x => x[0]), LCD_BL_DEF[v].map(x => x[0])); lcdBl(n, { type: v }, v === 'none' ? T('已移除背光。', 'Backlight removed.') : v === 'direct' ? T('背光改為直下式（LED Driver 在模組內）。', 'Direct-lit backlight (LED Driver in the module).') : T('背光改為側入式（LED Driver 在外部）。', 'Edge-lit backlight (external LED Driver).')); }));
   if (bl.type === 'none') return;
+  // LM8g: the BLU name (layer label and connector title); automatic: "BLU・直下式" / "BLU"
+  body.append(lcdField(T('BLU 名稱', 'BLU name'), bl.label || '', 'BLU・' + (bl.type === 'direct' ? T('直下式', 'direct-lit') : T('側入式', 'edge-lit')), v => lcdBl(n, { label: v }, v ? T('已更新 BLU 名稱。', 'BLU name updated.') : T('BLU 名稱改回自動。', 'BLU name is automatic again.')), 'af50-blu-name'));
+  // LM8b: which of the two edges next to the IC edge the backlight FPC leaves from (named as the module stands now)
+  { const SN = { l: T('左', 'Left'), r: T('右', 'Right'), t: T('上', 'Top'), b: T('下', 'Bottom') }, s0 = LCD_BLU_SIDE[a.side], s1 = LCD_OPP[s0];
+    body.append(lcdSeg(T('輸出邊', 'Output edge'), [[false, SN[s0]], [true, SN[s1]]], bl.alt, v => lcdBl(n, { alt: v }, T(`BLU 改由${v ? SN[s1] : SN[s0]}側輸出。`, `BLU now leaves from the ${(v ? SN[s1] : SN[s0]).toLowerCase()} edge.`)))); }
   const grid = document.createElement('div'); grid.className = 'af50-numgrid';
   grid.append(lcdNumField(T('串（每串顆數）', 'Series (LEDs per string)'), bl.ser, { min: 1, max: 99, step: 1 }, v => lcdBl(n, { ser: v })),
     lcdNumField(T('並（路數）', 'Parallel (strings)'), bl.par, { min: 1, max: 99, step: 1 }, v => lcdBl(n, { par: v })),

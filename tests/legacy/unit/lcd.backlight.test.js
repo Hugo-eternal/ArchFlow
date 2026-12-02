@@ -101,3 +101,25 @@ describe('LCD module backlight (LM4)', () => {
     expect(await app.eval(() => model.edges.length)).toBe(0);
   });
 });
+
+describe('LCD module backlight: output edge and name (LM8b, LM8g)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); await setup(app); await set(app, { type: 'direct' }); });
+  afterAll(async () => { await app?.close(); });
+
+  it('the BLU leaves from either edge next to the IC edge; R keeps the choice', async () => {
+    expect(new Set((await blu(app)).pins.map(p => p[3]))).toEqual(new Set(['b']));
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="輸出邊"]').querySelectorAll('button')].find(b => b.textContent === '上').click(); });
+    let s = await blu(app); expect(s.bl.alt).toBe(true); expect(new Set(s.pins.map(p => p[3]))).toEqual(new Set(['t'])); expect(s.icSides).toEqual(['l']);
+    await app.eval(() => { select({ type: 'node', id: model.nodes.find(x => x.afSym === 'lcd').id }); window.afLib.rotate(); });
+    s = await blu(app); expect(s.icSides).toEqual(['t']); expect(new Set(s.pins.map(p => p[3]))).toEqual(new Set(['r']));
+    await app.eval(() => { for (let i = 0; i < 3; i++) window.afLib.rotate(); });
+  });
+
+  it('the BLU name is editable (layer label and connector title) and goes back to automatic when cleared', async () => {
+    await panel(app, async P => { const i = P.querySelector('.af50-blu-name input'); i.value = 'BL 主板'; i.dispatchEvent(new Event('blur')); });
+    let s = await blu(app); expect([s.bl.label, s.label, s.title]).toEqual(['BL 主板', ['BL 主板'], 'CN3・BL 主板']);
+    await panel(app, async P => { const i = P.querySelector('.af50-blu-name input'); i.value = ''; i.dispatchEvent(new Event('blur')); });
+    s = await blu(app); expect([s.bl.label, s.label, s.title]).toEqual(['', ['BLU・直下式'], 'CN3・BLU']);
+  });
+});
