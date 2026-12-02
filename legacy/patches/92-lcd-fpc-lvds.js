@@ -65,7 +65,7 @@ lcdDrawSteps.push(function cascadeDraw(n, z, ctx) {
     const s = D.ics[q - 1], e = D.ics[q], v0 = s.c + s.L / 2 + 2, v1 = e.c - e.L / 2 - 2; if (v1 - v0 < 8) continue;
     out.push(`<path class="lcd-sync" d="M${P(s.u, v0).join(' ')}L${P(s.u, v1).join(' ')}" fill="none" stroke="#6B4FA0" stroke-width="1.6"/>`);
     // the label beside the line, inside the glass
-    const [x, y] = P(s.u - Math.max(9, s.T * 0.9), (v0 + v1) / 2), px = Math.max(7, Math.min(9, s.T * 0.6));
+    const [x, y] = P(s.u - Math.max(9, s.T * 0.9), (v0 + v1) / 2), px = Math.max(10, Math.min(9 * D.kc + 1, s.T * 0.65)); // LM13a: not below 10 px
     out.push(`<text class="lcd-sync-label" x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${px}" font-weight="700" fill="#6B4FA0" stroke="none" text-anchor="middle" dominant-baseline="central"${vert ? ` transform="rotate(-90 ${x} ${y})"` : ''}>SYNC</text>`);
   }
   return { over: out.join('') };

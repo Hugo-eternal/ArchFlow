@@ -38,6 +38,7 @@ function lcdCleanBl(b0) {
   return { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser ?? NaN, 1, 99, null), par: lcdNum(b.par ?? NaN, 1, 999, null), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
     zones: lcdNum(b.zones, 1, 9999, 48), drivers: lcdNum(b.drivers ?? NaN, 1, 8, null), ch: lcdNum(b.ch ?? NaN, 1, 128, null),
     card: b.card === true, // LM5
+    cnHide: b.cnHide === true, // LM13b: the backlight module is not drawn; its contacts sit on the glass edge
     show: b.show && typeof b.show === 'object' ? Object.fromEntries(LCD_SHOW_KEYS.map(k => [k, b.show[k] === true])) : null, // LM12a: what the module shows (null = by type)
     rel: [1, 2, 3].includes(+b.rel) ? +b.rel : b.alt === true ? 1 : 3, label: typeof b.label === 'string' ? b.label.trim().slice(0, 24) : '',
     pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => LCD_KINDS.includes(b.types[j]) ? b.types[j] : '') : null };
@@ -50,19 +51,21 @@ function lcdBls(a) { const two = a.blN === 2; return [[0, a.bl], ...(two ? [[1, 
 /* ---------- geometry ---------- */
 lcdGeomSteps.push(function bluGeom(n, z) {
   const list = lcdBls(n.afLcd); z.blus = []; z.blu = null; if (!list.length) return;
-  const G = z.G, k = z.k, up = v => Math.ceil(v / G) * G, R = v => Math.round(v / G) * G, P = lcdPitch(G), STUB = G >= 20 ? G : 10, off = up(Math.max(10, 8 * k)), lab = 20;
+  const G = z.G, k = z.k, up = v => Math.ceil(v / G) * G, R = v => Math.round(v / G) * G, kc = lcdCnK(n.afLcd), P = lcdPitchK(G, kc), STUB = up((G >= 20 ? G : 10) * kc), off = up(Math.max(10, 8 * k)), lab = up(20 * Math.max(1, k)); // LM13a: the layer label grows with the panel (whole grid cells)
   // each one: the edge its FPC leaves from (one of the two next to the IC edge), its pins
   // LM9: the backlight is one module box against the glass. Title "CN#・BLU" (the type is on the layer label), the LED
   // Driver (direct-lit) as a small dark pill, then the pins. Left / right edges: title and pill are the first rows. Top /
   // bottom edges: they sit in a band next to the glass, written across, and the pins run along below them.
   const items = list.map(x => {
-    const bs = lcdBluSide(z.side, x.bl.rel), pins = lcdBluPins(x.bl), across = bs === 't' || bs === 'b', direct = x.bl.type === 'direct';
-    const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 1 + lcdCnLabel(n.afLcd, 'blu' + x.b, 'CN3').length, drv = lcdShows(x.bl).drv ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, sum = lcdBluShown(x.bl), sumF = getComputedStyle(document.body).fontFamily, words = Math.max(title * 7 + 20, drv * 6 + 26, ...sum.map(l => lcdTextWidth(l, 9, 400, sumF) + 24)), sumRows = Math.ceil(sum.length * 13 / P); // LM5: the summary sits in the header
-    const pinW = Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 6.4;
+    const bs = lcdBluSide(z.side, x.bl.rel), pins = lcdBluPins(x.bl), across = bs === 't' || bs === 'b', direct = x.bl.type === 'direct', hid = x.bl.cnHide === true;
+    if (hid) return { ...x, side: bs, pins, rows: pins.length, across, hid, band: 0, hdr: 1, sum: [], first: 1, H: (pins.length + 1) * P, A: across ? z.pw : z.ph, CW0: 0 }; // LM13b: stubs only
+    // LM13a: text and room × kc (title 12, summary and pill 10, pins 11 px at 100%)
+    const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 1 + lcdCnLabel(n.afLcd, 'blu' + x.b, 'CN3').length, drv = lcdShows(x.bl).drv ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, sum = lcdBluShown(x.bl), sumF = getComputedStyle(document.body).fontFamily, words = Math.max(title * 8.4 + 20, drv * 6.6 + 26, ...sum.map(l => lcdTextWidth(l, 10, 400, sumF) + 24)) * kc, sumRows = Math.ceil(sum.length * 14 * kc / P); //
+    const pinW = Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 7 * kc;
     if (across) { const band = (drv ? 2 : 1) + sumRows, slots = Math.max(pins.length + 1, Math.ceil(words / P)), first = Math.floor((slots - pins.length - 1) / 2) + 1;
-      return { ...x, side: bs, pins, rows: pins.length, across, band, sum, first, H: slots * P, A: z.pw, CW0: up(band * P + 22 + pinW + 8) }; }
+      return { ...x, side: bs, pins, rows: pins.length, across, band, sum, first, H: slots * P, A: z.pw, CW0: up(band * P + 22 * kc + pinW + 8 * kc) }; }
     const hdr = (drv ? 3 : 2) + sumRows;
-    return { ...x, side: bs, pins, rows: pins.length, across, hdr, sum, first: hdr, H: (pins.length + hdr) * P, A: z.ph, CW0: up(Math.max(60, 30 + pinW, words)) };
+    return { ...x, side: bs, pins, rows: pins.length, across, hdr, sum, first: hdr, H: (pins.length + hdr) * P, A: z.ph, CW0: up(Math.max(60 * kc, 30 * kc + pinW, words)) };
   });
   // the BLU layers: offset behind the glass (a second one further back) towards the sides away from the IC edge and the BLU edge
   // LM12b: two backlights are two halves side by side (left / right of the glass), one layer deep; the offset goes towards
@@ -72,11 +75,11 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   // connectors: outermost on their edge (past the IC connectors there); two on one edge share it (at ⅓ and ⅔)
   for (const side of ['l', 't', 'r', 'b']) {
     const g = items.filter(x => x.side === side); if (!g.length) continue;
-    const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side] + up(20), out = STUB + CW + F;
+    const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side] + (CW ? up(20 * kc) : 0), out = STUB + CW + F;
     g.forEach((x, q) => { const A = x.A; let top = R(A * (q + 1) / (g.length + 1) - x.H / 2); if (x.H <= A && g.length === 1) top = Math.max(0, Math.min(R(A - x.H), top));
       top += R(+(n.afLcd.cnOff?.['blu' + x.b]) || 0); // LM9b: dragged along the edge
       if (q && top < g[q - 1].top + g[q - 1].H) top = up(g[q - 1].top + g[q - 1].H);
-      Object.assign(x, { P, STUB, CW, F, out, top, ax, ay, off, lab, layer: x.b }); });
+      Object.assign(x, { P, STUB, CW, F, out, top, ax, ay, off, lab, layer: x.b, kc }); });
     z.pad[side] = out;
     // a long pin list may run past the corners: room on those sides, never on the IC edge (its pins must stay outermost)
     const A = g[0].A, lo = Math.min(0, ...g.map(x => x.top)), hi = Math.max(A, ...g.map(x => x.top + x.H)), [pa, pb] = side === 'l' || side === 'r' ? ['t', 'b'] : ['l', 'r'];
@@ -115,31 +118,33 @@ function lcdDrawBlu(n, z, ctx, B, cnNo) {
   { const half = two ? z.pw / 2 : z.pw, bx = ox + dx + 2 + (two && B.layer ? half : 0), bw = two ? half - 6 : z.pw - 4;
     under.push(`<rect class="lcd-blu" x="${+bx.toFixed(2)}" y="${oy + dy + 2}" width="${+bw.toFixed(2)}" height="${z.ph - 4}" rx="${+(12 * k).toFixed(1)}" fill="#E6EBF1" stroke="#8C9AAB" stroke-width="1.5"/>`); }
   { const side = B.ax, lx = side === 'r' ? ox + z.pw + dx + 10 : side === 'l' ? ox + dx - 10 : ox + z.pw * along + dx, ly = side === 'b' ? oy + z.ph + dy + 10 : side === 't' ? oy + dy - 10 : oy + z.ph * along + dy;
-    under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="10" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc(bl.label || B.auto + (two ? (B.layer ? T('（右）', ' (right)') : T('（左）', ' (left)')) : '') + '・' + kind)}</text>`); }
+    under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="${10 * Math.max(1, k)}" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc(bl.label || B.auto + (two ? (B.layer ? T('（右）', ' (right)') : T('（左）', ' (left)')) : '') + '・' + kind)}</text>`); }
   // LM9: the module box (see the geometry step)
+  const K = B.kc || 1;
+  if (B.hid) { B.pins.forEach((pin, j) => { const v = B.top + (j + B.first) * B.P; over.push(`<path class="lcd-stub" d="M${P(0, v).join(' ')}L${P(B.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`); }); return { under: under.join(''), over: over.join('') }; } // LM13b: from the glass edge
   const nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side], title = `${lcdCnLabel(n.afLcd, 'blu' + B.b, 'CN' + cnNo)}・${bl.label || B.auto}`, e = lcdBlEff(bl), drv = `LED DRV ×${e.drivers} · ${e.ch}ch`;
   const flat = (u, v, s0, o) => { const [x, y] = P(u, v); return `<text x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${o.px}" font-weight="${o.w || 400}" fill="${o.fill}" stroke="none" text-anchor="middle" dominant-baseline="central"${o.cls ? ` class="${o.cls}"` : ''}>${ctx.esc(s0)}</text>`; };
   if (B.across) {
     const r = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.H - B.P * 0.3), hb = rect(B.F, B.F + B.band * B.P + 6, B.top + B.P * 0.3, B.top + B.H - B.P * 0.3), mid = B.top + B.H / 2;
     over.push(`<rect class="lcd-cn lcd-blu-cn lcd-blu-module" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.4"/>`);
     over.push(`<rect class="lcd-blu-head" x="${hb.x + 0.7}" y="${hb.y + 0.7}" width="${hb.w - 1.4}" height="${hb.h - 1.4}" rx="3" fill="#E6EBF1" stroke="none"/>`);
-    over.push(flat(B.F + 11, mid, title, { px: 10, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
-    B.sum.forEach((l, q) => over.push(flat(B.F + (lcdShows(bl).drv ? 2 : 1) * B.P + 10 + q * 13, mid, l, { px: 9, fill: '#4A5765', cls: 'lcd-blu-sum' })));
-    if (lcdShows(bl).drv) { const w = lcdTextWidth(drv, 9, 700, ctx.font) + 12, [cx, cy] = P(B.F + B.P + 9, mid); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 7).toFixed(2)}" width="${+w.toFixed(2)}" height="14" rx="7" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.P + 9, mid, drv, { px: 9, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
+    over.push(flat(B.F + 11 * K, mid, title, { px: 12 * K, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
+    B.sum.forEach((l, q) => over.push(flat(B.F + (lcdShows(bl).drv ? 2 : 1) * B.P + (10 + q * 14) * K, mid, l, { px: 10 * K, fill: '#4A5765', cls: 'lcd-blu-sum' })));
+    if (lcdShows(bl).drv) { const w = lcdTextWidth(drv, 10 * K, 700, ctx.font) + 12 * K, [cx, cy] = P(B.F + B.P + 9 * K, mid); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 8 * K).toFixed(2)}" width="${+w.toFixed(2)}" height="${16 * K}" rx="${8 * K}" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.P + 9 * K, mid, drv, { px: 10 * K, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
   } else {
     const r = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.H - B.P * 0.5), hb = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.P * (B.hdr - 0.55));
     over.push(`<rect class="lcd-cn lcd-blu-cn lcd-blu-module" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.4"/>`);
     over.push(`<rect class="lcd-blu-head" x="${hb.x + 0.7}" y="${hb.y + 0.7}" width="${hb.w - 1.4}" height="${hb.h - 1.4}" rx="3" fill="#E6EBF1" stroke="none"/>`);
-    over.push(flat(B.F + B.CW / 2, B.top + B.P * 0.85, title, { px: 10, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
-    B.sum.forEach((l, q) => over.push(flat(B.F + B.CW / 2, B.top + B.P * (lcdShows(bl).drv ? 2.45 : 1.45) + 7 + q * 13, l, { px: 9, fill: '#4A5765', cls: 'lcd-blu-sum' })));
-    if (lcdShows(bl).drv) { const w = lcdTextWidth(drv, 9, 700, ctx.font) + 12, [cx, cy] = P(B.F + B.CW / 2, B.top + B.P * 1.85); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 7).toFixed(2)}" width="${+w.toFixed(2)}" height="14" rx="7" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.CW / 2, B.top + B.P * 1.85, drv, { px: 9, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
+    over.push(flat(B.F + B.CW / 2, B.top + B.P * 0.85, title, { px: 12 * K, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
+    B.sum.forEach((l, q) => over.push(flat(B.F + B.CW / 2, B.top + B.P * (lcdShows(bl).drv ? 2.45 : 1.45) + (7 + q * 14) * K, l, { px: 10 * K, fill: '#4A5765', cls: 'lcd-blu-sum' })));
+    if (lcdShows(bl).drv) { const w = lcdTextWidth(drv, 10 * K, 700, ctx.font) + 12 * K, [cx, cy] = P(B.F + B.CW / 2, B.top + B.P * 1.85); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 8 * K).toFixed(2)}" width="${+w.toFixed(2)}" height="${16 * K}" rx="${8 * K}" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.CW / 2, B.top + B.P * 1.85, drv, { px: 10 * K, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
   }
-  const noU = B.across ? B.F + B.band * B.P + 14 : B.F + 8;
+  const noU = B.across ? B.F + B.band * B.P + 14 * K : B.F + 8 * K;
   B.pins.forEach((pin, j) => {
     const v = B.top + (j + B.first) * B.P, label = pin.type === 'bus' && /^LED\s*[−-]/i.test(pin.name) ? `${pin.name} ×${e.par}` : pin.name;
     over.push(`<path class="lcd-stub" d="M${P(B.F + B.CW, v).join(' ')}L${P(B.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`);
-    over.push(text(noU, v, String(j + 1), { px: 9, fill: '#7A8A9B', rot: vert, cls: 'lcd-pin-no' }));
-    over.push(text(B.F + B.CW - 6, v, label || String(j + 1), { px: 10, w: 600, fill: LCD_PIN_INK[pin.type === 'signal' ? 'io' : pin.type], anchor: nameAnchor, rot: vert, cls: 'lcd-pin lcd-blu-pin' }));
+    over.push(text(noU, v, String(j + 1), { px: 10 * K, fill: '#607386', rot: vert, cls: 'lcd-pin-no' }));
+    over.push(text(B.F + B.CW - 6 * K, v, label || String(j + 1), { px: 11 * K, w: 600, fill: LCD_PIN_INK[pin.type === 'signal' ? 'io' : pin.type], anchor: nameAnchor, rot: vert, cls: 'lcd-pin lcd-blu-pin' }));
   });
   return { under: under.join(''), over: over.join('') };
 }
@@ -165,6 +170,9 @@ lcdPanelSteps.push(function bluPanel(n, body) {
   const bl = a[lcdBlKey()], CN = LCD_BLU_CN + lcdBlTab, AUTO = a.blN === 2 ? 'BLU' + (lcdBlTab + 1) : 'BLU';
   body.append(lcdSeg(T('型式', 'Type'), [['none', T('無', 'None')], ['direct', T('直下式', 'Direct')], ['edge', T('側入式', 'Edge')]], bl.type, v => { if (!bl.pins && bl.type !== 'none' && v !== 'none') lcdRemapPins(n, CN, LCD_BL_DEF[bl.type].map(x => x[0]), LCD_BL_DEF[v].map(x => x[0])); lcdBl(n, { type: v }, v === 'none' ? T('已移除背光。', 'Backlight removed.') : v === 'direct' ? T('背光改為直下式（LED Driver 在模組內）。', 'Direct-lit backlight (LED Driver in the module).') : T('背光改為側入式（LED Driver 在外部）。', 'Edge-lit backlight (external LED Driver).')); }));
   if (bl.type === 'none') return;
+  { const l = document.createElement('label'); l.className = 'af41-check af50-blushow'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !bl.cnHide; // LM13b
+    cb.onchange = () => lcdBl(n, { cnHide: !cb.checked }, cb.checked ? T('已顯示背光模塊。', 'Backlight module shown.') : T('已收起背光模塊：線從玻璃邊直接接出，接線不變。', 'Backlight module hidden: wires leave the glass edge; connections unchanged.'));
+    l.append(cb, document.createTextNode(T('顯示背光模塊（BLU 連接器）', 'Show the backlight module (BLU connector)'))); body.append(l); }
   // LM8g: the BLU name (layer label and connector title); automatic: "BLU・直下式" / "BLU"
   body.append(lcdField(T('BLU 名稱', 'BLU name'), bl.label || '', AUTO + '・' + (bl.type === 'direct' ? T('直下式', 'direct-lit') : T('側入式', 'edge-lit')), v => lcdBl(n, { label: v }, v ? T('已更新 BLU 名稱。', 'BLU name updated.') : T('BLU 名稱改回自動。', 'BLU name is automatic again.')), 'af50-blu-name'));
   // LM8b: which of the two edges next to the IC edge the backlight FPC leaves from (named as the module stands now)

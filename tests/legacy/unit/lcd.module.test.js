@@ -121,7 +121,7 @@ describe('LCD module (LM1)', () => {
       // the block is redrawn while dragging, so each event goes to the current handle (a real pointer is captured by the window)
       const ev = (t, x, y) => handle().dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1 }));
       ev('pointerdown', b.x + 5, b.y + 5);
-      for (let i = 1; i <= 5; i++) { ev('pointermove', b.x + 5 + i * 20 * camera.z * n.w / n.h, b.y + 5 + i * 20 * camera.z); await wait(30); }
+      const wh = n.w / n.h; /* LM13a: the connectors grow too, so the live ratio changes during the drag; steer along the start diagonal */ for (let i = 1; i <= 5; i++) { ev('pointermove', b.x + 5 + i * 20 * camera.z * wh, b.y + 5 + i * 20 * camera.z); await wait(30); }
       ev('pointerup', b.x, b.y); await wait(400);
       out.drag = { scale: n.afLcd.scale, grew: G().w > w0 && G().h > h0, ratio: Math.abs(ratio() - r0) / r0 < 0.1, /* the glass stays on the grid (sides rounded to it), so the ratio moves a little */ corner: [n.x - x0, n.y - y0], steps: past.length - steps, font: font() > f0, sel: selection?.id === n.id };
       const field = v => { const i = document.getElementById('inspector').querySelector('#af50-scale'); i.value = v; i.dispatchEvent(new Event('change')); };
