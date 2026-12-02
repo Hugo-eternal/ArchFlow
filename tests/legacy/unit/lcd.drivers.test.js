@@ -122,6 +122,20 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
     await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.ics = 1; n.afLcd.pins = [['VDD', 'LVDS'], ['VDD'], ['VDD']]; window.afLcd.layout(n); render(); commit(); });
   });
 
+  it('FPC colour (preset or custom) and trace count apply to every FPC, the backlight one too (LM7b)', async () => {
+    const look = () => app.eval(() => { const g = document.getElementById(model.nodes.find(x => x.afSym === 'lcd').id).querySelector('.af24-glyph'); return { fills: [...g.querySelectorAll('.lcd-fpc,.lcd-blu-fpc')].map(p => p.getAttribute('fill')), traces: [...g.querySelectorAll('.lcd-trace')].map(p => (p.getAttribute('d').match(/M/g) || []).length) }; });
+    await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.bl = { ...n.afLcd.bl, type: 'direct' }; window.afLcd.layout(n); render(); });
+    let l = await look(); expect(l.fills).toEqual(['#F3DDC1', '#F3DDC1']); expect(l.traces).toEqual([4, 4]);
+    await panel(app, async ({ P }) => { P.querySelector('.af50-sw[aria-label="藍"]').click(); });
+    await panel(app, async ({ P }) => { const i = P.querySelector('#af50-fpc-lines'); i.value = '6'; i.dispatchEvent(new Event('change')); });
+    l = await look(); expect(l.fills).toEqual(['#D6E4F5', '#D6E4F5']); expect(l.traces).toEqual([6, 6]);
+    await panel(app, async ({ P }) => { const c = P.querySelector('.af50-sw-custom'); c.value = '#336699'; c.dispatchEvent(new Event('change')); });
+    await panel(app, async ({ P }) => { const i = P.querySelector('#af50-fpc-lines'); i.value = '0'; i.dispatchEvent(new Event('change')); });
+    l = await look(); expect(l.fills).toEqual(['#336699', '#336699']); expect(l.traces).toEqual([]);
+    expect(await app.eval(() => { const a = model.nodes.find(x => x.afSym === 'lcd').afLcd; return [a.fpcColor, a.fpcLines]; })).toEqual(['#336699', 0]);
+    await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); Object.assign(n.afLcd, { fpcColor: 'copper', fpcLines: 4 }); n.afLcd.bl = { ...n.afLcd.bl, type: 'none' }; window.afLcd.layout(n); render(); commit(); });
+  });
+
   it('is saved and reopened with its ICs, pins and wires; the export draws ICs and connectors', async () => {
     const before = await state(app);
     const svg = await app.eval(() => exportSvgDocument(false).source);

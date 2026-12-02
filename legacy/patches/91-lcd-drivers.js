@@ -18,6 +18,10 @@ const LCD_PWR = /^(VDD|AVDD|AVEE|VGH|VGL|VCC|VDDI|VDDIO|IOVCC|VCI|VCOM|VSP|VSN|V
 const LCD_GND = /^(GND|AGND|DGND|PGND|VSS)/i, LCD_BUS = /^(LVDS|MIPI|EDP|VBO|V-BY-ONE)/i;
 /** Pin type from its name: supplies are power pins (their wires become power wires), LVDS and friends a bus input. */
 function lcdPinType(name) { const s = String(name || '').trim(); return LCD_GND.test(s) ? ['gnd', false] : LCD_PWR.test(s) ? ['power', false] : LCD_BUS.test(s) ? ['in', true] : ['io', false]; }
+const LCD_FPC_COLORS = { copper: ['#F3DDC1', '#C99A6B', '#D9AE82', '銅色', 'Copper'], amber: ['#F6CB80', '#B98228', '#D9A04A', '琥珀', 'Amber'], blue: ['#D6E4F5', '#7FA3CC', '#9DB8DA', '藍', 'Blue'], green: ['#D5EBDD', '#6FA585', '#94BFA4', '綠', 'Green'], gray: ['#E3E7EC', '#8C9AAB', '#A9B4C1', '灰', 'Grey'], black: ['#3A4350', '#1E252E', '#6A7482', '黑', 'Black'] };
+const lcdShade = (hex, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - f)).toString(16).padStart(2, '0')).join('');
+/** FPC fill, outline and trace colours. */
+function lcdFpcLook(a) { const p = LCD_FPC_COLORS[a.fpcColor]; return p ? { fill: p[0], stroke: p[1], trace: p[2] } : /^#[0-9a-f]{6}$/i.test(a.fpcColor || '') ? { fill: a.fpcColor, stroke: lcdShade(a.fpcColor, 0.35), trace: lcdShade(a.fpcColor, 0.18) } : lcdFpcLook({ fpcColor: 'copper' }); }
 const lcdIcName = (a, i) => (a.icNames?.[i] || '').trim() || (a.icBase || 'TDDI') + (a.ics > 1 ? ' ' + (i + 1) : '');
 const lcdPinsOf = (a, i) => (Array.isArray(a.pins?.[i]) && a.pins[i].length ? a.pins[i] : LCD_PINS);
 // The connectors: by default one per IC (CN(i+1) = IC i). lcdConnSteps (a, list) → list may change them (LM3: one merged
@@ -35,6 +39,9 @@ lcdCleanSteps.push(function driversClean(raw, out) {
   out.icNames = [0, 1, 2].map(i => typeof raw.icNames?.[i] === 'string' ? raw.icNames[i].trim().slice(0, 16) : '');
   out.pins = [0, 1, 2].map(i => { const p = raw.pins?.[i]; if (!Array.isArray(p)) return [...LCD_PINS]; const c = p.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : ''); return c.length ? c : [...LCD_PINS]; });
   out.only = raw.only === true;
+  // LM7b: the FPC look (a preset or a custom #rrggbb fill) and how many traces each FPC shows
+  out.fpcColor = LCD_FPC_COLORS[raw.fpcColor] || /^#[0-9a-f]{6}$/i.test(raw.fpcColor || '') ? String(raw.fpcColor).toLowerCase() : 'copper';
+  out.fpcLines = Number.isInteger(+raw.fpcLines) && +raw.fpcLines >= 0 && +raw.fpcLines <= 12 ? +raw.fpcLines : 4;
 });
 
 /* ---------- geometry: canonical frame per side ----------
@@ -115,10 +122,11 @@ lcdDrawSteps.push(function driversDraw(n, z, ctx) {
     // one FPC per connector; a merged FPC (LM3) starts under all of its ICs and narrows to the one connector
     const icsOf = c.ics.map(i => D.ics[i]), first = icsOf[0], last = icsOf.at(-1), half = first.L * 0.36, uIc = first.u, uNeck = D.F * 0.35, a1 = c.top + D.P * 1.7, a2 = c.top + c.H - D.P * 0.7; // symmetric about the rows
     const s0 = first.c - half, s1 = last.c + half;
-    over.push(`<path class="lcd-fpc" d="${poly([[uIc, s0], [uNeck, s0], [D.F, a1], [D.F, a2], [uNeck, s1], [uIc, s1]])}" fill="#F3DDC1" stroke="#C99A6B" stroke-width="1"/>`);
-    let tr = ''; const per = icsOf.length > 1 ? 2 : 4;
+    const look = lcdFpcLook(a);
+    over.push(`<path class="lcd-fpc" d="${poly([[uIc, s0], [uNeck, s0], [D.F, a1], [D.F, a2], [uNeck, s1], [uIc, s1]])}" fill="${look.fill}" stroke="${look.stroke}" stroke-width="1"/>`);
+    let tr = ''; const per = Math.ceil(a.fpcLines / icsOf.length);
     icsOf.forEach((ic, k) => { for (let q = 1; q <= per; q++) { const f = (k * per + q) / (icsOf.length * per + 1), w0 = ic.c - half + 2 * half * q / (per + 1), w1 = a1 + (a2 - a1) * f; tr += 'M' + P(uIc + 2, w0).join(' ') + 'L' + P(uNeck, w0).join(' ') + 'L' + P(D.F, w1).join(' '); } });
-    over.push(`<path class="lcd-trace" d="${tr}" fill="none" stroke="#D9AE82" stroke-width="0.8"/>`);
+    if (tr) over.push(`<path class="lcd-trace" d="${tr}" fill="none" stroke="${look.trace}" stroke-width="0.8"/>`);
   }
   // ICs: dark chips with the name (vertical on the left / right edges)
   for (const ic of D.ics) {
@@ -176,6 +184,18 @@ lcdPanelSteps.push(function driversPanel(n, root) {
     ta.addEventListener('blur', save); l.append(cap, ta); body.append(l);
     const hint = document.createElement('p'); hint.className = 'af23-hint'; hint.textContent = T('VDD、AVDD 這類電源名稱是電源腳（接出的線自動為電源線），LVDS 是匯流排輸入；不含 GND，可自行加入。', 'Supply names such as VDD and AVDD are power pins (their wires become power wires); LVDS is a bus input. GND is not included; add it if needed.'); body.append(hint); }
   { const l = document.createElement('label'); l.className = 'af41-check af50-only'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.only; cb.onchange = () => lcdApply(n, { only: cb.checked }, cb.checked ? T('只顯示已接線的腳位。', 'Showing wired pins only.') : T('顯示全部腳位。', 'Showing all pins.')); l.append(cb, document.createTextNode(T('只顯示已接線的腳位', 'Show wired pins only'))); body.append(l); }
+  // LM7b: FPC colour (presets + custom) and trace count, for every FPC of the module (the backlight's too)
+  { const row = document.createElement('div'); row.className = 'af24-orient af50-fpc-color'; const lab = document.createElement('span'); lab.textContent = T('FPC 顏色', 'FPC colour'); const g = document.createElement('div'); g.className = 'af50-swatches'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', lab.textContent);
+    for (const [key, c] of Object.entries(LCD_FPC_COLORS)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'af50-sw'; b.style.background = c[0]; b.style.borderColor = c[1]; b.title = T(c[3], c[4]); b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(a.fpcColor === key)); b.onclick = () => lcdApply(n, { fpcColor: key }, T(`FPC 改為${c[3]}。`, `FPC colour: ${c[4]}.`)); g.append(b); }
+    const custom = document.createElement('input'); custom.type = 'color'; custom.className = 'af50-sw-custom'; custom.value = lcdFpcLook(a).fill; custom.title = T('自訂顏色', 'Custom colour'); custom.setAttribute('aria-label', custom.title);
+    custom.addEventListener('change', () => lcdApply(n, { fpcColor: custom.value.toLowerCase() }, T('已套用自訂 FPC 顏色。', 'Custom FPC colour applied.'))); g.append(custom);
+    row.append(lab, g); body.append(row); }
+  { const row = document.createElement('div'); row.className = 'af24-orient af50-fpc-lines'; const l = document.createElement('label'); l.textContent = T('走線數（每條 FPC）', 'Traces per FPC'); l.htmlFor = 'af50-fpc-lines';
+    const wrap = document.createElement('div'); wrap.className = 'af41-stepper'; const i = document.createElement('input'); i.id = 'af50-fpc-lines'; i.type = 'number'; i.min = 0; i.max = 12; i.value = a.fpcLines;
+    const set = v => { v = Math.max(0, Math.min(12, Math.round(+v || 0))); if (v === a.fpcLines) { i.value = v; return; } lcdApply(n, { fpcLines: v }, T(`FPC 走線改為 ${v} 條。`, `${v} traces per FPC.`)); };
+    const btn = (t, d, lbl) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', lbl); b.onclick = () => set(a.fpcLines + d); return b; };
+    i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); set(i.value); } }); i.addEventListener('change', () => set(i.value));
+    wrap.append(btn('−', -1, T('少一條', 'One fewer')), i, btn('+', 1, T('多一條', 'One more'))); row.append(l, wrap); body.append(row); }
 });
 
 /* ---------- saved files: the ports keep which connector row they are ---------- */
@@ -183,5 +203,5 @@ lcdValidateSteps.push(function driversValidate(n, s) {
   for (const p of n.ports || []) { const q = (s.ports || []).find(x => x && x.id === p.id); if (q && Number.isInteger(q.afCn) && q.afCn >= 0 && q.afCn < 3 && Number.isInteger(q.afPin) && q.afPin >= 0 && q.afPin < LCD_MAXPINS) { p.afCn = q.afCn; p.afPin = q.afPin; } }
   n.ports = (n.ports || []).filter(p => Number.isInteger(p.afCn));
 });
-{ const css = document.createElement('style'); css.id = 'v2f-lcd2-css'; css.textContent = '.af50-sec{margin:16px 0 8px!important}.af50-cntabs .af24-seg button{min-width:48px}.af50-pins{display:block;margin:6px 0 4px}.af50-pins>span{display:block;font-size:12px;color:#405366;margin-bottom:4px}.af50-pins textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace}.af50-icbase{margin:2px 0 10px}.af50-sides .af24-seg button{min-width:40px!important;padding:0 8px!important}'; document.head.append(css); }
+{ const css = document.createElement('style'); css.id = 'v2f-lcd2-css'; css.textContent = '.af50-sec{margin:16px 0 8px!important}.af50-cntabs .af24-seg button{min-width:48px}.af50-pins{display:block;margin:6px 0 4px}.af50-pins>span{display:block;font-size:12px;color:#405366;margin-bottom:4px}.af50-pins textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace}.af50-icbase{margin:2px 0 10px}.af50-swatches{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.af50-sw{width:24px!important;height:24px!important;min-width:0!important;padding:0!important;margin:0!important;border:2px solid;border-radius:6px!important;cursor:pointer}.af50-sw[aria-pressed=true]{outline:2px solid #14202C;outline-offset:2px}.af50-sw-custom{width:28px!important;height:26px!important;padding:0!important;margin:0!important;border:1px solid #C5CFDA;border-radius:6px;background:none}.af50-fpc-lines input{width:52px!important;text-align:center}.af50-sides .af24-seg button{min-width:40px!important;padding:0 8px!important}'; document.head.append(css); }
 window.afLcd.pinType = lcdPinType; window.afLcd.icName = (n, i) => lcdIcName(n.afLcd, i);

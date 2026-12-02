@@ -79,8 +79,9 @@ lcdDrawSteps.push(function bluDraw(n, z, ctx) {
   { const side = B.ax, lx = side === 'r' ? ox + z.pw + dx + 10 : side === 'l' ? ox + dx - 10 : ox + z.pw / 2 + dx, ly = side === 'b' ? oy + z.ph + dy + 10 : side === 't' ? oy + dy - 10 : oy + z.ph / 2 + dy;
     under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="10" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc('BLU・' + kind)}</text>`); }
   // the backlight FPC from the glass edge to the connector, with the LED Driver on it (direct-lit)
-  const half = Math.min(B.A / 4, Math.max(24, 30 * k)), a1 = B.top + B.P * 1.7, a2 = B.top + B.H - B.P * 0.7, c = (a1 + a2) / 2;
-  over.push(`<path class="lcd-blu-fpc" d="M${P(0, c - half).join(' ')}L${P(B.F * 0.4, c - half).join(' ')}L${P(B.F, a1).join(' ')}L${P(B.F, a2).join(' ')}L${P(B.F * 0.4, c + half).join(' ')}L${P(0, c + half).join(' ')}Z" fill="#F3DDC1" stroke="#C99A6B" stroke-width="1"/>`);
+  const look = lcdFpcLook(n.afLcd), half = Math.min(B.A / 4, Math.max(24, 30 * k)), a1 = B.top + B.P * 1.7, a2 = B.top + B.H - B.P * 0.7, c = (a1 + a2) / 2;
+  over.push(`<path class="lcd-blu-fpc" d="M${P(0, c - half).join(' ')}L${P(B.F * 0.4, c - half).join(' ')}L${P(B.F, a1).join(' ')}L${P(B.F, a2).join(' ')}L${P(B.F * 0.4, c + half).join(' ')}L${P(0, c + half).join(' ')}Z" fill="${look.fill}" stroke="${look.stroke}" stroke-width="1"/>`);
+  { let tr = ''; for (let q = 1; q <= n.afLcd.fpcLines; q++) { const w0 = c - half + 2 * half * q / (n.afLcd.fpcLines + 1), w1 = a1 + (a2 - a1) * q / (n.afLcd.fpcLines + 1); tr += 'M' + P(2, w0).join(' ') + 'L' + P(B.F * 0.4, w0).join(' ') + 'L' + P(B.F, w1).join(' '); } if (tr) over.push(`<path class="lcd-trace lcd-blu-trace" d="${tr}" fill="none" stroke="${look.trace}" stroke-width="0.8"/>`); }
   if (bl.type === 'direct') {
     const r = rect(B.F * 0.4 - 7, B.F * 0.4 + 7, c - half + 3, c + half - 3), [cx, cy] = P(B.F * 0.4, c), t = `LED DRV ×${bl.drivers}`;
     over.push(`<rect class="lcd-led-drv" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#14202C" stroke="none"/>`);
