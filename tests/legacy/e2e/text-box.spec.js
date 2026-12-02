@@ -44,3 +44,28 @@ for (const [label, type] of DESIGNS) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const [label, type] of DESIGNS) {
+  test(`${label}: pressing another text box or the empty canvas ends the editing (TX3)`, async ({ page }) => {
+    const { app, errors, f } = await open(page, type);
+    await place(page, app, 500, 250, 'first');
+    await place(page, app, 500, 600, 'second');
+    // press the first box while typing in the second: the second stops editing, the first is selected
+    const c = await boxCentre(app, 0);
+    await page.mouse.click(c.x, c.y);
+    await expect.poll(() => editing(f)).toBeNull();
+    const ids = await f.evaluate(() => model.texts.map(t => t.id));
+    expect(await f.evaluate(() => selection)).toEqual({ type: 'text', id: ids[0] });
+    await page.keyboard.type('xx');
+    expect(await texts(f)).toEqual(['first', 'second']);
+    // typing in a box, then pressing the empty canvas: editing ends and the text is kept
+    await place(page, app, 900, 600, 'third');
+    await page.mouse.click(1000, 300);
+    await expect.poll(() => editing(f)).toBeNull();
+    await page.keyboard.type('yy');
+    expect(await texts(f)).toEqual(['first', 'second', 'third']);
+    // the finished text is an undo step (committed when the editing ended)
+    expect(await f.evaluate(() => JSON.parse(past.at(-1)).texts.map(t => t.text))).toEqual(['first', 'second', 'third']);
+    expect(errors).toEqual([]);
+  });
+}
