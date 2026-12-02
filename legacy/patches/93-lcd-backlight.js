@@ -1,0 +1,151 @@
+/**
+ * @patch LM4
+ * @title LCD 模組背光：無／直下式（LED Driver 在模組內，BLU 連接器 VIN／EN／PWM）／側入式（外部 Driver，LED+／LED−）；疊層錯位、燈板評估、BLU 腳位可新增改名設類型
+ * @layer engine
+ */
+// docs/lcd-module.md §4. On the LM1/LM2 extension points. Saved in afLcd.bl:
+//   type 'none' | 'direct' | 'edge'; ser (LEDs per string), par (strings), vf (V), ifmA (mA per string), zones (direct),
+//   bars + barSide (edge), drivers (LED Driver count, direct: on the backlight FPC); pins / types: the BLU connector's
+//   pin names and types ('power' | 'signal' | 'bus' | '' = from the name) — null while the user has not edited them, so
+//   switching direct ↔ edge swaps the default set; edited pins are kept.
+// Drawing: a BLU layer offset behind the glass (away from the IC edge and the BLU edge) with "BLU · 直下式" beside it;
+// no LEDs or zones in the active area. The BLU connector "CN·BLU" comes out of the edge next to the IC edge
+// (clockwise before it: IC left → BLU bottom), outermost on that side. Its ports carry afCn 9.
+const LCD_BLU_CN = 9;
+const LCD_BLU_SIDE = { l: 'b', t: 'l', r: 't', b: 'r' }, LCD_OPP = { l: 'r', r: 'l', t: 'b', b: 't' };
+const LCD_BL_DEF = { direct: [['VIN', 'power'], ['EN', 'signal'], ['PWM', 'signal']], edge: [['LED+', 'power'], ['LED−', 'bus']] };
+const LCD_BAR_SIDES = ['b', 't', 'l', 'r', 'lr', 'tb'];
+const lcdNum = (v, lo, hi, def, dp = 0) => { const x = Number(v); if (!Number.isFinite(x)) return def; const f = 10 ** dp; return Math.round(Math.max(lo, Math.min(hi, x)) * f) / f; };
+/** Auto type from the name: supplies power, LED− (the string returns) a bus, the rest signals. */
+function lcdBluAuto(name) { const s = String(name || '').trim(); return /^LED\s*[−-]/i.test(s) ? 'bus' : LCD_GND.test(s) ? 'gnd' : LCD_PWR.test(s) ? 'power' : 'signal'; }
+function lcdBluPins(bl) {
+  if (bl.type === 'none') return [];
+  const def = LCD_BL_DEF[bl.type], names = bl.pins || def.map(x => x[0]), types = bl.pins ? (bl.types || []) : def.map(x => x[1]);
+  return names.map((nm, j) => ({ name: nm, type: ['power', 'signal', 'bus'].includes(types[j]) ? types[j] : lcdBluAuto(nm) }));
+}
+/** Board evaluation: total LEDs, string voltage, total current, power. */
+function lcdBluEval(bl) { const leds = bl.ser * bl.par, v = bl.ser * bl.vf, i = bl.par * bl.ifmA; return { leds, v: +v.toFixed(2), mA: +i.toFixed(1), w: +(v * i / 1000).toFixed(2) }; }
+
+lcdCleanSteps.push(function bluClean(raw, out) {
+  const b = raw.bl && typeof raw.bl === 'object' ? raw.bl : {};
+  const pins = Array.isArray(b.pins) && b.pins.length ? b.pins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
+  out.bl = { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser, 1, 99, 8), par: lcdNum(b.par, 1, 99, 12), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
+    zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers, 1, 8, 2),
+    pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => ['power', 'signal', 'bus'].includes(b.types[j]) ? b.types[j] : '') : null };
+});
+
+/* ---------- geometry ---------- */
+lcdGeomSteps.push(function bluGeom(n, z) {
+  const bl = n.afLcd.bl; if (!bl || bl.type === 'none') { z.blu = null; return; }
+  const G = z.G, k = z.k, up = v => Math.ceil(v / G) * G, R = v => Math.round(v / G) * G, P = lcdPitch(G);
+  // the BLU layer: offset behind the glass towards the sides away from the IC edge and the BLU edge
+  const bs = LCD_BLU_SIDE[z.side], ax = LCD_OPP[z.side], ay = LCD_OPP[bs], off = up(Math.max(10, 8 * k)), lab = 20;
+  z.pad[ax] = Math.max(z.pad[ax], off + lab); z.pad[ay] = Math.max(z.pad[ay], off);
+  // the BLU connector: outermost on its edge (past whatever the IC connectors already take there)
+  const pins = lcdBluPins(bl), rows = pins.length, A = bs === 'l' || bs === 'r' ? z.ph : z.pw, H = (rows + 2) * P;
+  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 6.4));
+  const F = up(Math.max(40, 50 * k)) + z.pad[bs] + (bl.type === 'direct' ? up(24 * k) : 0), out = STUB + CW + F;
+  let top = R(A / 2 - (rows + 3) / 2 * P); if (H <= A) top = Math.max(0, Math.min(R(A - H), top)); z.pad[bs] = out;
+  // a long pin list may run past the corners: room on those sides, never on the IC edge (its pins must stay outermost)
+  const lo = Math.min(0, top), hi = Math.max(A, top + H), [pa, pb] = bs === 'l' || bs === 'r' ? ['t', 'b'] : ['l', 'r'];
+  if (pa !== z.side) z.pad[pa] = Math.max(z.pad[pa], -lo); if (pb !== z.side) z.pad[pb] = Math.max(z.pad[pb], hi - A);
+  z.blu = { side: bs, ax, ay, off, lab, pins, P, STUB, CW, F, out, top, H, A };
+});
+
+lcdLayoutSteps.push(function bluPorts(n, z, d, pool) {
+  const B = z.blu; if (!B) return [];
+  const out = [], ox = z.panel.x, oy = z.panel.y;
+  B.pins.forEach((pin, j) => {
+    const [x0, y0] = lcdMap(z, B.out, B.top + (j + 2) * B.P, B.side), x = ox + x0, y = oy + y0, side = B.side, off = side === 'l' || side === 'r' ? y : x, len = side === 'l' || side === 'r' ? n.h : n.w;
+    const k = pool.findIndex(p => p.afCn === LCD_BLU_CN && p.afPin === j), old = k >= 0 ? pool.splice(k, 1)[0] : null, type = pin.type === 'power' ? 'power' : pin.type === 'gnd' ? 'gnd' : 'in';
+    const p = { ...(old || makePin(pin.name, side, 0.5, type)), name: pin.name || String(j + 1), side, t: +(off / len).toFixed(4), type, showLabel: false, afCn: LCD_BLU_CN, afPin: j };
+    if (pin.type === 'bus') p.afBus = true; else delete p.afBus;
+    if (model.afGrid?.enabled || d.afGrid?.enabled) p.afGridOffset = off; else delete p.afGridOffset;
+    out.push(p);
+  });
+  return out;
+});
+
+/* ---------- drawing ---------- */
+lcdDrawSteps.push(function bluDraw(n, z, ctx) {
+  const B = z.blu, bl = n.afLcd.bl; if (!B) return {};
+  const ox = z.panel.x, oy = z.panel.y, P = (u, v) => { const [x, y] = lcdMap(z, u, v, B.side); return [+(ox + x).toFixed(2), +(oy + y).toFixed(2)]; };
+  const rect = (u1, u2, v1, v2) => { const [x1, y1] = P(u1, v1), [x2, y2] = P(u2, v2); return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }; };
+  const vert = B.side === 't' || B.side === 'b', k = z.k, under = [], over = [], kind = bl.type === 'direct' ? T('直下式', 'direct-lit') : T('側入式', 'edge-lit');
+  const text = (u, v, s, o) => { const [x, y] = P(u, v); const rot = o.rot ? ` transform="rotate(-90 ${x} ${y})"` : ''; return `<text x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${o.px}" font-weight="${o.w || 400}" fill="${o.fill}" stroke="none" text-anchor="${o.anchor || 'middle'}" dominant-baseline="central"${rot}${o.cls ? ` class="${o.cls}"` : ''}>${ctx.esc(s)}</text>`; };
+  // the BLU layer behind the glass, and its label on the far side
+  const dx = B.ax === 'r' ? B.off : B.ax === 'l' ? -B.off : B.ay === 'r' ? B.off : B.ay === 'l' ? -B.off : 0, dy = B.ax === 'b' ? B.off : B.ax === 't' ? -B.off : B.ay === 'b' ? B.off : B.ay === 't' ? -B.off : 0;
+  under.push(`<rect class="lcd-blu" x="${ox + dx + 2}" y="${oy + dy + 2}" width="${z.pw - 4}" height="${z.ph - 4}" rx="${+(12 * k).toFixed(1)}" fill="#E6EBF1" stroke="#8C9AAB" stroke-width="1.5"/>`);
+  { const side = B.ax, lx = side === 'r' ? ox + z.pw + dx + 10 : side === 'l' ? ox + dx - 10 : ox + z.pw / 2 + dx, ly = side === 'b' ? oy + z.ph + dy + 10 : side === 't' ? oy + dy - 10 : oy + z.ph / 2 + dy;
+    under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="10" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc('BLU・' + kind)}</text>`); }
+  // the backlight FPC from the glass edge to the connector, with the LED Driver on it (direct-lit)
+  const half = Math.min(B.A / 4, Math.max(24, 30 * k)), a1 = B.top + B.P * 1.7, a2 = B.top + B.H - B.P * 0.7, c = (a1 + a2) / 2;
+  over.push(`<path class="lcd-blu-fpc" d="M${P(0, c - half).join(' ')}L${P(B.F * 0.4, c - half).join(' ')}L${P(B.F, a1).join(' ')}L${P(B.F, a2).join(' ')}L${P(B.F * 0.4, c + half).join(' ')}L${P(0, c + half).join(' ')}Z" fill="#F3DDC1" stroke="#C99A6B" stroke-width="1"/>`);
+  if (bl.type === 'direct') {
+    const r = rect(B.F * 0.4 - 7, B.F * 0.4 + 7, c - half + 3, c + half - 3), [cx, cy] = P(B.F * 0.4, c), t = `LED DRV ×${bl.drivers}`;
+    over.push(`<rect class="lcd-led-drv" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#14202C" stroke="none"/>`);
+    let px = 8; while (px > 6 && lcdTextWidth(t, px, 700, ctx.font) > 2 * half - 10) px -= 0.5;
+    over.push(`<text class="lcd-led-drv-name" x="${cx}" y="${cy}" font-family="${ctx.fontAttr}" font-size="${px}" font-weight="700" fill="#ffffff" stroke="none" text-anchor="middle" dominant-baseline="central"${vert ? '' : ` transform="rotate(-90 ${cx} ${cy})"`}>${ctx.esc(t)}</text>`);
+  }
+  // the connector, styled as the IC connectors
+  const r = rect(B.F, B.F + B.CW, B.top + B.P * 1.3, B.top + B.H - B.P * 0.5), nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side];
+  over.push(`<rect class="lcd-cn lcd-blu-cn" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.2"/>`);
+  const cnNo = lcdConns(n.afLcd).length + 1;
+  over.push(text(B.F + B.CW / 2, B.top + B.P * 0.75, `CN${cnNo}・BLU`, { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
+  B.pins.forEach((pin, j) => {
+    const v = B.top + (j + 2) * B.P, label = pin.type === 'bus' && /^LED\s*[−-]/i.test(pin.name) ? `${pin.name} ×${bl.par}` : pin.name;
+    over.push(`<path class="lcd-stub" d="M${P(B.F + B.CW, v).join(' ')}L${P(B.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`);
+    over.push(text(B.F + 8, v, String(j + 1), { px: 9, fill: '#7A8A9B', rot: vert, cls: 'lcd-pin-no' }));
+    over.push(text(B.F + B.CW - 6, v, label || String(j + 1), { px: 10, w: 600, fill: LCD_PIN_INK[pin.type === 'signal' ? 'io' : pin.type], anchor: nameAnchor, rot: vert, cls: 'lcd-pin lcd-blu-pin' }));
+  });
+  return { under: under.join(''), over: over.join('') };
+});
+
+/* ---------- inspector: 背光 ---------- */
+function lcdNumField(label, value, opt, save) {
+  const l = document.createElement('label'); l.className = 'af50-num'; const cap = document.createElement('span'); cap.textContent = label;
+  const i = document.createElement('input'); i.type = 'number'; i.value = value; Object.assign(i, opt);
+  const done = () => { const v = Number(i.value); if (Number.isFinite(v) && v !== value) save(v); else i.value = value; };
+  i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); done(); } }); i.addEventListener('change', done);
+  l.append(cap, i); return l;
+}
+const lcdBl = (n, patch, msg) => lcdApply(n, { bl: { ...n.afLcd.bl, ...patch } }, msg);
+lcdPanelSteps.push(function bluPanel(n, body) {
+  const a = n.afLcd, bl = a.bl;
+  lcdSection(body, T('背光', 'Backlight'));
+  body.append(lcdSeg(T('型式', 'Type'), [['none', T('無', 'None')], ['direct', T('直下式', 'Direct')], ['edge', T('側入式', 'Edge')]], bl.type, v => { if (!bl.pins && bl.type !== 'none' && v !== 'none') lcdRemapPins(n, LCD_BLU_CN, LCD_BL_DEF[bl.type].map(x => x[0]), LCD_BL_DEF[v].map(x => x[0])); lcdBl(n, { type: v }, v === 'none' ? T('已移除背光。', 'Backlight removed.') : v === 'direct' ? T('背光改為直下式（LED Driver 在模組內）。', 'Direct-lit backlight (LED Driver in the module).') : T('背光改為側入式（LED Driver 在外部）。', 'Edge-lit backlight (external LED Driver).')); }));
+  if (bl.type === 'none') return;
+  const grid = document.createElement('div'); grid.className = 'af50-numgrid';
+  grid.append(lcdNumField(T('串（每串顆數）', 'Series (LEDs per string)'), bl.ser, { min: 1, max: 99, step: 1 }, v => lcdBl(n, { ser: v })),
+    lcdNumField(T('並（路數）', 'Parallel (strings)'), bl.par, { min: 1, max: 99, step: 1 }, v => lcdBl(n, { par: v })),
+    lcdNumField('Vf（V）', bl.vf, { min: 0.5, max: 9.9, step: 0.1 }, v => lcdBl(n, { vf: v })),
+    lcdNumField(T('If（mA／路）', 'If (mA per string)'), bl.ifmA, { min: 1, max: 2000, step: 1 }, v => lcdBl(n, { ifmA: v })));
+  if (bl.type === 'direct') grid.append(lcdNumField(T('調光區數', 'Dimming zones'), bl.zones, { min: 1, max: 9999, step: 1 }, v => lcdBl(n, { zones: v })), lcdNumField(T('LED Driver 顆數（模組內）', 'LED Drivers (in the module)'), bl.drivers, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { drivers: v })));
+  else grid.append(lcdNumField(T('燈條數', 'Light bars'), bl.bars, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { bars: v })));
+  body.append(grid);
+  if (bl.type === 'edge') body.append(lcdSeg(T('燈條位置', 'Bar position'), [['b', T('下', 'Bottom')], ['t', T('上', 'Top')], ['l', T('左', 'Left')], ['r', T('右', 'Right')], ['lr', T('左右', 'L+R')], ['tb', T('上下', 'T+B')]], bl.barSide, v => lcdBl(n, { barSide: v })));
+  // the evaluation (not checked against any driver limit)
+  { const e = lcdBluEval(bl), t = document.createElement('dl'); t.className = 'af50-eval';
+    for (const [k, v] of [[T('LED 總數', 'LEDs'), T(`${e.leds} 顆（${bl.ser}S${bl.par}P）`, `${e.leds} (${bl.ser}S${bl.par}P)`)], [T('串電壓', 'String voltage'), e.v.toFixed(1) + ' V'], [T('總電流', 'Total current'), (e.mA % 1 ? e.mA.toFixed(1) : e.mA) + ' mA'], [T('背光功耗', 'Backlight power'), e.w.toFixed(1) + ' W']]) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; t.append(dt, dd); }
+    body.append(t); }
+  // the BLU connector: names one per line, a type per pin
+  const pins = lcdBluPins(bl), names = pins.map(p => p.name);
+  { const l = document.createElement('label'); l.className = 'af41-names af50-pins af50-blu-pins'; const cap = document.createElement('span'); cap.textContent = T('BLU 連接器腳位（一行一腳）', 'BLU connector pins (one per line)');
+    const ta = document.createElement('textarea'); ta.rows = Math.min(8, Math.max(3, names.length)); ta.spellcheck = false; ta.value = names.join('\n');
+    const save = () => { const lines = ta.value.replace(/\r/g, '').split('\n'); while (lines.length && !lines.at(-1).trim()) lines.pop(); const next = lines.slice(0, LCD_MAXPINS).map(x => x.trim().slice(0, 16)); if (!next.length || JSON.stringify(next) === JSON.stringify(names)) return;
+      lcdRemapPins(n, LCD_BLU_CN, names, next); const old = new Map(pins.map(p => [p.name, bl.pins ? (bl.types?.[names.indexOf(p.name)] || '') : ''])); lcdBl(n, { pins: next, types: next.map(x => old.get(x) || '') }, T(`BLU 連接器已更新為 ${next.length} 腳。`, `BLU connector now has ${next.length} pins.`)); };
+    ta.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); save(); } if (ev.key === 'Escape') { ta.value = names.join('\n'); ta.blur(); } });
+    ta.addEventListener('blur', save); l.append(cap, ta); body.append(l); }
+  { const list = document.createElement('div'); list.className = 'af50-blu-types';
+    pins.forEach((p, j) => { const row = document.createElement('label'); row.className = 'af50-blu-type'; const nm = document.createElement('span'); nm.textContent = p.name; const sel = document.createElement('select');
+      for (const [v, t] of [['power', T('電源', 'Power')], ['signal', T('訊號', 'Signal')], ['bus', T('匯流排', 'Bus')]]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }
+      sel.value = p.type === 'gnd' ? 'power' : p.type; sel.setAttribute('aria-label', T(`${p.name} 類型`, `${p.name} type`));
+      sel.addEventListener('keydown', ev => ev.stopPropagation());
+      sel.onchange = () => { const types = names.map((x, q) => q === j ? sel.value : (bl.pins ? (bl.types?.[q] || '') : pins[q].type)); lcdBl(n, { pins: [...names], types }, T(`${p.name} 改為${sel.options[sel.selectedIndex].text}腳。`, `${p.name} is now a ${sel.value} pin.`)); };
+      row.append(nm, sel); list.append(row); });
+    body.append(list); }
+  if (bl.pins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'af24-flip af50-auto'; b.textContent = T('BLU 腳位還原預設', 'Default BLU pins'); b.onclick = () => { lcdRemapPins(n, LCD_BLU_CN, names, LCD_BL_DEF[bl.type].map(x => x[0])); lcdBl(n, { pins: null, types: null }, T('BLU 腳位已還原預設。', 'Default BLU pins restored.')); }; body.append(b); }
+});
+lcdValidateSteps.push(function bluValidate(n, s) { for (const p of n.ports || []) { const q = (s.ports || []).find(x => x && x.id === p.id); if (q && q.afCn === LCD_BLU_CN && Number.isInteger(q.afPin) && q.afPin >= 0 && q.afPin < LCD_MAXPINS) { p.afCn = LCD_BLU_CN; p.afPin = q.afPin; } } });
+{ const css = document.createElement('style'); css.id = 'v2f-lcd4-css'; css.textContent = '.af50-numgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:6px 0 10px}.af50-num{display:block}.af50-num>span{display:block;font-size:11px;color:#405366;margin-bottom:3px}.af50-num input{width:100%;box-sizing:border-box;margin:0!important}.af50-eval{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:6px 0 12px;padding:8px 10px;border:1px solid #DCE3EB;border-radius:6px;background:#F7F9FB;font-size:12px}.af50-eval dt{color:#405366}.af50-eval dd{margin:0;font-weight:700;color:#14202C;text-align:right}.af50-blu-types{display:grid;gap:4px;margin:4px 0 10px}.af50-blu-type{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.af50-blu-type select{width:auto;margin:0}'; document.head.append(css); }
+window.afLcd.bluEval = n => lcdBluEval(n.afLcd.bl); window.afLcd.bluPins = n => lcdBluPins(n.afLcd.bl);

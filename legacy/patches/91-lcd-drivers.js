@@ -42,7 +42,7 @@ lcdCleanSteps.push(function driversClean(raw, out) {
    Connector i takes the slot [top_i, top_i + (rows + 2)·pitch]: its title in the first pitch (above the body), rows at
    top_i + (r + 2)·pitch, so every contact is on the grid. Everything below is relative to the panel's top-left corner. */
 function lcdPitch(G) { return G > 10 ? 2 * G : 20; }
-function lcdMap(z, u, v) { const s = z.side; return s === 'l' ? [-u, v] : s === 'r' ? [z.pw + u, v] : s === 't' ? [v, -u] : [v, z.ph + u]; }
+function lcdMap(z, u, v, s = z.side) { return s === 'l' ? [-u, v] : s === 'r' ? [z.pw + u, v] : s === 't' ? [v, -u] : [v, z.ph + u]; }
 function lcdRows(n, a, d) {
   // visible rows per connector: all, or (only) the wired ones; the rest is one "+N" row
   const live = new Set(); for (const e of d.edges) for (const r of [e.a, e.b]) if (r.node === n.id) live.add(r.port);
@@ -78,12 +78,12 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   z.drivers = { P, STUB, CW, F, out, cns, ics };
 });
 
-lcdLayoutSteps.push(function driversPorts(n, z, d) {
-  const a = n.afLcd, D = z.drivers; if (!D) return 0;
+lcdLayoutSteps.push(function driversPorts(n, z, d, pool) {
+  const a = n.afLcd, D = z.drivers; if (!D) return [];
   const rows = lcdRows(n, a, d);
   // the rows can change the size (only wired pins): lay out again with them
   if (JSON.stringify(rows) !== JSON.stringify(n.afLcdRows || null)) { n.afLcdRows = rows; const z2 = lcdGeom(n, z.G); Object.assign(z, z2); n.w = z.w; n.h = z.h; }
-  const Dz = z.drivers, ox = z.panel.x, oy = z.panel.y, pool = [...(n.ports || [])], used = new Set(), out = [];
+  const Dz = z.drivers, ox = z.panel.x, oy = z.panel.y, out = [];
   for (const c of Dz.cns) {
     const pins = c.pins;
     c.rows.vis.forEach((j, r) => {
@@ -94,11 +94,10 @@ lcdLayoutSteps.push(function driversPorts(n, z, d) {
       const p = { ...(old || makePin(name, side, 0.5, type)), name, side, t: +(off / len).toFixed(4), type, showLabel: false, afCn: c.i, afPin: j };
       if (bus) p.afBus = true; else delete p.afBus;
       if (model.afGrid?.enabled || d.afGrid?.enabled) p.afGridOffset = off; else delete p.afGridOffset;
-      out.push(p); used.add(p.id);
+      out.push(p);
     });
   }
-  n.ports = out;
-  return lcdDropWires(n, used, d);
+  return out;
 });
 
 /* ---------- drawing ---------- */

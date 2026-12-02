@@ -16,7 +16,8 @@
 // Extension points for the later LM items (each in its own patch file, registered at load):
 //   lcdCleanSteps   (raw, out)        add their saved fields to a cleaned afLcd (raw = the saved object or {})
 //   lcdGeomSteps    (n, z)            add room outside the glass (z.pad) and their own layout (panel-relative)
-//   lcdLayoutSteps  (n, z, d) → lost  build their ports (d: the diagram holding n and its wires); return the wires removed
+//   lcdLayoutSteps  (n, z, d, pool) → ports   their ports, taking the old ones (same ids, so wires stay) out of pool;
+//                   d: the diagram holding n and its wires. Wires on old ports nobody took are removed.
 //   lcdDrawSteps    (n, z, ctx) → {under, over}   SVG strings below / above the glass
 //   lcdPanelSteps   (n, body)         inspector sections; lcdValidateSteps (n, raw node) restore port fields on open
 const lcdCleanSteps = [], lcdGeomSteps = [], lcdLayoutSteps = [], lcdDrawSteps = [], lcdPanelSteps = [], lcdValidateSteps = [];
@@ -56,8 +57,8 @@ function lcdGeom(n, g) {
 /** Size, ports and names from afLcd; returns how many wires were removed with ports that no longer exist. */
 function lcdLayout(n, g, d = model) {
   if (!n?.afLcd) return 0; const z = lcdGeom(n, g); n.w = z.w; n.h = z.h; n.partNumber = lcdName(n.afLcd); n.title = n.afLcd.sub || '';
-  let lost = 0; if (lcdLayoutSteps.length) for (const f of lcdLayoutSteps) lost += f(n, z, d) || 0; else n.ports = [];
-  return lost;
+  const pool = [...(n.ports || [])], ports = []; for (const f of lcdLayoutSteps) ports.push(...(f(n, z, d, pool) || []));
+  n.ports = ports; return lcdDropWires(n, new Set(ports.map(p => p.id)), d);
 }
 /** Remove wires on ports of n that are not in `keep` (ids); returns the count. */
 function lcdDropWires(n, keep, d = model) {

@@ -1,0 +1,103 @@
+// module: designs:function — v2-fix LM4 (docs/lcd-module.md §4): backlight none / direct-lit (LED Driver in the module,
+// BLU connector VIN EN PWM) / edge-lit (external driver, LED+ LED− ×strings); BLU layer behind the glass; board
+// evaluation (LEDs, string voltage, total current, power); BLU pins editable with types; wires kept by name.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { openApp } from '../../helpers/load-app.js';
+
+const lcd = 'model.nodes.find(x => x.afSym === "lcd")';
+const setup = app => app.eval(async () => {
+  const v = document.getElementById('view').getBoundingClientRect();
+  window.afLib.insert('blk_lcd', { x: v.left + v.width / 2, y: v.top + v.height / 2 }); await new Promise(r => setTimeout(r, 50));
+  const n = model.nodes.find(x => x.afSym === 'lcd');
+  model.nodes.push({ id: 'src', x: n.x - 120, y: n.y + n.h + 260, w: 200, h: 120, title: '', partNumber: 'MCU', ref: 'U9', text: '', color: '#355c82', ports: [makePin('12V', 't', 0.3, 'power'), makePin('EN', 't', 0.7, 'out')], showMetrics: {} });
+  render(); commit();
+});
+const wire = (app, from, cn, pin) => app.eval(async ([from, cn, pin]) => {
+  const n = model.nodes.find(x => x.afSym === 'lcd'), s = model.nodes.find(x => x.id === 'src'), p = n.ports.find(q => q.afCn === cn && q.name === pin);
+  const A = document.querySelector(`#${s.id} [data-port="${s.ports[from].id}"]`), B = document.querySelector(`#${n.id} [data-port="${p.id}"]`);
+  const at = el => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; }, v = document.getElementById('view');
+  A.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0, buttons: 1, ...at(A) }));
+  v.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 1, buttons: 1, ...at(B) }));
+  v.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, button: 0, ...at(B) }));
+  await new Promise(r => setTimeout(r, 100));
+  const e = model.edges.find(e => e.a.port === p.id || e.b.port === p.id); return e && [e.id, e.kind];
+}, [from, cn, pin]);
+const blu = app => app.eval(() => {
+  const n = model.nodes.find(x => x.afSym === 'lcd'), g = document.getElementById(n.id).querySelector('.af24-glyph'), q = c => [...g.querySelectorAll(c)].map(t => t.textContent);
+  return { pins: n.ports.filter(p => p.afCn === 9).map(p => [p.name, p.type, !!p.afBus, p.side]),
+    icSides: [...new Set(n.ports.filter(p => p.afCn < 9).map(p => p.side))], layer: g.querySelectorAll('.lcd-blu').length, label: q('.lcd-blu-label'), drv: q('.lcd-led-drv-name'), title: q('.lcd-cn-title').at(-1), names: q('.lcd-blu-pin'), bl: JSON.parse(JSON.stringify(n.afLcd.bl)) };
+});
+const set = (app, patch) => app.eval(p => { const n = model.nodes.find(x => x.afSym === 'lcd'); select({ type: 'node', id: n.id }); n.afLcd.bl = { ...n.afLcd.bl, ...p }; window.afLcd.layout(n); render(); commit(); }, patch);
+const panel = (app, src) => app.eval(async src => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), n = model.nodes.find(x => x.afSym === 'lcd'); select({ type: 'node', id: n.id }); await wait(250);
+  const P = document.getElementById('inspector'); await (0, eval)('(' + src + ')')(P, n, wait); await wait(200);
+}, src.toString());
+
+describe('LCD module backlight (LM4)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); await setup(app); });
+  afterAll(async () => { await app?.close(); });
+
+  it('none by default: no BLU layer or connector', async () => {
+    const s = await blu(app);
+    expect(s.bl).toMatchObject({ type: 'none', ser: 8, par: 12, vf: 3, ifmA: 60, zones: 48, drivers: 2, bars: 1, barSide: 'b', pins: null, types: null });
+    expect([s.pins.length, s.layer]).toEqual([0, 0]);
+  });
+
+  it('direct-lit: BLU layer, LED Driver ×2 on the backlight FPC, CN3・BLU with VIN EN PWM on the bottom edge', async () => {
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="型式"]').querySelectorAll('button')].find(b => b.textContent === '直下式').click(); });
+    const s = await blu(app);
+    expect(s.pins).toEqual([['VIN', 'power', false, 'b'], ['EN', 'in', false, 'b'], ['PWM', 'in', false, 'b']]);
+    expect(s.icSides).toEqual(['l']);
+    expect(s).toMatchObject({ layer: 1, label: ['BLU・直下式'], drv: ['LED DRV ×2'], title: 'CN3・BLU', names: ['VIN', 'EN', 'PWM'] });
+    expect(await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return n.ports.every(p => Math.round(p.side === 'l' || p.side === 'r' ? n.y + p.t * n.h : n.x + p.t * n.w) % 10 === 0); })).toBe(true);
+  });
+
+  it('the evaluation: LEDs, string voltage, total current and power follow the fields', async () => {
+    const ev = () => app.eval(() => [...document.querySelectorAll('#inspector .af50-eval dd')].map(d => d.textContent));
+    await panel(app, async () => {});
+    expect(await ev()).toEqual(['96 顆（8S12P）', '24.0 V', '720 mA', '17.3 W']);
+    await panel(app, async P => { const f = [...P.querySelectorAll('.af50-num')], inp = t => f.find(l => l.textContent.startsWith(t)).querySelector('input'); const ser = inp('串'); ser.value = '6'; ser.dispatchEvent(new Event('change')); });
+    await panel(app, async P => { const f = [...P.querySelectorAll('.af50-num')], inp = t => f.find(l => l.textContent.startsWith(t)).querySelector('input'); const par = inp('並'); par.value = '4'; par.dispatchEvent(new Event('change')); });
+    expect(await ev()).toEqual(['24 顆（6S4P）', '18.0 V', '240 mA', '4.3 W']);
+    expect(await app.eval(() => window.afLcd.bluEval(model.nodes.find(x => x.afSym === 'lcd')))).toEqual({ leds: 24, v: 18, mA: 240, w: 4.32 });
+  });
+
+  it('wires: VIN is a power wire; edited pins (add FAULT, SDA, a type) keep it by name; defaults come back on request', async () => {
+    const [vin, kind] = await wire(app, 0, 9, 'VIN'); expect(kind).toBe('power');
+    await panel(app, async P => { const ta = P.querySelector('.af50-blu-pins textarea'); ta.value = 'FAULT\nVIN\nEN\nPWM\nSDA'; ta.dispatchEvent(new Event('blur')); });
+    let s = await blu(app);
+    expect(s.pins.map(p => p[0])).toEqual(['FAULT', 'VIN', 'EN', 'PWM', 'SDA']);
+    expect(await app.eval(id => { const n = model.nodes.find(x => x.afSym === 'lcd'), e = model.edges.find(x => x.id === id), r = [e.a, e.b].find(r => r.node === n.id); return n.ports.find(p => p.id === r.port).name; }, vin)).toBe('VIN');
+    await panel(app, async P => { const sel = [...P.querySelectorAll('.af50-blu-type')].find(r => r.textContent.startsWith('SDA')).querySelector('select'); sel.value = 'bus'; sel.dispatchEvent(new Event('change')); });
+    s = await blu(app); expect(s.pins.find(p => p[0] === 'SDA').slice(1, 3)).toEqual(['in', true]); expect(s.bl.types).toEqual(['', '', '', '', 'bus']);
+    // switching to edge-lit keeps edited pins
+    await set(app, { type: 'edge' }); s = await blu(app); expect(s.pins.map(p => p[0])).toEqual(['FAULT', 'VIN', 'EN', 'PWM', 'SDA']); expect(s.label).toEqual(['BLU・側入式']); expect(s.drv).toEqual([]);
+    await panel(app, async P => { [...P.querySelectorAll('button')].find(b => b.textContent === 'BLU 腳位還原預設').click(); });
+    s = await blu(app); expect(s.pins).toEqual([['LED+', 'power', false, 'b'], ['LED−', 'in', true, 'b']]);
+    expect(s.names).toEqual(['LED+', 'LED− ×4']);
+    expect(await app.eval(id => !!model.edges.find(x => x.id === id), vin)).toBe(false); // VIN is gone
+  });
+
+  it('unedited defaults swap with the type (a wire on a pin that disappears is removed); R keeps the BLU next to the IC edge', async () => {
+    const [ledp] = await wire(app, 0, 9, 'LED+');
+    await set(app, { type: 'direct' }); let s = await blu(app); expect(s.pins.map(p => p[0])).toEqual(['VIN', 'EN', 'PWM']);
+    expect(await app.eval(id => !!model.edges.find(x => x.id === id), ledp)).toBe(true); // a type change without the panel keeps ports by row
+    await app.eval(() => { select({ type: 'node', id: model.nodes.find(x => x.afSym === 'lcd').id }); window.afLib.rotate(); });
+    s = await blu(app); expect(s.icSides).toEqual(['t']); expect(new Set(s.pins.map(p => p[3]))).toEqual(new Set(['l']));
+    await app.eval(() => { for (let i = 0; i < 3; i++) window.afLib.rotate(); });
+  });
+
+  it('is saved and reopened with the backlight; none removes the connector and its wires', async () => {
+    const before = await blu(app);
+    const saved = await app.eval(() => projectData());
+    app.page.on('dialog', d => d.accept());
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await app.page.waitForTimeout(800);
+    const s = await blu(app); expect(s.bl).toEqual(before.bl); expect(s.pins).toEqual(before.pins);
+    expect(await app.eval(() => exportSvgDocument(false).source.includes('CN3・BLU'))).toBe(true);
+    await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="型式"]').querySelectorAll('button')].find(b => b.textContent === '無').click(); });
+    const e = await blu(app); expect([e.pins.length, e.layer]).toEqual([0, 0]);
+    expect(await app.eval(() => model.edges.length)).toBe(0);
+  });
+});
