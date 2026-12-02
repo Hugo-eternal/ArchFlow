@@ -20,6 +20,14 @@ const LCD_GND = /^(GND|AGND|DGND|PGND|VSS)/i, LCD_BUS = /^(LVDS|MIPI|EDP|VBO|V-B
 function lcdPinType(name) { const s = String(name || '').trim(); return LCD_GND.test(s) ? ['gnd', false] : LCD_PWR.test(s) ? ['power', false] : LCD_BUS.test(s) ? ['in', true] : ['io', false]; }
 const lcdIcName = (a, i) => (a.icNames?.[i] || '').trim() || (a.icBase || 'TDDI') + (a.ics > 1 ? ' ' + (i + 1) : '');
 const lcdPinsOf = (a, i) => (Array.isArray(a.pins?.[i]) && a.pins[i].length ? a.pins[i] : LCD_PINS);
+// The connectors: by default one per IC (CN(i+1) = IC i). lcdConnSteps (a, list) → list may change them (LM3: one merged
+// connector for all ICs). Each: { i: connector index (ports' afCn), ics: [IC indices it serves], pins, save(pins) → afLcd patch }.
+const lcdConnSteps = [];
+function lcdConns(a) {
+  let list = [...Array(a.ics).keys()].map(i => ({ i, ics: [i], pins: lcdPinsOf(a, i), save: pins => { const all = a.pins.map(p => [...p]); all[i] = pins; return { pins: all }; } }));
+  for (const f of lcdConnSteps) list = f(a, list) || list;
+  return list;
+}
 
 lcdCleanSteps.push(function driversClean(raw, out) {
   out.ics = [1, 2, 3].includes(+raw.ics) ? +raw.ics : 2;
@@ -39,8 +47,8 @@ function lcdRows(n, a, d) {
   // visible rows per connector: all, or (only) the wired ones; the rest is one "+N" row
   const live = new Set(); for (const e of d.edges) for (const r of [e.a, e.b]) if (r.node === n.id) live.add(r.port);
   const rows = [];
-  for (let i = 0; i < a.ics; i++) {
-    const pins = lcdPinsOf(a, i), wired = new Set((n.ports || []).filter(p => p.afCn === i && live.has(p.id)).map(p => p.afPin));
+  for (const cn of lcdConns(a)) {
+    const i = cn.i, pins = cn.pins, wired = new Set((n.ports || []).filter(p => p.afCn === i && live.has(p.id)).map(p => p.afPin));
     let vis = pins.map((_, j) => j); if (a.only && wired.size) vis = vis.filter(j => wired.has(j));
     rows.push({ vis, hidden: pins.length - vis.length });
   }
@@ -48,18 +56,19 @@ function lcdRows(n, a, d) {
 }
 lcdGeomSteps.push(function driversGeom(n, z) {
   const a = n.afLcd, G = z.G, k = z.k, R = v => Math.round(v / G) * G, up = v => Math.ceil(v / G) * G, P = lcdPitch(G);
-  const A = z.side === 'l' || z.side === 'r' ? z.ph : z.pw, m = a.ics;
-  const rows = n.afLcdRows?.length === m ? n.afLcdRows : a.pins.slice(0, m).map((p, i) => ({ vis: lcdPinsOf(a, i).map((_, j) => j), hidden: 0 }));
-  const longest = Math.max(4, ...a.pins.slice(0, m).flatMap((p, i) => lcdPinsOf(a, i).map(x => x.length)));
+  const A = z.side === 'l' || z.side === 'r' ? z.ph : z.pw, m = a.ics, conns = lcdConns(a), mc = conns.length;
+  const rows = n.afLcdRows?.length === mc && n.afLcdRows.every((r, q) => r.vis.every(j => j < conns[q].pins.length)) ? n.afLcdRows : conns.map(c => ({ vis: c.pins.map((_, j) => j), hidden: 0 }));
+  const longest = Math.max(4, ...conns.flatMap(c => c.pins.map(x => x.length)));
   const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = up(Math.max(40, 50 * k));
   // connectors: centred on their IC, packed along the edge without overlapping (one pitch apart)
   const cns = []; let prev = -Infinity;
-  for (let i = 0; i < m; i++) {
-    const r = rows[i], nr = r.vis.length + (r.hidden ? 1 : 0), H = (nr + 2) * P, want = R(A * (i + 0.5) / m - (nr + 3) / 2 * P), /* the rows (not the slot with its title) centred on the IC */ top = Math.max(want, prev === -Infinity ? want : up(prev));
-    cns.push({ i, top, want, H, rows: r }); prev = top + H;
+  for (let q = 0; q < mc; q++) {
+    const cn = conns[q], centre = cn.ics.reduce((t, i) => t + A * (i + 0.5) / m, 0) / cn.ics.length;
+    const r = rows[q], nr = r.vis.length + (r.hidden ? 1 : 0), H = (nr + 2) * P, want = R(centre - (nr + 3) / 2 * P), /* the rows (not the slot with its title) centred on its IC(s) */ top = Math.max(want, prev === -Infinity ? want : up(prev));
+    cns.push({ i: cn.i, ics: cn.ics, pins: cn.pins, top, want, H, rows: r }); prev = top + H;
   }
   // packing pushed some connectors along: shift the run back by the mean push, so the offsets are shared evenly
-  const push = cns.reduce((t, c, i) => t + c.top - c.want, 0) / m, back = R(push); if (back) for (const c of cns) c.top -= back;
+  const push = cns.reduce((t, c) => t + c.top - c.want, 0) / mc, back = R(push); if (back) for (const c of cns) c.top -= back;
   const lo = Math.min(0, cns[0].top), hi = Math.max(A, cns.at(-1).top + cns.at(-1).H);
   const out = STUB + CW + F, before = -lo, after = hi - A;
   if (z.side === 'l' || z.side === 'r') { z.pad[z.side] += out; z.pad.t += before; z.pad.b += after; } else { z.pad[z.side] += out; z.pad.l += before; z.pad.r += after; }
@@ -76,7 +85,7 @@ lcdLayoutSteps.push(function driversPorts(n, z, d) {
   if (JSON.stringify(rows) !== JSON.stringify(n.afLcdRows || null)) { n.afLcdRows = rows; const z2 = lcdGeom(n, z.G); Object.assign(z, z2); n.w = z.w; n.h = z.h; }
   const Dz = z.drivers, ox = z.panel.x, oy = z.panel.y, pool = [...(n.ports || [])], used = new Set(), out = [];
   for (const c of Dz.cns) {
-    const pins = lcdPinsOf(a, c.i);
+    const pins = c.pins;
     c.rows.vis.forEach((j, r) => {
       const [x0, y0] = lcdMap(z, Dz.out, c.top + (r + 2) * Dz.P), x = ox + x0, y = oy + y0;
       const side = x <= 0.5 ? 'l' : x >= n.w - 0.5 ? 'r' : y <= 0.5 ? 't' : 'b', off = side === 'l' || side === 'r' ? y : x, len = side === 'l' || side === 'r' ? n.h : n.w;
@@ -104,9 +113,12 @@ lcdDrawSteps.push(function driversDraw(n, z, ctx) {
   const under = [], over = [];
   // FPCs (over the glass edge, under the ICs): from the IC to the connector's inner face, with a few traces
   for (const c of D.cns) {
-    const ic = D.ics[c.i], half = ic.L * 0.36, uIc = ic.u, uNeck = D.F * 0.35, a1 = c.top + D.P * 1.7, a2 = c.top + c.H - D.P * 0.7; // symmetric about the rows
-    over.push(`<path class="lcd-fpc" d="${poly([[uIc, ic.c - half], [uNeck, ic.c - half], [D.F, a1], [D.F, a2], [uNeck, ic.c + half], [uIc, ic.c + half]])}" fill="#F3DDC1" stroke="#C99A6B" stroke-width="1"/>`);
-    let tr = ''; for (let q = 1; q <= 4; q++) { const s0 = ic.c - half + 2 * half * q / 5, s1 = a1 + (a2 - a1) * q / 5; tr += 'M' + P(uIc + 2, s0).join(' ') + 'L' + P(uNeck, s0).join(' ') + 'L' + P(D.F, s1).join(' '); }
+    // one FPC per connector; a merged FPC (LM3) starts under all of its ICs and narrows to the one connector
+    const icsOf = c.ics.map(i => D.ics[i]), first = icsOf[0], last = icsOf.at(-1), half = first.L * 0.36, uIc = first.u, uNeck = D.F * 0.35, a1 = c.top + D.P * 1.7, a2 = c.top + c.H - D.P * 0.7; // symmetric about the rows
+    const s0 = first.c - half, s1 = last.c + half;
+    over.push(`<path class="lcd-fpc" d="${poly([[uIc, s0], [uNeck, s0], [D.F, a1], [D.F, a2], [uNeck, s1], [uIc, s1]])}" fill="#F3DDC1" stroke="#C99A6B" stroke-width="1"/>`);
+    let tr = ''; const per = icsOf.length > 1 ? 2 : 4;
+    icsOf.forEach((ic, k) => { for (let q = 1; q <= per; q++) { const f = (k * per + q) / (icsOf.length * per + 1), w0 = ic.c - half + 2 * half * q / (per + 1), w1 = a1 + (a2 - a1) * f; tr += 'M' + P(uIc + 2, w0).join(' ') + 'L' + P(uNeck, w0).join(' ') + 'L' + P(D.F, w1).join(' '); } });
     over.push(`<path class="lcd-trace" d="${tr}" fill="none" stroke="#D9AE82" stroke-width="0.8"/>`);
   }
   // ICs: dark chips with the name (vertical on the left / right edges)
@@ -119,7 +131,7 @@ lcdDrawSteps.push(function driversDraw(n, z, ctx) {
   // connectors: number on the FPC side, name inside the body, contacts outward
   const nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[z.side];
   for (const c of D.cns) {
-    const r = rect(D.F, D.F + D.CW, c.top + D.P * 1.3, c.top + c.H - D.P * 0.5), pins = lcdPinsOf(a, c.i);
+    const r = rect(D.F, D.F + D.CW, c.top + D.P * 1.3, c.top + c.H - D.P * 0.5), pins = c.pins;
     over.push(`<rect class="lcd-cn" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.2"/>`);
     over.push(text(D.F + D.CW / 2, c.top + D.P * 0.75, 'CN' + (c.i + 1), { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
     c.rows.vis.forEach((j, q) => {
@@ -156,12 +168,12 @@ lcdPanelSteps.push(function driversPanel(n, body) {
     body.append(q); }
   for (let i = 0; i < a.ics; i++) body.append(lcdField(T(`IC ${i + 1} 名稱`, `IC ${i + 1} name`), a.icNames[i] || '', lcdIcName({ ...a, icNames: [] }, i), v => { const names = [...a.icNames]; names[i] = v === lcdIcName({ ...a, icNames: [] }, i) ? '' : v; lcdApply(n, { icNames: names }, T('已更新 IC 名稱。', 'IC name updated.')); }, 'af50-icname'));
   lcdSection(body, T('FPC 與連接器', 'FPC and connectors'));
-  if (lcdCnTab >= a.ics) lcdCnTab = 0;
-  if (a.ics > 1) { const tabs = lcdSeg(T('連接器', 'Connector'), [...Array(a.ics).keys()].map(i => [i, 'CN' + (i + 1)]), lcdCnTab, v => { lcdCnTab = v; inspector(); }); tabs.classList.add('af50-cntabs'); body.append(tabs); }
-  { const i = lcdCnTab, l = document.createElement('label'); l.className = 'af41-names af50-pins'; const cap = document.createElement('span'); cap.textContent = T(`CN${i + 1} 腳位名稱（一行一腳）`, `CN${i + 1} pin names (one per line)`);
-    const ta = document.createElement('textarea'); ta.rows = Math.min(10, Math.max(4, lcdPinsOf(a, i).length)); ta.spellcheck = false; ta.value = lcdPinsOf(a, i).join('\n');
-    const save = () => { const lines = ta.value.replace(/\r/g, '').split('\n'); while (lines.length && !lines.at(-1).trim()) lines.pop(); const pins = lines.slice(0, LCD_MAXPINS).map(x => x.trim().slice(0, 16)); if (!pins.length || JSON.stringify(pins) === JSON.stringify(lcdPinsOf(a, i))) return; lcdRemapPins(n, i, lcdPinsOf(a, i), pins); const all = a.pins.map(p => [...p]); all[i] = pins; lcdApply(n, { pins: all }, T(`CN${i + 1} 已更新為 ${pins.length} 腳。`, `CN${i + 1} now has ${pins.length} pins.`)); };
-    ta.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); save(); } if (ev.key === 'Escape') { ta.value = lcdPinsOf(a, i).join('\n'); ta.blur(); } });
+  const conns = lcdConns(a); if (lcdCnTab >= conns.length) lcdCnTab = 0;
+  if (conns.length > 1) { const tabs = lcdSeg(T('連接器', 'Connector'), conns.map((c, q) => [q, 'CN' + (c.i + 1)]), lcdCnTab, v => { lcdCnTab = v; inspector(); }); tabs.classList.add('af50-cntabs'); body.append(tabs); }
+  { const cn = conns[lcdCnTab], i = cn.i, cur = cn.pins, l = document.createElement('label'); l.className = 'af41-names af50-pins'; const cap = document.createElement('span'); cap.textContent = T(`CN${i + 1} 腳位名稱（一行一腳）`, `CN${i + 1} pin names (one per line)`);
+    const ta = document.createElement('textarea'); ta.rows = Math.min(10, Math.max(4, cur.length)); ta.spellcheck = false; ta.value = cur.join('\n');
+    const save = () => { const lines = ta.value.replace(/\r/g, '').split('\n'); while (lines.length && !lines.at(-1).trim()) lines.pop(); const pins = lines.slice(0, LCD_MAXPINS).map(x => x.trim().slice(0, 16)); if (!pins.length || JSON.stringify(pins) === JSON.stringify(cur)) return; lcdRemapPins(n, i, cur, pins); lcdApply(n, cn.save(pins), T(`CN${i + 1} 已更新為 ${pins.length} 腳。`, `CN${i + 1} now has ${pins.length} pins.`)); };
+    ta.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); save(); } if (ev.key === 'Escape') { ta.value = cur.join('\n'); ta.blur(); } });
     ta.addEventListener('blur', save); l.append(cap, ta); body.append(l);
     const hint = document.createElement('p'); hint.className = 'af23-hint'; hint.textContent = T('VDD、AVDD 這類電源名稱是電源腳（接出的線自動為電源線），LVDS 是匯流排輸入；不含 GND，可自行加入。', 'Supply names such as VDD and AVDD are power pins (their wires become power wires); LVDS is a bus input. GND is not included; add it if needed.'); body.append(hint); }
   { const l = document.createElement('label'); l.className = 'af41-check af50-only'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.only; cb.onchange = () => lcdApply(n, { only: cb.checked }, cb.checked ? T('只顯示已接線的腳位。', 'Showing wired pins only.') : T('顯示全部腳位。', 'Showing all pins.')); l.append(cb, document.createTextNode(T('只顯示已接線的腳位', 'Show wired pins only'))); body.append(l); }

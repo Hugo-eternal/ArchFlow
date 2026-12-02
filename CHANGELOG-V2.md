@@ -5,6 +5,16 @@
 
 ## 未發佈：LCD 模組（LM1–LM5，規格 `docs/lcd-module.md`；完成後發 V2.14.0）
 
+### LM3 合併 FPC、LVDS 2 Port、Cascade SYNC
+- **之前**：每顆 IC 固定各一條 FPC 與連接器；LVDS 只有一列；IC 之間沒有關係線。
+- **現在**（面板「FPC 與連接器」下方）：
+  - **FPC：每顆 IC 一條／合併一條**（2 顆以上）。合併時所有 IC 的走線匯入一條 FPC、一個連接器 CN1：電源 VDD／AVDD／AVEE／VGH／VGL 只出現一次，LVDS 依 IC 編號（LVDS1、LVDS2…）；合併後的腳位名稱另外存（`afLcd.mpins`），切回每顆一條時各連接器原本的腳位不變。
+  - **LVDS 輸入：1 Port／2 Port（Odd／Even）**：每一列 LVDS 改成「LVDS Odd」「LVDS Even」兩列（合併時為 LVDS1 Odd…），都是匯流排腳；切回 1 Port 合併成一列。
+  - **Cascade**（預設開，2 顆以上）：相鄰 IC 之間在玻璃邊畫紫色 SYNC 連線與標示；只是圖面，不能接線。
+  - 切換時接線跟著同名腳位走（LVDS → LVDS Odd、CN2 的 LVDS → 合併後的 LVDS2，反之亦然）；兩條線落到同一腳（例如兩個連接器的 VDD 合併）時都保留。
+- 實作：補丁 `legacy/patches/92-lcd-fpc-lvds.js`；LM2 的連接器改由 `lcdConns`（擴充點 `lcdConnSteps`）產生，合併的 FPC 從所有 IC 下方匯入一個連接器。
+- **測試**：新增 `lcd.fpc`（預設值與 SYNC 顯示、關閉、單顆 IC；2 Port 的腳位與接線來回；合併的連接器、兩條 VDD 都保留、LVDS1／LVDS2、合併＋2 Port；面板切換、合併腳位另存；存檔重開）。
+
 ### LM2b FPC 與連接器置中（使用者回報 2026-12-02）
 - **之前**：連接器的位置以「標題＋腳位」整格置中，標題在一側，FPC 看起來往一邊偏；兩個連接器放不下時只把後面的往外推，第二條 FPC 明顯歪斜。
 - **現在**：以腳位列的中心對準 IC；放不下時兩側平均分攤偏移，FPC 左右對稱。FPC 的扇形也改為對腳位列上下對稱。
