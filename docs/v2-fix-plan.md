@@ -315,8 +315,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-02 SF1 投影片框完成**（使用者要求；補丁 `84-slide-frame.js`／`window.afSlide`；`fit()` L336 與 `slideInfo()` 約 L10418 直接改，中英兩份）。只跑快速檢查與相關測試（見下方「最後通過的驗證」），推送前跑完整驗證。使用者決定：比例 16:9／4:3／A4 橫直／自訂 cm 都可選；框依內容自動貼合；先做單頁（多頁之後再議）。AU5 起的審核待修順序不變。
-- **2026-12-02 審核待修 AU1–AU4 完成**（未發版；使用者指示：AU 全部做完再跑一次完整驗證）。AU1 說明文字對比、AU2 屬性面板焦點框、AU3 render 加速（共用核心，單元＋golden 305 項全過）、AU4 鍵盤操作（補丁 64）。每項只跑快速檢查與相關測試（列在各 commit 訊息）；**完整驗證未跑**（因額度中斷先推送）。使用者決定：AU7 改 11 px、AU8 支援 1024 px 以上＋更窄時提示、AU10 這次跳過。下一項 **AU5**（SVG 內嵌字型選項）。
+- **2026-12-02 SF1 投影片框完成**（使用者要求；補丁 `85-slide-frame.js`／`window.afSlide`；`fit()` L336 與 `slideInfo()` 約 L10418 直接改，中英兩份）。完整驗證通過；之後合併 v2-fix 的 AU5–AU14 再跑一次（見「最後通過的驗證」）。使用者決定：比例 16:9／4:3／A4 橫直／自訂 cm 都可選；框依內容自動貼合；先做單頁（多頁之後再議）。AU5 起的審核待修順序不變。
+- **2026-12-02 審核待修 AU1–AU9、AU11–AU14 完成**（未發版，`AF_VERSION` 仍是 V2.14.0；變更記在 CHANGELOG-V2.md「未發佈」）。AU10 使用者決定這次跳過（保持未勾選）。使用者決定：AU7 接腳標籤 11 px（字級表不再有 10 px）、AU8 支援 1024 px 以上＋更窄時提示。**完整驗證通過**（AU14 之後：單元＋golden 307 項 128 s、E2E 68 項 294 s）。完整驗證中修掉兩件事：AU6 改了電源時序表格的 CSS，`vendor/sequence-editor` 用 `scripts/extract-vendor.mjs` 重新抽取；E2E 在 4 個 worker 下偶發失敗（測試在 App 還沒解析完時就操作），`openIndex` 改為等到 `afPatches` 存在。新測試：單元 `core.render-perf`、`a11y.dialogs`；E2E `text-contrast`、`focus-ring`、`keyboard-canvas`、`svg-fonts`、`narrow-window`、`target-size`、`start-tools`、`audit-p3`。新補丁 64（鍵盤）、79（SVG 字型與標題）、84（窄視窗）；`index.html` 第 2 行改為 gzip 格式（`tools/sources.mjs`）。下一步：發佈新版（建議 V2.15.0）或使用者新需求；AU10 留待之後。
 - 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
 - **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
 - **2026-12-02 已發佈 V2.14.0**（`AF_VERSION`；LCD 模組 LM1–LM12d 與文字框 TX1–TX7；完整驗證通過：單元＋golden 301 項、E2E 全過）。是否打 git 標籤、合併到預設分支待使用者決定。下一步：審核待修 AU1–AU14 或使用者新需求。
@@ -339,29 +339,29 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 2. **審核待修 AU1–AU14**（下方清單，來源：impeccable audit 2026-11-30，分數 9/20）。使用者尚未要求修，排在 LCD 模組之後或依使用者指示。
 
 **待使用者決定**
-- 最小支援寬度（PRODUCT.md 寫「建議 1024 px，待確認」）→ 影響 AU8。
-- 接腳標籤 10 px：DESIGN.md 字級表允許 10 px 只給接腳標籤，但 impeccable 偵測器下限 11 px → AU7 要改 11 px 還是保留。
+- 是否發佈 AU 修正（建議 V2.15.0：有新功能 SVG 內嵌字型、鍵盤操作）；AU10 顏色集中化何時做。
+- （已決定 2026-12-02：最小支援寬度 1024 px → AU8；接腳標籤 11 px → AU7。）
 
 **工具備註**
 - impeccable skill 是使用者上傳的 zip（不在 repo）；換帳號要重新上傳才能用。啟動器沒有執行權限時用 `sh <skill>/scripts/impeccable …`。審核報告存在 `.impeccable/audit/`（自帶 .gitignore，不會提交），所以發現項目已抄到下方 AU 清單。
 - 完整驗證 `npm run v2:check` 已加速（2026-11-30）：單元測試字型改由暫存檔載入、單元 6 個 worker（`vitest.legacy.config.js`，測試多半在固定等待，CPU 閒置）、E2E 4 個 worker＋`fullyParallel`（`playwright.legacy.config.js`）。實測整套 290 s：單元＋golden 110 s、E2E 179 s，全部通過（原本 E2E 單一 worker 約 7–9 分鐘，常被 590 秒逾時截斷）。每步會印出耗時；`-- --e2e-only` 只跑 E2E；懷疑時序問題時用 `V2_E2E_WORKERS=1` 逐一跑。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
 
-### 審核待修（impeccable audit 2026-11-30；尚未排入實作）
+### 審核待修（impeccable audit 2026-11-30；AU10 以外已完成）
 - [x] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`
 - [x] AU2 P1 屬性面板輸入框焦點看不清：`#inspector input:focus` 等 `outline:none`，只剩 `#EAF0F6` 3 px 陰影（約 1.1:1，WCAG 2.4.11）→ 框線 `#2B5C8A` 或 2 px 外框
 - [x] AU3 P1 方塊多時很慢：124 個方塊 `render()` 1,007 ms；103 個方塊 `commit` 151 ms、復原 696 ms → 減少 render 層重掃（共用核心，需完整驗證）
 - [x] AU4 P1 畫布只能用滑鼠：方塊 `tabIndex=-1`、無 role；線路無法用鍵盤選 → 左側清單加入線路、選取後方向鍵移動、Delete 刪除、live region 唸出
-- [ ] AU5 P2 SVG 匯出沒有內嵌字型（只寫字型名稱），沒有思源黑體的電腦字寬會變 → 內嵌用到的字（woff2）或「文字轉外框」選項；PNG 不受影響
-- [ ] AU6 P2 預留文字太淡：起始畫面「新專案」2.3:1、搜尋框「搜尋任務或元件」4.0:1
-- [ ] AU7 P2 接腳標籤 IN／I/O／PWR（`.af15-tag`）10 px，低於偵測器 11 px 下限（見「待使用者決定」）
-- [ ] AU8 P2 窄於約 768 px 時「儲存／開啟」被擠出畫面、屬性面板寬 0；沒有最小寬度提示
-- [ ] AU9 P2 `index.html` 13.8 MB、本機載入約 4.1 s → 字型只留用到的字、woff2、兩語系共用一份（仍是單一離線檔）
+- [x] AU5 P2 SVG 匯出沒有內嵌字型（只寫字型名稱），沒有思源黑體的電腦字寬會變 → 內嵌用到的字（woff2）或「文字轉外框」選項；PNG 不受影響
+- [x] AU6 P2 預留文字太淡：起始畫面「新專案」2.3:1、搜尋框「搜尋任務或元件」4.0:1
+- [x] AU7 P2 接腳標籤 IN／I/O／PWR（`.af15-tag`）10 px，低於偵測器 11 px 下限（見「待使用者決定」）
+- [x] AU8 P2 窄於約 768 px 時「儲存／開啟」被擠出畫面、屬性面板寬 0；沒有最小寬度提示
+- [x] AU9 P2 `index.html` 13.8 MB、本機載入約 4.1 s → 字型只留用到的字、woff2、兩語系共用一份（仍是單一離線檔）
 - [ ] AU10 P2 顏色未集中：約 1,150 種不同色值、37 個 `--af` 變數、1,745 個 `!important` → 依 DESIGN.md 逐步換成變數
-- [ ] AU11 P2 三個對話框沒有名稱：`designManagerDialog`、`ggCheckDialog`、`scheduleSnapDialog`（補 `aria-labelledby`）
-- [ ] AU12 P2 點擊範圍小於 24 px：選取列配色點 18×18、「個別設定」52×17、「還原預設」60×23
-- [ ] AU13 P2 起始畫面小工具卡片蓋住示意圖下方說明（1440×900）
-- [ ] AU14 P3 `.gg-help` 11 px；Gamma Tuner 預留文字 2.1:1、空狀態卡片套卡片；匯出 SVG 沒有 `<title>`
+- [x] AU11 P2 三個對話框沒有名稱：`designManagerDialog`、`ggCheckDialog`、`scheduleSnapDialog`（補 `aria-labelledby`）
+- [x] AU12 P2 點擊範圍小於 24 px：選取列配色點 18×18、「個別設定」52×17、「還原預設」60×23
+- [x] AU13 P2 起始畫面小工具卡片蓋住示意圖下方說明（1440×900）
+- [x] AU14 P3 `.gg-help` 11 px；Gamma Tuner 預留文字 2.1:1、空狀態卡片套卡片；匯出 SVG 沒有 `<title>`
 - 不改（審核結論）：方塊上緣類別色條、左側清單選中的側邊色條雖被偵測器標為 AI 樣式，但有實際功能，保留。
 
 
@@ -647,7 +647,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
-  - 完整驗證（SF1 後，0b7628a）：單元＋golden 69 個檔案 319 項全過；E2E 58 過 1 失敗——`type-scale`：AU4 線路清單的「起點 → 終點」10.5 px（殼層 `.navitem small`），不是 SF1 造成。修正：補丁 64 加 11 px 樣式；`type-scale`、`keyboard-canvas` 重跑通過，E2E 全部重跑見下一行。
+  - 完整驗證（SF1 後，0b7628a）：單元＋golden 69 個檔案 319 項全過；E2E 58 過 1 失敗——`type-scale`：AU4 線路清單的「起點 → 終點」10.5 px（殼層 `.navitem small`），不是 SF1 造成。修正：補丁 64 加 11 px 樣式（合併 v2-fix 後移除：AU7 已把 `.navitem small` 全面改為 11 px）；`type-scale`、`keyboard-canvas` 重跑通過，E2E 全部重跑見下一行。
   - 完整驗證（926960a，AU4 修正後）：`test:legacy:e2e` 59 項全部通過（單元＋golden 沿用上一行，修正只改 CSS）。
   - 快速檢查：SF1——patches --check、check:locales、pack；unit slide.frame（新增，中英各 7 項）、export.legend、readability、io.roundtrip、templates.zoom、golden；E2E slide-frame（新增）、export-dialog、patch-anchors、smoke。完整驗證未跑（推送前跑）。
   - 快速檢查：V1——patches --check、check:locales、pack；unit conn.rotate（新增）、conn.grid、io.roundtrip、io.validate、export.*、parts.*、golden（function 的 `panels.json` 因連接器面板新增「方向」列與 R 提示而更新）；E2E create-and-wire、context-menu、selbar、smoke。完整驗證未跑（使用者指示）。

@@ -1,15 +1,12 @@
 // Re-embed legacy/app.<locale>.html into index.html (the single file users open).
 // Usage: node tools/pack.mjs        (edit legacy/, then run this before committing)
 import fs from 'node:fs';
+import { readSourcesLine, encodeSources } from './sources.mjs';
 const root = new URL('..', import.meta.url).pathname;
-const lines = fs.readFileSync(root + 'index.html', 'utf8').split('\n');
-const i = lines.findIndex(l => l.startsWith('const sources='));
-if (i < 0) throw new Error('const sources= line not found in index.html');
-const old = JSON.parse(lines[i].slice('const sources='.length).replace(/;\s*$/, ''));
-const next = {};
-for (const locale of Object.keys(old)) {
-  next[locale] = fs.readFileSync(root + `legacy/app.${locale}.html`).toString('base64');
-}
+const { lines, i, sources: old } = readSourcesLine(fs.readFileSync(root + 'index.html', 'utf8'));
+const files = {};
+for (const locale of Object.keys(old)) files[locale] = fs.readFileSync(root + `legacy/app.${locale}.html`);
+const next = encodeSources(files); // v2-fix AU9: gzip, en stored as its differing lines (tools/sources.mjs)
 lines[i] = 'const sources=' + JSON.stringify(next) + ';';
 // v2-fix B2/D9: the page title shows the single version constant from the app source.
 const version = /const AF_VERSION='([^']+)'/.exec(fs.readFileSync(root + 'legacy/app.zh-Hant.html', 'utf8'))?.[1];

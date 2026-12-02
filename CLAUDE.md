@@ -54,7 +54,7 @@ V3 重構已暫停，最後狀態在 `v3-refactor` 分支（`docs/v3-progress.md
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。
 
 ## V2.10.1 程式注意事項
-- `index.html` 是發佈檔，第 2 行為 base64，不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。
+- `index.html` 是發佈檔，第 2 行為兩份原始碼（gzip＋base64，en 只存與 zh-Hant 不同的行；格式見 `tools/sources.mjs`），不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。
 - `index.html` 第 3 行是內嵌字型（`AF_FONT_CSS`），不要改。
 - 中英兩份檔案行號完全對齊（D27 後），結構只差一處翻譯過的註解；`npm run check:locales` 會擋下其他差異。
 - React 殼層（`af20-shell` bundle）沒有原始碼；它靠點擊隱藏的 V1 按鈕驅動引擎（`docs/v3-audit.md` §4.1 的 42 個 id），這些按鈕不是死碼。要改殼層行為，在殼層之後加補丁層。

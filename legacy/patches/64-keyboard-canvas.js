@@ -96,5 +96,3 @@ afInspectorLayers[afInspectorLayers.length] = function a11yAnnounceLayer(next, .
   return r;
 };
 window.afA11y = { announce, wires: () => [...document.querySelectorAll('#afWireNavList > button')].map(b => b.dataset.afNav), live: () => liveRegion().textContent };
-/* the wire list's "from → to" line uses the type scale (U9: 11 px minimum for secondary text; the shell's .navitem small is 10.5 px) */
-{ const css = document.createElement('style'); css.textContent = '.navigator .af-wire-navitem small{font:500 11px var(--af-mono)!important}'; document.head.append(css); }
