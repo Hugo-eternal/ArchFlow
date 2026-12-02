@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-02 已發佈 V2.15.0**（使用者要求；`AF_VERSION`；投影片框 SF1 與審核待修 AU1–AU9、AU11–AU14；完整驗證通過，數字見「最後通過的驗證」）。下一步：使用者新需求；待決定 SF2 多頁、AU10。
 - **2026-12-02 SF1 投影片框完成**（使用者要求；補丁 `85-slide-frame.js`／`window.afSlide`；`fit()` L336 與 `slideInfo()` 約 L10418 直接改，中英兩份）。完整驗證通過；之後合併 v2-fix 的 AU5–AU14 再跑一次（見「最後通過的驗證」）。使用者決定：比例 16:9／4:3／A4 橫直／自訂 cm 都可選；框依內容自動貼合；先做單頁（多頁之後再議）。AU5 起的審核待修順序不變。
 - **2026-12-02 審核待修 AU1–AU9、AU11–AU14 完成**（未發版，`AF_VERSION` 仍是 V2.14.0；變更記在 CHANGELOG-V2.md「未發佈」）。AU10 使用者決定這次跳過（保持未勾選）。使用者決定：AU7 接腳標籤 11 px（字級表不再有 10 px）、AU8 支援 1024 px 以上＋更窄時提示。**完整驗證通過**（AU14 之後：單元＋golden 307 項 128 s、E2E 68 項 294 s）。完整驗證中修掉兩件事：AU6 改了電源時序表格的 CSS，`vendor/sequence-editor` 用 `scripts/extract-vendor.mjs` 重新抽取；E2E 在 4 個 worker 下偶發失敗（測試在 App 還沒解析完時就操作），`openIndex` 改為等到 `afPatches` 存在。新測試：單元 `core.render-perf`、`a11y.dialogs`；E2E `text-contrast`、`focus-ring`、`keyboard-canvas`、`svg-fonts`、`narrow-window`、`target-size`、`start-tools`、`audit-p3`。新補丁 64（鍵盤）、79（SVG 字型與標題）、84（窄視窗）；`index.html` 第 2 行改為 gzip 格式（`tools/sources.mjs`）。下一步：發佈新版（建議 V2.15.0）或使用者新需求；AU10 留待之後。
 - 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
@@ -541,6 +542,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 投影片框（使用者 2026-12-02 要求：畫布上顯示實際簡報大小的框，匯出到簡報時知道比例）
 - [x] SF1 投影片框：未選取時的面板「投影片框」開關＋比例（16:9、4:3、A4 橫向／直向、自訂 cm）；框依內容自動貼合（與匯出的頁面擺放相同）；標籤顯示尺寸與投影片上的最小字（pt）；匯出視窗多「投影片框」版面並預設選取；「適合畫面」包含整個框；存於 `model.afSlide`，一個復原步驟
+- [x] 發佈 V2.15.0（2026-12-02，使用者要求；完整驗證通過）
 - [ ] SF2（待使用者決定）多頁：一張圖分成多個投影片框，各自匯出
 
 ### 交接
@@ -647,6 +649,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 完整驗證（發佈 V2.15.0 前）：patches、locales、pack；單元＋golden 321 項、E2E 69 項全部通過。
   - 完整驗證（788c126：SF1 合併 v2-fix AU5–AU14 後）：patches、locales、pack；單元＋golden 70 個檔案 321 項、E2E 69 項全部通過。
   - 完整驗證（SF1 後，0b7628a）：單元＋golden 69 個檔案 319 項全過；E2E 58 過 1 失敗——`type-scale`：AU4 線路清單的「起點 → 終點」10.5 px（殼層 `.navitem small`），不是 SF1 造成。修正：補丁 64 加 11 px 樣式（合併 v2-fix 後移除：AU7 已把 `.navitem small` 全面改為 11 px）；`type-scale`、`keyboard-canvas` 重跑通過，E2E 全部重跑見下一行。
   - 完整驗證（926960a，AU4 修正後）：`test:legacy:e2e` 59 項全部通過（單元＋golden 沿用上一行，修正只改 CSS）。
