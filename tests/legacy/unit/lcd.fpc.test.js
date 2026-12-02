@@ -40,7 +40,7 @@ describe('LCD module FPC, LVDS ports and cascade (LM3)', () => {
 
   it('defaults: one FPC per IC, LVDS 1 port, SYNC between the two ICs (none with one IC, none when off)', async () => {
     expect(await app.eval(() => { const a = model.nodes.find(x => x.afSym === 'lcd').afLcd; return [a.fpc, a.lvdsPorts, a.cascade, a.mpins]; })).toEqual(['each', 1, true, null]);
-    expect(await glyph(app)).toEqual({ sync: 1, fpc: 2, cn: ['CN1', 'CN2'] });
+    expect(await glyph(app)).toEqual({ sync: 1, fpc: 0, cn: ['CN1', 'CN2'] }); // LM9: no FPC drawn
     await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.cascade = false; window.afLcd.layout(n); render(); });
     expect((await glyph(app)).sync).toBe(0);
     await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.cascade = true; window.afLcd.layout(n); render(); });
@@ -60,7 +60,7 @@ describe('LCD module FPC, LVDS ports and cascade (LM3)', () => {
     const vdd2 = await wire(app, 0, 1, 'VDD');
     await app.eval(() => window.afLcd.setFpc(model.nodes.find(x => x.afSym === 'lcd'), 'merged'));
     expect(await conns(app)).toEqual([['CN1', [0, 1], ['VDD', 'AVDD', 'AVEE', 'VGH', 'VGL', 'LVDS1', 'LVDS2']]]);
-    expect(await glyph(app)).toEqual({ sync: 1, fpc: 1, cn: ['CN1'] });
+    expect(await glyph(app)).toEqual({ sync: 1, fpc: 0, cn: ['CN1'] });
     let e = await ends(app);
     expect([e[w.vdd1], e[vdd2], e[w.lv1], e[w.lv2]]).toEqual([['CN1', 'VDD'], ['CN1', 'VDD'], ['CN1', 'LVDS1'], ['CN1', 'LVDS2']]);
     await app.eval(() => window.afLcd.setLvds(model.nodes.find(x => x.afSym === 'lcd'), 2));
@@ -77,7 +77,7 @@ describe('LCD module FPC, LVDS ports and cascade (LM3)', () => {
     const r = await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), n = model.nodes.find(x => x.afSym === 'lcd'); select({ type: 'node', id: n.id }); await wait(250);
       const P = () => document.getElementById('inspector'), seg = l => P().querySelector(`.af24-seg[aria-label="${l}"]`), btn = (g, t) => [...g.querySelectorAll('button')].find(b => b.textContent.trim() === t);
-      btn(seg('FPC'), '合併一條').click(); await wait(200);
+      btn(seg('連接器配置'), '共用一個').click(); await wait(200);
       const tabs = !!P().querySelector('.af50-cntabs');
       const ta = P().querySelector('.af50-pins textarea'); ta.value = 'VDD\nAVDD\nAVEE\nVGH\nVGL\nGND\nLVDS1\nLVDS2'; ta.dispatchEvent(new Event('blur')); await wait(200);
       btn(seg('LVDS 輸入'), '2 Port（Odd／Even）').click(); await wait(200);

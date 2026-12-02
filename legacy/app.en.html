@@ -11746,10 +11746,6 @@ const lcdKindOf = t => t[1] ? 'bus' : t[0] === 'power' ? 'power' : t[0] === 'gnd
 /** Types follow their pins by name when the names change (new names: automatic). */
 function lcdTypesByName(names, types, next) { const m = new Map(); names.forEach((x, j) => { if (!m.has(x)) m.set(x, types?.[j] || ''); }); return next.map(x => m.get(x) || ''); }
 function lcdPinType(name) { const s = String(name || '').trim(); return LCD_GND.test(s) ? ['gnd', false] : LCD_PWR.test(s) ? ['power', false] : LCD_BUS.test(s) ? ['in', true] : ['io', false]; }
-const LCD_FPC_COLORS = { copper: ['#F3DDC1', '#C99A6B', '#D9AE82', '銅色', 'Copper'], amber: ['#F6CB80', '#B98228', '#D9A04A', '琥珀', 'Amber'], blue: ['#D6E4F5', '#7FA3CC', '#9DB8DA', '藍', 'Blue'], green: ['#D5EBDD', '#6FA585', '#94BFA4', '綠', 'Green'], gray: ['#E3E7EC', '#8C9AAB', '#A9B4C1', '灰', 'Grey'], black: ['#3A4350', '#1E252E', '#6A7482', '黑', 'Black'] };
-const lcdShade = (hex, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - f)).toString(16).padStart(2, '0')).join('');
-/** FPC fill, outline and trace colours. */
-function lcdFpcLook(a) { const p = LCD_FPC_COLORS[a.fpcColor]; return p ? { fill: p[0], stroke: p[1], trace: p[2] } : /^#[0-9a-f]{6}$/i.test(a.fpcColor || '') ? { fill: a.fpcColor, stroke: lcdShade(a.fpcColor, 0.35), trace: lcdShade(a.fpcColor, 0.18) } : lcdFpcLook({ fpcColor: 'copper' }); }
 const lcdIcName = (a, i) => (a.icNames?.[i] || '').trim() || (a.icBase || 'TDDI') + (a.ics > 1 ? ' ' + (i + 1) : '');
 const lcdPinsOf = (a, i) => (Array.isArray(a.pins?.[i]) && a.pins[i].length ? a.pins[i] : LCD_PINS);
 // The connectors: by default one per IC (CN(i+1) = IC i). lcdConnSteps (a, list) → list may change them (LM3: one merged
@@ -11767,9 +11763,7 @@ lcdCleanSteps.push(function driversClean(raw, out) {
   out.icNames = [0, 1, 2].map(i => typeof raw.icNames?.[i] === 'string' ? raw.icNames[i].trim().slice(0, 16) : '');
   out.pins = [0, 1, 2].map(i => { const p = raw.pins?.[i]; if (!Array.isArray(p)) return [...LCD_PINS]; const c = p.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : ''); return c.length ? c : [...LCD_PINS]; });
   out.ptypes = [0, 1, 2].map(i => out.pins[i].map((_, j) => LCD_KINDS.includes(raw.ptypes?.[i]?.[j]) ? raw.ptypes[i][j] : ''));
-  // LM7b: the FPC look (a preset or a custom #rrggbb fill) and how many traces each FPC shows
-  out.fpcColor = LCD_FPC_COLORS[raw.fpcColor] || /^#[0-9a-f]{6}$/i.test(raw.fpcColor || '') ? String(raw.fpcColor).toLowerCase() : 'copper';
-  out.fpcLines = Number.isInteger(+raw.fpcLines) && +raw.fpcLines >= 0 && +raw.fpcLines <= 12 ? +raw.fpcLines : 4;
+  // LM9: no FPC drawing; fpcColor / fpcLines of older files are ignored
 });
 
 /* ---------- geometry: canonical frame per side ----------
@@ -11794,7 +11788,7 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   const A = z.side === 'l' || z.side === 'r' ? z.ph : z.pw, m = a.ics, conns = lcdConns(a), mc = conns.length;
   const rows = n.afLcdRows?.length === mc && n.afLcdRows.every((r, q) => r.vis.every(j => j < conns[q].pins.length)) ? n.afLcdRows : conns.map(c => ({ vis: c.pins.map((_, j) => j), hidden: 0 }));
   const longest = Math.max(4, ...conns.flatMap(c => c.pins.map(x => x.length)));
-  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = up(Math.max(40, 50 * k));
+  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = 0; // LM9 (user picked A): no FPC — the connector sits right against the glass edge
   // connectors: centred on their IC, packed along the edge without overlapping (one pitch apart)
   const cns = []; let prev = -Infinity;
   for (let q = 0; q < mc; q++) {
@@ -11845,17 +11839,6 @@ lcdDrawSteps.push(function driversDraw(n, z, ctx) {
   const vert = z.side === 't' || z.side === 'b'; // connector text runs across the rows: turn it (bottom to top) on the top / bottom sides
   const text = (u, v, s, o) => { const [x, y] = P(u, v); const rot = o.rot ? ` transform="rotate(-90 ${x} ${y})"` : ''; return `<text x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${o.px}" font-weight="${o.w || 400}" fill="${o.fill}" stroke="none" text-anchor="${o.anchor || 'middle'}" dominant-baseline="central"${rot}${o.cls ? ` class="${o.cls}"` : ''}>${ctx.esc(s)}</text>`; };
   const under = [], over = [];
-  // FPCs (over the glass edge, under the ICs): from the IC to the connector's inner face, with a few traces
-  for (const c of D.cns) {
-    // one FPC per connector; a merged FPC (LM3) starts under all of its ICs and narrows to the one connector
-    const icsOf = c.ics.map(i => D.ics[i]), first = icsOf[0], last = icsOf.at(-1), half = first.L * 0.36, uIc = first.u, uNeck = D.F * 0.35, a1 = c.top + D.P * 1.7, a2 = c.top + c.H - D.P * 0.7; // symmetric about the rows
-    const s0 = first.c - half, s1 = last.c + half;
-    const look = lcdFpcLook(a);
-    over.push(`<path class="lcd-fpc" d="${poly([[uIc, s0], [uNeck, s0], [D.F, a1], [D.F, a2], [uNeck, s1], [uIc, s1]])}" fill="${look.fill}" stroke="${look.stroke}" stroke-width="1"/>`);
-    let tr = ''; const per = Math.ceil(a.fpcLines / icsOf.length);
-    icsOf.forEach((ic, k) => { for (let q = 1; q <= per; q++) { const f = (k * per + q) / (icsOf.length * per + 1), w0 = ic.c - half + 2 * half * q / (per + 1), w1 = a1 + (a2 - a1) * f; tr += 'M' + P(uIc + 2, w0).join(' ') + 'L' + P(uNeck, w0).join(' ') + 'L' + P(D.F, w1).join(' '); } });
-    if (tr) over.push(`<path class="lcd-trace" d="${tr}" fill="none" stroke="${look.trace}" stroke-width="0.8"/>`);
-  }
   // ICs: dark chips with the name (vertical on the left / right edges)
   for (const ic of D.ics) {
     const r = rect(ic.u - ic.T / 2, ic.u + ic.T / 2, ic.c - ic.L / 2, ic.c + ic.L / 2), name = lcdIcName(a, ic.i), [cx, cy] = P(ic.u, ic.c);
@@ -11932,18 +11915,6 @@ lcdPanelSteps.push(function driversPanel(n, root) {
     ta.addEventListener('blur', save); l.append(cap, ta); body.append(l);
     body.append(lcdTypeList(cur, cur.map((x, j) => lcdKindOf(lcdKindType(cn.types[j], x))), (j, kind) => { const types = cur.map((x, q) => q === j ? kind : (cn.types[q] || '')); lcdApply(n, cn.save([...cur], types), T(`${cur[j]} 改為${lcdKindLabel(kind)}腳。`, `${cur[j]} is now a ${lcdKindLabel(kind)} pin.`)); }, cur.map(x => lcdKindOf(lcdPinType(x))), 'types:cn' + i));
     const hint = document.createElement('p'); hint.className = 'af23-hint'; hint.textContent = T('類型預設依名稱（VDD、AVDD 這類為電源，GND 為接地，LVDS 為匯流排），可逐腳改；電源腳接出的線自動為電源線，匯流排腳為匯流排。不含 GND，可自行加入。', 'Types follow the names (VDD, AVDD… power, GND ground, LVDS bus) and can be changed per pin; wires from power pins become power wires, from bus pins bus wires. GND is not included; add it if needed.'); body.append(hint); }
-  // LM7b: FPC colour (presets + custom) and trace count, for every FPC of the module (the backlight's too)
-  { const row = document.createElement('div'); row.className = 'af24-orient af50-fpc-color'; const lab = document.createElement('span'); lab.textContent = T('FPC 顏色', 'FPC colour'); const g = document.createElement('div'); g.className = 'af50-swatches'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', lab.textContent);
-    for (const [key, c] of Object.entries(LCD_FPC_COLORS)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'af50-sw'; b.style.background = c[0]; b.style.borderColor = c[1]; b.title = T(c[3], c[4]); b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(a.fpcColor === key)); b.onclick = () => lcdApply(n, { fpcColor: key }, T(`FPC 改為${c[3]}。`, `FPC colour: ${c[4]}.`)); g.append(b); }
-    const custom = document.createElement('input'); custom.type = 'color'; custom.className = 'af50-sw-custom'; custom.value = lcdFpcLook(a).fill; custom.title = T('自訂顏色', 'Custom colour'); custom.setAttribute('aria-label', custom.title);
-    custom.addEventListener('change', () => lcdApply(n, { fpcColor: custom.value.toLowerCase() }, T('已套用自訂 FPC 顏色。', 'Custom FPC colour applied.'))); g.append(custom);
-    row.append(lab, g); body.append(row); }
-  { const row = document.createElement('div'); row.className = 'af24-orient af50-fpc-lines'; const l = document.createElement('label'); l.textContent = T('走線數（每條 FPC）', 'Traces per FPC'); l.htmlFor = 'af50-fpc-lines';
-    const wrap = document.createElement('div'); wrap.className = 'af41-stepper'; const i = document.createElement('input'); i.id = 'af50-fpc-lines'; i.type = 'number'; i.min = 0; i.max = 12; i.value = a.fpcLines;
-    const set = v => { v = Math.max(0, Math.min(12, Math.round(+v || 0))); if (v === a.fpcLines) { i.value = v; return; } lcdApply(n, { fpcLines: v }, T(`FPC 走線改為 ${v} 條。`, `${v} traces per FPC.`)); };
-    const btn = (t, d, lbl) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', lbl); b.onclick = () => set(a.fpcLines + d); return b; };
-    i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); set(i.value); } }); i.addEventListener('change', () => set(i.value));
-    wrap.append(btn('−', -1, T('少一條', 'One fewer')), i, btn('+', 1, T('多一條', 'One more'))); row.append(l, wrap); body.append(row); }
 });
 
 /* ---------- saved files: the ports keep which connector row they are ---------- */
@@ -12030,7 +12001,7 @@ lcdDrawSteps.push(function cascadeDraw(n, z, ctx) {
 /* ---------- inspector ---------- */
 lcdPanelSteps.push(function fpcLvdsPanel(n, root) {
   const a = n.afLcd, body = root.querySelector('[data-lcd-group="fpc"] > .af50-gbody') || root;
-  if (a.ics > 1) body.append(lcdSeg(T('FPC', 'FPC'), [['each', T('每顆 IC 一條', 'One per IC')], ['merged', T('合併一條', 'Merged')]], a.fpc, v => lcdSetFpc(n, v)));
+  if (a.ics > 1) body.append(lcdSeg(T('連接器配置', 'Connector layout'), [['each', T('每顆 IC 一個', 'One per IC')], ['merged', T('共用一個', 'Shared')]], a.fpc, v => lcdSetFpc(n, v)));
   body.append(lcdSeg(T('LVDS 輸入', 'LVDS input'), [[1, '1 Port'], [2, T('2 Port（Odd／Even）', '2 ports (Odd / Even)')]], a.lvdsPorts, v => lcdSetLvds(n, v)));
   if (a.ics > 1) { const l = document.createElement('label'); l.className = 'af41-check af50-cascade'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.cascade; cb.onchange = () => lcdApply(n, { cascade: cb.checked }, cb.checked ? T('IC 之間顯示 SYNC（Cascade）。', 'SYNC shown between the ICs (cascade).') : T('隱藏 SYNC。', 'SYNC hidden.')); l.append(cb, document.createTextNode(T('Cascade：IC 之間的 SYNC 連線', 'Cascade: SYNC between the ICs'))); body.append(l); }
 });
@@ -12088,15 +12059,26 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   const list = lcdBls(n.afLcd); z.blus = []; z.blu = null; if (!list.length) return;
   const G = z.G, k = z.k, up = v => Math.ceil(v / G) * G, R = v => Math.round(v / G) * G, P = lcdPitch(G), STUB = G >= 20 ? G : 10, off = up(Math.max(10, 8 * k)), lab = 20;
   // each one: the edge its FPC leaves from (one of the two next to the IC edge), its pins
-  const items = list.map(x => { const bs = x.bl.alt ? LCD_OPP[LCD_BLU_SIDE[z.side]] : LCD_BLU_SIDE[z.side], pins = lcdBluPins(x.bl); return { ...x, side: bs, pins, rows: pins.length, H: (pins.length + 2) * P, A: bs === 'l' || bs === 'r' ? z.ph : z.pw, CW0: up(Math.max(60, 30 + Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 6.4)) }; });
+  // LM9: the backlight is one module box against the glass. Title "CN#・BLU" (the type is on the layer label), the LED
+  // Driver (direct-lit) as a small dark pill, then the pins. Left / right edges: title and pill are the first rows. Top /
+  // bottom edges: they sit in a band next to the glass, written across, and the pins run along below them.
+  const items = list.map(x => {
+    const bs = x.bl.alt ? LCD_OPP[LCD_BLU_SIDE[z.side]] : LCD_BLU_SIDE[z.side], pins = lcdBluPins(x.bl), across = bs === 't' || bs === 'b', direct = x.bl.type === 'direct';
+    const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 4, drv = direct ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, words = Math.max(title * 7 + 20, drv * 6 + 26);
+    const pinW = Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 6.4;
+    if (across) { const band = direct ? 2 : 1, slots = Math.max(pins.length + 1, Math.ceil(words / P)), first = Math.floor((slots - pins.length - 1) / 2) + 1;
+      return { ...x, side: bs, pins, rows: pins.length, across, band, first, H: slots * P, A: z.pw, CW0: up(band * P + 22 + pinW + 8) }; }
+    const hdr = direct ? 3 : 2;
+    return { ...x, side: bs, pins, rows: pins.length, across, hdr, first: hdr, H: (pins.length + hdr) * P, A: z.ph, CW0: up(Math.max(60, 30 + pinW, words)) };
+  });
   // the BLU layers: offset behind the glass (a second one further back) towards the sides away from the IC edge and the BLU edge
   const ax = LCD_OPP[z.side], ay = LCD_OPP[items[0].side];
   z.pad[ax] = Math.max(z.pad[ax], items.length * off + lab); z.pad[ay] = Math.max(z.pad[ay], items.length * off);
   // connectors: outermost on their edge (past the IC connectors there); two on one edge share it (at ⅓ and ⅔)
   for (const side of ['l', 't', 'r', 'b']) {
     const g = items.filter(x => x.side === side); if (!g.length) continue;
-    const CW = Math.max(...g.map(x => x.CW0)), F = up(Math.max(40, 50 * k)) + z.pad[side] + (g.some(x => x.bl.type === 'direct') ? up(24 * k) : 0), out = STUB + CW + F;
-    g.forEach((x, q) => { const A = x.A; let top = R(A * (q + 1) / (g.length + 1) - (x.rows + 3) / 2 * P); if (x.H <= A && g.length === 1) top = Math.max(0, Math.min(R(A - x.H), top));
+    const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side], out = STUB + CW + F;
+    g.forEach((x, q) => { const A = x.A; let top = R(A * (q + 1) / (g.length + 1) - x.H / 2); if (x.H <= A && g.length === 1) top = Math.max(0, Math.min(R(A - x.H), top));
       if (q && top < g[q - 1].top + g[q - 1].H) top = up(g[q - 1].top + g[q - 1].H);
       Object.assign(x, { P, STUB, CW, F, out, top, ax, ay, off, lab, layer: x.b }); });
     z.pad[side] = out;
@@ -12110,7 +12092,7 @@ lcdGeomSteps.push(function bluGeom(n, z) {
 lcdLayoutSteps.push(function bluPorts(n, z, d, pool) {
   const out = [], ox = z.panel.x, oy = z.panel.y;
   for (const B of z.blus || []) B.pins.forEach((pin, j) => {
-    const [x0, y0] = lcdMap(z, B.out, B.top + (j + 2) * B.P, B.side), x = ox + x0, y = oy + y0, side = B.side, off = side === 'l' || side === 'r' ? y : x, len = side === 'l' || side === 'r' ? n.h : n.w;
+    const [x0, y0] = lcdMap(z, B.out, B.top + (j + B.first) * B.P, B.side), x = ox + x0, y = oy + y0, side = B.side, off = side === 'l' || side === 'r' ? y : x, len = side === 'l' || side === 'r' ? n.h : n.w;
     const k = pool.findIndex(p => p.afCn === B.cn && p.afPin === j), old = k >= 0 ? pool.splice(k, 1)[0] : null, type = pin.type === 'power' ? 'power' : pin.type === 'gnd' ? 'gnd' : 'in';
     const p = { ...(old || makePin(pin.name, side, 0.5, type)), name: pin.name || String(j + 1), side, t: +(off / len).toFixed(4), type, showLabel: false, afCn: B.cn, afPin: j };
     if (pin.type === 'bus') p.afBus = true; else delete p.afBus;
@@ -12137,24 +12119,27 @@ function lcdDrawBlu(n, z, ctx, B, cnNo) {
   under.push(`<rect class="lcd-blu" x="${ox + dx + 2}" y="${oy + dy + 2}" width="${z.pw - 4}" height="${z.ph - 4}" rx="${+(12 * k).toFixed(1)}" fill="#E6EBF1" stroke="#8C9AAB" stroke-width="1.5"/>`);
   { const side = B.ax, lx = side === 'r' ? ox + z.pw + dx + 10 : side === 'l' ? ox + dx - 10 : ox + z.pw * along + dx, ly = side === 'b' ? oy + z.ph + dy + 10 : side === 't' ? oy + dy - 10 : oy + z.ph * along + dy;
     under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="10" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc(bl.label || B.auto + '・' + kind)}</text>`); }
-  // the backlight FPC from the glass edge to the connector, with the LED Driver on it (direct-lit)
-  const look = lcdFpcLook(n.afLcd), half = Math.min(B.A / 4, Math.max(24, 30 * k)), a1 = B.top + B.P * 1.7, a2 = B.top + B.H - B.P * 0.7, c = (a1 + a2) / 2;
-  over.push(`<path class="lcd-blu-fpc" d="M${P(0, c - half).join(' ')}L${P(B.F * 0.4, c - half).join(' ')}L${P(B.F, a1).join(' ')}L${P(B.F, a2).join(' ')}L${P(B.F * 0.4, c + half).join(' ')}L${P(0, c + half).join(' ')}Z" fill="${look.fill}" stroke="${look.stroke}" stroke-width="1"/>`);
-  { let tr = ''; for (let q = 1; q <= n.afLcd.fpcLines; q++) { const w0 = c - half + 2 * half * q / (n.afLcd.fpcLines + 1), w1 = a1 + (a2 - a1) * q / (n.afLcd.fpcLines + 1); tr += 'M' + P(2, w0).join(' ') + 'L' + P(B.F * 0.4, w0).join(' ') + 'L' + P(B.F, w1).join(' '); } if (tr) over.push(`<path class="lcd-trace lcd-blu-trace" d="${tr}" fill="none" stroke="${look.trace}" stroke-width="0.8"/>`); }
-  if (bl.type === 'direct') {
-    const r = rect(B.F * 0.4 - 7, B.F * 0.4 + 7, c - half + 3, c + half - 3), [cx, cy] = P(B.F * 0.4, c), t = `LED DRV ×${lcdBlEff(bl).drivers}`;
-    over.push(`<rect class="lcd-led-drv" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#14202C" stroke="none"/>`);
-    let px = 8; while (px > 6 && lcdTextWidth(t, px, 700, ctx.font) > 2 * half - 10) px -= 0.5;
-    over.push(`<text class="lcd-led-drv-name" x="${cx}" y="${cy}" font-family="${ctx.fontAttr}" font-size="${px}" font-weight="700" fill="#ffffff" stroke="none" text-anchor="middle" dominant-baseline="central"${vert ? '' : ` transform="rotate(-90 ${cx} ${cy})"`}>${ctx.esc(t)}</text>`);
+  // LM9: the module box (see the geometry step)
+  const nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side], title = `CN${cnNo}・${bl.label || B.auto}`, e = lcdBlEff(bl), drv = `LED DRV ×${e.drivers} · ${e.ch}ch`;
+  const flat = (u, v, s0, o) => { const [x, y] = P(u, v); return `<text x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${o.px}" font-weight="${o.w || 400}" fill="${o.fill}" stroke="none" text-anchor="middle" dominant-baseline="central"${o.cls ? ` class="${o.cls}"` : ''}>${ctx.esc(s0)}</text>`; };
+  if (B.across) {
+    const r = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.H - B.P * 0.3), hb = rect(B.F, B.F + B.band * B.P + 6, B.top + B.P * 0.3, B.top + B.H - B.P * 0.3), mid = B.top + B.H / 2;
+    over.push(`<rect class="lcd-cn lcd-blu-cn lcd-blu-module" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.4"/>`);
+    over.push(`<rect class="lcd-blu-head" x="${hb.x + 0.7}" y="${hb.y + 0.7}" width="${hb.w - 1.4}" height="${hb.h - 1.4}" rx="3" fill="#E6EBF1" stroke="none"/>`);
+    over.push(flat(B.F + 11, mid, title, { px: 10, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
+    if (bl.type === 'direct') { const w = lcdTextWidth(drv, 9, 700, ctx.font) + 12, [cx, cy] = P(B.F + B.P + 9, mid); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 7).toFixed(2)}" width="${+w.toFixed(2)}" height="14" rx="7" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.P + 9, mid, drv, { px: 9, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
+  } else {
+    const r = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.H - B.P * 0.5), hb = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.P * (bl.type === 'direct' ? 2.45 : 1.4));
+    over.push(`<rect class="lcd-cn lcd-blu-cn lcd-blu-module" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.4"/>`);
+    over.push(`<rect class="lcd-blu-head" x="${hb.x + 0.7}" y="${hb.y + 0.7}" width="${hb.w - 1.4}" height="${hb.h - 1.4}" rx="3" fill="#E6EBF1" stroke="none"/>`);
+    over.push(flat(B.F + B.CW / 2, B.top + B.P * 0.85, title, { px: 10, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
+    if (bl.type === 'direct') { const w = lcdTextWidth(drv, 9, 700, ctx.font) + 12, [cx, cy] = P(B.F + B.CW / 2, B.top + B.P * 1.85); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 7).toFixed(2)}" width="${+w.toFixed(2)}" height="14" rx="7" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.CW / 2, B.top + B.P * 1.85, drv, { px: 9, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
   }
-  // the connector, styled as the IC connectors
-  const r = rect(B.F, B.F + B.CW, B.top + B.P * 1.3, B.top + B.H - B.P * 0.5), nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side];
-  over.push(`<rect class="lcd-cn lcd-blu-cn" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.2"/>`);
-  over.push(text(B.F + B.CW / 2, B.top + B.P * 0.75, `CN${cnNo}・${bl.label || B.auto}`, { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
+  const noU = B.across ? B.F + B.band * B.P + 14 : B.F + 8;
   B.pins.forEach((pin, j) => {
-    const v = B.top + (j + 2) * B.P, label = pin.type === 'bus' && /^LED\s*[−-]/i.test(pin.name) ? `${pin.name} ×${lcdBlEff(bl).par}` : pin.name;
+    const v = B.top + (j + B.first) * B.P, label = pin.type === 'bus' && /^LED\s*[−-]/i.test(pin.name) ? `${pin.name} ×${e.par}` : pin.name;
     over.push(`<path class="lcd-stub" d="M${P(B.F + B.CW, v).join(' ')}L${P(B.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`);
-    over.push(text(B.F + 8, v, String(j + 1), { px: 9, fill: '#7A8A9B', rot: vert, cls: 'lcd-pin-no' }));
+    over.push(text(noU, v, String(j + 1), { px: 9, fill: '#7A8A9B', rot: vert, cls: 'lcd-pin-no' }));
     over.push(text(B.F + B.CW - 6, v, label || String(j + 1), { px: 10, w: 600, fill: LCD_PIN_INK[pin.type === 'signal' ? 'io' : pin.type], anchor: nameAnchor, rot: vert, cls: 'lcd-pin lcd-blu-pin' }));
   });
   return { under: under.join(''), over: over.join('') };

@@ -74,7 +74,7 @@ lcdDrawSteps.push(function cascadeDraw(n, z, ctx) {
 /* ---------- inspector ---------- */
 lcdPanelSteps.push(function fpcLvdsPanel(n, root) {
   const a = n.afLcd, body = root.querySelector('[data-lcd-group="fpc"] > .af50-gbody') || root;
-  if (a.ics > 1) body.append(lcdSeg(T('FPC', 'FPC'), [['each', T('每顆 IC 一條', 'One per IC')], ['merged', T('合併一條', 'Merged')]], a.fpc, v => lcdSetFpc(n, v)));
+  if (a.ics > 1) body.append(lcdSeg(T('連接器配置', 'Connector layout'), [['each', T('每顆 IC 一個', 'One per IC')], ['merged', T('共用一個', 'Shared')]], a.fpc, v => lcdSetFpc(n, v)));
   body.append(lcdSeg(T('LVDS 輸入', 'LVDS input'), [[1, '1 Port'], [2, T('2 Port（Odd／Even）', '2 ports (Odd / Even)')]], a.lvdsPorts, v => lcdSetLvds(n, v)));
   if (a.ics > 1) { const l = document.createElement('label'); l.className = 'af41-check af50-cascade'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.cascade; cb.onchange = () => lcdApply(n, { cascade: cb.checked }, cb.checked ? T('IC 之間顯示 SYNC（Cascade）。', 'SYNC shown between the ICs (cascade).') : T('隱藏 SYNC。', 'SYNC hidden.')); l.append(cb, document.createTextNode(T('Cascade：IC 之間的 SYNC 連線', 'Cascade: SYNC between the ICs'))); body.append(l); }
 });

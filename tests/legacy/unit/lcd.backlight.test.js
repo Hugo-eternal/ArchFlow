@@ -44,12 +44,12 @@ describe('LCD module backlight (LM4)', () => {
     expect([s.pins.length, s.layer]).toEqual([0, 0]);
   });
 
-  it('direct-lit: BLU layer, LED Driver ×2 on the backlight FPC, CN3・BLU with VIN EN PWM on the bottom edge', async () => {
+  it('direct-lit: BLU layer, the LED Driver in the module box, CN3・BLU with VIN EN PWM on the bottom edge', async () => {
     await panel(app, async P => { [...P.querySelector('.af24-seg[aria-label="型式"]').querySelectorAll('button')].find(b => b.textContent === '直下式').click(); });
     const s = await blu(app);
     expect(s.pins).toEqual([['VIN', 'power', false, 'b'], ['EN', 'in', false, 'b'], ['PWM', 'in', false, 'b']]);
     expect(s.icSides).toEqual(['l']);
-    expect(s).toMatchObject({ layer: 1, label: ['BLU・直下式'], drv: ['LED DRV ×2'], title: 'CN3・BLU', names: ['VIN', 'EN', 'PWM'] });
+    expect(s).toMatchObject({ layer: 1, label: ['BLU・直下式'], drv: ['LED DRV ×2 · 16ch'], title: 'CN3・BLU', names: ['VIN', 'EN', 'PWM'] });
     expect(await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return n.ports.every(p => Math.round(p.side === 'l' || p.side === 'r' ? n.y + p.t * n.h : n.x + p.t * n.w) % 10 === 0); })).toBe(true);
   });
 
