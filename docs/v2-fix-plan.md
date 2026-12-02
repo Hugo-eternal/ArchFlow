@@ -317,6 +317,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
 - **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
+- **2026-12-02 LM1 完成**（LCD 模組本體，補丁 `legacy/patches/90-lcd-module.js`／`window.afLcd`；引擎元件庫在連接器的同一組接點交給它）。**完整驗證通過**（f92cf99 之後：單元＋golden 264 項 85 s、E2E 173 s）。LM2 從 `lcdGeom` 的 `pad`（外框外留給 FPC／連接器的空間）與 `n.ports` 開始；腳位與接線保留規則參考 af41 `layout`（約 L4471）。已知小問題：選取 LCD 模組時殼層面板標題的類型寫「電路符號」（殼層依 afSym 判斷），可在 LM5 一併處理。
 - 再之前只有文件提交：PRODUCT.md、DESIGN.md＋`.impeccable/design.json`、LCD 模組規格（`docs/lcd-module.md`、`docs/lcd-module-spec.png`、提案圖原稿 `docs/lcd-module-mock.html`，瀏覽器直接開）。
 - 分支：在 `v2-fix` 開發，每次同時推送 `v2-fix` 與 `claude/lucid-turing-qr3qvw`（兩者目前相同）。工作規則見 `CLAUDE.md`（分層驗證、每項一個 commit、不加覆寫層、補丁管理）。
 
