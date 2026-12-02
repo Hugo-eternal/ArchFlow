@@ -1,0 +1,46 @@
+// module: designs:function, designs:schedule — v2-fix TX1–TX7 (user report 2026-12-02): typing in text boxes
+// and their settings work the same in the architecture diagram and the project schedule.
+import { test, expect } from '@playwright/test';
+import { openIndex, engine, createProject } from './helpers.js';
+
+const DESIGNS = [['架構圖', '架構圖設計'], ['時程', '專案時程']];
+
+async function open(page, type) {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { type });
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+  const tip = app.getByRole('button', { name: '知道了' });
+  if (await tip.isVisible().catch(() => false)) await tip.click();
+  return { app, errors, f };
+}
+/** 新增文字 → click the canvas at (x, y) → type. */
+async function place(page, app, x, y, text = '') {
+  await app.getByRole('button', { name: '新增文字' }).click();
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(200);
+  if (text) await page.keyboard.type(text);
+}
+const texts = f => f.evaluate(() => (model.texts || []).map(t => t.text));
+const editing = f => f.evaluate(() => document.activeElement?.closest?.('.free-text')?.dataset.textId || null);
+async function boxCentre(app, i = 0) {
+  const b = await app.locator('.free-text').nth(i).boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+for (const [label, type] of DESIGNS) {
+  test(`${label}: double-click a text box to edit it (TX2)`, async ({ page }) => {
+    const { app, errors, f } = await open(page, type);
+    await place(page, app, 700, 300, 'abc');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(1000, 750);
+    const c = await boxCentre(app);
+    await page.mouse.dblclick(c.x, c.y);
+    await expect.poll(() => editing(f)).not.toBeNull();
+    await page.keyboard.type('Z');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => texts(f)).toEqual(['abcZ']);
+    expect(await f.evaluate(() => selection?.type)).toBe('text');
+    expect(errors).toEqual([]);
+  });
+}

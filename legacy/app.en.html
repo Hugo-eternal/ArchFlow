@@ -607,7 +607,7 @@ afScheduleValidate=function(raw){if(!Array.isArray(raw.nodes)||raw.nodes.length>
 const scheduleHelp=document.createElement('p');scheduleHelp.textContent=' Project schedule design: Independent horizontal timeline, Not a Gantt chart. Select a task to set a date range or deadline, and create a connection. Node positions are fixed, Dragging is not available. Duration rules await confirmation by default, After selecting use <N days > Show; Connection labels remain blank if either date is missing. Position and line length do not represent duration. ';$('#helpDialog .dialog-body').prepend(scheduleHelp);
 // Preserve the discriminator even for a newly created empty schedule.
 
-view.addEventListener('dblclick',ev=>{if(isSchedule()){ev.preventDefault();ev.stopImmediatePropagation()}},{capture:true});
+view.addEventListener('dblclick',ev=>{if(isSchedule()&&!ev.target.closest?.('.free-text')){ev.preventDefault();ev.stopImmediatePropagation()}},{capture:true}); /* v2-fix TX2: a text box still gets its double-click (edit) in a schedule */
 const scheduleReadability=readabilityReport;readabilityReport=function(){if(!isSchedule())return scheduleReadability();return{warning:false,text:' Schedules use fixed node spacing, Distance does not represent duration. Check text sizes in the export preview. '}};
 
 render();commit();requestAnimationFrame(fit);

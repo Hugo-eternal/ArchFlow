@@ -607,7 +607,7 @@ afScheduleValidate=function(raw){if(!Array.isArray(raw.nodes)||raw.nodes.length>
 const scheduleHelp=document.createElement('p');scheduleHelp.textContent='專案時程設計：獨立橫向時間軸，非甘特圖。選取任務設定日期區間或截止日期，並建立連線。節點位置固定，暫不提供拖曳。天數規則預設待確認，選定後以 <N 天> 顯示；缺少任一端時間時連線文字留白。位置與連線長度不表示時間長短。';$('#helpDialog .dialog-body').prepend(scheduleHelp);
 // Preserve the discriminator even for a newly created empty schedule.
 
-view.addEventListener('dblclick',ev=>{if(isSchedule()){ev.preventDefault();ev.stopImmediatePropagation()}},{capture:true});
+view.addEventListener('dblclick',ev=>{if(isSchedule()&&!ev.target.closest?.('.free-text')){ev.preventDefault();ev.stopImmediatePropagation()}},{capture:true}); /* v2-fix TX2: a text box still gets its double-click (edit) in a schedule */
 const scheduleReadability=readabilityReport;readabilityReport=function(){if(!isSchedule())return scheduleReadability();return{warning:false,text:'時程圖以固定節點間距呈現，距離不代表天數。請透過輸出預覽確認文字大小。'}};
 
 render();commit();requestAnimationFrame(fit);
