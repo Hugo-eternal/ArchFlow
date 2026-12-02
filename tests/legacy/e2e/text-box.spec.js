@@ -142,3 +142,34 @@ for (const [label, type] of DESIGNS) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const [label, type] of DESIGNS) {
+  test(`${label}: arrow keys move the selected text box (TX7)`, async ({ page }) => {
+    const { app, errors, f } = await open(page, type);
+    await place(page, app, 700, 300, 'move me');
+    await page.keyboard.press('Escape');
+    const pos = () => f.evaluate(() => { const t = model.texts[0], el = document.querySelector('.free-text'); return [t.x, t.y, parseFloat(el.style.left), parseFloat(el.style.top)]; });
+    const [x, y] = await pos();
+    const step = await f.evaluate(() => Number(model.afGrid?.size) || 10);
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowDown');
+    expect(await pos()).toEqual([x + 2 * step, y + step, x + 2 * step, y + step]);
+    await page.keyboard.press('Shift+ArrowUp');
+    expect(await pos()).toEqual([x + 2 * step, y - 4 * step, x + 2 * step, y - 4 * step]);
+    // each press is an undo step
+    await page.keyboard.press('Control+z');
+    await expect.poll(async () => (await pos()).slice(0, 2)).toEqual([x + 2 * step, y + step]);
+    // while typing, arrows move the caret, not the box
+    const c = await boxCentre(app, 0);
+    await page.mouse.dblclick(c.x, c.y);
+    const before = await pos();
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowUp');
+    expect(await pos()).toEqual(before);
+    await page.keyboard.press('Escape');
+    // in the panel's text field too
+    await app.locator('#inspector textarea').first().click();
+    await page.keyboard.press('ArrowLeft');
+    expect(await pos()).toEqual(before);
+    expect(await texts(f)).toEqual(['move me']);
+    expect(errors).toEqual([]);
+  });
+}
