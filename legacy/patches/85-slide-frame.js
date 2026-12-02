@@ -144,6 +144,9 @@ function slideRow(force) {
     : tr('框是實際投影片大小：畫布 1 px＝投影片 1 pt。內容超出框時匯出會縮小。', 'The frame is the real slide: 1 px on the canvas = 1 pt on the slide. Content outside the frame is shrunk on export.'))
     : tr('在畫布上顯示一張投影片的範圍與實際字級（pt）。', 'Shows one slide\'s area and the real text size (pt) on the canvas.');
   row.append(hint);
+  if (c.on && !c.fit) { const b = document.createElement('button'); b.type = 'button'; b.id = 'v2fSlideFix'; b.className = 'v2f-slide-act'; b.textContent = tr('調到投影片可讀', 'Make it readable on the slide');
+    b.title = tr('先緊湊化方塊並縮小間距；仍小於 12 pt 時放大文字（放得下才保留）。一個復原步驟。', 'Compacts the blocks and the spacing; if text is still under 12 pt, enlarges it when it still fits. One undo step.');
+    b.addEventListener('click', () => slideFix()); row.append(b); } // SF5
   if (c.on) { const b = document.createElement('button'); b.type = 'button'; b.id = 'v2fSlideArrange'; b.className = 'v2f-slide-act'; b.textContent = tr('縮小方塊間距', 'Close up the spacing');
     b.title = tr('方塊順序與連線不變，只把方塊之間的空白縮到線名需要的寬度（可復原）', 'Keeps the order of the blocks and their wires; shrinks the blank between them to what the wire names need (undo available)');
     b.addEventListener('click', () => window.afArrange?.compact()); row.append(b); } // SF9
@@ -176,4 +179,26 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
   '.v2f-slide-custom{display:flex;align-items:center;gap:6px;font-size:12px;color:#4A5B6E}#inspector .v2f-slide-custom input{width:84px!important;flex:none}' +
   '.v2f-slide-row .v2f-hint{margin:0}#inspector .v2f-slide-mode{display:grid;grid-template-columns:1fr 1fr}#inspector .v2f-slide-act{align-self:flex-start}';
   document.head.append(css); }
-window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageScale: slidePageScale };
+/** SF5: one click towards a readable slide, as one undo step. 1) blocks compacted (afCompact) and the blank between them
+ *  closed up (SF9) when the content overflows the frame; 2) when the smallest text is still under 12 pt and the content
+ *  fits, all text is enlarged towards 12 pt (afScaleText, at most 1.5x), blocks compacted again — and that step is
+ *  dropped if the content would then overflow. The default type sizes do not change (1 px = 1 pt already gives 13 pt). */
+function slideFix() {
+  const c = slideConf(); if (!c.on || !model.nodes.length) return null;
+  const len0 = past.length, a = drawSlide(); if (!a) return null; const ptBefore = a.pt, overBefore = a.over;
+  const quiet = fn => { const n0 = window.notify; window.notify = () => {}; try { return fn(); } finally { window.notify = n0; } };
+  let r = a;
+  if (r.over < .999) { quiet(() => { window.afCompact?.(model.nodes); window.afArrange?.compact(); }); r = drawSlide() || r; }
+  if (r.over >= .999 && r.pt < SLIDE_BODY) {
+    const keep = JSON.stringify(model), lenB = past.length, f = Math.min(1.5, SLIDE_BODY / r.pt);
+    quiet(() => { window.afScaleText?.(f); window.afCompact?.(model.nodes); window.afArrange?.compact(); }); const b = drawSlide();
+    if (b && b.over >= .999) r = b; else { model = JSON.parse(keep); past.splice(lenB); render(); r = drawSlide() || r; }
+  }
+  if (past.length > len0 + 1) past.splice(len0, past.length - len0 - 1); // one undo step
+  if (past.length === len0) { notify(tr('已經是投影片上可讀的大小。', 'Already readable on the slide.')); return r; }
+  const pct = v => Math.round(v * 100) + '%';
+  notify(tr(`投影片可讀：最小字 ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
+    `Slide-readable: smallest text ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
+  slideRow(true); if (typeof fit === 'function') fit(); return r; // show the whole frame
+}
+window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageScale: slidePageScale, fix: slideFix };

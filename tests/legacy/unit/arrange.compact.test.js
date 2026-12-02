@@ -1,7 +1,7 @@
 // module: designs:function — v2-fix SF9 (user 2026-12-02: "my blocks take a lot of room"): 縮小方塊間距 squeezes the
 // blank between blocks (blocks covered only 35–36% of the drawing) down to what the wire names need. Blocks keep their
-// order and size, never overlap, stay on the grid; wires keep their ends; routes stay valid; frames still hold their
-// blocks; one undo step.
+// order and size, never overlap, stay on the grid; wires keep their ends; routes stay valid; frames move with their
+// blocks (same size) and still hold them; one undo step.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
