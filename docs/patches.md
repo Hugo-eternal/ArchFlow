@@ -45,3 +45,4 @@
 | LM9d | 引擎 | LCD 模組連接器名稱可編輯（CN1、CN2、CN3・BLU 的 CN# 部分，例如改成 TDDI1_CN 對應 IC） | `legacy/patches/95-lcd-cn-names.js` | — |
 | LM5 | 引擎 | LCD 模組背光：模塊上的摘要（型式・區數／燈條、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫） | `legacy/patches/96-lcd-summary.js` | — |
 | LM6 | 引擎 | LCD 模組 GOA：在與 IC 邊垂直的玻璃邊畫淡紫色斜線帶並標「GOA」，可選無／單側／雙側（示意，不能接線） | `legacy/patches/97-lcd-goa.js` | — |
+| LM10 | 殼層 | 選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」 | `legacy/patches/98-lcd-head.js` | selected: `.af2-insp-head .af2-insp-kind` |

@@ -5,6 +5,11 @@
 
 ## 未發佈：LCD 模組（LM1–LM5，規格 `docs/lcd-module.md`；完成後發 V2.14.0）
 
+### LM10 面板標題顯示「LCD 模組」
+- **之前**：選取 LCD 模組時，殼層屬性面板標題的類型寫「電路符號」。
+- **現在**：顯示「LCD 模組」（英文 LCD module）；其他元件不變。殼層補丁 `98-lcd-head.js`（只用 CSS，不改殼層的 React 節點；anchor `.af2-insp-kind`）。
+- **測試**：新增 E2E `lcd-head`；`patch-anchors` 檢查新的 anchor。
+
 ### LM6 GOA 帶（使用者選方案 A）
 - **之前**：沒有 GOA 的表示方式（使用者決定不提供 Gate IC）。
 - **現在**：「驅動 IC」新增「GOA：無（預設）／單側／雙側」。在與 IC 邊垂直的玻璃邊（玻璃外框與有效區之間）畫淡紫色斜線帶並標「GOA」；只是示意，不畫訊號束、不能接線；R 旋轉時跟著轉。存檔 `afLcd.goa`。
