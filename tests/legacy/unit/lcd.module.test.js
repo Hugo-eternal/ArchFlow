@@ -31,10 +31,10 @@ describe('LCD module (LM1)', () => {
     const r = await insert(app);
     expect(r.ok).toBe(true);
     expect(r.count).toBe(before + 1);
-    expect(r.n.afLcd).toEqual({ inch: 12.9, name: '', nameAuto: true, sub: '', orient: 'v', side: 'l', aa: true, scale: 1 });
+    expect(r.n.afLcd).toMatchObject({ inch: 12.9, name: '', nameAuto: true, sub: '', orient: 'v', side: 'l', aa: true, scale: 1 }); // LM2 adds the ICs and connectors (lcd.drivers)
     expect(r.n.partNumber).toBe('12.9 inch Display');
-    expect(r.n.ports).toEqual([]);
-    expect(r.n.h).toBeGreaterThan(r.n.w); // portrait
+    const g0 = await app.eval(id => window.afLcd.geom(model.nodes.find(x => x.id === id)).panel, r.n.id);
+    expect(g0.h).toBeGreaterThan(g0.w); // portrait glass
     const overlap = await app.eval(id => { const n = model.nodes.find(x => x.id === id); return model.nodes.filter(o => o !== n).some(o => { const z = size(o); return n.x < o.x + z.w && o.x < n.x + n.w && n.y < o.y + z.h && o.y < n.y + n.h; }); }, r.n.id);
     expect(overlap).toBe(false);
     expect(await glyph(app, r.n.id)).toMatchObject({ name: '12.9 inch Display', sub: null, inch: '12.9"', aa: true, diag: true });
@@ -56,7 +56,7 @@ describe('LCD module (LM1)', () => {
       await set(field('af50-sub'), '1920 × 720'); out.sub = [n.afLcd.sub, n.title];
       const inch = P().querySelector('#af50-inch'); inch.value = '99'; inch.dispatchEvent(new Event('change')); await wait(150); out.clamp = n.afLcd.inch;
       inch.value = '10.25'; inch.dispatchEvent(new Event('change')); await wait(150); out.typed = n.afLcd.inch;
-      const w0 = n.w, h0 = n.h; btn('橫式').click(); await wait(150); out.landscape = [n.afLcd.orient, n.afLcd.side, n.w === h0 && n.h === w0];
+      const P0 = window.afLcd.geom(n).panel; btn('橫式').click(); await wait(150); const P1 = window.afLcd.geom(n).panel; out.landscape = [n.afLcd.orient, n.afLcd.side, P1.w === P0.h && P1.h === P0.w];
       const aa = P().querySelector('.af50-aa input'); aa.click(); await wait(150); out.aaOff = n.afLcd.aa;
       return out;
     });
@@ -74,10 +74,10 @@ describe('LCD module (LM1)', () => {
     expect(await glyph(app, id)).toMatchObject({ name: '10.25 inch Display', sub: '1920 × 720', aa: false, diag: false, inch: null });
   });
 
-  it('R turns it clockwise: orientation flips, the glass edge moves l → t → r → b, centre kept, one undo step each', async () => {
+  it('R turns it clockwise: orientation flips, the glass edge moves l → t → r → b, the glass keeps its centre, one undo step each', async () => {
     const r = await app.eval(() => {
       const n = model.nodes.find(x => x.afSym === 'lcd'); select({ type: 'node', id: n.id });
-      const seen = [], c = () => [n.x + n.w / 2, n.y + n.h / 2], c0 = c(), steps = past.length;
+      const seen = [], c = () => { const p = window.afLcd.geom(n).panel; return [n.x + p.x + p.w / 2, n.y + p.y + p.h / 2]; }, c0 = c(), steps = past.length;
       for (let i = 0; i < 4; i++) { window.afLib.rotate(); seen.push(n.afLcd.orient + n.afLcd.side); }
       const c1 = c(); return { can: window.afLib.canRotate(), seen, moved: Math.hypot(c1[0] - c0[0], c1[1] - c0[1]), steps: past.length - steps };
     });
@@ -91,18 +91,18 @@ describe('LCD module (LM1)', () => {
     const r = await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), n = model.nodes.find(x => x.afSym === 'lcd'), out = {};
       // room to grow: move it right of everything else
-      n.x = Math.max(...model.nodes.filter(o => o !== n).map(o => o.x + size(o).w)) + 200; n.y = 0; render(); commit();
+      n.x = Math.max(...model.nodes.filter(o => o !== n).map(o => o.x + size(o).w)) + 1500; n.y = 0; render(); commit(); // the glass keeps its centre: at 300% the module grows a long way
       select({ type: 'node', id: n.id }); await wait(300);
-      const ratio = () => n.w / n.h, w0 = n.w, h0 = n.h, x0 = n.x, y0 = n.y, r0 = ratio(), steps = past.length;
+      const G = () => window.afLcd.geom(n).panel, ratio = () => G().w / G().h, w0 = G().w, h0 = G().h, x0 = n.x, y0 = n.y, r0 = ratio(), steps = past.length; // the glass scales; the connector pitch stays on the grid
       const font = () => +document.getElementById(n.id).querySelector('.lcd-name').getAttribute('font-size');
       const f0 = font(), handle = () => document.getElementById(n.id).querySelector('.af50-resize'), b = handle().getBoundingClientRect();
       out.handle = getComputedStyle(handle()).display !== 'none' && b.width > 0;
       // the block is redrawn while dragging, so each event goes to the current handle (a real pointer is captured by the window)
       const ev = (t, x, y) => handle().dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerId: 1 }));
       ev('pointerdown', b.x + 5, b.y + 5);
-      for (let i = 1; i <= 5; i++) { ev('pointermove', b.x + 5 + i * 20 * camera.z * w0 / h0, b.y + 5 + i * 20 * camera.z); await wait(30); }
+      for (let i = 1; i <= 5; i++) { ev('pointermove', b.x + 5 + i * 20 * camera.z * n.w / n.h, b.y + 5 + i * 20 * camera.z); await wait(30); }
       ev('pointerup', b.x, b.y); await wait(400);
-      out.drag = { scale: n.afLcd.scale, grew: n.w > w0 && n.h > h0, ratio: Math.abs(ratio() - r0) < 0.06, corner: [n.x - x0, n.y - y0], steps: past.length - steps, font: font() > f0, sel: selection?.id === n.id };
+      out.drag = { scale: n.afLcd.scale, grew: G().w > w0 && G().h > h0, ratio: Math.abs(ratio() - r0) / r0 < 0.1, /* the glass stays on the grid (sides rounded to it), so the ratio moves a little */ corner: [n.x - x0, n.y - y0], steps: past.length - steps, font: font() > f0, sel: selection?.id === n.id };
       const field = v => { const i = document.getElementById('inspector').querySelector('#af50-scale'); i.value = v; i.dispatchEvent(new Event('change')); };
       field('500'); await wait(150); out.max = n.afLcd.scale;
       field('150'); await wait(150); out.field = n.afLcd.scale;
@@ -127,9 +127,9 @@ describe('LCD module (LM1)', () => {
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     const r = await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return n && { a: n.afLcd, name: n.partNumber, w: n.w, h: n.h }; });
-    expect(r.a).toEqual({ inch: 10.25, name: 'Cluster', nameAuto: false, sub: '1920 × 720', orient: 'h', side: 'l', aa: true, scale: 1.5 });
+    expect(r.a).toMatchObject({ inch: 10.25, name: 'Cluster', nameAuto: false, sub: '1920 × 720', orient: 'h', side: 'l', aa: true, scale: 1.5 });
     expect(r.name).toBe('Cluster');
-    expect(r.w).toBeGreaterThan(r.h);
+    expect(await app.eval(() => { const p = window.afLcd.geom(model.nodes.find(x => x.afSym === 'lcd')).panel; return p.w > p.h; })).toBe(true);
   });
 
   it('works in the power view and in English', async () => {

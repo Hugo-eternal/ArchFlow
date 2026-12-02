@@ -13,6 +13,13 @@
 //   side: the glass edge (non-display border) where the driver ICs sit (LM2 adds the ICs); R turns the module
 //   clockwise: the orientation flips and the glass edge moves to the next side, the text stays upright.
 // LM2–LM5 add ICs, FPCs, connectors (the node's ports) and the backlight; geometry already leaves room (lcdGeom pad).
+// Extension points for the later LM items (each in its own patch file, registered at load):
+//   lcdCleanSteps   (raw, out)        add their saved fields to a cleaned afLcd (raw = the saved object or {})
+//   lcdGeomSteps    (n, z)            add room outside the glass (z.pad) and their own layout (panel-relative)
+//   lcdLayoutSteps  (n, z, d) → lost  build their ports (d: the diagram holding n and its wires); return the wires removed
+//   lcdDrawSteps    (n, z, ctx) → {under, over}   SVG strings below / above the glass
+//   lcdPanelSteps   (n, body)         inspector sections; lcdValidateSteps (n, raw node) restore port fields on open
+const lcdCleanSteps = [], lcdGeomSteps = [], lcdLayoutSteps = [], lcdDrawSteps = [], lcdPanelSteps = [], lcdValidateSteps = [];
 const LCD_SIZES = [7, 10.25, 12.3, 12.9, 14.6, 15.6];
 const LCD_SIDES = ['l', 't', 'r', 'b'];
 const lcdFmt = v => String(+(+v).toFixed(2));
@@ -20,13 +27,15 @@ const lcdAutoName = a => lcdFmt(a.inch) + ' inch Display';
 const lcdName = a => (a.nameAuto || !String(a.name || '').trim()) ? lcdAutoName(a) : String(a.name).trim();
 const LCD_SCALE = [0.5, 3];
 const lcdScale = v => Math.round(Math.max(LCD_SCALE[0], Math.min(LCD_SCALE[1], Number(v) || 1)) * 100) / 100;
-function lcdDefaults() { return { inch: 12.9, name: '', nameAuto: true, sub: '', orient: 'v', side: 'l', aa: true, scale: 1 }; }
+function lcdDefaults() { return lcdClean({}); }
 function lcdClean(a) {
   if (!a || typeof a !== 'object') return null;
-  const d = lcdDefaults(), inch = Math.round(Math.max(3, Math.min(40, Number(a.inch) || d.inch)) * 100) / 100;
+  const inch = Math.round(Math.max(3, Math.min(40, Number(a.inch) || 12.9)) * 100) / 100;
   const name = typeof a.name === 'string' ? a.name.slice(0, 60) : '';
-  return { inch, name, nameAuto: a.nameAuto === false && !!name.trim() ? false : true, sub: typeof a.sub === 'string' ? a.sub.slice(0, 60) : '',
+  const out = { inch, name, nameAuto: a.nameAuto === false && !!name.trim() ? false : true, sub: typeof a.sub === 'string' ? a.sub.slice(0, 60) : '',
     orient: a.orient === 'h' ? 'h' : 'v', side: LCD_SIDES.includes(a.side) ? a.side : 'l', aa: a.aa !== false, scale: lcdScale(a.scale ?? 1) };
+  for (const f of lcdCleanSteps) f(a, out);
+  return out;
 }
 const lcdGrid = g => { g = g ?? (model.afGrid?.enabled ? Number(model.afGrid.size) || 10 : 10); return Math.max(10, g); };
 /** Geometry in node coordinates: the panel rectangle, the glass edge band and the active area. */
@@ -34,15 +43,28 @@ function lcdGeom(n, g) {
   const a = n.afLcd, G = lcdGrid(g), R = v => Math.max(G, Math.round(v / G) * G), k = a.scale || 1;
   const long = R((140 + a.inch * 11) * k), short = long - 2 * G * Math.round((long - long * 0.62) / (2 * G)); // long − short is an even number of cells, so a turn about the centre stays on the grid
   const pw = a.orient === 'h' ? long : short, ph = a.orient === 'h' ? short : long;
-  const pad = { l: 0, t: 0, r: 0, b: 0 }; // LM2: room for the FPCs and connectors outside the glass
-  const panel = { x: pad.l, y: pad.t, w: pw, h: ph };
-  const E = Math.max(16, Math.round(30 * k)), M = Math.max(6, Math.round(12 * k)), ins = { l: M, t: M, r: M, b: M }; ins[a.side] = E;
+  const E = Math.max(16, Math.round(30 * k)), M = Math.max(6, Math.round(12 * k));
+  // room outside the glass (FPCs, connectors…): steps add to pad and keep their layout relative to the panel's top-left
+  const z = { k, G, pw, ph, E, side: a.side, pad: { l: 0, t: 0, r: 0, b: 0 } };
+  for (const f of lcdGeomSteps) f(n, z);
+  const pad = z.pad, panel = { x: pad.l, y: pad.t, w: pw, h: ph }, ins = { l: M, t: M, r: M, b: M }; ins[a.side] = E;
   const aa = { x: panel.x + ins.l, y: panel.y + ins.t, w: pw - ins.l - ins.r, h: ph - ins.t - ins.b };
   const edgeLine = { l: [panel.x + E - 6, panel.y + 6, panel.x + E - 6, panel.y + ph - 6], r: [panel.x + pw - E + 6, panel.y + 6, panel.x + pw - E + 6, panel.y + ph - 6],
     t: [panel.x + 6, panel.y + E - 6, panel.x + pw - 6, panel.y + E - 6], b: [panel.x + 6, panel.y + ph - E + 6, panel.x + pw - 6, panel.y + ph - E + 6] }[a.side];
-  return { w: pad.l + pw + pad.r, h: pad.t + ph + pad.b, panel, aa, edgeLine, k };
+  return Object.assign(z, { w: pad.l + pw + pad.r, h: pad.t + ph + pad.b, panel, aa, edgeLine });
 }
-function lcdLayout(n, g) { if (!n?.afLcd) return; const z = lcdGeom(n, g); n.w = z.w; n.h = z.h; n.ports = n.ports || []; n.partNumber = lcdName(n.afLcd); n.title = n.afLcd.sub || ''; }
+/** Size, ports and names from afLcd; returns how many wires were removed with ports that no longer exist. */
+function lcdLayout(n, g, d = model) {
+  if (!n?.afLcd) return 0; const z = lcdGeom(n, g); n.w = z.w; n.h = z.h; n.partNumber = lcdName(n.afLcd); n.title = n.afLcd.sub || '';
+  let lost = 0; if (lcdLayoutSteps.length) for (const f of lcdLayoutSteps) lost += f(n, z, d) || 0; else n.ports = [];
+  return lost;
+}
+/** Remove wires on ports of n that are not in `keep` (ids); returns the count. */
+function lcdDropWires(n, keep, d = model) {
+  const before = d.edges.length;
+  d.edges = d.edges.filter(e => !((e.a.node === n.id && !keep.has(e.a.port)) || (e.b.node === n.id && !keep.has(e.b.port))));
+  return before - d.edges.length;
+}
 /** Insert: the engine's Add found free space for an ordinary block; the module is larger, so look again with its own size
  *  (nearest free spot to `at`, or to where Add put it) — Add cancels an insert that would re-route existing wires. */
 function lcdShape(n, item, at) {
@@ -78,6 +100,8 @@ let lcdMeasure = null;
 function lcdTextWidth(s, px, weight, font) { lcdMeasure = lcdMeasure || document.createElement('canvas').getContext('2d'); lcdMeasure.font = `${weight} ${px}px ${font}`; return lcdMeasure.measureText(s).width; }
 function lcdGlyph(n, font) {
   const a = n.afLcd, z = lcdGeom(n), P = z.panel, A = z.aa, f = lcdEsc(font), out = [], k = z.k, sw = +Math.max(2.5, Math.min(6, 4 * k)).toFixed(2);
+  const drawn = lcdDrawSteps.map(fn => fn(n, z, { font, esc: lcdEsc, fontAttr: f }) || {});
+  for (const d of drawn) if (d.under) out.push(d.under);
   const text = (x, y, s, px, weight, fill, extra = '') => `<text x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" font-family="${f}" font-size="${px}" font-weight="${weight}" fill="${fill}" ${/stroke=/.test(extra) ? '' : 'stroke="none" '}text-anchor="middle" ${extra}>${lcdEsc(s)}</text>`;
   out.push(`<rect class="lcd-glass" x="${P.x + sw / 2}" y="${P.y + sw / 2}" width="${P.w - sw}" height="${P.h - sw}" rx="${+(12 * k).toFixed(1)}" fill="#ffffff" stroke="#14202C" stroke-width="${sw}"/>`);
   out.push(`<path class="lcd-edge" d="M${z.edgeLine[0]} ${z.edgeLine[1]}L${z.edgeLine[2]} ${z.edgeLine[3]}" fill="none" stroke="#9AABBD" stroke-width="1"/>`);
@@ -99,12 +123,13 @@ function lcdGlyph(n, font) {
   const halo = a.aa ? 'stroke="#EEF4FA" stroke-width="4" stroke-linejoin="round" paint-order="stroke"' : ''; // the text stays readable over the diagonal
   out.push(text(cx, sub ? cy - 2 : cy + px * 0.35, name, px, 700, '#14202C', 'class="lcd-name" ' + halo));
   if (sub) out.push(text(cx, cy + spx + 6 * k, sub, spx, 400, '#4E647C', 'class="lcd-sub" ' + halo));
+  for (const d of drawn) if (d.over) out.push(d.over);
   return `<svg class="af24-glyph af50-lcd" viewBox="0 0 ${n.w} ${n.h}" preserveAspectRatio="none" fill="none" aria-hidden="true">${out.join('')}</svg>`;
 }
 function lcdDecorate(n, el) {
   if (!n.afLcd) return;
   lcdHandle(n, el);
-  const font = getComputedStyle(el).fontFamily || 'sans-serif', key = JSON.stringify([n.afLcd, n.w, n.h, font]);
+  const font = getComputedStyle(el).fontFamily || 'sans-serif', key = JSON.stringify([n.afLcd, n.w, n.h, font, n.afLcdRows || null]);
   const g = el.querySelector(':scope > .af24-glyph');
   if (g && g.dataset.lcd === key) return;
   g?.remove(); el.querySelector(':scope > .af24-label:not(.af50-resize)')?.remove();
@@ -148,11 +173,13 @@ function lcdResizeEnd() {
 
 /* ---------- changes: one undo step each, centre kept, on the grid ---------- */
 function lcdApply(n, patch, msg) {
-  const cx = n.x + n.w / 2, cy = n.y + n.h / 2; Object.assign(n.afLcd, patch); lcdLayout(n);
+  // the glass keeps its centre (connectors and FPCs grow around it)
+  const c = z => [z.panel.x + z.panel.w / 2, z.panel.y + z.panel.h / 2], [px, py] = c(lcdGeom(n)), cx = n.x + px, cy = n.y + py;
+  Object.assign(n.afLcd, patch); const lost = lcdLayout(n), [qx, qy] = c(lcdGeom(n));
   const g = typeof ggSize === 'function' && model.afGrid?.enabled ? ggSize() : 10;
-  n.x = Math.round((cx - n.w / 2) / g) * g; n.y = Math.round((cy - n.h / 2) / g) * g;
+  n.x = Math.round((cx - qx) / g) * g; n.y = Math.round((cy - qy) / g) * g;
   render(); commit(); if (!model.nodes.includes(n)) return; // the grid check (L1535) refused it and restored the model with its own message
-  inspector(); if (msg) notify(msg);
+  inspector(); if (lost) notify(T(`${msg || '已更新 LCD 模組。'}${lost} 條接在已移除腳位上的線已刪除。`, `${msg || 'LCD module updated.'} ${lost} wire(s) on removed pins were deleted.`)); else if (msg) notify(msg);
 }
 function lcdRotate(n) {
   if (!n?.afLcd) return false; const a = n.afLcd, side = LCD_SIDES[(LCD_SIDES.indexOf(a.side) + 1) % 4], orient = a.orient === 'h' ? 'v' : 'h';
@@ -209,7 +236,8 @@ function lcdPanel(n, panel) {
   body.append(lcdSeg(T('方向', 'Orientation'), [['v', T('直式', 'Portrait')], ['h', T('橫式', 'Landscape')]], a.orient, v => lcdApply(n, { orient: v }, v === 'h' ? T('改為橫式。', 'Now landscape.') : T('改為直式。', 'Now portrait.'))));
   { const row = document.createElement('div'); row.className = 'af24-orient'; const l = document.createElement('span'); l.textContent = T('旋轉', 'Turn'); const b = document.createElement('button'); b.type = 'button'; b.className = 'af24-flip af24-turn'; b.textContent = T('↻ 旋轉 90°', '↻ Turn 90°'); b.onclick = () => lcdRotate(n); row.append(l, b); body.append(row); }
   { const l = document.createElement('label'); l.className = 'af41-check af50-aa'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.aa; cb.onchange = () => lcdApply(n, { aa: cb.checked }, cb.checked ? T('顯示有效區與對角尺寸。', 'Showing the active area and diagonal.') : T('隱藏有效區與對角尺寸。', 'Active area and diagonal hidden.')); l.append(cb, document.createTextNode(T('有效區與對角尺寸', 'Active area and diagonal'))); body.append(l); }
-  const tip = document.createElement('p'); tip.className = 'af23-hint'; tip.textContent = T('拖曳右下角等比例縮放；按 R 順時針旋轉 90°（文字保持正向）。驅動 IC、連接器與背光在後續版本加入。', 'Drag the bottom-right corner to scale it proportionally; press R to turn it 90° clockwise (text stays upright). Driver ICs, connectors and the backlight come next.'); body.append(tip);
+  for (const f of lcdPanelSteps) f(n, body);
+  const tip = document.createElement('p'); tip.className = 'af23-hint'; tip.textContent = T('拖曳右下角等比例縮放；按 R 順時針旋轉 90°（文字保持正向）。從連接器腳位拉線接到其他方塊。', 'Drag the bottom-right corner to scale it proportionally; press R to turn it 90° clockwise (text stays upright). Wire from the connector pins to other blocks.'); body.append(tip);
 }
 
 /* ---------- saved files keep the module ---------- */
@@ -218,7 +246,7 @@ afValidatePost[afValidatePost.length] = function lcdStep(__r, raw) {
   try {
     if (raw && Array.isArray(raw.nodes) && c && Array.isArray(c.nodes)) for (const n of c.nodes) {
       const s = raw.nodes.find(x => x && x.id === n.id); if (!s || s.afSym !== 'lcd') continue; const a = lcdClean(s.afLcd); if (!a) continue;
-      n.afSym = 'lcd'; n.afRot = 0; n.afSize = 'M'; n.afLcd = a; lcdLayout(n);
+      n.afSym = 'lcd'; n.afRot = 0; n.afSize = 'M'; n.afLcd = a; for (const f of lcdValidateSteps) f(n, s); lcdLayout(n, c.afGrid?.enabled ? Number(c.afGrid.size) || 10 : 10, c);
     }
   } catch (e) { console.warn('lcd validate', e); }
   return c;

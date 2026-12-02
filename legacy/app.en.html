@@ -316,7 +316,7 @@ function nearest(p,exclude=null){let best=null,dist=22/camera.z;document.querySe
 function preview(from,to,p){const a=anchor(from),sa=stub(from);let ps;if(to){const sb=stub(to),b=anchor(to),mid=findPath(sa,sb,boxes(18));ps=[a,sa,...(mid||bridge(sa,sb)).slice(1,-1),sb,b]}else ps=[a,sa,{x:p.x,y:sa.y},p];$('#preview').setAttribute('d',path(ps))}
 view.addEventListener('pointerdown',ev=>{if(ev.target===view){select(null);start(ev,{type:'pan',x:ev.clientX,y:ev.clientY,cx:camera.x,cy:camera.y})}});/* v2-fix U12: the middle button pans from anywhere on the canvas (also over a block) and never selects */view.addEventListener('pointerdown',ev=>{if(ev.button!==1)return;ev.preventDefault();ev.stopImmediatePropagation();drag={type:'pan',x:ev.clientX,y:ev.clientY,cx:camera.x,cy:camera.y,before:clone(model)};view.setPointerCapture(ev.pointerId)},{capture:true});view.addEventListener('mousedown',ev=>{if(ev.button===1)ev.preventDefault()});/* v2-fix U14: when the canvas changes size (window resize, a side panel opening or closing) the point in the middle of the view stays in the middle */{let vw=0,vh=0;const span=()=>{if(!model.nodes?.length)return null;let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(const n of model.nodes){const z=size(n);l=Math.min(l,n.x);t=Math.min(t,n.y);r=Math.max(r,n.x+z.w);b=Math.max(b,n.y+z.h)}return{w:(r-l)*camera.z,h:(b-t)*camera.z}};new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;if(vw&&vh&&(w!==vw||h!==vh)){const d=span();camera.x+=(w-vw)/2;camera.y+=(h-vh)/2;applyCamera();/* a diagram that fitted before and no longer does is fitted again */if(d&&d.w<=vw&&d.h<=vh&&(d.w>w-20||d.h>h-20)&&!(typeof isSchedule==='function'&&isSchedule()))fit()}vw=w;vh=h}).observe(view)}
 view.addEventListener('pointermove',ev=>{if(!drag)return;const d=drag,p=point(ev);if(d.type==='junction'){const j=model.junctions.find(j=>j.id===d.id);j.x=snap(d.x+p.x-d.p.x);j.y=snap(d.y+p.y-d.p.y);for(const e of model.edges)if(e.a.junction===j.id||e.b.junction===j.id)e.manual=null;drawEdges();return}if(d.type==='node'){d.n.x=snap(d.x+p.x-d.p.x);d.n.y=snap(d.y+p.y-d.p.y);const el=document.getElementById(d.n.id);el.style.left=d.n.x+'px';el.style.top=d.n.y+'px';drawEdges()}else if(d.type==='resize'){d.n.w=Math.max(120,snap(d.s.w+p.x-d.p.x));d.n.h=Math.max(60,snap(d.s.h+p.y-d.p.y));const el=document.getElementById(d.n.id);el.style.width=d.n.w+'px';el.style.maxWidth='none';el.style.minHeight=d.n.h+'px';placePorts(d.n,el);drawEdges()}else if(d.type==='port'){Object.assign(d.pin,project(d.n,p));placePorts(d.n,document.getElementById(d.n.id));drawEdges()}else if(d.type==='segment'){const offset=snap(d.horizontal?p.y-d.p.y:p.x-d.p.x);if(Math.abs(offset)>5)lastWire=null;if(!offset)return;d.e.manual=moveSegment(d.middle,d.index,offset);drawEdges()}else if(d.type==='pan'){camera.x=d.cx+ev.clientX-d.x;camera.y=d.cy+ev.clientY-d.y;applyCamera()}else{const from=d.type==='connect'?d.from:d.e[d.end==='a'?'b':'a'],target=nearest(p,from);preview(from,target,p)}});
-function finish(ev,cancel=false){if(!drag)return;const d=drag;drag=null;let rejected=false;if(cancel){model=d.before;render()}else if(d.type==='segment'){const info=fullPath(d.e);if(!info.valid){model=d.before;render();rejected=true;notify(' Canceled: This adjustment would cross a block. Try another segment or add an orthogonal detour. ')}else notify(' Segment adjusted, Horizontal / Vertical routing and port exit directions remain unchanged. ')}else if(d.type==='connect'||d.type==='reconnect'){const from=d.type==='connect'?d.from:d.e[d.end==='a'?'b':'a'],target=nearest(point(ev),from);if(target){if(d.type==='connect'){const e={id:uid(),a:from,b:target,name:d.branchName||'',color:d.branchColor||null,kind:d.branchKind||afWireKind(from,target)||(designMode()==='power'?'power':'signal'),arrow:designMode()==='power',manual:null,voltage:'',current:''};if(fullPath(e).valid){model.edges.push(e);if(d.branchCreated)d.newBranchId=e.id;selection={type:'edge',id:e.id};notify(e.kind==='power'?'Power connected.':' Signal connected. ')}else notify(' No collision-free route is available, Adjust block spacing first. ')}else{const old=d.e[d.end],oldManual=d.e.manual;d.e[d.end]=target;d.e.manual=null;if(!fullPath(d.e).valid){d.e[d.end]=old;d.e.manual=oldManual;notify(' Reconnection failed: Adjust block spacing first. ')}}}}/* v2-fix AD1: a wire to a power or ground pin is a power wire; from a branch point it takes the kind of the wires already there */function afWireKind(a,b){const kindOf=r=>{if(r?.junction)return model.edges.find(e=>e.a.junction===r.junction||e.b.junction===r.junction)?.kind==='power'?'power':null;const t=model.nodes.find(n=>n.id===r?.node)?.ports.find(p=>p.id===r.port)?.type;return t==='power'||t==='gnd'?'power':null};return kindOf(a)||kindOf(b)}
+function finish(ev,cancel=false){if(!drag)return;const d=drag;drag=null;let rejected=false;if(cancel){model=d.before;render()}else if(d.type==='segment'){const info=fullPath(d.e);if(!info.valid){model=d.before;render();rejected=true;notify(' Canceled: This adjustment would cross a block. Try another segment or add an orthogonal detour. ')}else notify(' Segment adjusted, Horizontal / Vertical routing and port exit directions remain unchanged. ')}else if(d.type==='connect'||d.type==='reconnect'){const from=d.type==='connect'?d.from:d.e[d.end==='a'?'b':'a'],target=nearest(point(ev),from);if(target){if(d.type==='connect'){const e={id:uid(),a:from,b:target,name:d.branchName||'',color:d.branchColor||null,kind:d.branchKind||afWireKind(from,target)||(designMode()==='power'?'power':'signal'),arrow:designMode()==='power',manual:null,voltage:'',current:''};if(fullPath(e).valid){model.edges.push(e);if(d.branchCreated)d.newBranchId=e.id;selection={type:'edge',id:e.id};notify(e.kind==='power'?'Power connected.':' Signal connected. ')}else notify(' No collision-free route is available, Adjust block spacing first. ')}else{const old=d.e[d.end],oldManual=d.e.manual;d.e[d.end]=target;d.e.manual=null;if(!fullPath(d.e).valid){d.e[d.end]=old;d.e.manual=oldManual;notify(' Reconnection failed: Adjust block spacing first. ')}}}}/* v2-fix AD1: a wire to a power or ground pin is a power wire; from a branch point it takes the kind of the wires already there */function afWireKind(a,b){const kindOf=r=>{if(r?.junction)return model.edges.find(e=>e.a.junction===r.junction||e.b.junction===r.junction)?.kind==='power'?'power':null;const p=model.nodes.find(n=>n.id===r?.node)?.ports.find(p=>p.id===r.port),t=p?.type;return t==='power'||t==='gnd'?'power':p?.afBus?'bus':null/* v2-fix LM2: a bus pin (LCD module LVDS) makes a bus wire */};return kindOf(a)||kindOf(b)}
  $('#preview').setAttribute('d','');document.querySelectorAll('.port.snap').forEach(el=>el.classList.remove('snap'));if(view.hasPointerCapture(ev.pointerId))view.releasePointerCapture(ev.pointerId);if(d.branchCreated&&!d.newBranchId){model=d.before;selection=null;render();notify(' Not connected to a port or junction, Branch canceled. ')}if(!cancel&&!rejected)commit();refreshSelection();drawEdges();inspector()}
 view.addEventListener('pointerup',ev=>finish(ev));view.addEventListener('pointercancel',ev=>finish(ev,true));
 function zoomAt(z,x,y){const r=view.getBoundingClientRect(),p={x:(x-r.left-camera.x)/camera.z,y:(y-r.top-camera.y)/camera.z};camera.z=Math.max(.2,Math.min(2.5,z));camera.x=x-r.left-p.x*camera.z;camera.y=y-r.top-p.y*camera.z;applyCamera()}
@@ -10629,7 +10629,7 @@ try{render()}catch(e){}
 })();
 </script><script id="v2-fix">(()=>{
 /* GENERATED by tools/patches.mjs from legacy/patches/*.js: edit those files, not this block (npm run v2:check fails when they differ). */
-const afPatchList=[{"file":"00-core.js","id":"CORE","title":"共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字","layer":"engine","anchors":[]},{"file":"10-view-switch.js","id":"M6","title":"設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）","layer":"engine","anchors":[]},{"file":"20-tool-esc.js","id":"B16","title":"Esc 關閉內建小工具視窗（焦點在小工具內也可以）","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"30-clipboard.js","id":"N2","title":"複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框","layer":"engine","anchors":[]},{"file":"31-clipboard-buttons.js","id":"N2b","title":"工具列「復原、重做」旁的剪下、複製、貼上按鈕","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar .af2-group[data-group=\"history\"]"}]},{"file":"32-selbar-placement.js","id":"S2","title":"浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"},{"when":"selected","selector":".zoomtools"}]},{"file":"33-context-menu.js","id":"S3","title":"右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布）","layer":"shell","anchors":[{"when":"menu","selector":"[role=menu].af2-ctx"},{"when":"menu","selector":"[role=menu].af2-ctx .af2-menu-item .af2-menu-label"}]},{"file":"34-shortcut-sheet.js","id":"S4","title":"快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V","layer":"shell","anchors":[{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd"}]},{"file":"35-start-preview.js","id":"S5","title":"起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替","layer":"shell","anchors":[{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"start","selector":".af2-board figcaption"}]},{"file":"36-selbar-wire-kind.js","id":"AD1b","title":"選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"37-status-kind.js","id":"AD3b","title":"狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-kind"}]},{"file":"40-autosave.js","id":"N3","title":"自動暫存到瀏覽器與下次開啟時恢復","layer":"engine","anchors":[]},{"file":"50-diagram-check.js","id":"N8","title":"未選取時右側面板的「圖面檢查」","layer":"engine","anchors":[]},{"file":"60-multi-select.js","id":"N9a","title":"多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製","layer":"engine","anchors":[]},{"file":"61-multi-move.js","id":"N9b","title":"多選方塊一起拖曳與方向鍵移動","layer":"engine","anchors":[]},{"file":"62-align.js","id":"N10","title":"多選方塊的對齊與平均分配","layer":"engine","anchors":[]},{"file":"63-multi-head.js","id":"S1","title":"多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」","layer":"shell","anchors":[{"when":"editor","selector":".af2-insp-head .af2-insp-title"}]},{"file":"70-wire-legend.js","id":"AD1c","title":"畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈）","layer":"engine","anchors":[]},{"file":"71-view-emphasis.js","id":"AD2","title":"兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視","layer":"engine","anchors":[]},{"file":"72-new-block-name.js","id":"AD4","title":"新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點","layer":"engine","anchors":[]},{"file":"73-power-first.js","id":"AD7","title":"電源檢視選取方塊時，屬性面板的「電源設定」排在最上方","layer":"shell","anchors":[{"when":"selected","selector":"#inspector > .af2-arranged-mark"},{"when":"selected","selector":"#inspector > details"}]},{"file":"74-export-legend.js","id":"AD8","title":"匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇）","layer":"engine","anchors":[]},{"file":"75-vertical-text.js","id":"E1","title":"方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI","layer":"engine","anchors":[]},{"file":"76-parts-scroll.js","id":"E7","title":"元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方","layer":"shell","anchors":[{"when":"editor","selector":"[data-cmd=\"parts\"]"}]},{"file":"77-wire-kind-colors.js","id":"W1","title":"統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線","layer":"engine","anchors":[]},{"file":"78-wire-multi.js","id":"W2","title":"多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有","layer":"engine","anchors":[]},{"file":"80-gamma-tuner.js","id":"T1","title":"小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC）","layer":"shell","anchors":[{"when":"start","selector":".af2-tools-home .af2-tool-tile"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}],"embeds":["legacy/tools/gamma-tuner.html"]},{"file":"81-tips-compact.js","id":"U2","title":"首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉","layer":"shell","anchors":[{"when":"tips","selector":".af2-tips"},{"when":"tips","selector":".af2-tips-head"}]},{"file":"82-type-scale.js","id":"U9","title":"殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題","layer":"shell","anchors":[{"when":"editor","selector":".af2-ver"},{"when":"editor","selector":".af2-insp-kind"},{"when":"editor","selector":".af2-insp-hint"},{"when":"selected","selector":".af2-insp-name"},{"when":"selected","selector":".af2-sb-btn.has-label"}]},{"file":"83-selbar-swatches.js","id":"U6","title":"浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍放大到 26 px","layer":"shell","anchors":[{"when":"selected","selector":".af2-sb-swatches"},{"when":"selected","selector":".af2-sb-sw"}]},{"file":"90-lcd-module.js","id":"LM1","title":"LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd","layer":"engine","anchors":[]}];
+const afPatchList=[{"file":"00-core.js","id":"CORE","title":"共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字","layer":"engine","anchors":[]},{"file":"10-view-switch.js","id":"M6","title":"設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）","layer":"engine","anchors":[]},{"file":"20-tool-esc.js","id":"B16","title":"Esc 關閉內建小工具視窗（焦點在小工具內也可以）","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"30-clipboard.js","id":"N2","title":"複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框","layer":"engine","anchors":[]},{"file":"31-clipboard-buttons.js","id":"N2b","title":"工具列「復原、重做」旁的剪下、複製、貼上按鈕","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar .af2-group[data-group=\"history\"]"}]},{"file":"32-selbar-placement.js","id":"S2","title":"浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"},{"when":"selected","selector":".zoomtools"}]},{"file":"33-context-menu.js","id":"S3","title":"右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布）","layer":"shell","anchors":[{"when":"menu","selector":"[role=menu].af2-ctx"},{"when":"menu","selector":"[role=menu].af2-ctx .af2-menu-item .af2-menu-label"}]},{"file":"34-shortcut-sheet.js","id":"S4","title":"快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V","layer":"shell","anchors":[{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd"}]},{"file":"35-start-preview.js","id":"S5","title":"起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替","layer":"shell","anchors":[{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"start","selector":".af2-board figcaption"}]},{"file":"36-selbar-wire-kind.js","id":"AD1b","title":"選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"37-status-kind.js","id":"AD3b","title":"狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-kind"}]},{"file":"40-autosave.js","id":"N3","title":"自動暫存到瀏覽器與下次開啟時恢復","layer":"engine","anchors":[]},{"file":"50-diagram-check.js","id":"N8","title":"未選取時右側面板的「圖面檢查」","layer":"engine","anchors":[]},{"file":"60-multi-select.js","id":"N9a","title":"多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製","layer":"engine","anchors":[]},{"file":"61-multi-move.js","id":"N9b","title":"多選方塊一起拖曳與方向鍵移動","layer":"engine","anchors":[]},{"file":"62-align.js","id":"N10","title":"多選方塊的對齊與平均分配","layer":"engine","anchors":[]},{"file":"63-multi-head.js","id":"S1","title":"多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」","layer":"shell","anchors":[{"when":"editor","selector":".af2-insp-head .af2-insp-title"}]},{"file":"70-wire-legend.js","id":"AD1c","title":"畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈）","layer":"engine","anchors":[]},{"file":"71-view-emphasis.js","id":"AD2","title":"兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視","layer":"engine","anchors":[]},{"file":"72-new-block-name.js","id":"AD4","title":"新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點","layer":"engine","anchors":[]},{"file":"73-power-first.js","id":"AD7","title":"電源檢視選取方塊時，屬性面板的「電源設定」排在最上方","layer":"shell","anchors":[{"when":"selected","selector":"#inspector > .af2-arranged-mark"},{"when":"selected","selector":"#inspector > details"}]},{"file":"74-export-legend.js","id":"AD8","title":"匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇）","layer":"engine","anchors":[]},{"file":"75-vertical-text.js","id":"E1","title":"方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI","layer":"engine","anchors":[]},{"file":"76-parts-scroll.js","id":"E7","title":"元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方","layer":"shell","anchors":[{"when":"editor","selector":"[data-cmd=\"parts\"]"}]},{"file":"77-wire-kind-colors.js","id":"W1","title":"統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線","layer":"engine","anchors":[]},{"file":"78-wire-multi.js","id":"W2","title":"多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有","layer":"engine","anchors":[]},{"file":"80-gamma-tuner.js","id":"T1","title":"小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC）","layer":"shell","anchors":[{"when":"start","selector":".af2-tools-home .af2-tool-tile"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}],"embeds":["legacy/tools/gamma-tuner.html"]},{"file":"81-tips-compact.js","id":"U2","title":"首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉","layer":"shell","anchors":[{"when":"tips","selector":".af2-tips"},{"when":"tips","selector":".af2-tips-head"}]},{"file":"82-type-scale.js","id":"U9","title":"殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題","layer":"shell","anchors":[{"when":"editor","selector":".af2-ver"},{"when":"editor","selector":".af2-insp-kind"},{"when":"editor","selector":".af2-insp-hint"},{"when":"selected","selector":".af2-insp-name"},{"when":"selected","selector":".af2-sb-btn.has-label"}]},{"file":"83-selbar-swatches.js","id":"U6","title":"浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍放大到 26 px","layer":"shell","anchors":[{"when":"selected","selector":".af2-sb-swatches"},{"when":"selected","selector":".af2-sb-sw"}]},{"file":"90-lcd-module.js","id":"LM1","title":"LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd","layer":"engine","anchors":[]},{"file":"91-lcd-drivers.js","id":"LM2","title":"LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊）","layer":"engine","anchors":[]}];
 window.afPatches={list:()=>afPatchList.map(p=>({...p,anchors:p.anchors.map(a=>({...a}))})),missing:(when)=>afPatchList.flatMap(p=>p.anchors.filter(a=>(!when||a.when===when)&&!document.querySelector(a.selector)).map(a=>({patch:p.id,...a})))};
 // ── 00-core.js ──
 /**
@@ -11469,6 +11469,13 @@ window.afTips={collapse:tipsCollapse,expand:()=>{tipsMini=false;tipsSync()},coll
 //   side: the glass edge (non-display border) where the driver ICs sit (LM2 adds the ICs); R turns the module
 //   clockwise: the orientation flips and the glass edge moves to the next side, the text stays upright.
 // LM2–LM5 add ICs, FPCs, connectors (the node's ports) and the backlight; geometry already leaves room (lcdGeom pad).
+// Extension points for the later LM items (each in its own patch file, registered at load):
+//   lcdCleanSteps   (raw, out)        add their saved fields to a cleaned afLcd (raw = the saved object or {})
+//   lcdGeomSteps    (n, z)            add room outside the glass (z.pad) and their own layout (panel-relative)
+//   lcdLayoutSteps  (n, z, d) → lost  build their ports (d: the diagram holding n and its wires); return the wires removed
+//   lcdDrawSteps    (n, z, ctx) → {under, over}   SVG strings below / above the glass
+//   lcdPanelSteps   (n, body)         inspector sections; lcdValidateSteps (n, raw node) restore port fields on open
+const lcdCleanSteps = [], lcdGeomSteps = [], lcdLayoutSteps = [], lcdDrawSteps = [], lcdPanelSteps = [], lcdValidateSteps = [];
 const LCD_SIZES = [7, 10.25, 12.3, 12.9, 14.6, 15.6];
 const LCD_SIDES = ['l', 't', 'r', 'b'];
 const lcdFmt = v => String(+(+v).toFixed(2));
@@ -11476,13 +11483,15 @@ const lcdAutoName = a => lcdFmt(a.inch) + ' inch Display';
 const lcdName = a => (a.nameAuto || !String(a.name || '').trim()) ? lcdAutoName(a) : String(a.name).trim();
 const LCD_SCALE = [0.5, 3];
 const lcdScale = v => Math.round(Math.max(LCD_SCALE[0], Math.min(LCD_SCALE[1], Number(v) || 1)) * 100) / 100;
-function lcdDefaults() { return { inch: 12.9, name: '', nameAuto: true, sub: '', orient: 'v', side: 'l', aa: true, scale: 1 }; }
+function lcdDefaults() { return lcdClean({}); }
 function lcdClean(a) {
   if (!a || typeof a !== 'object') return null;
-  const d = lcdDefaults(), inch = Math.round(Math.max(3, Math.min(40, Number(a.inch) || d.inch)) * 100) / 100;
+  const inch = Math.round(Math.max(3, Math.min(40, Number(a.inch) || 12.9)) * 100) / 100;
   const name = typeof a.name === 'string' ? a.name.slice(0, 60) : '';
-  return { inch, name, nameAuto: a.nameAuto === false && !!name.trim() ? false : true, sub: typeof a.sub === 'string' ? a.sub.slice(0, 60) : '',
+  const out = { inch, name, nameAuto: a.nameAuto === false && !!name.trim() ? false : true, sub: typeof a.sub === 'string' ? a.sub.slice(0, 60) : '',
     orient: a.orient === 'h' ? 'h' : 'v', side: LCD_SIDES.includes(a.side) ? a.side : 'l', aa: a.aa !== false, scale: lcdScale(a.scale ?? 1) };
+  for (const f of lcdCleanSteps) f(a, out);
+  return out;
 }
 const lcdGrid = g => { g = g ?? (model.afGrid?.enabled ? Number(model.afGrid.size) || 10 : 10); return Math.max(10, g); };
 /** Geometry in node coordinates: the panel rectangle, the glass edge band and the active area. */
@@ -11490,15 +11499,28 @@ function lcdGeom(n, g) {
   const a = n.afLcd, G = lcdGrid(g), R = v => Math.max(G, Math.round(v / G) * G), k = a.scale || 1;
   const long = R((140 + a.inch * 11) * k), short = long - 2 * G * Math.round((long - long * 0.62) / (2 * G)); // long − short is an even number of cells, so a turn about the centre stays on the grid
   const pw = a.orient === 'h' ? long : short, ph = a.orient === 'h' ? short : long;
-  const pad = { l: 0, t: 0, r: 0, b: 0 }; // LM2: room for the FPCs and connectors outside the glass
-  const panel = { x: pad.l, y: pad.t, w: pw, h: ph };
-  const E = Math.max(16, Math.round(30 * k)), M = Math.max(6, Math.round(12 * k)), ins = { l: M, t: M, r: M, b: M }; ins[a.side] = E;
+  const E = Math.max(16, Math.round(30 * k)), M = Math.max(6, Math.round(12 * k));
+  // room outside the glass (FPCs, connectors…): steps add to pad and keep their layout relative to the panel's top-left
+  const z = { k, G, pw, ph, E, side: a.side, pad: { l: 0, t: 0, r: 0, b: 0 } };
+  for (const f of lcdGeomSteps) f(n, z);
+  const pad = z.pad, panel = { x: pad.l, y: pad.t, w: pw, h: ph }, ins = { l: M, t: M, r: M, b: M }; ins[a.side] = E;
   const aa = { x: panel.x + ins.l, y: panel.y + ins.t, w: pw - ins.l - ins.r, h: ph - ins.t - ins.b };
   const edgeLine = { l: [panel.x + E - 6, panel.y + 6, panel.x + E - 6, panel.y + ph - 6], r: [panel.x + pw - E + 6, panel.y + 6, panel.x + pw - E + 6, panel.y + ph - 6],
     t: [panel.x + 6, panel.y + E - 6, panel.x + pw - 6, panel.y + E - 6], b: [panel.x + 6, panel.y + ph - E + 6, panel.x + pw - 6, panel.y + ph - E + 6] }[a.side];
-  return { w: pad.l + pw + pad.r, h: pad.t + ph + pad.b, panel, aa, edgeLine, k };
+  return Object.assign(z, { w: pad.l + pw + pad.r, h: pad.t + ph + pad.b, panel, aa, edgeLine });
 }
-function lcdLayout(n, g) { if (!n?.afLcd) return; const z = lcdGeom(n, g); n.w = z.w; n.h = z.h; n.ports = n.ports || []; n.partNumber = lcdName(n.afLcd); n.title = n.afLcd.sub || ''; }
+/** Size, ports and names from afLcd; returns how many wires were removed with ports that no longer exist. */
+function lcdLayout(n, g, d = model) {
+  if (!n?.afLcd) return 0; const z = lcdGeom(n, g); n.w = z.w; n.h = z.h; n.partNumber = lcdName(n.afLcd); n.title = n.afLcd.sub || '';
+  let lost = 0; if (lcdLayoutSteps.length) for (const f of lcdLayoutSteps) lost += f(n, z, d) || 0; else n.ports = [];
+  return lost;
+}
+/** Remove wires on ports of n that are not in `keep` (ids); returns the count. */
+function lcdDropWires(n, keep, d = model) {
+  const before = d.edges.length;
+  d.edges = d.edges.filter(e => !((e.a.node === n.id && !keep.has(e.a.port)) || (e.b.node === n.id && !keep.has(e.b.port))));
+  return before - d.edges.length;
+}
 /** Insert: the engine's Add found free space for an ordinary block; the module is larger, so look again with its own size
  *  (nearest free spot to `at`, or to where Add put it) — Add cancels an insert that would re-route existing wires. */
 function lcdShape(n, item, at) {
@@ -11534,6 +11556,8 @@ let lcdMeasure = null;
 function lcdTextWidth(s, px, weight, font) { lcdMeasure = lcdMeasure || document.createElement('canvas').getContext('2d'); lcdMeasure.font = `${weight} ${px}px ${font}`; return lcdMeasure.measureText(s).width; }
 function lcdGlyph(n, font) {
   const a = n.afLcd, z = lcdGeom(n), P = z.panel, A = z.aa, f = lcdEsc(font), out = [], k = z.k, sw = +Math.max(2.5, Math.min(6, 4 * k)).toFixed(2);
+  const drawn = lcdDrawSteps.map(fn => fn(n, z, { font, esc: lcdEsc, fontAttr: f }) || {});
+  for (const d of drawn) if (d.under) out.push(d.under);
   const text = (x, y, s, px, weight, fill, extra = '') => `<text x="${+x.toFixed(2)}" y="${+y.toFixed(2)}" font-family="${f}" font-size="${px}" font-weight="${weight}" fill="${fill}" ${/stroke=/.test(extra) ? '' : 'stroke="none" '}text-anchor="middle" ${extra}>${lcdEsc(s)}</text>`;
   out.push(`<rect class="lcd-glass" x="${P.x + sw / 2}" y="${P.y + sw / 2}" width="${P.w - sw}" height="${P.h - sw}" rx="${+(12 * k).toFixed(1)}" fill="#ffffff" stroke="#14202C" stroke-width="${sw}"/>`);
   out.push(`<path class="lcd-edge" d="M${z.edgeLine[0]} ${z.edgeLine[1]}L${z.edgeLine[2]} ${z.edgeLine[3]}" fill="none" stroke="#9AABBD" stroke-width="1"/>`);
@@ -11555,12 +11579,13 @@ function lcdGlyph(n, font) {
   const halo = a.aa ? 'stroke="#EEF4FA" stroke-width="4" stroke-linejoin="round" paint-order="stroke"' : ''; // the text stays readable over the diagonal
   out.push(text(cx, sub ? cy - 2 : cy + px * 0.35, name, px, 700, '#14202C', 'class="lcd-name" ' + halo));
   if (sub) out.push(text(cx, cy + spx + 6 * k, sub, spx, 400, '#4E647C', 'class="lcd-sub" ' + halo));
+  for (const d of drawn) if (d.over) out.push(d.over);
   return `<svg class="af24-glyph af50-lcd" viewBox="0 0 ${n.w} ${n.h}" preserveAspectRatio="none" fill="none" aria-hidden="true">${out.join('')}</svg>`;
 }
 function lcdDecorate(n, el) {
   if (!n.afLcd) return;
   lcdHandle(n, el);
-  const font = getComputedStyle(el).fontFamily || 'sans-serif', key = JSON.stringify([n.afLcd, n.w, n.h, font]);
+  const font = getComputedStyle(el).fontFamily || 'sans-serif', key = JSON.stringify([n.afLcd, n.w, n.h, font, n.afLcdRows || null]);
   const g = el.querySelector(':scope > .af24-glyph');
   if (g && g.dataset.lcd === key) return;
   g?.remove(); el.querySelector(':scope > .af24-label:not(.af50-resize)')?.remove();
@@ -11604,11 +11629,13 @@ function lcdResizeEnd() {
 
 /* ---------- changes: one undo step each, centre kept, on the grid ---------- */
 function lcdApply(n, patch, msg) {
-  const cx = n.x + n.w / 2, cy = n.y + n.h / 2; Object.assign(n.afLcd, patch); lcdLayout(n);
+  // the glass keeps its centre (connectors and FPCs grow around it)
+  const c = z => [z.panel.x + z.panel.w / 2, z.panel.y + z.panel.h / 2], [px, py] = c(lcdGeom(n)), cx = n.x + px, cy = n.y + py;
+  Object.assign(n.afLcd, patch); const lost = lcdLayout(n), [qx, qy] = c(lcdGeom(n));
   const g = typeof ggSize === 'function' && model.afGrid?.enabled ? ggSize() : 10;
-  n.x = Math.round((cx - n.w / 2) / g) * g; n.y = Math.round((cy - n.h / 2) / g) * g;
+  n.x = Math.round((cx - qx) / g) * g; n.y = Math.round((cy - qy) / g) * g;
   render(); commit(); if (!model.nodes.includes(n)) return; // the grid check (L1535) refused it and restored the model with its own message
-  inspector(); if (msg) notify(msg);
+  inspector(); if (lost) notify(T(`${msg || '已更新 LCD 模組。'}${lost} 條接在已移除腳位上的線已刪除。`, `${msg || 'LCD module updated.'} ${lost} wire(s) on removed pins were deleted.`)); else if (msg) notify(msg);
 }
 function lcdRotate(n) {
   if (!n?.afLcd) return false; const a = n.afLcd, side = LCD_SIDES[(LCD_SIDES.indexOf(a.side) + 1) % 4], orient = a.orient === 'h' ? 'v' : 'h';
@@ -11665,7 +11692,8 @@ function lcdPanel(n, panel) {
   body.append(lcdSeg(T('方向', 'Orientation'), [['v', T('直式', 'Portrait')], ['h', T('橫式', 'Landscape')]], a.orient, v => lcdApply(n, { orient: v }, v === 'h' ? T('改為橫式。', 'Now landscape.') : T('改為直式。', 'Now portrait.'))));
   { const row = document.createElement('div'); row.className = 'af24-orient'; const l = document.createElement('span'); l.textContent = T('旋轉', 'Turn'); const b = document.createElement('button'); b.type = 'button'; b.className = 'af24-flip af24-turn'; b.textContent = T('↻ 旋轉 90°', '↻ Turn 90°'); b.onclick = () => lcdRotate(n); row.append(l, b); body.append(row); }
   { const l = document.createElement('label'); l.className = 'af41-check af50-aa'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.aa; cb.onchange = () => lcdApply(n, { aa: cb.checked }, cb.checked ? T('顯示有效區與對角尺寸。', 'Showing the active area and diagonal.') : T('隱藏有效區與對角尺寸。', 'Active area and diagonal hidden.')); l.append(cb, document.createTextNode(T('有效區與對角尺寸', 'Active area and diagonal'))); body.append(l); }
-  const tip = document.createElement('p'); tip.className = 'af23-hint'; tip.textContent = T('拖曳右下角等比例縮放；按 R 順時針旋轉 90°（文字保持正向）。驅動 IC、連接器與背光在後續版本加入。', 'Drag the bottom-right corner to scale it proportionally; press R to turn it 90° clockwise (text stays upright). Driver ICs, connectors and the backlight come next.'); body.append(tip);
+  for (const f of lcdPanelSteps) f(n, body);
+  const tip = document.createElement('p'); tip.className = 'af23-hint'; tip.textContent = T('拖曳右下角等比例縮放；按 R 順時針旋轉 90°（文字保持正向）。從連接器腳位拉線接到其他方塊。', 'Drag the bottom-right corner to scale it proportionally; press R to turn it 90° clockwise (text stays upright). Wire from the connector pins to other blocks.'); body.append(tip);
 }
 
 /* ---------- saved files keep the module ---------- */
@@ -11674,11 +11702,188 @@ afValidatePost[afValidatePost.length] = function lcdStep(__r, raw) {
   try {
     if (raw && Array.isArray(raw.nodes) && c && Array.isArray(c.nodes)) for (const n of c.nodes) {
       const s = raw.nodes.find(x => x && x.id === n.id); if (!s || s.afSym !== 'lcd') continue; const a = lcdClean(s.afLcd); if (!a) continue;
-      n.afSym = 'lcd'; n.afRot = 0; n.afSize = 'M'; n.afLcd = a; lcdLayout(n);
+      n.afSym = 'lcd'; n.afRot = 0; n.afSize = 'M'; n.afLcd = a; for (const f of lcdValidateSteps) f(n, s); lcdLayout(n, c.afGrid?.enabled ? Number(c.afGrid.size) || 10 : 10, c);
     }
   } catch (e) { console.warn('lcd validate', e); }
   return c;
 };
 { const css = document.createElement('style'); css.id = 'v2f-lcd-css'; css.textContent = '.af50-field{display:block;margin:0 0 10px}.af50-field>span{display:block;font-size:12px;color:#405366;margin-bottom:4px}.af50-field input{width:100%;box-sizing:border-box}.af50-auto{margin:-4px 0 12px!important;width:auto!important}.af50-inch input{width:96px!important;margin:0!important}.af50-sizes{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 12px}.af50-sizes button{min-width:0!important;padding:0 8px!important;height:26px}.af50-sizes button[aria-pressed=true]{background:#14202C!important;color:#fff!important;border-color:#14202C!important}.af50-lcd-panel .af24-orient{margin:0 0 10px}.af50-scale input{width:96px!important;margin:0!important}#blocks .block.af24-sym>.af50-resize{display:none!important;position:absolute!important;right:-7px!important;bottom:-7px!important;left:auto!important;top:auto!important;width:12px!important;height:12px!important;padding:0!important;margin:0!important;border:1.5px solid #2B5C8A!important;border-radius:3px!important;background:#fff!important;cursor:nwse-resize!important;pointer-events:auto!important;z-index:5!important;box-sizing:border-box!important;transform:none!important}#blocks .block.af24-sym>.af50-resize::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}#blocks .block.af24-sym.selected>.af50-resize,#blocks .block.af24-sym.ux-selected>.af50-resize{display:block!important}'; document.head.append(css); }
 window.afLcd = { shape: lcdShape, decorate: lcdDecorate, panel: lcdPanel, layout: lcdLayout, rotate: lcdRotate, geom: lcdGeom, name: n => lcdName(n.afLcd), clean: lcdClean, sizes: LCD_SIZES };
+// ── 91-lcd-drivers.js ──
+/**
+ * @patch LM2
+ * @title LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊）
+ * @layer engine
+ */
+// docs/lcd-module.md §2–3. Registers on the LM1 extension points (90-lcd-module.js). Saved in afLcd:
+//   ics (1–3), icBase ('TDDI'…; names are "TDDI 1", "TDDI 2" unless edited), icNames[i] ('' = automatic),
+//   pins[i] (pin names of connector CN(i+1), one per row), only (show wired pins only).
+// The ICs sit in the glass edge (afLcd.side, which R turns); each has an FPC to its own connector outside the glass.
+// Wires end only on connector pins: the node's ports, one per visible row, on the node's outer edge on that side,
+// carrying afCn (connector) and afPin (row). Port ids are kept by (afCn, afPin), so renaming or reordering keeps wires;
+// pins that disappear take their wires with them (counted, as af41). The pin pitch stays on the grid (20 px, or two
+// cells on a coarser grid) whatever the module's scale; the FPC and the ICs scale with the panel.
+const LCD_PINS = ['VDD', 'AVDD', 'AVEE', 'VGH', 'VGL', 'LVDS'];
+const LCD_IC_BASES = ['TDDI', 'DDI', 'Source IC']; // no Gate IC (user 2026-12-02: gate driving is GOA on the glass)
+const LCD_MAXPINS = 30;
+const LCD_PWR = /^(VDD|AVDD|AVEE|VGH|VGL|VCC|VDDI|VDDIO|IOVCC|VCI|VCOM|VSP|VSN|VIN|VLED|VBAT|ELVDD|ELVSS|PVDD|DVDD|VGHO|VGLO|LED\+)/i;
+const LCD_GND = /^(GND|AGND|DGND|PGND|VSS)/i, LCD_BUS = /^(LVDS|MIPI|EDP|VBO|V-BY-ONE)/i;
+/** Pin type from its name: supplies are power pins (their wires become power wires), LVDS and friends a bus input. */
+function lcdPinType(name) { const s = String(name || '').trim(); return LCD_GND.test(s) ? ['gnd', false] : LCD_PWR.test(s) ? ['power', false] : LCD_BUS.test(s) ? ['in', true] : ['io', false]; }
+const lcdIcName = (a, i) => (a.icNames?.[i] || '').trim() || (a.icBase || 'TDDI') + (a.ics > 1 ? ' ' + (i + 1) : '');
+const lcdPinsOf = (a, i) => (Array.isArray(a.pins?.[i]) && a.pins[i].length ? a.pins[i] : LCD_PINS);
+
+lcdCleanSteps.push(function driversClean(raw, out) {
+  out.ics = [1, 2, 3].includes(+raw.ics) ? +raw.ics : 2;
+  out.icBase = LCD_IC_BASES.includes(raw.icBase) ? raw.icBase : (typeof raw.icBase === 'string' && raw.icBase.trim() ? raw.icBase.trim().slice(0, 16) : 'TDDI');
+  out.icNames = [0, 1, 2].map(i => typeof raw.icNames?.[i] === 'string' ? raw.icNames[i].trim().slice(0, 16) : '');
+  out.pins = [0, 1, 2].map(i => { const p = raw.pins?.[i]; if (!Array.isArray(p)) return [...LCD_PINS]; const c = p.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : ''); return c.length ? c : [...LCD_PINS]; });
+  out.only = raw.only === true;
+});
+
+/* ---------- geometry: canonical frame per side ----------
+   u: distance outward from the glass edge (negative = inside the glass), v: along the edge from the panel's start.
+   Connector i takes the slot [top_i, top_i + (rows + 2)·pitch]: its title in the first pitch (above the body), rows at
+   top_i + (r + 2)·pitch, so every contact is on the grid. Everything below is relative to the panel's top-left corner. */
+function lcdPitch(G) { return G > 10 ? 2 * G : 20; }
+function lcdMap(z, u, v) { const s = z.side; return s === 'l' ? [-u, v] : s === 'r' ? [z.pw + u, v] : s === 't' ? [v, -u] : [v, z.ph + u]; }
+function lcdRows(n, a, d) {
+  // visible rows per connector: all, or (only) the wired ones; the rest is one "+N" row
+  const live = new Set(); for (const e of d.edges) for (const r of [e.a, e.b]) if (r.node === n.id) live.add(r.port);
+  const rows = [];
+  for (let i = 0; i < a.ics; i++) {
+    const pins = lcdPinsOf(a, i), wired = new Set((n.ports || []).filter(p => p.afCn === i && live.has(p.id)).map(p => p.afPin));
+    let vis = pins.map((_, j) => j); if (a.only && wired.size) vis = vis.filter(j => wired.has(j));
+    rows.push({ vis, hidden: pins.length - vis.length });
+  }
+  return rows;
+}
+lcdGeomSteps.push(function driversGeom(n, z) {
+  const a = n.afLcd, G = z.G, k = z.k, R = v => Math.round(v / G) * G, up = v => Math.ceil(v / G) * G, P = lcdPitch(G);
+  const A = z.side === 'l' || z.side === 'r' ? z.ph : z.pw, m = a.ics;
+  const rows = n.afLcdRows?.length === m ? n.afLcdRows : a.pins.slice(0, m).map((p, i) => ({ vis: lcdPinsOf(a, i).map((_, j) => j), hidden: 0 }));
+  const longest = Math.max(4, ...a.pins.slice(0, m).flatMap((p, i) => lcdPinsOf(a, i).map(x => x.length)));
+  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = up(Math.max(40, 50 * k));
+  // connectors: centred on their IC, packed along the edge without overlapping (one pitch apart)
+  const cns = []; let prev = -Infinity;
+  for (let i = 0; i < m; i++) {
+    const r = rows[i], H = (r.vis.length + (r.hidden ? 1 : 0) + 2) * P, want = R(A * (i + 0.5) / m - H / 2), top = Math.max(want, prev === -Infinity ? want : up(prev));
+    cns.push({ i, top, H, rows: r }); prev = top + H;
+  }
+  // pull a run that overflows the far end back, as far as the start allows
+  const over = prev - A; if (over > 0) { const back = R(Math.min(over, Math.max(0, cns[0].top))); for (const c of cns) c.top -= back; }
+  const lo = Math.min(0, cns[0].top), hi = Math.max(A, cns.at(-1).top + cns.at(-1).H);
+  const out = STUB + CW + F, before = -lo, after = hi - A;
+  if (z.side === 'l' || z.side === 'r') { z.pad[z.side] += out; z.pad.t += before; z.pad.b += after; } else { z.pad[z.side] += out; z.pad.l += before; z.pad.r += after; }
+  // ICs in the glass edge band
+  const T = Math.min(z.E - 6, Math.max(10, Math.round(14 * k))), Lc = Math.max(30, Math.min(A / m - 16 * k, 96 * k));
+  const ics = [...Array(m).keys()].map(i => ({ i, c: A * (i + 0.5) / m, L: Lc, T, u: -z.E / 2 }));
+  z.drivers = { P, STUB, CW, F, out, cns, ics };
+});
+
+lcdLayoutSteps.push(function driversPorts(n, z, d) {
+  const a = n.afLcd, D = z.drivers; if (!D) return 0;
+  const rows = lcdRows(n, a, d);
+  // the rows can change the size (only wired pins): lay out again with them
+  if (JSON.stringify(rows) !== JSON.stringify(n.afLcdRows || null)) { n.afLcdRows = rows; const z2 = lcdGeom(n, z.G); Object.assign(z, z2); n.w = z.w; n.h = z.h; }
+  const Dz = z.drivers, ox = z.panel.x, oy = z.panel.y, pool = [...(n.ports || [])], used = new Set(), out = [];
+  for (const c of Dz.cns) {
+    const pins = lcdPinsOf(a, c.i);
+    c.rows.vis.forEach((j, r) => {
+      const [x0, y0] = lcdMap(z, Dz.out, c.top + (r + 2) * Dz.P), x = ox + x0, y = oy + y0;
+      const side = x <= 0.5 ? 'l' : x >= n.w - 0.5 ? 'r' : y <= 0.5 ? 't' : 'b', off = side === 'l' || side === 'r' ? y : x, len = side === 'l' || side === 'r' ? n.h : n.w;
+      let k = pool.findIndex(p => p.afCn === c.i && p.afPin === j); const old = k >= 0 ? pool.splice(k, 1)[0] : null;
+      const [type, bus] = lcdPinType(pins[j]), name = pins[j] || String(j + 1);
+      const p = { ...(old || makePin(name, side, 0.5, type)), name, side, t: +(off / len).toFixed(4), type, showLabel: false, afCn: c.i, afPin: j };
+      if (bus) p.afBus = true; else delete p.afBus;
+      if (model.afGrid?.enabled || d.afGrid?.enabled) p.afGridOffset = off; else delete p.afGridOffset;
+      out.push(p); used.add(p.id);
+    });
+  }
+  n.ports = out;
+  return lcdDropWires(n, used, d);
+});
+
+/* ---------- drawing ---------- */
+const LCD_PIN_INK = { power: '#A2541A', gnd: '#55657A', bus: '#1F7A6B', in: '#1F7A6B', io: '#22384F' };
+lcdDrawSteps.push(function driversDraw(n, z, ctx) {
+  const a = n.afLcd, D = z.drivers; if (!D) return {};
+  const ox = z.panel.x, oy = z.panel.y, P = (u, v) => { const [x, y] = lcdMap(z, u, v); return [+(ox + x).toFixed(2), +(oy + y).toFixed(2)]; };
+  const rect = (u1, u2, v1, v2) => { const [x1, y1] = P(u1, v1), [x2, y2] = P(u2, v2); return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }; };
+  const poly = pts => pts.map(([u, v], i) => (i ? 'L' : 'M') + P(u, v).join(' ')).join('') + 'Z';
+  const vert = z.side === 't' || z.side === 'b'; // connector text runs across the rows: turn it (bottom to top) on the top / bottom sides
+  const text = (u, v, s, o) => { const [x, y] = P(u, v); const rot = o.rot ? ` transform="rotate(-90 ${x} ${y})"` : ''; return `<text x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${o.px}" font-weight="${o.w || 400}" fill="${o.fill}" stroke="none" text-anchor="${o.anchor || 'middle'}" dominant-baseline="central"${rot}${o.cls ? ` class="${o.cls}"` : ''}>${ctx.esc(s)}</text>`; };
+  const under = [], over = [];
+  // FPCs (over the glass edge, under the ICs): from the IC to the connector's inner face, with a few traces
+  for (const c of D.cns) {
+    const ic = D.ics[c.i], half = ic.L * 0.36, uIc = ic.u, uNeck = D.F * 0.35, a1 = c.top + D.P * 1.7, a2 = c.top + c.H - D.P * 1.1;
+    over.push(`<path class="lcd-fpc" d="${poly([[uIc, ic.c - half], [uNeck, ic.c - half], [D.F, a1], [D.F, a2], [uNeck, ic.c + half], [uIc, ic.c + half]])}" fill="#F3DDC1" stroke="#C99A6B" stroke-width="1"/>`);
+    let tr = ''; for (let q = 1; q <= 4; q++) { const s0 = ic.c - half + 2 * half * q / 5, s1 = a1 + (a2 - a1) * q / 5; tr += 'M' + P(uIc + 2, s0).join(' ') + 'L' + P(uNeck, s0).join(' ') + 'L' + P(D.F, s1).join(' '); }
+    over.push(`<path class="lcd-trace" d="${tr}" fill="none" stroke="#D9AE82" stroke-width="0.8"/>`);
+  }
+  // ICs: dark chips with the name (vertical on the left / right edges)
+  for (const ic of D.ics) {
+    const r = rect(ic.u - ic.T / 2, ic.u + ic.T / 2, ic.c - ic.L / 2, ic.c + ic.L / 2), name = lcdIcName(a, ic.i), [cx, cy] = P(ic.u, ic.c);
+    over.push(`<rect class="lcd-ic" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#14202C" stroke="none"/>`);
+    let px = Math.max(7, Math.min(11, ic.T * 0.62)); while (px > 6 && lcdTextWidth(name, px, 700, ctx.font) > ic.L - 6) px -= 0.5;
+    over.push(`<text class="lcd-ic-name" x="${cx}" y="${cy}" font-family="${ctx.fontAttr}" font-size="${px}" font-weight="700" fill="#ffffff" stroke="none" text-anchor="middle" dominant-baseline="central"${vert ? '' : ` transform="rotate(-90 ${cx} ${cy})"`}>${ctx.esc(name)}</text>`);
+  }
+  // connectors: number on the FPC side, name inside the body, contacts outward
+  const nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[z.side];
+  for (const c of D.cns) {
+    const r = rect(D.F, D.F + D.CW, c.top + D.P * 1.3, c.top + c.H - D.P * 0.5), pins = lcdPinsOf(a, c.i);
+    over.push(`<rect class="lcd-cn" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.2"/>`);
+    over.push(text(D.F + D.CW / 2, c.top + D.P * 0.75, 'CN' + (c.i + 1), { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
+    c.rows.vis.forEach((j, q) => {
+      const v = c.top + (q + 2) * D.P, [type, bus] = lcdPinType(pins[j]);
+      over.push(`<path class="lcd-stub" d="M${P(D.F + D.CW, v).join(' ')}L${P(D.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`);
+      over.push(text(D.F + 8, v, String(j + 1), { px: 9, fill: '#7A8A9B', rot: vert, cls: 'lcd-pin-no' }));
+      over.push(text(D.F + D.CW - 6, v, pins[j] || String(j + 1), { px: 10, w: 600, fill: LCD_PIN_INK[bus ? 'bus' : type], anchor: nameAnchor, rot: vert, cls: 'lcd-pin' }));
+    });
+    if (c.rows.hidden) over.push(text(D.F + D.CW / 2, c.top + (c.rows.vis.length + 2) * D.P, '+' + c.rows.hidden, { px: 10, fill: '#7A8A9B', rot: vert, cls: 'lcd-more' }));
+  }
+  return { under: under.join(''), over: over.join('') };
+});
+
+/* ---------- inspector: 驅動 IC and FPC 與連接器 sections in the module's panel ---------- */
+let lcdCnTab = 0;
+/** Pins renamed, added, removed or reordered: a wired port follows its pin by name (first unused match), so inserting a
+ *  row above keeps the wire on VDD; a pin whose name is gone loses its port (and wire). */
+function lcdRemapPins(n, i, before, after) {
+  const taken = new Set();
+  for (const p of (n.ports || []).filter(p => p.afCn === i)) {
+    const name = before[p.afPin]; let j = after.findIndex((x, q) => x === name && !taken.has(q));
+    if (j < 0 && after.length === before.length && !taken.has(p.afPin) && before.filter(x => x === name).length === 1 && !before.includes(after[p.afPin])) j = p.afPin; // renamed in place
+    if (j < 0) { p.afPin = -1; continue; } taken.add(j); p.afPin = j;
+  }
+}
+function lcdSection(body, title) { const h = document.createElement('div'); h.className = 'section-title af50-sec'; h.textContent = title; body.append(h); }
+lcdPanelSteps.push(function driversPanel(n, body) {
+  const a = n.afLcd;
+  lcdSection(body, T('驅動 IC', 'Driver ICs'));
+  body.append(lcdSeg(T('數量', 'Count'), [[1, '1'], [2, '2'], [3, '3']], a.ics, v => lcdApply(n, { ics: v }, T(`驅動 IC 改為 ${v} 顆。`, `${v} driver IC(s).`))));
+  { const row = lcdSeg(T('位置', 'Edge'), [['l', T('左', 'Left')], ['r', T('右', 'Right')], ['t', T('上', 'Top')], ['b', T('下', 'Bottom')]], a.side, v => lcdApply(n, { side: v }, T('已移動驅動 IC 所在的玻璃邊。', 'Driver ICs moved to another edge.'))); row.classList.add('af50-sides'); body.append(row); }
+  { const q = document.createElement('div'); q.className = 'af24-presets af50-sizes af50-icbase'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', T('IC 種類', 'IC type'));
+    for (const b0 of LCD_IC_BASES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = b0; b.setAttribute('aria-pressed', String(a.icBase === b0)); b.onclick = () => lcdApply(n, { icBase: b0, icNames: ['', '', ''] }, T(`驅動 IC 改為 ${b0}。`, `Driver ICs set to ${b0}.`)); q.append(b); }
+    body.append(q); }
+  for (let i = 0; i < a.ics; i++) body.append(lcdField(T(`IC ${i + 1} 名稱`, `IC ${i + 1} name`), a.icNames[i] || '', lcdIcName({ ...a, icNames: [] }, i), v => { const names = [...a.icNames]; names[i] = v === lcdIcName({ ...a, icNames: [] }, i) ? '' : v; lcdApply(n, { icNames: names }, T('已更新 IC 名稱。', 'IC name updated.')); }, 'af50-icname'));
+  lcdSection(body, T('FPC 與連接器', 'FPC and connectors'));
+  if (lcdCnTab >= a.ics) lcdCnTab = 0;
+  if (a.ics > 1) { const tabs = lcdSeg(T('連接器', 'Connector'), [...Array(a.ics).keys()].map(i => [i, 'CN' + (i + 1)]), lcdCnTab, v => { lcdCnTab = v; inspector(); }); tabs.classList.add('af50-cntabs'); body.append(tabs); }
+  { const i = lcdCnTab, l = document.createElement('label'); l.className = 'af41-names af50-pins'; const cap = document.createElement('span'); cap.textContent = T(`CN${i + 1} 腳位名稱（一行一腳）`, `CN${i + 1} pin names (one per line)`);
+    const ta = document.createElement('textarea'); ta.rows = Math.min(10, Math.max(4, lcdPinsOf(a, i).length)); ta.spellcheck = false; ta.value = lcdPinsOf(a, i).join('\n');
+    const save = () => { const lines = ta.value.replace(/\r/g, '').split('\n'); while (lines.length && !lines.at(-1).trim()) lines.pop(); const pins = lines.slice(0, LCD_MAXPINS).map(x => x.trim().slice(0, 16)); if (!pins.length || JSON.stringify(pins) === JSON.stringify(lcdPinsOf(a, i))) return; lcdRemapPins(n, i, lcdPinsOf(a, i), pins); const all = a.pins.map(p => [...p]); all[i] = pins; lcdApply(n, { pins: all }, T(`CN${i + 1} 已更新為 ${pins.length} 腳。`, `CN${i + 1} now has ${pins.length} pins.`)); };
+    ta.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); save(); } if (ev.key === 'Escape') { ta.value = lcdPinsOf(a, i).join('\n'); ta.blur(); } });
+    ta.addEventListener('blur', save); l.append(cap, ta); body.append(l);
+    const hint = document.createElement('p'); hint.className = 'af23-hint'; hint.textContent = T('VDD、AVDD 這類電源名稱是電源腳（接出的線自動為電源線），LVDS 是匯流排輸入；不含 GND，可自行加入。', 'Supply names such as VDD and AVDD are power pins (their wires become power wires); LVDS is a bus input. GND is not included; add it if needed.'); body.append(hint); }
+  { const l = document.createElement('label'); l.className = 'af41-check af50-only'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.only; cb.onchange = () => lcdApply(n, { only: cb.checked }, cb.checked ? T('只顯示已接線的腳位。', 'Showing wired pins only.') : T('顯示全部腳位。', 'Showing all pins.')); l.append(cb, document.createTextNode(T('只顯示已接線的腳位', 'Show wired pins only'))); body.append(l); }
+});
+
+/* ---------- saved files: the ports keep which connector row they are ---------- */
+lcdValidateSteps.push(function driversValidate(n, s) {
+  for (const p of n.ports || []) { const q = (s.ports || []).find(x => x && x.id === p.id); if (q && Number.isInteger(q.afCn) && q.afCn >= 0 && q.afCn < 3 && Number.isInteger(q.afPin) && q.afPin >= 0 && q.afPin < LCD_MAXPINS) { p.afCn = q.afCn; p.afPin = q.afPin; } }
+  n.ports = (n.ports || []).filter(p => Number.isInteger(p.afCn));
+});
+{ const css = document.createElement('style'); css.id = 'v2f-lcd2-css'; css.textContent = '.af50-sec{margin:16px 0 8px!important}.af50-cntabs .af24-seg button{min-width:48px}.af50-pins{display:block;margin:6px 0 4px}.af50-pins>span{display:block;font-size:12px;color:#405366;margin-bottom:4px}.af50-pins textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace}.af50-icbase{margin:2px 0 10px}.af50-sides .af24-seg button{min-width:40px!important;padding:0 8px!important}'; document.head.append(css); }
+window.afLcd.pinType = lcdPinType; window.afLcd.icName = (n, i) => lcdIcName(n.afLcd, i);
 })();</script></body></html>
