@@ -1,0 +1,117 @@
+// module: designs:function — v2-fix LM1 (docs/lcd-module.md §1, §6): the LCD module is one part from the library's
+// common blocks (blk_lcd, afSym 'lcd'): glass frame, active area with the diagonal and its size, a name made from the
+// size until edited (with "back to automatic"), an optional subtitle, size quick values, portrait / landscape and R
+// (turn 90° clockwise: the glass edge moves to the next side, text stays upright). Saved as n.afLcd; exports draw it.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { openApp } from '../../helpers/load-app.js';
+
+const insert = app => app.eval(() => {
+  const v = document.getElementById('view').getBoundingClientRect();
+  const ok = window.afLib.insert('blk_lcd', { x: v.left + v.width / 2, y: v.top + v.height / 2 });
+  const n = model.nodes.find(x => x.afSym === 'lcd');
+  return { ok, n: n && JSON.parse(JSON.stringify(n)), count: model.nodes.length };
+});
+const glyph = (app, id) => app.eval(id => {
+  const g = document.getElementById(id)?.querySelector('.af24-glyph'); if (!g) return null;
+  const t = c => g.querySelector('.' + c)?.textContent ?? null;
+  return { name: t('lcd-name'), sub: t('lcd-sub'), inch: t('lcd-inch'), aa: !!g.querySelector('.lcd-aa'), diag: !!g.querySelector('.lcd-diag'), vb: g.getAttribute('viewBox') };
+}, id);
+
+describe('LCD module (LM1)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); });
+  afterAll(async () => { await app?.close(); });
+
+  it('is listed among the common blocks and inserts as one part with the defaults, clear of other content', async () => {
+    await app.createProject('function', { examples: true });
+    const listed = await app.eval(() => { const i = window.afLib.items.find(x => x.id === 'blk_lcd'); return i && [i.cat, i.zh, i.en]; });
+    expect(listed).toEqual(['blk', 'LCD 模組', 'LCD module']);
+    const before = await app.eval(() => model.nodes.length);
+    const r = await insert(app);
+    expect(r.ok).toBe(true);
+    expect(r.count).toBe(before + 1);
+    expect(r.n.afLcd).toEqual({ inch: 12.9, name: '', nameAuto: true, sub: '', orient: 'v', side: 'l', aa: true });
+    expect(r.n.partNumber).toBe('12.9 inch Display');
+    expect(r.n.ports).toEqual([]);
+    expect(r.n.h).toBeGreaterThan(r.n.w); // portrait
+    const overlap = await app.eval(id => { const n = model.nodes.find(x => x.id === id); return model.nodes.filter(o => o !== n).some(o => { const z = size(o); return n.x < o.x + z.w && o.x < n.x + n.w && n.y < o.y + z.h && o.y < n.y + n.h; }); }, r.n.id);
+    expect(overlap).toBe(false);
+    expect(await glyph(app, r.n.id)).toMatchObject({ name: '12.9 inch Display', sub: null, inch: '12.9"', aa: true, diag: true });
+    expect(await app.eval(() => document.getElementById('notice').textContent)).toMatch(/^已加入 LCD 模組/);
+  });
+
+  it('the panel edits name, subtitle, size, orientation and the active area; the name follows the size until edited', async () => {
+    const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), n = model.nodes.find(x => x.afSym === 'lcd'), out = {};
+      select({ type: 'node', id: n.id }); await wait(300);
+      const P = () => document.getElementById('inspector'), field = c => P().querySelector(`.${c} input`), set = async (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('blur')); await wait(150); };
+      const btn = t => [...P().querySelectorAll('.af50-lcd-panel button')].find(b => b.textContent.trim() === t);
+      out.open = P().querySelector('.af50-lcd-panel')?.open;
+      const steps = past.length;
+      btn('15.6"').click(); await wait(150); out.size = [n.afLcd.inch, n.partNumber, n.h, past.length - steps];
+      await set(field('af50-name'), 'Center Display'); out.named = [n.afLcd.name, n.afLcd.nameAuto, n.partNumber];
+      btn('12.3"').click(); await wait(150); out.keep = n.partNumber; // an edited name stays when the size changes
+      btn('還原為自動名稱（依尺寸）').click(); await wait(150); out.auto = [n.afLcd.nameAuto, n.partNumber];
+      await set(field('af50-sub'), '1920 × 720'); out.sub = [n.afLcd.sub, n.title];
+      const inch = P().querySelector('#af50-inch'); inch.value = '99'; inch.dispatchEvent(new Event('change')); await wait(150); out.clamp = n.afLcd.inch;
+      inch.value = '10.25'; inch.dispatchEvent(new Event('change')); await wait(150); out.typed = n.afLcd.inch;
+      const w0 = n.w, h0 = n.h; btn('橫式').click(); await wait(150); out.landscape = [n.afLcd.orient, n.afLcd.side, n.w === h0 && n.h === w0];
+      const aa = P().querySelector('.af50-aa input'); aa.click(); await wait(150); out.aaOff = n.afLcd.aa;
+      return out;
+    });
+    expect(r.open).toBe(true);
+    expect(r.size[0]).toBe(15.6); expect(r.size[1]).toBe('15.6 inch Display'); expect(r.size[3]).toBe(1);
+    expect(r.named).toEqual(['Center Display', false, 'Center Display']);
+    expect(r.keep).toBe('Center Display');
+    expect(r.auto).toEqual([true, '12.3 inch Display']);
+    expect(r.sub).toEqual(['1920 × 720', '1920 × 720']);
+    expect(r.clamp).toBe(40);
+    expect(r.typed).toBe(10.25);
+    expect(r.landscape).toEqual(['h', 'l', true]);
+    expect(r.aaOff).toBe(false);
+    const id = await app.eval(() => model.nodes.find(x => x.afSym === 'lcd').id);
+    expect(await glyph(app, id)).toMatchObject({ name: '10.25 inch Display', sub: '1920 × 720', aa: false, diag: false, inch: null });
+  });
+
+  it('R turns it clockwise: orientation flips, the glass edge moves l → t → r → b, centre kept, one undo step each', async () => {
+    const r = await app.eval(() => {
+      const n = model.nodes.find(x => x.afSym === 'lcd'); select({ type: 'node', id: n.id });
+      const seen = [], c = () => [n.x + n.w / 2, n.y + n.h / 2], c0 = c(), steps = past.length;
+      for (let i = 0; i < 4; i++) { window.afLib.rotate(); seen.push(n.afLcd.orient + n.afLcd.side); }
+      const c1 = c(); return { can: window.afLib.canRotate(), seen, moved: Math.hypot(c1[0] - c0[0], c1[1] - c0[1]), steps: past.length - steps };
+    });
+    expect(r.can).toBe(true);
+    expect(r.seen).toEqual(['vt', 'hr', 'vb', 'hl']);
+    expect(r.moved).toBe(0);
+    expect(r.steps).toBe(4);
+  });
+
+  it('is saved and reopened with its settings, and the SVG export draws it', async () => {
+    await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); Object.assign(n.afLcd, { name: 'Cluster', nameAuto: false, aa: true }); window.afLcd.layout(n); render(); commit(); });
+    const svg = await app.eval(() => exportSvgDocument(false).source);
+    expect(svg).toContain('Cluster');
+    expect(svg).toContain('class="lcd-glass"');
+    const saved = await app.eval(() => projectData());
+    app.page.on('dialog', d => d.accept());
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await app.page.waitForTimeout(800);
+    const r = await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return n && { a: n.afLcd, name: n.partNumber, w: n.w, h: n.h }; });
+    expect(r.a).toEqual({ inch: 10.25, name: 'Cluster', nameAuto: false, sub: '1920 × 720', orient: 'h', side: 'l', aa: true });
+    expect(r.name).toBe('Cluster');
+    expect(r.w).toBeGreaterThan(r.h);
+  });
+
+  it('works in the power view and in English', async () => {
+    const p = await app.eval(async () => { const errs = []; const n = model.nodes.find(x => x.afSym === 'lcd'); try { window.afView.switchTo('power'); render(); } catch (e) { errs.push(e.message); } await new Promise(r => setTimeout(r, 200)); return { errs, drawn: !!document.getElementById(n.id)?.querySelector('.af24-glyph .lcd-glass') }; });
+    expect(p).toEqual({ errs: [], drawn: true });
+    const en = await openApp({ locale: 'en' });
+    try {
+      await en.createProject('function', { examples: false });
+      const r = await insert(en);
+      expect(r.ok).toBe(true);
+      expect(r.n.partNumber).toBe('12.9 inch Display');
+      expect(await en.eval(() => document.getElementById('notice').textContent)).toMatch(/^LCD module added/);
+      expect(en.errors ?? []).toEqual([]);
+    } finally { await en.close(); }
+  });
+});

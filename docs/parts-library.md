@@ -51,6 +51,10 @@
 - `pins`：`[名稱, 邊 l/r/t/b, 類型 in/out/io/power/gnd]`；供電接腳用 `power`，連線才會自動成為電源線。
 - `role`：電源檢視的角色，`converter`（電源轉換）、`distribution`（電源分配）或 `load`（負載）。
 
+## 1c. 特殊元件：LCD 模組（`blk_lcd`）
+
+登錄表項目帶 `sym:'lcd'`，插入、繪製、面板、旋轉都交給補丁 `legacy/patches/90-lcd-module.js` 的 `window.afLcd`（與連接器 `window.afConn` 同樣的接點）。規格見 `docs/lcd-module.md`，存檔欄位 `n.afLcd`。
+
 ## 2. 新增一個模組範本（多方塊）
 
 在 `PARTS` 加一筆 `cat:'tpl'` 的項目，並附上 `module` 資料（參考 `tpl_lcd`）：
