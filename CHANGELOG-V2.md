@@ -16,6 +16,7 @@
 - **AU8** 窄視窗（使用者決定：支援 1024 px 以上）：寬度小於 1024 px 時狀態列顯示「視窗較窄：建議寬度至少 1024 px」；720 px 以下應用列隱藏版本徽章、專案與設計名稱可縮短、「儲存」只顯示圖示，480 px 仍能看到開啟／匯出／儲存（原本約 650 px 以下儲存與匯出被擠出畫面）；應用列動作按鈕補上 `aria-label`（殼層窄版隱藏文字後按鈕沒有名稱）。補丁 `84-narrow-window.js`（殼層）。測試：E2E `narrow-window`。
 - **AU9** `index.html` 由 14.2 MB 降到 7.0 MB、開啟到起始畫面約 2.4 → 1.6 秒（本機）：第 2 行的兩份原始碼改存 gzip，英文版只存與中文版不同的 214 行（`tools/sources.mjs`；載入時以瀏覽器內建 `DecompressionStream` 解開，第 7 行 `afSource`）。字型保留完整（使用者輸入任意中文，子集化會讓沒收錄的字換成系統字型；AU5 的 SVG 內嵌也需要完整字型）。`tools/pack.mjs`／`unpack.mjs` 改用新格式，仍可讀舊格式；unpack→pack 位元組一致。測試：單元 `smoke`（解碼後與 legacy 相同、檔案 < 8 MB）。
 - **AU11** 對話框有名稱：「新增／管理設計」（`designManagerDialog`）、「格線功能檢查」（`ggCheckDialog`）、時程「磁吸設定」（`scheduleSnapDialog`）加上 `aria-labelledby` 指向各自標題（原本螢幕報讀只唸「對話框」）。測試：單元 `a11y.dialogs`（中英兩語系所有 dialog 都有名稱）。
+- **AU12** 點擊範圍至少 24 px：選取列配色點（U6 的 `::after` `inset:-5px` 落在 6 px 外框內側，實際仍 18 px；改為置中 24×24 的 `::after`，與外框無關）、屬性面板線路顏色點 `.af15-sw`（20 px，加置中 24 px `::after`；點的間距正好 24 px，不重疊）、「個別設定」（52×17 → 24 px 高；原規則被 L2576 較具體的 `min-height:0` 蓋掉，提高具體度）、「還原預設」（60×23 → 24 px 高）、提示卡「看全部快速鍵」（19 → 24 px 高）。U6 測試原本以 `寬 − 2×top` 估算點擊範圍，忽略外框，改為量 `::after` 實際尺寸。測試：E2E `target-size`（新，未選取／方塊／線路三種狀態）、`selbar-swatches`。
 
 ## V2.14.0（2026-12-02）
 
