@@ -128,15 +128,20 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
 
   it('each IC connector pin has a type (電源／接地／訊號／匯流排), from its name until changed; it follows renames (LM7c)', async () => {
     await panel(app, async ({ P }) => { const ta = P.querySelector('.af50-pins textarea'); ta.value = 'Power\nVDD\nLVDS'; ta.dispatchEvent(new Event('blur')); });
-    const kinds = () => app.eval(() => [...document.querySelectorAll('#inspector .af50-pin-types select')].map(s => [s.closest('label').querySelector('span').textContent, s.value]));
+    // LM8e: a closed list showing only the pins set by hand; any other pin through the picker
+    const kinds = () => app.eval(() => { const d = document.querySelector('#inspector .af50-pin-types'); return { sum: d.querySelector('summary').textContent, open: d.open, rows: [...d.querySelectorAll('label.af50-blu-type')].map(r => [r.querySelector('span').textContent, r.querySelector('select').value]), others: [...d.querySelectorAll('.af50-type-pick select')[0]?.options || []].map(o => o.textContent) }; });
     await panel(app, async () => {});
-    expect(await kinds()).toEqual([['Power', 'signal'], ['VDD', 'power'], ['LVDS', 'bus']]);
-    await panel(app, async ({ P }) => { const s = P.querySelector('.af50-pin-types select'); s.value = 'power'; s.dispatchEvent(new Event('change')); });
+    expect(await kinds()).toEqual({ sum: '腳位類型：全部依名稱', open: false, rows: [], others: ['Power', 'VDD', 'LVDS'] });
+    await panel(app, async ({ P }) => { const [pick, kind] = P.querySelectorAll('.af50-type-pick select'); pick.value = '0'; pick.dispatchEvent(new Event('change')); kind.value = 'power'; kind.dispatchEvent(new Event('change')); });
     let r = await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return { port: n.ports.find(p => p.afCn === 0 && p.name === 'Power').type, ink: document.getElementById(n.id).querySelector('.lcd-pin').getAttribute('fill'), t: n.afLcd.ptypes[0] }; });
     expect(r).toEqual({ port: 'power', ink: '#A2541A', t: ['power', '', ''] });
     await panel(app, async ({ P }) => { const ta = P.querySelector('.af50-pins textarea'); ta.value = 'GND\nPower\nVDD\nLVDS'; ta.dispatchEvent(new Event('blur')); });
     await panel(app, async () => {});
-    expect(await kinds()).toEqual([['GND', 'gnd'], ['Power', 'power'], ['VDD', 'power'], ['LVDS', 'bus']]);
+    expect(await kinds()).toMatchObject({ sum: '腳位類型：1 腳自訂', rows: [['Power', 'power']], others: ['GND', 'VDD', 'LVDS'] });
+    // back to the name's kind from the row
+    await panel(app, async ({ P }) => { const s = P.querySelector('.af50-pin-types label select'); s.value = ''; s.dispatchEvent(new Event('change')); });
+    expect((await kinds()).rows).toEqual([]);
+    await panel(app, async ({ P }) => { const [pick, kind] = P.querySelectorAll('.af50-type-pick select'); pick.value = '1'; pick.dispatchEvent(new Event('change')); kind.value = 'power'; kind.dispatchEvent(new Event('change')); });
     await app.eval(() => window.afLcd.setLvds(model.nodes.find(x => x.afSym === 'lcd'), 2));
     expect(await app.eval(() => model.nodes.find(x => x.afSym === 'lcd').afLcd.ptypes[0])).toEqual(['', 'power', '', '', '']);
     await app.eval(() => window.afLcd.setLvds(model.nodes.find(x => x.afSym === 'lcd'), 1));

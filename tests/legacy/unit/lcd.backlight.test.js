@@ -74,7 +74,7 @@ describe('LCD module backlight (LM4)', () => {
     let s = await blu(app);
     expect(s.pins.map(p => p[0])).toEqual(['FAULT', 'VIN', 'EN', 'PWM', 'SDA']);
     expect(await app.eval(id => { const n = model.nodes.find(x => x.afSym === 'lcd'), e = model.edges.find(x => x.id === id), r = [e.a, e.b].find(r => r.node === n.id); return n.ports.find(p => p.id === r.port).name; }, vin)).toBe('VIN');
-    await panel(app, async P => { const sel = [...P.querySelectorAll('.af50-blu-type')].find(r => r.textContent.startsWith('SDA')).querySelector('select'); sel.value = 'bus'; sel.dispatchEvent(new Event('change')); });
+    await panel(app, async P => { const box = P.querySelector('.af50-blu-pins').parentElement.querySelector('.af50-pin-types'), [pick, kind] = box.querySelectorAll('.af50-type-pick select'); pick.value = [...pick.options].find(o => o.textContent === 'SDA').value; pick.dispatchEvent(new Event('change')); kind.value = 'bus'; kind.dispatchEvent(new Event('change')); });
     s = await blu(app); expect(s.pins.find(p => p[0] === 'SDA').slice(1, 3)).toEqual(['in', true]); expect(s.bl.types).toEqual(['', '', '', '', 'bus']);
     // switching to edge-lit keeps edited pins
     await set(app, { type: 'edge' }); s = await blu(app); expect(s.pins.map(p => p[0])).toEqual(['FAULT', 'VIN', 'EN', 'PWM', 'SDA']); expect(s.label).toEqual(['BLU・側入式']); expect(s.drv).toEqual([]);
