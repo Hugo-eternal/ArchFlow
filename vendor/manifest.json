@@ -13,7 +13,7 @@
       "variable": "Ef",
       "lines": "5327-5563",
       "bytes": 16206,
-      "sha256": "27be3365cadf5220f2f371de1fa78f7fd2b44b02209f8565155b6c92653b71a4",
+      "sha256": "d0e89ad0da3808eaf36826b45be08659c1350897ef862a6f3a1e75fd6df48309",
       "what": "Power-sequence editor styles"
     },
     "flowchart-editor/bundle.js": {
