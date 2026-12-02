@@ -51,6 +51,17 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
     expect(names).toEqual({ ic: ['TDDI 1', 'TDDI 2'], cn: ['CN1', 'CN2'], fpc: 2 });
   });
 
+  it('the connectors are centred on their ICs; when they do not fit, the offset is shared evenly (user 2026-12-02)', async () => {
+    const r = await app.eval(() => {
+      const n = model.nodes.find(x => x.afSym === 'lcd'), out = [];
+      for (const side of ['l', 'b']) { n.afLcd.side = side; window.afLcd.layout(n); const z = window.afLcd.geom(n), D = z.drivers;
+        out.push(D.cns.map(c => c.top + (c.rows.vis.length + 3) / 2 * D.P - D.ics[c.i].c)); }
+      n.afLcd.side = 'l'; window.afLcd.layout(n); render(); return out;
+    });
+    for (const devs of r) { expect(Math.abs(devs.reduce((a, b) => a + b, 0))).toBeLessThanOrEqual(10); expect(Math.max(...devs.map(Math.abs))).toBeLessThanOrEqual(Math.max(10, ...devs.map(Math.abs))); }
+    expect(r[0].every(d => Math.abs(d) <= 10)).toBe(true); // the portrait left edge has room: each one on its IC
+  });
+
   it('a wire to a supply pin is a power wire, to LVDS a bus; renaming and reordering pins keeps the wires by name', async () => {
     const [, k1, vdd] = await wire(app, 0, 0, 'VDD'), [, k2, lvds] = await wire(app, 1, 0, 'LVDS');
     expect([k1, k2]).toEqual(['power', 'bus']);

@@ -11767,11 +11767,11 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   // connectors: centred on their IC, packed along the edge without overlapping (one pitch apart)
   const cns = []; let prev = -Infinity;
   for (let i = 0; i < m; i++) {
-    const r = rows[i], H = (r.vis.length + (r.hidden ? 1 : 0) + 2) * P, want = R(A * (i + 0.5) / m - H / 2), top = Math.max(want, prev === -Infinity ? want : up(prev));
-    cns.push({ i, top, H, rows: r }); prev = top + H;
+    const r = rows[i], nr = r.vis.length + (r.hidden ? 1 : 0), H = (nr + 2) * P, want = R(A * (i + 0.5) / m - (nr + 3) / 2 * P), /* the rows (not the slot with its title) centred on the IC */ top = Math.max(want, prev === -Infinity ? want : up(prev));
+    cns.push({ i, top, want, H, rows: r }); prev = top + H;
   }
-  // pull a run that overflows the far end back, as far as the start allows
-  const over = prev - A; if (over > 0) { const back = R(Math.min(over, Math.max(0, cns[0].top))); for (const c of cns) c.top -= back; }
+  // packing pushed some connectors along: shift the run back by the mean push, so the offsets are shared evenly
+  const push = cns.reduce((t, c, i) => t + c.top - c.want, 0) / m, back = R(push); if (back) for (const c of cns) c.top -= back;
   const lo = Math.min(0, cns[0].top), hi = Math.max(A, cns.at(-1).top + cns.at(-1).H);
   const out = STUB + CW + F, before = -lo, after = hi - A;
   if (z.side === 'l' || z.side === 'r') { z.pad[z.side] += out; z.pad.t += before; z.pad.b += after; } else { z.pad[z.side] += out; z.pad.l += before; z.pad.r += after; }
@@ -11816,7 +11816,7 @@ lcdDrawSteps.push(function driversDraw(n, z, ctx) {
   const under = [], over = [];
   // FPCs (over the glass edge, under the ICs): from the IC to the connector's inner face, with a few traces
   for (const c of D.cns) {
-    const ic = D.ics[c.i], half = ic.L * 0.36, uIc = ic.u, uNeck = D.F * 0.35, a1 = c.top + D.P * 1.7, a2 = c.top + c.H - D.P * 1.1;
+    const ic = D.ics[c.i], half = ic.L * 0.36, uIc = ic.u, uNeck = D.F * 0.35, a1 = c.top + D.P * 1.7, a2 = c.top + c.H - D.P * 0.7; // symmetric about the rows
     over.push(`<path class="lcd-fpc" d="${poly([[uIc, ic.c - half], [uNeck, ic.c - half], [D.F, a1], [D.F, a2], [uNeck, ic.c + half], [uIc, ic.c + half]])}" fill="#F3DDC1" stroke="#C99A6B" stroke-width="1"/>`);
     let tr = ''; for (let q = 1; q <= 4; q++) { const s0 = ic.c - half + 2 * half * q / 5, s1 = a1 + (a2 - a1) * q / 5; tr += 'M' + P(uIc + 2, s0).join(' ') + 'L' + P(uNeck, s0).join(' ') + 'L' + P(D.F, s1).join(' '); }
     over.push(`<path class="lcd-trace" d="${tr}" fill="none" stroke="#D9AE82" stroke-width="0.8"/>`);
