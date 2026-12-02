@@ -10,6 +10,7 @@
 - **AU2** 屬性面板輸入框的焦點看得清楚：原本較具體的未選取規則（`#inspector input:not(…)`，`!important`）蓋掉焦點框線，只剩 `#EAF0F6` 淡陰影（約 1.1:1）；焦點規則改為同樣具體，焦點時框線與 1 px 外圈為 `#2B5C8A`（2 px 深藍，對白底約 7:1），外加淡色光暈。測試：E2E `focus-ring`。
 - **AU3** 方塊多時變快：`placePorts`、`syncPortVisibility`、`ggSyncGeometry`、`decoratePins`、`applyPinModes` 原本每個方塊都「讀樣式或標籤大小 → 寫入」交錯，造成每個方塊一次強制重算；改為先量完所有方塊再一起寫入（直接改原函式，不加覆寫層，行號不變）。100 個方塊、160 條線（本機）：`render()` 約 1,000 → 270 ms、`drawEdges()` 515 → 115 ms、`commit` 250 → 45 ms、重做 770 → 240 ms；一次 render 的樣式重算 739 → 約 45 次。接腳位置與匯出不變（golden 全過）。測試：單元 `core.render-perf`。
 - **AU4** 不用滑鼠也能操作圖面：左側「專案內容」新增「線路」區（名稱與「起點 → 終點」，可搜尋），Enter／空白鍵選取、Delete 刪除；選取後清單重建時焦點留在同一項（原本掉回頁面，Tab 要從頭來）；單一選取的方塊也能用方向鍵移動（原本只有多選，N9b）；選取與移動由螢幕報讀唸出（`#afA11yLive`）。補丁 `64-keyboard-canvas.js`、`61-multi-move.js`；`updateExplorer` 的項目加上 `data-af-nav`。測試：E2E `keyboard-canvas`。
+- **AU5** SVG 內嵌字型：匯出 SVG 原本只寫字型名稱，沒有思源黑體的電腦會換字、字寬改變。匯出視窗新增「SVG 內嵌字型」（只在 SVG 時出現，預設開啟並記住），下載的 SVG 會加入圖上用到的字重（`@font-face` woff2，每種字重約 2.8 MB；瀏覽器內無法離線子集化）；PNG 與預覽不變。說明文字同步更新。補丁 `79-svg-fonts.js`，L399 下載 SVG 時呼叫 `afSvgFonts`。測試：E2E `svg-fonts`。
 
 ## V2.14.0（2026-12-02）
 
