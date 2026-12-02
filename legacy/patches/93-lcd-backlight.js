@@ -24,12 +24,16 @@ function lcdBluPins(bl) {
   return names.map((nm, j) => ({ name: nm, type: LCD_KINDS.includes(types[j]) ? types[j] : lcdBluAuto(nm) }));
 }
 /** Board evaluation: total LEDs, string voltage, total current, power. */
-function lcdBluEval(bl) { const leds = bl.ser * bl.par, v = bl.ser * bl.vf, i = bl.par * bl.ifmA; return { leds, v: +v.toFixed(2), mA: +i.toFixed(1), w: +(v * i / 1000).toFixed(2) }; }
+// LM8c: series / parallel follow the type until edited — direct-lit is usually one LED per string (each string a zone),
+// edge-lit several in series. bl.ser / bl.par are null while automatic.
+const LCD_BL_NUM = { direct: { ser: 1, par: 48 }, edge: { ser: 6, par: 4 }, none: { ser: 1, par: 48 } };
+const lcdBlEff = bl => ({ ...bl, ser: bl.ser ?? LCD_BL_NUM[bl.type].ser, par: bl.par ?? LCD_BL_NUM[bl.type].par });
+function lcdBluEval(b0) { const bl = lcdBlEff(b0), leds = bl.ser * bl.par, v = bl.ser * bl.vf, i = bl.par * bl.ifmA; return { leds, v: +v.toFixed(2), mA: +i.toFixed(1), w: +(v * i / 1000).toFixed(2) }; }
 
 lcdCleanSteps.push(function bluClean(raw, out) {
   const b = raw.bl && typeof raw.bl === 'object' ? raw.bl : {};
   const pins = Array.isArray(b.pins) && b.pins.length ? b.pins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
-  out.bl = { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser, 1, 99, 8), par: lcdNum(b.par, 1, 99, 12), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
+  out.bl = { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser ?? NaN, 1, 99, null), par: lcdNum(b.par ?? NaN, 1, 999, null), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
     zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers, 1, 8, 2),
     alt: b.alt === true, label: typeof b.label === 'string' ? b.label.trim().slice(0, 24) : '',
     pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => LCD_KINDS.includes(b.types[j]) ? b.types[j] : '') : null };
@@ -95,7 +99,7 @@ lcdDrawSteps.push(function bluDraw(n, z, ctx) {
   const cnNo = lcdConns(n.afLcd).length + 1;
   over.push(text(B.F + B.CW / 2, B.top + B.P * 0.75, `CN${cnNo}・${bl.label || 'BLU'}`, { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
   B.pins.forEach((pin, j) => {
-    const v = B.top + (j + 2) * B.P, label = pin.type === 'bus' && /^LED\s*[−-]/i.test(pin.name) ? `${pin.name} ×${bl.par}` : pin.name;
+    const v = B.top + (j + 2) * B.P, label = pin.type === 'bus' && /^LED\s*[−-]/i.test(pin.name) ? `${pin.name} ×${lcdBlEff(bl).par}` : pin.name;
     over.push(`<path class="lcd-stub" d="M${P(B.F + B.CW, v).join(' ')}L${P(B.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`);
     over.push(text(B.F + 8, v, String(j + 1), { px: 9, fill: '#7A8A9B', rot: vert, cls: 'lcd-pin-no' }));
     over.push(text(B.F + B.CW - 6, v, label || String(j + 1), { px: 10, w: 600, fill: LCD_PIN_INK[pin.type === 'signal' ? 'io' : pin.type], anchor: nameAnchor, rot: vert, cls: 'lcd-pin lcd-blu-pin' }));
@@ -123,8 +127,8 @@ lcdPanelSteps.push(function bluPanel(n, body) {
   { const SN = { l: T('左', 'Left'), r: T('右', 'Right'), t: T('上', 'Top'), b: T('下', 'Bottom') }, s0 = LCD_BLU_SIDE[a.side], s1 = LCD_OPP[s0];
     body.append(lcdSeg(T('輸出邊', 'Output edge'), [[false, SN[s0]], [true, SN[s1]]], bl.alt, v => lcdBl(n, { alt: v }, T(`BLU 改由${v ? SN[s1] : SN[s0]}側輸出。`, `BLU now leaves from the ${(v ? SN[s1] : SN[s0]).toLowerCase()} edge.`)))); }
   const grid = document.createElement('div'); grid.className = 'af50-numgrid';
-  grid.append(lcdNumField(T('串（每串顆數）', 'Series (LEDs per string)'), bl.ser, { min: 1, max: 99, step: 1 }, v => lcdBl(n, { ser: v })),
-    lcdNumField(T('並（路數）', 'Parallel (strings)'), bl.par, { min: 1, max: 99, step: 1 }, v => lcdBl(n, { par: v })),
+  grid.append(lcdNumField(T('串（每串顆數）', 'Series (LEDs per string)'), lcdBlEff(bl).ser, { min: 1, max: 99, step: 1 }, v => lcdBl(n, { ser: v })),
+    lcdNumField(T('並（路數）', 'Parallel (strings)'), lcdBlEff(bl).par, { min: 1, max: 999, step: 1 }, v => lcdBl(n, { par: v })),
     lcdNumField('Vf（V）', bl.vf, { min: 0.5, max: 9.9, step: 0.1 }, v => lcdBl(n, { vf: v })),
     lcdNumField(T('If（mA／路）', 'If (mA per string)'), bl.ifmA, { min: 1, max: 2000, step: 1 }, v => lcdBl(n, { ifmA: v })));
   if (bl.type === 'direct') grid.append(lcdNumField(T('調光區數', 'Dimming zones'), bl.zones, { min: 1, max: 9999, step: 1 }, v => lcdBl(n, { zones: v })), lcdNumField(T('LED Driver 顆數（模組內）', 'LED Drivers (in the module)'), bl.drivers, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { drivers: v })));
@@ -133,7 +137,7 @@ lcdPanelSteps.push(function bluPanel(n, body) {
   if (bl.type === 'edge') body.append(lcdSeg(T('燈條位置', 'Bar position'), [['b', T('下', 'Bottom')], ['t', T('上', 'Top')], ['l', T('左', 'Left')], ['r', T('右', 'Right')], ['lr', T('左右', 'L+R')], ['tb', T('上下', 'T+B')]], bl.barSide, v => lcdBl(n, { barSide: v })));
   // the evaluation (not checked against any driver limit)
   { const e = lcdBluEval(bl), t = document.createElement('dl'); t.className = 'af50-eval';
-    for (const [k, v] of [[T('LED 總數', 'LEDs'), T(`${e.leds} 顆（${bl.ser}S${bl.par}P）`, `${e.leds} (${bl.ser}S${bl.par}P)`)], [T('串電壓', 'String voltage'), e.v.toFixed(1) + ' V'], [T('總電流', 'Total current'), (e.mA % 1 ? e.mA.toFixed(1) : e.mA) + ' mA'], [T('背光功耗', 'Backlight power'), e.w.toFixed(1) + ' W']]) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; t.append(dt, dd); }
+    for (const [k, v] of [[T('LED 總數', 'LEDs'), T(`${e.leds} 顆（${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P）`, `${e.leds} (${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P)`)], [T('串電壓', 'String voltage'), e.v.toFixed(1) + ' V'], [T('總電流', 'Total current'), (e.mA % 1 ? e.mA.toFixed(1) : e.mA) + ' mA'], [T('背光功耗', 'Backlight power'), e.w.toFixed(1) + ' W']]) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; t.append(dt, dd); }
     body.append(t); }
   // the BLU connector: names one per line, a type per pin
   const pins = lcdBluPins(bl), names = pins.map(p => p.name);

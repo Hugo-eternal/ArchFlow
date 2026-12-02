@@ -40,7 +40,7 @@ describe('LCD module backlight (LM4)', () => {
 
   it('none by default: no BLU layer or connector', async () => {
     const s = await blu(app);
-    expect(s.bl).toMatchObject({ type: 'none', ser: 8, par: 12, vf: 3, ifmA: 60, zones: 48, drivers: 2, bars: 1, barSide: 'b', pins: null, types: null });
+    expect(s.bl).toMatchObject({ type: 'none', ser: null, par: null, vf: 3, ifmA: 60, zones: 48, drivers: 2, bars: 1, barSide: 'b', pins: null, types: null });
     expect([s.pins.length, s.layer]).toEqual([0, 0]);
   });
 
@@ -56,7 +56,10 @@ describe('LCD module backlight (LM4)', () => {
   it('the evaluation: LEDs, string voltage, total current and power follow the fields', async () => {
     const ev = () => app.eval(() => [...document.querySelectorAll('#inspector .af50-eval dd')].map(d => d.textContent));
     await panel(app, async () => {});
-    expect(await ev()).toEqual(['96 顆（8S12P）', '24.0 V', '720 mA', '17.3 W']);
+    expect(await ev()).toEqual(['48 顆（1S48P）', '3.0 V', '2880 mA', '8.6 W']); // LM8c: direct-lit, one LED per string
+    await set(app, { type: 'edge' }); await panel(app, async () => {});
+    expect(await ev()).toEqual(['24 顆（6S4P）', '18.0 V', '240 mA', '4.3 W']); // edge-lit defaults
+    await set(app, { type: 'direct' }); await panel(app, async () => {});
     await panel(app, async P => { const f = [...P.querySelectorAll('.af50-num')], inp = t => f.find(l => l.textContent.startsWith(t)).querySelector('input'); const ser = inp('串'); ser.value = '6'; ser.dispatchEvent(new Event('change')); });
     await panel(app, async P => { const f = [...P.querySelectorAll('.af50-num')], inp = t => f.find(l => l.textContent.startsWith(t)).querySelector('input'); const par = inp('並'); par.value = '4'; par.dispatchEvent(new Event('change')); });
     expect(await ev()).toEqual(['24 顆（6S4P）', '18.0 V', '240 mA', '4.3 W']);
