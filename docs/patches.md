@@ -21,9 +21,10 @@
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |
-| N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動 | `legacy/patches/61-multi-move.js` | — |
+| N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
 | S1 | 殼層 | 多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」 | `legacy/patches/63-multi-head.js` | editor: `.af2-insp-head .af2-insp-title` |
+| AU4 | 引擎 | 不用滑鼠也能操作圖面：左側清單列出線路、清單重建後焦點留在同一項、選取與移動用螢幕報讀唸出 | `legacy/patches/64-keyboard-canvas.js` | — |
 | AD1c | 引擎 | 畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈） | `legacy/patches/70-wire-legend.js` | — |
 | AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視 | `legacy/patches/71-view-emphasis.js` | — |
 | AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點 | `legacy/patches/72-new-block-name.js` | — |
