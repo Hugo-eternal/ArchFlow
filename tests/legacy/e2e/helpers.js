@@ -8,6 +8,10 @@ export async function openIndex(page) {
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('file://' + path.resolve('index.html'));
   const app = page.frameLocator('#app');
+  // Wait for the whole app document: the start heading can show while the 3 MB source is still being parsed (the
+  // V1 start screen comes first, the shell CSS and the v2-fix patches at the end), which made tests under load act on
+  // a half-loaded page. Since AU9 the source is decompressed asynchronously, so this matters more.
+  await expect.poll(() => page.frame({ name: 'app' })?.evaluate(() => document.readyState === 'complete' && !!window.afPatches).catch(() => false), { timeout: 30000 }).toBe(true);
   await expect(app.getByRole('heading', { level: 1, name: '建立新專案' })).toBeVisible({ timeout: 20000 });
   return { app, errors };
 }
