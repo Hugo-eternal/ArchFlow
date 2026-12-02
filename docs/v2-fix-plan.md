@@ -315,7 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-02 審核待修 AU1–AU4 完成**（未發版；使用者指示：AU 全部做完再跑一次完整驗證）。AU1 說明文字對比、AU2 屬性面板焦點框、AU3 render 加速（共用核心，單元＋golden 305 項全過）、AU4 鍵盤操作（補丁 64）。每項只跑快速檢查與相關測試（列在各 commit 訊息）；**完整驗證未跑**（因額度中斷先推送）。使用者決定：AU7 改 11 px、AU8 支援 1024 px 以上＋更窄時提示、AU10 這次跳過。下一項 **AU5**（SVG 內嵌字型選項）。
+- **2026-12-02 審核待修 AU1–AU9、AU11–AU14 完成**（未發版，`AF_VERSION` 仍是 V2.14.0；變更記在 CHANGELOG-V2.md「未發佈」）。AU10 使用者決定這次跳過（保持未勾選）。使用者決定：AU7 接腳標籤 11 px（字級表不再有 10 px）、AU8 支援 1024 px 以上＋更窄時提示。**完整驗證通過**（AU14 之後：單元＋golden 307 項 128 s、E2E 68 項 294 s）。完整驗證中修掉兩件事：AU6 改了電源時序表格的 CSS，`vendor/sequence-editor` 用 `scripts/extract-vendor.mjs` 重新抽取；E2E 在 4 個 worker 下偶發失敗（測試在 App 還沒解析完時就操作），`openIndex` 改為等到 `afPatches` 存在。新測試：單元 `core.render-perf`、`a11y.dialogs`；E2E `text-contrast`、`focus-ring`、`keyboard-canvas`、`svg-fonts`、`narrow-window`、`target-size`、`start-tools`、`audit-p3`。新補丁 64（鍵盤）、79（SVG 字型與標題）、84（窄視窗）；`index.html` 第 2 行改為 gzip 格式（`tools/sources.mjs`）。下一步：發佈新版（建議 V2.15.0）或使用者新需求；AU10 留待之後。
 - 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
 - **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
 - **2026-12-02 已發佈 V2.14.0**（`AF_VERSION`；LCD 模組 LM1–LM12d 與文字框 TX1–TX7；完整驗證通過：單元＋golden 301 項、E2E 全過）。是否打 git 標籤、合併到預設分支待使用者決定。下一步：審核待修 AU1–AU14 或使用者新需求。
@@ -338,15 +338,15 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 2. **審核待修 AU1–AU14**（下方清單，來源：impeccable audit 2026-11-30，分數 9/20）。使用者尚未要求修，排在 LCD 模組之後或依使用者指示。
 
 **待使用者決定**
-- 最小支援寬度（PRODUCT.md 寫「建議 1024 px，待確認」）→ 影響 AU8。
-- 接腳標籤 10 px：DESIGN.md 字級表允許 10 px 只給接腳標籤，但 impeccable 偵測器下限 11 px → AU7 要改 11 px 還是保留。
+- 是否發佈 AU 修正（建議 V2.15.0：有新功能 SVG 內嵌字型、鍵盤操作）；AU10 顏色集中化何時做。
+- （已決定 2026-12-02：最小支援寬度 1024 px → AU8；接腳標籤 11 px → AU7。）
 
 **工具備註**
 - impeccable skill 是使用者上傳的 zip（不在 repo）；換帳號要重新上傳才能用。啟動器沒有執行權限時用 `sh <skill>/scripts/impeccable …`。審核報告存在 `.impeccable/audit/`（自帶 .gitignore，不會提交），所以發現項目已抄到下方 AU 清單。
 - 完整驗證 `npm run v2:check` 已加速（2026-11-30）：單元測試字型改由暫存檔載入、單元 6 個 worker（`vitest.legacy.config.js`，測試多半在固定等待，CPU 閒置）、E2E 4 個 worker＋`fullyParallel`（`playwright.legacy.config.js`）。實測整套 290 s：單元＋golden 110 s、E2E 179 s，全部通過（原本 E2E 單一 worker 約 7–9 分鐘，常被 590 秒逾時截斷）。每步會印出耗時；`-- --e2e-only` 只跑 E2E；懷疑時序問題時用 `V2_E2E_WORKERS=1` 逐一跑。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
 
-### 審核待修（impeccable audit 2026-11-30；尚未排入實作）
+### 審核待修（impeccable audit 2026-11-30；AU10 以外已完成）
 - [x] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`
 - [x] AU2 P1 屬性面板輸入框焦點看不清：`#inspector input:focus` 等 `outline:none`，只剩 `#EAF0F6` 3 px 陰影（約 1.1:1，WCAG 2.4.11）→ 框線 `#2B5C8A` 或 2 px 外框
 - [x] AU3 P1 方塊多時很慢：124 個方塊 `render()` 1,007 ms；103 個方塊 `commit` 151 ms、復原 696 ms → 減少 render 層重掃（共用核心，需完整驗證）
