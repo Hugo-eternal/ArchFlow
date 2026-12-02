@@ -1,6 +1,6 @@
 /**
  * @patch N9b
- * @title 多選方塊一起拖曳與方向鍵移動
+ * @title 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）
  * @layer engine
  */
 /* N9b: move the selected blocks together: drag one of them, or use the arrow keys (one grid cell; Shift: five). Wires between them keep their manual paths (shifted); wires to other blocks are re-routed. A move that would overlap another block is undone. */
@@ -17,7 +17,9 @@ function endGroupDrag(ev){const d=groupDrag;groupDrag=null;try{view.releasePoint
  if(!d.moved){clearMulti();select({type:'node',id:d.block});return}
  if(!moveCheck(d.ids,0,0)){model=d.before;render();paintMulti();notify(tr('不能疊在其他方塊上，已放回原位。','Blocks cannot overlap other blocks; the move was undone.'));return}
  render();commit();paintMulti();inspector()}
-function nudgeGroup(dx,dy){const ids=multiIds();if(ids.length<2)return false;if(lockedIn(ids)){notify(tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'));return true}if(!moveCheck(ids,dx,dy)){notify(tr('前方有其他方塊，無法移動。','Another block is in the way.'));return true}applyMove(ids,moveBase(ids),dx,dy);render();commit();paintMulti();return true}
+/* AU4: the arrow keys also move a single selected block (the keyboard path from the contents list) */
+function nudgeIds(){if(multi.size>=2)return multiIds();return selection?.type==='node'&&model.nodes.some(n=>n.id===selection.id)?[selection.id]:[]}
+function nudgeGroup(dx,dy){const ids=nudgeIds();if(!ids.length)return false;if(lockedIn(ids)){notify(ids.length>1?tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'):tr('這個方塊已鎖定，無法移動。','This block is locked and cannot move.'));return true}if(!moveCheck(ids,dx,dy)){notify(tr('前方有其他方塊，無法移動。','Another block is in the way.'));return true}applyMove(ids,moveBase(ids),dx,dy);render();commit();paintMulti();if(ids.length===1&&typeof announce==='function'){const n=model.nodes.find(n=>n.id===ids[0]);announce(tr('已移動到 X '+n.x+'，Y '+n.y,'Moved to X '+n.x+', Y '+n.y))}return true}
 window.addEventListener('pointermove',ev=>{if(groupDrag){ev.stopImmediatePropagation();moveGroupDrag(ev)}},true);
 window.addEventListener('pointerup',ev=>{if(groupDrag){ev.stopImmediatePropagation();endGroupDrag(ev)}},true);
-window.addEventListener('keydown',ev=>{if(multi.size<2||editingText(ev)||document.querySelector('dialog[open]')||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!k)return;const s=gridStep()*(ev.shiftKey?5:1);if(nudgeGroup(k[0]*s,k[1]*s)){ev.preventDefault();ev.stopImmediatePropagation()}},true);
+window.addEventListener('keydown',ev=>{if(!nudgeIds().length||editingText(ev)||document.querySelector('dialog[open]')||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!k)return;const s=gridStep()*(ev.shiftKey?5:1);if(nudgeGroup(k[0]*s,k[1]*s)){ev.preventDefault();ev.stopImmediatePropagation()}},true);

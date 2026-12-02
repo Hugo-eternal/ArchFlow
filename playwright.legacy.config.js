@@ -4,7 +4,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/legacy/e2e',
   timeout: 60000,
-  fullyParallel: false,
+  // every test opens its own page in its own browser context, so tests of one file can run on different workers
+  // (tools.spec.js alone was 49 s on one worker); measured 4 workers: 207 s → 170 s, 42/42 passed
+  fullyParallel: true,
   reporter: 'list',
   use: { trace: 'off', viewport: { width: 1500, height: 950 } },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1500, height: 950 } } }],

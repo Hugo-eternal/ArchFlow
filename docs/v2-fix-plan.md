@@ -313,6 +313,57 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ## 進度與交接
 
+### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
+**現況**
+- **2026-12-02 審核待修 AU1–AU4 完成**（未發版；使用者指示：AU 全部做完再跑一次完整驗證）。AU1 說明文字對比、AU2 屬性面板焦點框、AU3 render 加速（共用核心，單元＋golden 305 項全過）、AU4 鍵盤操作（補丁 64）。每項只跑快速檢查與相關測試（列在各 commit 訊息）；**完整驗證未跑**（因額度中斷先推送）。使用者決定：AU7 改 11 px、AU8 支援 1024 px 以上＋更窄時提示、AU10 這次跳過。下一項 **AU5**（SVG 內嵌字型選項）。
+- 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
+- **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
+- **2026-12-02 已發佈 V2.14.0**（`AF_VERSION`；LCD 模組 LM1–LM12d 與文字框 TX1–TX7；完整驗證通過：單元＋golden 301 項、E2E 全過）。是否打 git 標籤、合併到預設分支待使用者決定。下一步：審核待修 AU1–AU14 或使用者新需求。
+- **2026-12-02 LM12a–c 完成**（背光顯示項目勾選 `bl.show`、兩片背光左右並排與自由移動 `bl.rel`、面板改版 99）。**完整驗證通過**（單元＋golden 301 項、E2E 全過）。剩「發佈 V2.14.0」等使用者同意。
+- **2026-12-02 LM5、LM6、LM10、LM11 完成**（摘要與說明卡 96、GOA 97、殼層標題 98、文件）。**完整驗證通過**（單元＋golden 300 項、E2E 全過）。LCD 模組清單只剩「發佈 V2.14.0」：等使用者同意後改 `AF_VERSION`、CHANGELOG 版本標題，跑完整驗證再推送。
+- **2026-12-02 LM9、LM9b、LM9d、LM9c 完成**（無 FPC、背光模塊、拖曳 `cnOff`、連接器名稱 `cnNames`；補丁 94、95）。**完整驗證通過**（2c602b4 之後：單元＋golden 294 項、E2E 全過）。下一步 LM5（說明卡與摘要），再 LM6、殼層標題、文件、發佈。
+- **2026-12-02 LM8a–g 完成**（f→b/g→c→d→e→a 的順序；LM8b、LM8g 同一個 commit，因為改同幾行）。**完整驗證通過**（1e06fd5：單元＋golden 291 項、E2E 全過）。下一步 LM5（說明卡與摘要：要用 `lcdBls`／`lcdBluEval`／`lcdBlEff`，兩片背光各一張卡），再 LM6，然後發 V2.14.0。
+- **2026-12-02 LM7a–c 完成**（面板分類、FPC 顏色與走線數、IC 腳位類型；改在 90／91／92／93 原檔）。**完整驗證通過**（b50562b：單元＋golden 288 項、E2E 全過）。下一步依序 LM8a–g → LM5 → LM6 → 發 V2.14.0（見 LCD 模組清單）。
+- **2026-12-02 LM4 完成**（背光，補丁 `93-lcd-backlight.js`；BLU 接點 `afCn: 9`；接點擴充點改為回傳接點、由 90 統一刪線）。**完整驗證通過**（3dd8ac7：單元＋golden 285 項、E2E 全過）。下一步 LM5（說明卡＋連接器旁摘要；評估公式在 `lcdBluEval`），再 LM6（GOA 帶），完成後發 V2.14.0。
+- **2026-12-02 LM2b、LM3 完成**（FPC 置中；合併 FPC、LVDS 2 Port、Cascade SYNC，補丁 `92-lcd-fpc-lvds.js`；連接器由 91 的 `lcdConns`／`lcdConnSteps` 產生）。**完整驗證通過**（e8c556d：單元＋golden 279 項、E2E 全過）。下一步 LM4 背光，之後 LM5、LM6（GOA 帶，使用者選 A）。
+- **2026-12-02 LM2 完成**（驅動 IC、FPC、連接器；補丁 `91-lcd-drivers.js`，接在 90 的擴充點 `lcdCleanSteps`／`lcdGeomSteps`／`lcdLayoutSteps`／`lcdDrawSteps`／`lcdPanelSteps`／`lcdValidateSteps`）。使用者決定不提供 Gate IC（閘極由 GOA 驅動），並詢問 GOA 線路的呈現方式（待使用者選擇，見對話；可作為新項目 LM6）。**完整驗證通過**（17ee81e：單元＋golden 273 項、E2E 全過）。LM3 下一步：合併一條 FPC、LVDS 2 Port、Cascade SYNC。
+- **2026-12-02 LM1b 完成**（使用者要求：LCD 模組等比例縮放，`afLcd.scale`，右下角把手與面板比例欄位）。**完整驗證通過**（單元＋golden 265 項、E2E 全過）。
+- **2026-12-02 LM1 完成**（LCD 模組本體，補丁 `legacy/patches/90-lcd-module.js`／`window.afLcd`；引擎元件庫在連接器的同一組接點交給它）。**完整驗證通過**（f92cf99 之後：單元＋golden 264 項 85 s、E2E 173 s）。LM2 從 `lcdGeom` 的 `pad`（外框外留給 FPC／連接器的空間）與 `n.ports` 開始；腳位與接線保留規則參考 af41 `layout`（約 L4471）。已知小問題：選取 LCD 模組時殼層面板標題的類型寫「電路符號」（殼層依 afSym 判斷），可在 LM5 一併處理。
+- 再之前只有文件提交：PRODUCT.md、DESIGN.md＋`.impeccable/design.json`、LCD 模組規格（`docs/lcd-module.md`、`docs/lcd-module-spec.png`、提案圖原稿 `docs/lcd-module-mock.html`，瀏覽器直接開）。
+- 分支：在 `v2-fix` 開發，每次同時推送 `v2-fix` 與 `claude/lucid-turing-qr3qvw`（兩者目前相同）。工作規則見 `CLAUDE.md`（分層驗證、每項一個 commit、不加覆寫層、補丁管理）。
+
+**下一步（依序）**
+0. ~~文字框 TX1–TX7~~ 已完成（2026-12-02）。可與 LCD 模組一起發 V2.14.0，或先單獨發 V2.13.2（待使用者決定）。
+1. **LCD 模組 LM1–LM5**（下方清單；規格已定案，使用者說開始即做，完成後發 **V2.14.0**）。LM1 會改共用核心的機會不大，但插入／存檔／匯出要補 `tests/legacy` 測試；發佈前必跑完整驗證。
+2. **審核待修 AU1–AU14**（下方清單，來源：impeccable audit 2026-11-30，分數 9/20）。使用者尚未要求修，排在 LCD 模組之後或依使用者指示。
+
+**待使用者決定**
+- 最小支援寬度（PRODUCT.md 寫「建議 1024 px，待確認」）→ 影響 AU8。
+- 接腳標籤 10 px：DESIGN.md 字級表允許 10 px 只給接腳標籤，但 impeccable 偵測器下限 11 px → AU7 要改 11 px 還是保留。
+
+**工具備註**
+- impeccable skill 是使用者上傳的 zip（不在 repo）；換帳號要重新上傳才能用。啟動器沒有執行權限時用 `sh <skill>/scripts/impeccable …`。審核報告存在 `.impeccable/audit/`（自帶 .gitignore，不會提交），所以發現項目已抄到下方 AU 清單。
+- 完整驗證 `npm run v2:check` 已加速（2026-11-30）：單元測試字型改由暫存檔載入、單元 6 個 worker（`vitest.legacy.config.js`，測試多半在固定等待，CPU 閒置）、E2E 4 個 worker＋`fullyParallel`（`playwright.legacy.config.js`）。實測整套 290 s：單元＋golden 110 s、E2E 179 s，全部通過（原本 E2E 單一 worker 約 7–9 分鐘，常被 590 秒逾時截斷）。每步會印出耗時；`-- --e2e-only` 只跑 E2E；懷疑時序問題時用 `V2_E2E_WORKERS=1` 逐一跑。
+- 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### 審核待修（impeccable audit 2026-11-30；尚未排入實作）
+- [x] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`
+- [x] AU2 P1 屬性面板輸入框焦點看不清：`#inspector input:focus` 等 `outline:none`，只剩 `#EAF0F6` 3 px 陰影（約 1.1:1，WCAG 2.4.11）→ 框線 `#2B5C8A` 或 2 px 外框
+- [x] AU3 P1 方塊多時很慢：124 個方塊 `render()` 1,007 ms；103 個方塊 `commit` 151 ms、復原 696 ms → 減少 render 層重掃（共用核心，需完整驗證）
+- [x] AU4 P1 畫布只能用滑鼠：方塊 `tabIndex=-1`、無 role；線路無法用鍵盤選 → 左側清單加入線路、選取後方向鍵移動、Delete 刪除、live region 唸出
+- [ ] AU5 P2 SVG 匯出沒有內嵌字型（只寫字型名稱），沒有思源黑體的電腦字寬會變 → 內嵌用到的字（woff2）或「文字轉外框」選項；PNG 不受影響
+- [ ] AU6 P2 預留文字太淡：起始畫面「新專案」2.3:1、搜尋框「搜尋任務或元件」4.0:1
+- [ ] AU7 P2 接腳標籤 IN／I/O／PWR（`.af15-tag`）10 px，低於偵測器 11 px 下限（見「待使用者決定」）
+- [ ] AU8 P2 窄於約 768 px 時「儲存／開啟」被擠出畫面、屬性面板寬 0；沒有最小寬度提示
+- [ ] AU9 P2 `index.html` 13.8 MB、本機載入約 4.1 s → 字型只留用到的字、woff2、兩語系共用一份（仍是單一離線檔）
+- [ ] AU10 P2 顏色未集中：約 1,150 種不同色值、37 個 `--af` 變數、1,745 個 `!important` → 依 DESIGN.md 逐步換成變數
+- [ ] AU11 P2 三個對話框沒有名稱：`designManagerDialog`、`ggCheckDialog`、`scheduleSnapDialog`（補 `aria-labelledby`）
+- [ ] AU12 P2 點擊範圍小於 24 px：選取列配色點 18×18、「個別設定」52×17、「還原預設」60×23
+- [ ] AU13 P2 起始畫面小工具卡片蓋住示意圖下方說明（1440×900）
+- [ ] AU14 P3 `.gg-help` 11 px；Gamma Tuner 預留文字 2.1:1、空狀態卡片套卡片；匯出 SVG 沒有 `<title>`
+- 不改（審核結論）：方塊上緣類別色條、左側清單選中的側邊色條雖被偵測器標為 AI 樣式，但有實際功能，保留。
+
+
 依 7.1 的順序，區域框提前到 P1 之後；每項一個 commit。
 
 - [x] O8 `npm run v2:check`（locale 檢查、pack、test:legacy、test:legacy:e2e）
@@ -439,6 +490,54 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] U13 線路顏色色票換行；區域框面板圖示不一致（低；引擎＋殼層補丁）
 - [x] U14 窄螢幕「適合畫面」沒有扣掉屬性面板（低；可直接改引擎）
 
+### 使用者回報（2026-11-30，修正後直接發 V2.13.1，只驗元件庫）
+- [x] V1 元件庫的連接器不能旋轉（R、選取列「旋轉」與面板都沒有作用）
+
+### 文字框輸入與屬性（使用者 2026-12-02 回報使用上有問題；實測架構圖與專案時程，排在 LCD 模組之前，依序 TX2→TX3→TX4→TX5→TX1→TX6→TX7）
+上電時序與流程圖沒有文字框（流程圖只有「註解」圖形），不在範圍內。
+- [x] TX2 專案時程雙擊文字框無法進入編輯（L610 攔下時程的所有雙擊）
+- [x] TX3 編輯中點別的文字框或畫布空白處，輸入不會結束（游標留在原框，字打進未選取的框；L499 `preventDefault`）
+- [x] TX4 空的文字框留在圖上（放置後直接 Esc／點開；結束編輯時刪除空框）
+- [x] TX5 結尾按 Enter 存成兩個換行並逐次累積（存入時去掉結尾換行）
+- [x] TX1 專案時程匯出沒有文字框，圖片範圍也不含文字框（`afScheduleSvg` L754、`graphBounds` L689；匯出管線，需完整驗證）
+- [x] TX6 文字框建立後狀態列仍顯示「點擊畫布空白處輸入文字」
+- [x] TX7 選取文字框後方向鍵移動（同方塊；Shift 加大步距）
+
+### LCD 模組（使用者 2026-11-30 定案，規格 `docs/lcd-module.md`，參考圖 `docs/lcd-module-spec.png`；完成後發 V2.14.0；**實作順序：LM8a–g → LM5 → LM6 → 發佈**）
+已完成：
+- [x] LM1 元件本體：登錄表「常用方塊」項目；面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉；存檔 `afLcd`
+- [x] LM1b LCD 模組等比例縮放：右下角把手、面板「比例（%）」50–300%，存檔 `afLcd.scale`（使用者要求 2026-12-02）
+- [x] LM2 驅動 IC 1–3 顆（位置、名稱）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS 匯流排，無 GND；只顯示已接線；連接器錯開不重疊）
+- [x] LM2b FPC 與連接器以腳位列置中對準 IC，放不下時平均分攤偏移（使用者回報 2026-12-02）
+- [x] LM3 合併 FPC、LVDS 2 Port（LVDS Odd／Even）、Cascade SYNC
+- [x] LM4 背光：直下式（LED Driver 模組內、顆數文字、BLU 連接器 VIN／EN／PWM）與側入式（外部 Driver、LED+／LED− 匯流排）；疊層錯位呈現；燈板評估計算；BLU 連接器腳位可新增、改名、設類型
+- [x] LM7a 屬性面板分類：面板／驅動 IC／FPC 與連接器／背光（可收折）
+- [x] LM7b FPC 顏色與走線數可調（IC 與背光 FPC）— LM9 取消 FPC 後移除
+- [x] LM7c IC 連接器腳位可設類型（電源／接地／訊號／匯流排），與 BLU 腳位相同
+#### 下一批（依序）：LM8 背光與清單修正（使用者 2026-12-02 備註；LM8 先做再做 LM5，因為 LM8c／d 會改變評估與摘要的內容）
+- [x] LM8a 背光可為兩片（少見；預設一片）：每片各自的 BLU 外框標示、背光 FPC 與連接器（CN·BLU1／BLU2）、各自的評估
+- [x] LM8b BLU 連接器輸出方向可切換左／右（目前固定在 IC 邊的相鄰邊，例如 IC 在左時固定在下方）
+- [x] LM8c 直下式預設「一串一顆」（串 = 1），並數即燈區／LED 數；側入式維持多顆串聯
+- [x] LM8d LED Driver 記錄通道數（每顆 Driver 的 channel 數），面板欄位、評估（總通道數是否足夠並聯路數只提示、不阻擋）與摘要
+- [x] LM8e 腳位類型清單精簡（使用者選方案一）：腳位多時清單太長 → 例如只列出與名稱預設不同的腳位、可收折，或在名稱後加類型標記（如 `PWM:訊號`），IC 與 BLU 連接器共用
+- [x] LM8f 取消「只顯示已接線的腳位」（面板勾選、`afLcd.only`、「+N」列；舊檔的 only 忽略）
+- [x] LM8g BLU 標示名稱可編輯（目前依型式自動顯示「BLU・直下式／側入式」；改過後保留，可還原為自動）
+- [x] LM9 取消 FPC（方案 A）：連接器離玻璃邊留空、背光為一個模塊；移除 FPC 顏色與走線數（使用者 2026-12-02 確認外觀方向）
+- [x] LM9b 連接器與背光模塊可拖曳改變位置（沿玻璃邊移動；預設對齊 IC，可「還原對齊」；存檔記錄位置；接線跟著走、不重疊）
+- [x] LM9d 連接器名稱可編輯（CN1、CN2、CN3・BLU 的「CN#」部分，例如改成 TDDI1_CN 以對應 IC；預設依序編號）
+- [x] LM9c 測試與完整驗證收尾（拖曳、存檔重開、旋轉後位置、匯出）
+#### 之後
+- [x] LM5 展開說明卡（串並圖例＋文字，不逐顆／逐區畫）與連接器旁摘要；匯出一致；中英文
+- [x] LM6 GOA（使用者選 A，2026-12-02）：在與 IC 邊垂直的兩側玻璃邊畫淡紫色斜線帶並標「GOA」，可選雙側／單側；只是示意，不畫訊號束、不能接線
+- [x] LM10 選取 LCD 模組時面板標題類型顯示「LCD 模組」
+- [x] LM11 文件：`docs/lcd-module.md`（無 FPC、背光模塊、兩片背光、通道數、拖曳、連接器名稱、GOA）與 `docs/parts-library.md` 擴充點
+#### LCD 模組優化（使用者 2026-12-02，impeccable 評估後）
+- [x] LM12a 背光模塊顯示項目可勾選（LED DRV 標籤、型式、LED Driver、串並、電氣；直下式／側入式各有預設）
+- [x] LM12b 兩片背光左右並排（BLU 外框分左右兩半）；背光模塊可拖到玻璃的任一非 IC 邊（自由移動，不只沿邊）
+- [x] LM12c 屬性面板改版：只展開「面板」、各類別「進階」收起、欄位一律標籤在左、評估移到背光最上方、去掉重複文字、改用設計系統顏色
+- [x] LM12d 移除燈條標註（燈條數、燈條位置、摘要與說明卡的燈條；使用者驗證回報）
+- [x] 發佈 V2.14.0（2026-12-02，使用者驗收後同意；完整驗證通過）
+
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。
 - **已完成**（細節見 `CHANGELOG-V2.md`）：O8、O6、O1、O3、B2+D9、B1、B3、O5、F1–F9、D4、D5、D7、D8、D17–D23。
@@ -511,6 +610,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **U14 完成**：L317 畫布 `ResizeObserver`：尺寸改變時保持畫面中央的點不動；原本整張圖都看得到、改變後放不下時重新「適合畫面」（時程設計不處理）。評審建議的「1366 px 以下預設收合屬性面板」未做：收合會讓使用者找不到設定，改用此項處理圖面被切掉的問題。
 - **完整驗證第一次失敗**：`inspector.layout`（N6）預設色票會換行，U13 改成一列後前提不成立；改為檢查不換行、標籤仍對齊（有意的行為改變）。
 - **V2.13.0 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.13.0'`）。內容：U1–U14。發佈 commit 只改版本常數與文件，跑快速檢查；完整驗證在相同程式碼（2c180f0）已通過。之後修正發 V2.13.1…，新功能發 V2.14。
+- **V1 完成**：連接器模組 af41（約 L4455 起）：`afConn.rot`（0／90／180／270，順時針）；`layout` 先排直立再轉；`glyph` 外包 `<g transform>`；`decorate` 依轉向放編號與名稱（橫放時名稱直書，不會上下顛倒）；面板加「方向 ↻ 旋轉 90°」；存檔保留 `rot`。L3942 `canTurn` 與 L3959 `rotate` 把 `conn` 轉給 `afConn.rotate`（殼層的 R 與選取列「旋轉」走 `afLib.canRotate/rotate`）。
+- **LCD 模組規格定案**（2026-11-30）：見 `docs/lcd-module.md`；工作項 LM1–LM5（上方清單）。尚未實作，**下一項：LM1**（等使用者說開始）。
+- **V2.13.1 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.13.1'`）。內容：V1。依使用者指示只驗元件庫相關測試（快速檢查），完整驗證未跑；最後一次完整驗證是 2c180f0（U1–U14 後）。
 - **下一項**：等待使用者的新需求。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
@@ -540,6 +642,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 快速檢查：V1——patches --check、check:locales、pack；unit conn.rotate（新增）、conn.grid、io.roundtrip、io.validate、export.*、parts.*、golden（function 的 `panels.json` 因連接器面板新增「方向」列與 R 提示而更新）；E2E create-and-wire、context-menu、selbar、smoke。完整驗證未跑（使用者指示）。
   - 完整驗證：U1–U14 後（b3560d0）——patches、locales、pack、`test:legacy` 58 個檔案 253 項、`test:legacy:e2e` 42 項全部通過（E2E 另外執行：v2:check 的 590 秒逾時截斷在 E2E 階段）。
   - 快速檢查：U14——patches --check、check:locales、pack；unit golden、zoom／template／view／schedule 相關；E2E resize-center、floating-overlap、selbar、smoke、designs-save-reopen
   - 快速檢查：U13——patches --check、check:locales、pack；unit golden、frame／text／wire 相關；E2E swatch-row、frames-panel、type-scale

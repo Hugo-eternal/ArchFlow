@@ -51,6 +51,22 @@
 - `pins`：`[名稱, 邊 l/r/t/b, 類型 in/out/io/power/gnd]`；供電接腳用 `power`，連線才會自動成為電源線。
 - `role`：電源檢視的角色，`converter`（電源轉換）、`distribution`（電源分配）或 `load`（負載）。
 
+## 1c. 特殊元件：LCD 模組（`blk_lcd`）
+
+登錄表項目帶 `sym:'lcd'`，插入、繪製、面板、旋轉都交給補丁 `legacy/patches/90-lcd-module.js` 的 `window.afLcd`（與連接器 `window.afConn` 同樣的接點）。規格見 `docs/lcd-module.md`，存檔欄位 `n.afLcd`。
+
+後續功能各自一個補丁（91 驅動 IC 與連接器、92 共用連接器／LVDS／Cascade、93 背光、94 拖曳、95 連接器名稱、96 摘要與說明卡、97 GOA、98 殼層標題），都掛在 90 的擴充點上，不包覆函式：
+
+| 擴充點 | 用途 |
+|---|---|
+| `lcdCleanSteps (raw, out)` | 存檔欄位整理（開檔、每次排版） |
+| `lcdGeomSteps (n, z)` | 在玻璃外加空間（`z.pad`）並記下自己的版面（以玻璃左上角為原點） |
+| `lcdLayoutSteps (n, z, d, pool) → ports` | 自己的接點（從 pool 取回舊接點以保留 id 與接線；沒人取回的接點連線會被刪除） |
+| `lcdDrawSteps (n, z, ctx) → {under, over}` | 玻璃下方／上方的 SVG |
+| `lcdPanelSteps (n, root)` | 屬性面板內容（`lcdGroup` 建立可收折類別） |
+| `lcdValidateSteps (n, rawNode)` | 開檔時還原接點欄位（`afCn`／`afPin`） |
+| `lcdConnSteps (a, list) → list` | 改變 IC 連接器清單（92 的共用連接器） |
+
 ## 2. 新增一個模組範本（多方塊）
 
 在 `PARTS` 加一筆 `cat:'tpl'` 的項目，並附上 `module` 資料（參考 `tpl_lcd`）：

@@ -13,9 +13,10 @@ describe('common blocks (AD5)', () => {
   afterAll(async () => { await app?.close(); });
 
   it('is the first category and lists the common blocks first', async () => {
-    const r = await app.eval(() => ({ cat: window.afLib.cats[0], first: window.afLib.items.slice(0, 7).map(i => i.id), next: window.afLib.items[7].cat }));
+    const r = await app.eval(() => ({ cat: window.afLib.cats[0], first: window.afLib.items.slice(0, 7).map(i => i.id), lcd: window.afLib.items[7].id, next: window.afLib.items[8].cat }));
     expect(r.cat).toEqual(['blk', '常用方塊', 'Common blocks']);
     expect(r.first).toEqual(BLOCKS);
+    expect(r.lcd).toBe('blk_lcd'); // LM1: the LCD module (one part, its own tests in lcd.module) ends the common blocks
     expect(r.next).toBe('pas');
   });
 
