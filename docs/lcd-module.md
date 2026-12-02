@@ -31,12 +31,12 @@
 - **背光模塊**：一個方塊，從 IC 邊的兩個相鄰邊之一輸出（可切換），離玻璃留空、可拖曳。內容：標題「CN#・BLU」、直下式的「LED DRV ×N · ch」標籤、摘要（可關閉）、腳位（接點朝外）。
   - 直下式：LED Driver 在模組內，預設腳位 `VIN`（電源）、`EN`、`PWM`；側入式：Driver 在外部，預設 `LED+`（電源）、`LED−`（匯流排，標「×並數」）。沒改過腳位時切換型式會換預設，改過的保留。
 - **燈板評估**（不阻擋）：串、並（直下式預設一串一顆 1S48P，側入式 6S4P）、Vf、If；LED 總數＝串×並、串電壓＝串×Vf、總電流＝並×If、功耗＝串電壓×總電流；LED Driver 顆數與每顆通道數，通道少於並數時只提示。
-- **展開說明卡**（預設關）：與 IC 邊相對的一側，以虛線連到玻璃；兩路串聯示意（每路最多 3 顆＋⋮）與「…」，標「N 串」「M 並」；直下式分區圖示與區數、側入式燈條圖示與位置；下方列摘要。不逐顆、不逐區畫。
+- **展開說明卡**（預設關）：與 IC 邊相對的一側，以虛線連到玻璃；兩路串聯示意（每路最多 3 顆＋⋮）與「…」，標「N 串」「M 並」；直下式分區圖示與區數（側入式不標燈條）；下方列摘要。不逐顆、不逐區畫。
 
 ## 5. 屬性面板
 「LCD 模組基本資料」內分四個可收折的類別：面板／驅動 IC（含 GOA）／FPC 與連接器／背光。
 
 ## 6. 存檔欄位
 `n.afLcd = { inch, name, nameAuto, sub, orient, side, aa, scale, ics, icBase, icNames[3], pins[3][], ptypes[3][], fpc:'each'|'merged', lvdsPorts, cascade, mpins, mtypes, goa, cnOff{}, cnNames{}, blN, bl, bl2 }`；
-`bl = { type, label, alt, ser, par, vf, ifmA, zones, bars, barSide, drivers, ch, pins, types, summary, card }`（null 表示依型式自動）。
+`bl = { type, label, alt, ser, par, vf, ifmA, zones, drivers, ch, pins, types, show, card, rel }`（null 表示依型式自動）。
 接點帶 `afCn`（IC 連接器 0–2、背光 9／10）與 `afPin`（列）。舊檔的 `only`、`fpcColor`、`fpcLines` 忽略。

@@ -40,7 +40,8 @@ describe('LCD module backlight (LM4)', () => {
 
   it('none by default: no BLU layer or connector', async () => {
     const s = await blu(app);
-    expect(s.bl).toMatchObject({ type: 'none', ser: null, par: null, vf: 3, ifmA: 60, zones: 48, drivers: null, ch: null, bars: 1, barSide: 'b', pins: null, types: null });
+    expect(s.bl).toMatchObject({ type: 'none', ser: null, par: null, vf: 3, ifmA: 60, zones: 48, drivers: null, ch: null, pins: null, types: null });
+    expect([s.bl.bars, s.bl.barSide]).toEqual([undefined, undefined]); // no light-bar settings (user 2026-12-02)
     expect([s.pins.length, s.layer]).toEqual([0, 0]);
   });
 

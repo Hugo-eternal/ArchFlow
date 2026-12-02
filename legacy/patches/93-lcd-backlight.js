@@ -5,7 +5,7 @@
  */
 // docs/lcd-module.md §4. On the LM1/LM2 extension points. Saved in afLcd.bl:
 //   type 'none' | 'direct' | 'edge'; ser (LEDs per string), par (strings), vf (V), ifmA (mA per string), zones (direct),
-//   bars + barSide (edge), drivers (LED Driver count, direct: on the backlight FPC); pins / types: the BLU connector's
+//   drivers (LED Driver count, direct: on the backlight FPC); pins / types: the BLU connector's
 //   pin names and types ('power' | 'signal' | 'bus' | '' = from the name) — null while the user has not edited them, so
 //   switching direct ↔ edge swaps the default set; edited pins are kept.
 // Drawing: a BLU layer offset behind the glass (away from the IC edge and the BLU edge) with "BLU · 直下式" beside it;
@@ -14,7 +14,6 @@
 const LCD_BLU_CN = 9;
 const LCD_BLU_SIDE = { l: 'b', t: 'l', r: 't', b: 'r' }, LCD_OPP = { l: 'r', r: 'l', t: 'b', b: 't' };
 const LCD_BL_DEF = { direct: [['VIN', 'power'], ['EN', 'signal'], ['PWM', 'signal']], edge: [['LED+', 'power'], ['LED−', 'bus']] };
-const LCD_BAR_SIDES = ['b', 't', 'l', 'r', 'lr', 'tb'];
 const lcdNum = (v, lo, hi, def, dp = 0) => { const x = Number(v); if (!Number.isFinite(x)) return def; const f = 10 ** dp; return Math.round(Math.max(lo, Math.min(hi, x)) * f) / f; };
 /** Auto type from the name: supplies power, LED− (the string returns) a bus, the rest signals. */
 function lcdBluAuto(name) { const s = String(name || '').trim(); return /^LED\s*[−-]/i.test(s) ? 'bus' : LCD_GND.test(s) ? 'gnd' : LCD_PWR.test(s) ? 'power' : 'signal'; }
@@ -37,7 +36,7 @@ function lcdCleanBl(b0) {
   const b = b0 && typeof b0 === 'object' ? b0 : {};
   const pins = Array.isArray(b.pins) && b.pins.length ? b.pins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
   return { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser ?? NaN, 1, 99, null), par: lcdNum(b.par ?? NaN, 1, 999, null), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
-    zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers ?? NaN, 1, 8, null), ch: lcdNum(b.ch ?? NaN, 1, 128, null),
+    zones: lcdNum(b.zones, 1, 9999, 48), drivers: lcdNum(b.drivers ?? NaN, 1, 8, null), ch: lcdNum(b.ch ?? NaN, 1, 128, null),
     card: b.card === true, // LM5
     show: b.show && typeof b.show === 'object' ? Object.fromEntries(LCD_SHOW_KEYS.map(k => [k, b.show[k] === true])) : null, // LM12a: what the module shows (null = by type)
     rel: [1, 2, 3].includes(+b.rel) ? +b.rel : b.alt === true ? 1 : 3, label: typeof b.label === 'string' ? b.label.trim().slice(0, 24) : '',
@@ -179,9 +178,7 @@ lcdPanelSteps.push(function bluPanel(n, body) {
   if (bl.type === 'direct') grid.append(lcdNumField(T('調光區數', 'Dimming zones'), bl.zones, { min: 1, max: 9999, step: 1 }, v => lcdBl(n, { zones: v })));
   grid.append(lcdNumField(bl.type === 'direct' ? T('LED Driver 顆數（模組內）', 'LED Drivers (in the module)') : T('LED Driver 顆數（外部）', 'LED Drivers (external)'), lcdBlEff(bl).drivers, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { drivers: v })),
     lcdNumField(T('每顆通道數（ch）', 'Channels per driver'), lcdBlEff(bl).ch, { min: 1, max: 128, step: 1 }, v => lcdBl(n, { ch: v })));
-  if (bl.type === 'edge') grid.append(lcdNumField(T('燈條數', 'Light bars'), bl.bars, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { bars: v })));
   body.append(grid);
-  if (bl.type === 'edge') body.append(lcdSeg(T('燈條位置', 'Bar position'), [['b', T('下', 'Bottom')], ['t', T('上', 'Top')], ['l', T('左', 'Left')], ['r', T('右', 'Right')], ['lr', T('左右', 'L+R')], ['tb', T('上下', 'T+B')]], bl.barSide, v => lcdBl(n, { barSide: v })));
   // the evaluation (not checked against any driver limit)
   { const e = lcdBluEval(bl), t = document.createElement('dl'); t.className = 'af50-eval';
     for (const [k, v] of [[T('LED 總數', 'LEDs'), T(`${e.leds} 顆（${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P）`, `${e.leds} (${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P)`)], [T('串電壓', 'String voltage'), e.v.toFixed(1) + ' V'], [T('總電流', 'Total current'), (e.mA % 1 ? e.mA.toFixed(1) : e.mA) + ' mA'], [T('背光功耗', 'Backlight power'), e.w.toFixed(1) + ' W'], [T('Driver 通道', 'Driver channels'), `${lcdBlEff(bl).drivers} × ${lcdBlEff(bl).ch} = ${e.channels} ch`]]) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; t.append(dt, dd); }

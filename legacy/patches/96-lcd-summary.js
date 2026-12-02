@@ -1,25 +1,24 @@
 /**
  * @patch LM5
- * @title LCD 模組背光：模塊上的摘要（型式・區數／燈條、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫）
+ * @title LCD 模組背光：模塊上的摘要（型式・區數、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫）
  * @layer engine
  */
 // docs/lcd-module.md §4. Per backlight (bl / bl2): summary (default on) — lines in the backlight module's header (drawn by
 // 93); card (default off) — a legend card beside the glass on the side away from the IC edge, joined to it by a dashed
 // line: one string drawn (up to 3 LEDs, then ⋮) and two in parallel (then …), "N 串" / "M 並", a zone icon (direct-lit)
-// or a light bar (edge-lit), and the numbers as text. Never one LED or zone at a time.
+// (direct-lit; edge-lit has no light-bar notes, user 2026-12-02), and the numbers as text. Never one LED or zone at a time.
 // LM12a (user 2026-12-02): the module shows only the items ticked in the panel. drv: the LED DRV label (direct-lit only:
-// edge-lit drivers are outside the module), kind: type and zones / bars, driver: the LED Driver line, leds: series ×
+// edge-lit drivers are outside the module), kind: type (and zones, direct-lit), driver: the LED Driver line, leds: series ×
 // parallel and LED count, elec: voltage · current · power. Defaults when bl.show is null: direct-lit drv + kind,
 // edge-lit kind. The legend card lists the same lines.
 const LCD_SHOW_KEYS = ['drv', 'kind', 'driver', 'leds', 'elec'];
 function lcdShows(bl) { const d = bl.type === 'direct' ? { drv: true, kind: true } : { kind: true }; const s = bl.show || d; return { drv: bl.type === 'direct' && !!s.drv, kind: !!s.kind, driver: !!s.driver, leds: !!s.leds, elec: !!s.elec }; }
 function lcdBluShown(bl) { const s = lcdShows(bl), l = lcdBluSummary(bl); return [s.kind && l[0], s.driver && l[1], s.leds && l[2], s.elec && l[3]].filter(Boolean); }
-const LCD_BAR_TEXT = { b: ['下', 'bottom'], t: ['上', 'top'], l: ['左', 'left'], r: ['右', 'right'], lr: ['左右', 'left + right'], tb: ['上下', 'top + bottom'] };
 /** The summary lines, e.g. 直下式・48 區 / LED Driver ×2（模組內）· 16ch / 1S48P・48 顆 / 3.0 V・2880 mA・8.6 W. */
 function lcdBluSummary(bl) {
   const e = lcdBlEff(bl), v = lcdBluEval(bl), direct = bl.type === 'direct', mA = v.mA % 1 ? v.mA.toFixed(1) : v.mA;
   return [
-    direct ? T(`直下式・${bl.zones} 區`, `Direct-lit · ${bl.zones} zones`) : T(`側入式・燈條 ×${bl.bars}（${LCD_BAR_TEXT[bl.barSide][0]}）`, `Edge-lit · ${bl.bars} bar(s) (${LCD_BAR_TEXT[bl.barSide][1]})`),
+    direct ? T(`直下式・${bl.zones} 區`, `Direct-lit · ${bl.zones} zones`) : T('側入式', 'Edge-lit'), // user 2026-12-02: no light-bar notes
     T(`LED Driver ×${e.drivers}（${direct ? '模組內' : '外部'}）· ${e.ch}ch`, `LED Driver ×${e.drivers} (${direct ? 'in the module' : 'external'}) · ${e.ch}ch`),
     T(`${e.ser}S${e.par}P・${v.leds} 顆`, `${e.ser}S${e.par}P · ${v.leds} LEDs`),
     `${v.v.toFixed(1)} V・${mA} mA・${v.w.toFixed(1)} W`,
@@ -64,10 +63,9 @@ lcdDrawSteps.push(function cardDraw(n, z, ctx) {
     out.push(`<path d="M${x + 16} ${top - 4}H${x + 60}" stroke="#8A5A00" stroke-width="0.8"/>`, t(x + 62, top - 4, 'LED+', 8, 600, '#A2541A'));
     if (e.par > 2) out.push(t(x + 60, top + 22, '…', 12, 700, '#8A5A00', 'middle'));
     out.push(t(x + 76, top + 18, T(`${e.ser} 串`, `${e.ser} in series`), 9, 700, '#14202C'), t(x + 22, top + 66, T(`${e.par} 並`, `${e.par} strings`), 9, 700, '#14202C'));
-    // zones (direct-lit) or the light bar (edge-lit)
+    // zones (direct-lit only)
     const ix = x + c.w - 52, iy = top - 2;
     if (direct) { for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) out.push(`<rect x="${ix + q * 10}" y="${iy + r * 10}" width="9" height="9" rx="1" fill="#EEF4FA" stroke="#7F95AD" stroke-width="0.7"/>`); out.push(t(ix + 20, iy + 40, T(`${bl.zones} 區`, `${bl.zones} zones`), 9, 700, '#14202C', 'middle')); }
-    else { out.push(`<rect x="${ix}" y="${iy + 8}" width="40" height="9" rx="2" fill="#F2C14E" stroke="#8A5A00" stroke-width="0.7"/>`); for (let q = 0; q < 5; q++) out.push(`<circle cx="${ix + 5 + q * 7.5}" cy="${iy + 12.5}" r="1.6" fill="#fff"/>`); out.push(t(ix + 20, iy + 30, T(`燈條 ×${bl.bars}`, `${bl.bars} bar(s)`), 9, 700, '#14202C', 'middle')); out.push(t(ix + 20, iy + 42, T(LCD_BAR_TEXT[bl.barSide][0], LCD_BAR_TEXT[bl.barSide][1]), 8, 400, '#55657A', 'middle')); }
     // the numbers
     lcdBluShown(bl).forEach((l, q) => out.push(t(x + 10, y + 114 + q * 14, l, 9, q ? 400 : 600, '#4A5765', 'start', 'lcd-card-line')));
   }
@@ -79,7 +77,7 @@ lcdPanelSteps.push(function summaryPanel(n, root) {
   const body = root.querySelector('[data-lcd-group="bl"] > .af50-gbody'), a = n.afLcd, bl = a[lcdBlKey()]; if (!body || !bl || bl.type === 'none') return;
   // LM12a: what the backlight module shows
   const s = lcdShows(bl), box = document.createElement('fieldset'); box.className = 'af50-show'; const lg = document.createElement('legend'); lg.textContent = T('背光模塊顯示', 'Shown on the backlight module'); box.append(lg);
-  const items = [...(bl.type === 'direct' ? [['drv', 'LED DRV 標籤', 'LED DRV label']] : []), ['kind', bl.type === 'direct' ? '型式・區數' : '型式・燈條', bl.type === 'direct' ? 'Type · zones' : 'Type · bars'], ['driver', 'LED Driver', 'LED Driver'], ['leds', '串並・顆數', 'Series × parallel · LEDs'], ['elec', '電壓・電流・功耗', 'Voltage · current · power']];
+  const items = [...(bl.type === 'direct' ? [['drv', 'LED DRV 標籤', 'LED DRV label']] : []), ['kind', bl.type === 'direct' ? '型式・區數' : '型式', bl.type === 'direct' ? 'Type · zones' : 'Type'], ['driver', 'LED Driver', 'LED Driver'], ['leds', '串並・顆數', 'Series × parallel · LEDs'], ['elec', '電壓・電流・功耗', 'Voltage · current · power']];
   for (const [k, zh, en] of items) { const l = document.createElement('label'); l.className = 'af41-check af50-show-' + k; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = s[k];
     cb.onchange = () => lcdBl(n, { show: { ...s, [k]: cb.checked } }, cb.checked ? T(`背光模塊顯示「${zh}」。`, `Showing ${en}.`) : T(`背光模塊不顯示「${zh}」。`, `${en} hidden.`)); l.append(cb, document.createTextNode(T(zh, en))); box.append(l); }
   body.append(box);

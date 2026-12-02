@@ -26,7 +26,7 @@ describe('LCD module backlight summary and card (LM5)', () => {
     expect((await look(app)).sum).toEqual(['直下式・48 區', 'LED Driver ×2（模組內）· 16ch', '1S48P・48 顆', '3.0 V・2880 mA・8.6 W']);
     await toggle(app, 'show-drv'); await toggle(app, 'show-kind'); expect(await pill()).toBe(0); expect((await look(app)).sum.length).toBe(3);
     await toggle(app, 'show-drv'); await toggle(app, 'show-kind');
-    expect(await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return window.afLcd.bluShown({ afLcd: { bl: { ...n.afLcd.bl, type: 'edge', show: null } } }); })).toEqual(['側入式・燈條 ×1（下）']);
+    expect(await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return window.afLcd.bluShown({ afLcd: { bl: { ...n.afLcd.bl, type: 'edge', show: null } } }); })).toEqual(['側入式']); // no light-bar notes (user 2026-12-02)
   });
 
   it('the card: beside the glass away from the IC edge, joined by a dashed line, with the pattern and the numbers', async () => {
@@ -42,11 +42,11 @@ describe('LCD module backlight summary and card (LM5)', () => {
     expect(await app.eval(() => exportSvgDocument(false).source.includes('lcd-card'))).toBe(true);
   });
 
-  it('edge-lit: the light bar and its position; two backlights: two cards that do not overlap', async () => {
-    await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.bl = { ...n.afLcd.bl, type: 'edge', bars: 2, barSide: 'lr' }; n.afLcd.blN = 2; n.afLcd.bl2 = { ...n.afLcd.bl, type: 'direct', alt: true, card: true }; window.afLcd.layout(n); render(); });
+  it('edge-lit: no light-bar notes; two backlights: two cards that do not overlap', async () => {
+    await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.bl = { ...n.afLcd.bl, type: 'edge' }; n.afLcd.blN = 2; n.afLcd.bl2 = { ...n.afLcd.bl, type: 'direct', alt: true, card: true }; window.afLcd.layout(n); render(); });
     const s = await look(app);
-    expect(s.sum.slice(0, 1)).toEqual(['側入式・燈條 ×2（左右）']); // the ticks set above stay
-    expect(s.texts).toEqual(expect.arrayContaining(['燈條 ×2', '左右', '6 串', '4 並']));
+    expect(s.sum.slice(0, 1)).toEqual(['側入式']); // the ticks set above stay; no light-bar notes
+    expect(s.texts).toEqual(expect.arrayContaining(['6 串', '4 並'])); expect(s.texts.some(t => /燈條/.test(t))).toBe(false);
     expect(s.cards.length).toBe(2);
     const [a, b] = s.cards; expect(b.y >= a.y + a.h || a.y >= b.y + b.h).toBe(true);
   });
