@@ -36,6 +36,7 @@ function lcdCleanBl(b0) {
   const pins = Array.isArray(b.pins) && b.pins.length ? b.pins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
   return { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser ?? NaN, 1, 99, null), par: lcdNum(b.par ?? NaN, 1, 999, null), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
     zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers ?? NaN, 1, 8, null), ch: lcdNum(b.ch ?? NaN, 1, 128, null),
+    summary: b.summary !== false, card: b.card === true, // LM5
     alt: b.alt === true, label: typeof b.label === 'string' ? b.label.trim().slice(0, 24) : '',
     pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => LCD_KINDS.includes(b.types[j]) ? b.types[j] : '') : null };
 }
@@ -54,12 +55,12 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   // bottom edges: they sit in a band next to the glass, written across, and the pins run along below them.
   const items = list.map(x => {
     const bs = x.bl.alt ? LCD_OPP[LCD_BLU_SIDE[z.side]] : LCD_BLU_SIDE[z.side], pins = lcdBluPins(x.bl), across = bs === 't' || bs === 'b', direct = x.bl.type === 'direct';
-    const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 1 + lcdCnLabel(n.afLcd, 'blu' + x.b, 'CN3').length, drv = direct ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, words = Math.max(title * 7 + 20, drv * 6 + 26);
+    const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 1 + lcdCnLabel(n.afLcd, 'blu' + x.b, 'CN3').length, drv = direct ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, sum = x.bl.summary !== false ? lcdBluSummary(x.bl) : [], sumF = getComputedStyle(document.body).fontFamily, words = Math.max(title * 7 + 20, drv * 6 + 26, ...sum.map(l => lcdTextWidth(l, 9, 400, sumF) + 24)), sumRows = Math.ceil(sum.length * 13 / P); // LM5: the summary sits in the header
     const pinW = Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 6.4;
-    if (across) { const band = direct ? 2 : 1, slots = Math.max(pins.length + 1, Math.ceil(words / P)), first = Math.floor((slots - pins.length - 1) / 2) + 1;
-      return { ...x, side: bs, pins, rows: pins.length, across, band, first, H: slots * P, A: z.pw, CW0: up(band * P + 22 + pinW + 8) }; }
-    const hdr = direct ? 3 : 2;
-    return { ...x, side: bs, pins, rows: pins.length, across, hdr, first: hdr, H: (pins.length + hdr) * P, A: z.ph, CW0: up(Math.max(60, 30 + pinW, words)) };
+    if (across) { const band = (direct ? 2 : 1) + sumRows, slots = Math.max(pins.length + 1, Math.ceil(words / P)), first = Math.floor((slots - pins.length - 1) / 2) + 1;
+      return { ...x, side: bs, pins, rows: pins.length, across, band, sum, first, H: slots * P, A: z.pw, CW0: up(band * P + 22 + pinW + 8) }; }
+    const hdr = (direct ? 3 : 2) + sumRows;
+    return { ...x, side: bs, pins, rows: pins.length, across, hdr, sum, first: hdr, H: (pins.length + hdr) * P, A: z.ph, CW0: up(Math.max(60, 30 + pinW, words)) };
   });
   // the BLU layers: offset behind the glass (a second one further back) towards the sides away from the IC edge and the BLU edge
   const ax = LCD_OPP[z.side], ay = LCD_OPP[items[0].side];
@@ -118,12 +119,14 @@ function lcdDrawBlu(n, z, ctx, B, cnNo) {
     over.push(`<rect class="lcd-cn lcd-blu-cn lcd-blu-module" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.4"/>`);
     over.push(`<rect class="lcd-blu-head" x="${hb.x + 0.7}" y="${hb.y + 0.7}" width="${hb.w - 1.4}" height="${hb.h - 1.4}" rx="3" fill="#E6EBF1" stroke="none"/>`);
     over.push(flat(B.F + 11, mid, title, { px: 10, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
+    B.sum.forEach((l, q) => over.push(flat(B.F + (bl.type === 'direct' ? 2 : 1) * B.P + 10 + q * 13, mid, l, { px: 9, fill: '#405366', cls: 'lcd-blu-sum' })));
     if (bl.type === 'direct') { const w = lcdTextWidth(drv, 9, 700, ctx.font) + 12, [cx, cy] = P(B.F + B.P + 9, mid); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 7).toFixed(2)}" width="${+w.toFixed(2)}" height="14" rx="7" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.P + 9, mid, drv, { px: 9, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
   } else {
-    const r = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.H - B.P * 0.5), hb = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.P * (bl.type === 'direct' ? 2.45 : 1.4));
+    const r = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.H - B.P * 0.5), hb = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.P * (B.hdr - 0.55));
     over.push(`<rect class="lcd-cn lcd-blu-cn lcd-blu-module" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="4" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.4"/>`);
     over.push(`<rect class="lcd-blu-head" x="${hb.x + 0.7}" y="${hb.y + 0.7}" width="${hb.w - 1.4}" height="${hb.h - 1.4}" rx="3" fill="#E6EBF1" stroke="none"/>`);
     over.push(flat(B.F + B.CW / 2, B.top + B.P * 0.85, title, { px: 10, w: 700, fill: '#14202C', cls: 'lcd-cn-title' }));
+    B.sum.forEach((l, q) => over.push(flat(B.F + B.CW / 2, B.top + B.P * (bl.type === 'direct' ? 2.45 : 1.45) + 7 + q * 13, l, { px: 9, fill: '#405366', cls: 'lcd-blu-sum' })));
     if (bl.type === 'direct') { const w = lcdTextWidth(drv, 9, 700, ctx.font) + 12, [cx, cy] = P(B.F + B.CW / 2, B.top + B.P * 1.85); over.push(`<rect class="lcd-led-drv" x="${+(cx - w / 2).toFixed(2)}" y="${+(cy - 7).toFixed(2)}" width="${+w.toFixed(2)}" height="14" rx="7" fill="#14202C" stroke="none"/>`); over.push(flat(B.F + B.CW / 2, B.top + B.P * 1.85, drv, { px: 9, w: 700, fill: '#ffffff', cls: 'lcd-led-drv-name' })); }
   }
   const noU = B.across ? B.F + B.band * B.P + 14 : B.F + 8;

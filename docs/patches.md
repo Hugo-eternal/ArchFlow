@@ -43,3 +43,4 @@
 | LM4 | 引擎 | LCD 模組背光：無／直下式（LED Driver 在模組內，BLU 連接器 VIN／EN／PWM）／側入式（外部 Driver，LED+／LED−）；疊層錯位、燈板評估、BLU 腳位可新增改名設類型 | `legacy/patches/93-lcd-backlight.js` | — |
 | LM9b | 引擎 | LCD 模組的連接器與背光模塊可沿玻璃邊拖曳（預設對齊 IC，可還原對齊） | `legacy/patches/94-lcd-drag.js` | — |
 | LM9d | 引擎 | LCD 模組連接器名稱可編輯（CN1、CN2、CN3・BLU 的 CN# 部分，例如改成 TDDI1_CN 對應 IC） | `legacy/patches/95-lcd-cn-names.js` | — |
+| LM5 | 引擎 | LCD 模組背光：模塊上的摘要（型式・區數／燈條、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫） | `legacy/patches/96-lcd-summary.js` | — |
