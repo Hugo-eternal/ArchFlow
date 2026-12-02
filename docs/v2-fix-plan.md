@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-02 SF1 投影片框完成**（使用者要求；補丁 `84-slide-frame.js`／`window.afSlide`；`fit()` L336 與 `slideInfo()` 約 L10418 直接改，中英兩份）。只跑快速檢查與相關測試（見下方「最後通過的驗證」），推送前跑完整驗證。使用者決定：比例 16:9／4:3／A4 橫直／自訂 cm 都可選；框依內容自動貼合；先做單頁（多頁之後再議）。AU5 起的審核待修順序不變。
 - **2026-12-02 審核待修 AU1–AU4 完成**（未發版；使用者指示：AU 全部做完再跑一次完整驗證）。AU1 說明文字對比、AU2 屬性面板焦點框、AU3 render 加速（共用核心，單元＋golden 305 項全過）、AU4 鍵盤操作（補丁 64）。每項只跑快速檢查與相關測試（列在各 commit 訊息）；**完整驗證未跑**（因額度中斷先推送）。使用者決定：AU7 改 11 px、AU8 支援 1024 px 以上＋更窄時提示、AU10 這次跳過。下一項 **AU5**（SVG 內嵌字型選項）。
 - 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
 - **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
@@ -538,6 +539,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] LM12d 移除燈條標註（燈條數、燈條位置、摘要與說明卡的燈條；使用者驗證回報）
 - [x] 發佈 V2.14.0（2026-12-02，使用者驗收後同意；完整驗證通過）
 
+### 投影片框（使用者 2026-12-02 要求：畫布上顯示實際簡報大小的框，匯出到簡報時知道比例）
+- [x] SF1 投影片框：未選取時的面板「投影片框」開關＋比例（16:9、4:3、A4 橫向／直向、自訂 cm）；框依內容自動貼合（與匯出的頁面擺放相同）；標籤顯示尺寸與投影片上的最小字（pt）；匯出視窗多「投影片框」版面並預設選取；「適合畫面」包含整個框；存於 `model.afSlide`，一個復原步驟
+- [ ] SF2（待使用者決定）多頁：一張圖分成多個投影片框，各自匯出
+
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。
 - **已完成**（細節見 `CHANGELOG-V2.md`）：O8、O6、O1、O3、B2+D9、B1、B3、O5、F1–F9、D4、D5、D7、D8、D17–D23。
@@ -642,6 +647,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 快速檢查：SF1——patches --check、check:locales、pack；unit slide.frame（新增，中英各 7 項）、export.legend、readability、io.roundtrip、templates.zoom、golden；E2E slide-frame（新增）、export-dialog、patch-anchors、smoke。完整驗證未跑（推送前跑）。
   - 快速檢查：V1——patches --check、check:locales、pack；unit conn.rotate（新增）、conn.grid、io.roundtrip、io.validate、export.*、parts.*、golden（function 的 `panels.json` 因連接器面板新增「方向」列與 R 提示而更新）；E2E create-and-wire、context-menu、selbar、smoke。完整驗證未跑（使用者指示）。
   - 完整驗證：U1–U14 後（b3560d0）——patches、locales、pack、`test:legacy` 58 個檔案 253 項、`test:legacy:e2e` 42 項全部通過（E2E 另外執行：v2:check 的 590 秒逾時截斷在 E2E 階段）。
   - 快速檢查：U14——patches --check、check:locales、pack；unit golden、zoom／template／view／schedule 相關；E2E resize-center、floating-overlap、selbar、smoke、designs-save-reopen
