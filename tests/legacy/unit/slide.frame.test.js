@@ -69,6 +69,23 @@ for (const locale of ['zh-Hant', 'en']) {
       expect(r.info).toMatch(locale === 'en' ? /slide frame/i : /投影片框/);
     });
 
+    it('SF3: the smallest text is measured over every exported text (values, wire names, LCD module), with its content', async () => {
+      const r = await app.eval(() => {
+        window.afSlide.set({ on: true, ratio: '16:9' }); const vr = document.getElementById('view').getBoundingClientRect();
+        window.afLib.insert('blk_lcd', { x: vr.left + 900, y: vr.top + 200 }); render(); commit(); window.afSlide.draw();
+        const f = window.afSlide.rect(), root = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement;
+        let min = Infinity; for (const t of root.querySelectorAll('text')) { if (!t.textContent.trim()) continue; let px = 0; for (let e = t; e?.getAttribute && !px; e = e.parentElement) px = parseFloat(e.getAttribute('font-size') || (/font-size:\s*([\d.]+)/.exec(e.getAttribute('style') || '') || [])[1]) || 0; if (px) min = Math.min(min, px); }
+        const k = 33.867 * 72 / 2.54 / f.w, tag = document.getElementById('v2fSlide').textContent;
+        document.getElementById('exportBtn').click(); const info = document.querySelector('.af-slide-info')?.textContent || ''; document.getElementById('exportDialog').close();
+        undo(); return { pt: f.pt, expect: min * k, text: f.ptText, tag, info, warn: document.getElementById('v2fSlide')?.classList.contains('warn') };
+      });
+      expect(r.pt).toBeCloseTo(r.expect, 1);
+      expect(r.text).toBeTruthy();
+      expect(r.tag).toContain(r.text);
+      expect(r.tag).toMatch(locale === 'en' ? /block names/ : /方塊名稱/);
+      expect(r.info).toContain(r.text);
+    });
+
     it('save → load keeps the frame; undo turns it off again', async () => {
       const saved = await app.eval(() => projectData());
       await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });

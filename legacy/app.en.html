@@ -10418,9 +10418,10 @@ window.afScaleText=function(f){const t=diagramTheme();model.theme=cleanTheme({..
 /* readability on a PPT slide */
 function slideInfo(){const box=document.getElementById('readability');if(!box||!model.nodes.length||$('#exportFormat').value==='json')return;
  const r=pageExportDocument($('#transparentExport').checked),sp=window.afSlide&&afSlide.exportPt()/* v2-fix SF1: the slide frame's real size */,k=sp?Math.min(sp.w/r.width,sp.h/r.height):Math.min(960/r.width,540/r.height),t=diagramTheme(),s=r.diagramScale;
- const tp=Math.min(...model.nodes.map(n=>blockColors(n).titleSize||t.title))*s*k,lp=Math.min(...model.nodes.map(n=>(n.afFont&&n.afFont.label)||t.label))*s*k,warn=Math.min(tp,lp)<10;
+ /* v2-fix SF3: every exported text is measured (values, wire and frame names, LCD module text too), not only block names and pins */
+ const pt=window.afSlide?afSlide.textPt(new DOMParser().parseFromString(r.source,'image/svg+xml').documentElement,s*k):null;if(!pt)return;const warn=pt.warn||pt.advise;
  const p=document.createElement('div');p.className='af-slide-info'+(warn?' warn':'');
- p.innerHTML='<b>'+(sp?T('放到投影片框（'+sp.name+'）約：','In the slide frame ('+sp.name+'): '):T('放到 16:9 PPT 投影片（放滿）約：','On a 16:9 PPT slide (fitted): '))+'</b>IC '+tp.toFixed(1)+' pt · '+T('接腳','pins')+' '+lp.toFixed(1)+' pt'+(warn?T('　低於 10 pt，建議：','  Below 10 pt; try:'):'')+'<div class="af-acts"></div>';
+ p.innerHTML='<b>'+(sp?T('放到投影片框（'+sp.name+'）約：','In the slide frame ('+sp.name+'): '):T('放到 16:9 PPT 投影片（放滿）約：','On a 16:9 PPT slide (fitted): '))+'</b><span></span>'+(warn?T('　建議：','  Try:'):'')+'<div class="af-acts"></div>';p.querySelector('span').textContent=afSlide.ptText(pt);
  const acts=p.querySelector('.af-acts');for(const [z,e,fn] of [['緊湊化全部方塊','Compact all blocks',()=>afCompact(model.nodes)],['文字放大 10%','Text +10%',()=>afScaleText(1.1)],['文字縮小 10%','Text −10%',()=>afScaleText(1/1.1)]]){const b=document.createElement('button');b.type='button';b.textContent=T(z,e);b.onclick=fn;acts.append(b)}
  box.append(p)}
 const u0=updateReadability;updateReadability=function(){u0.apply(this,arguments);try{slideInfo()}catch(e){}};
@@ -11719,16 +11720,39 @@ function slideSizeText(c = slideConf()) { return fmtCm(c.w) + ' × ' + fmtCm(c.h
 /** The frame in diagram coordinates: the exported viewBox placed on the page exactly like pageExportDocument. */
 function slideRect(c = slideConf()) {
   if (!model.nodes.length && !model.texts?.length) return null;
-  const vb = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement.getAttribute('viewBox').split(/\s+/).map(Number);
+  const root = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement, vb = root.getAttribute('viewBox').split(/\s+/).map(Number);
   const [x, y, w, h] = vb, [W, H] = slidePage(c); if (!(w > 0 && h > 0)) return null;
   const m = Math.round(Math.min(W, H) * .03), s = Math.min((W - m * 2) / w, (H - m * 2) / h, 3);
-  return { x: x - (W - w * s) / 2 / s, y: y - (H - h * s) / 2 / s, w: W / s, h: H / s, scale: s };
+  return { x: x - (W - w * s) / 2 / s, y: y - (H - h * s) / 2 / s, w: W / s, h: H / s, scale: s, root };
 }
-/** Smallest block title and pin/wire label on the real slide, in pt (same sizes as the export dialog's estimate). */
-function slideMinPt(rect, c = slideConf()) {
-  if (!rect || !model.nodes.length) return null; const t = diagramTheme(), k = c.w * CM_PT / rect.w;
-  const title = Math.min(...model.nodes.map(n => blockColors(n).titleSize || t.title)), label = Math.min(...model.nodes.map(n => (n.afFont && n.afFont.label) || t.label));
-  return { title: title * k, label: label * k, min: Math.min(title, label) * k };
+/** SF3: every text the export draws (block names, function names, values and their labels, pin and wire names, frame
+ *  names, LCD module text, heading), as { px, text } in diagram px. The export has no classes for most of them, so
+ *  the size is read from the nearest font-size (attribute or inline style). */
+function slideTexts(root) {
+  const out = []; for (const t of root.querySelectorAll('text')) { const s = (t.textContent || '').trim(); if (!s) continue;
+    let px = 0; for (let e = t; e && e.getAttribute && !px; e = e.parentElement) { const a = e.getAttribute('font-size') || (/font-size:\s*([\d.]+)/.exec(e.getAttribute('style') || '') || [])[1]; px = parseFloat(a) || 0; }
+    if (px > 0) out.push({ px, text: s.slice(0, 24) }); }
+  return out;
+}
+/** SF3 thresholds on the real slide: body text 12 pt (below 10.5 pt is too small), block names 16 pt. */
+const SLIDE_BODY = 12, SLIDE_FLOOR = 10.5, SLIDE_TITLE = 16;
+/** Smallest text and smallest block name on the real slide, in pt; k = pt per diagram px. */
+function slideTextPt(root, k) {
+  const all = slideTexts(root); if (!all.length || !model.nodes.length) return null; const t = diagramTheme();
+  const min = all.reduce((a, b) => b.px < a.px ? b : a), title = Math.min(...model.nodes.filter(n => !n.afSym).map(n => blockColors(n).titleSize || t.title), Infinity);
+  const r = { min: min.px * k, text: min.text, title: Number.isFinite(title) ? title * k : null };
+  r.warn = r.min < SLIDE_FLOOR || (r.title !== null && r.title < SLIDE_TITLE); r.advise = r.min < SLIDE_BODY; return r;
+}
+/** The frame's numbers: pt per diagram px from the slide's real width. */
+function slideMinPt(rect, c = slideConf(), root) {
+  if (!rect || !model.nodes.length) return null; const k = c.w * CM_PT / rect.w;
+  return slideTextPt(root || new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement, k);
+}
+/** Text for the frame tag and the export dialog. */
+function slidePtText(pt) {
+  if (!pt) return ''; const q = '「' + pt.text + '」';
+  return tr('最小字約 ', 'smallest text ≈ ') + pt.min.toFixed(1) + ' pt' + tr(q, ' ("' + pt.text + '")') + (pt.title !== null ? tr(' · 方塊名稱 ', ' · block names ') + pt.title.toFixed(1) + ' pt' : '') +
+    (pt.advise || pt.warn ? tr('（建議內文 ≥ 12、方塊名稱 ≥ 16 pt）', ' (advised: body 12, block names 16 pt)') : '');
 }
 let slideTimer = 0, slideLast = null;
 function slideEl() { const w = document.getElementById('world'); if (!w) return null; let el = document.getElementById('v2fSlide');
@@ -11740,10 +11764,10 @@ function drawSlide() {
   if (c.on) try { rect = slideRect(c); } catch (e) { rect = null; }
   const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideLast = null; return null; }
   const el = slideEl(); Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
-  const pt = slideMinPt(rect, c), warn = !!pt && pt.min < 10, tag = el.querySelector('.v2f-slide-tag');
-  tag.textContent = c.name + ' · ' + slideSizeText(c) + (pt ? ' · ' + tr('最小字約 ', 'smallest text ≈ ') + pt.min.toFixed(1) + ' pt' + (warn ? tr('（建議 ≥ 10 pt）', ' (10 pt or more advised)') : '') : '');
+  const pt = slideMinPt(rect, c, rect.root), warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
+  tag.textContent = c.name + ' · ' + slideSizeText(c) + (pt ? ' · ' + slidePtText(pt) : '');
   el.classList.toggle('warn', warn); scaleSlideTag();
-  slideLast = { ...rect, pt: pt && pt.min, ratio: c.ratio, page: slidePage(c) }; return slideLast;
+  slideLast = { ...rect, root: undefined, pt: pt && pt.min, ptText: pt && pt.text, titlePt: pt && pt.title, ratio: c.ratio, page: slidePage(c) }; return slideLast;
 }
 function queueSlide() { if (slideTimer) clearTimeout(slideTimer); if (!slideConf().on) { drawSlide(); return; }
   slideTimer = setTimeout(function again() { if (typeof drag !== 'undefined' && drag) { slideTimer = setTimeout(again, 250); return; } drawSlide(); }, 250); }
@@ -11819,7 +11843,7 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
   '.v2f-slide-custom{display:flex;align-items:center;gap:6px;font-size:12px;color:#4A5B6E}#inspector .v2f-slide-custom input{width:84px!important;flex:none}' +
   '.v2f-slide-row .v2f-hint{margin:0}';
   document.head.append(css); }
-window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport };
+window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText };
 // ── 90-lcd-module.js ──
 /**
  * @patch LM1
