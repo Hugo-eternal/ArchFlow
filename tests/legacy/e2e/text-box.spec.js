@@ -99,3 +99,25 @@ for (const [label, type] of DESIGNS) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const [label, type] of DESIGNS) {
+  test(`${label}: line breaks at the end are not kept (TX5)`, async ({ page }) => {
+    const { app, errors, f } = await open(page, type);
+    await place(page, app, 700, 300, 'line 1');
+    await page.keyboard.press('Enter'); await page.keyboard.type('line 2');
+    await page.keyboard.press('Enter'); // Enter to "finish" — a habit
+    await page.keyboard.press('Escape');
+    await expect.poll(() => texts(f)).toEqual(['line 1\nline 2']);
+    const h1 = (await app.locator('.free-text').first().boundingBox()).height;
+    // editing again and ending with two more breaks: still the same text, same height, the panel shows the same
+    const c = await boxCentre(app, 0);
+    await page.mouse.dblclick(c.x, c.y);
+    await page.keyboard.press('Control+End'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+    await page.mouse.click(1000, 750);
+    await expect.poll(() => texts(f)).toEqual(['line 1\nline 2']);
+    expect((await app.locator('.free-text').first().boundingBox()).height).toBe(h1);
+    await page.mouse.click(c.x, c.y);
+    await expect(app.locator('#inspector textarea').first()).toHaveValue('line 1\nline 2');
+    expect(errors).toEqual([]);
+  });
+}
