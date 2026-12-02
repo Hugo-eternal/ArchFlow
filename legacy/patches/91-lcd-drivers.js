@@ -66,7 +66,7 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   const A = z.side === 'l' || z.side === 'r' ? z.ph : z.pw, m = a.ics, conns = lcdConns(a), mc = conns.length;
   const rows = n.afLcdRows?.length === mc && n.afLcdRows.every((r, q) => r.vis.every(j => j < conns[q].pins.length)) ? n.afLcdRows : conns.map(c => ({ vis: c.pins.map((_, j) => j), hidden: 0 }));
   const longest = Math.max(4, ...conns.flatMap(c => c.pins.map(x => x.length)));
-  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = 0; // LM9 (user picked A): no FPC — the connector sits right against the glass edge
+  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = up(20); // LM9 (user picked A): no FPC — the connector stands a little off the glass edge
   // connectors: centred on their IC, packed along the edge without overlapping (one pitch apart)
   const cns = []; let prev = -Infinity;
   for (let q = 0; q < mc; q++) {

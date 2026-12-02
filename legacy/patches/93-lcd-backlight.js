@@ -67,7 +67,7 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   // connectors: outermost on their edge (past the IC connectors there); two on one edge share it (at ⅓ and ⅔)
   for (const side of ['l', 't', 'r', 'b']) {
     const g = items.filter(x => x.side === side); if (!g.length) continue;
-    const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side], out = STUB + CW + F;
+    const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side] + up(20), out = STUB + CW + F;
     g.forEach((x, q) => { const A = x.A; let top = R(A * (q + 1) / (g.length + 1) - x.H / 2); if (x.H <= A && g.length === 1) top = Math.max(0, Math.min(R(A - x.H), top));
       if (q && top < g[q - 1].top + g[q - 1].H) top = up(g[q - 1].top + g[q - 1].H);
       Object.assign(x, { P, STUB, CW, F, out, top, ax, ay, off, lab, layer: x.b }); });

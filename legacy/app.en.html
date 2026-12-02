@@ -11788,7 +11788,7 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   const A = z.side === 'l' || z.side === 'r' ? z.ph : z.pw, m = a.ics, conns = lcdConns(a), mc = conns.length;
   const rows = n.afLcdRows?.length === mc && n.afLcdRows.every((r, q) => r.vis.every(j => j < conns[q].pins.length)) ? n.afLcdRows : conns.map(c => ({ vis: c.pins.map((_, j) => j), hidden: 0 }));
   const longest = Math.max(4, ...conns.flatMap(c => c.pins.map(x => x.length)));
-  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = 0; // LM9 (user picked A): no FPC — the connector sits right against the glass edge
+  const STUB = G >= 20 ? G : 10, CW = up(Math.max(60, 30 + longest * 6.4)), F = up(20); // LM9 (user picked A): no FPC — the connector stands a little off the glass edge
   // connectors: centred on their IC, packed along the edge without overlapping (one pitch apart)
   const cns = []; let prev = -Infinity;
   for (let q = 0; q < mc; q++) {
@@ -12077,7 +12077,7 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   // connectors: outermost on their edge (past the IC connectors there); two on one edge share it (at ⅓ and ⅔)
   for (const side of ['l', 't', 'r', 'b']) {
     const g = items.filter(x => x.side === side); if (!g.length) continue;
-    const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side], out = STUB + CW + F;
+    const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side] + up(20), out = STUB + CW + F;
     g.forEach((x, q) => { const A = x.A; let top = R(A * (q + 1) / (g.length + 1) - x.H / 2); if (x.H <= A && g.length === 1) top = Math.max(0, Math.min(R(A - x.H), top));
       if (q && top < g[q - 1].top + g[q - 1].H) top = up(g[q - 1].top + g[q - 1].H);
       Object.assign(x, { P, STUB, CW, F, out, top, ax, ay, off, lab, layer: x.b }); });
