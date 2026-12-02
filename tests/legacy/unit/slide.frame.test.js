@@ -66,11 +66,13 @@ for (const locale of ['zh-Hant', 'en']) {
     it('ratios: 4:3, A4 landscape and portrait give their own page; custom cm sizes are kept within 5–200 cm', async () => {
       const r = await app.eval(() => {
         const out = {};
-        for (const k of ['4:3', 'a4', 'a4p']) { window.afSlide.set({ ratio: k }); const f = window.afSlide.rect(); out[k] = { page: f.page, ratio: f.w / f.h }; }
+        for (const k of ['16:9c', '4:3', 'a4', 'a4p']) { window.afSlide.set({ ratio: k }); const f = window.afSlide.rect(); out[k] = { page: f.page, ratio: f.w / f.h }; }
         window.afSlide.set({ ratio: 'custom', w: 40, h: 10 }); out.custom = { page: window.afSlide.rect().page, saved: { ...model.afSlide }, inputs: !!document.getElementById('v2fSlideW') };
         window.afSlide.set({ ratio: 'custom', w: 999, h: 10 }); out.clamped = { ...model.afSlide };
         return out;
       });
+      expect(r['16:9c'].page).toEqual([2560, 968]); // SF7: PowerPoint's Title and Content placeholder, 29.21 x 11.05 cm
+      expect(r['16:9c'].ratio).toBeCloseTo(29.21 / 11.05, 2);
       expect(r['4:3'].page).toEqual([2560, 1920]);
       expect(r.a4.page).toEqual([2560, 1810]);
       expect(r.a4p.page).toEqual([1810, 2560]);
