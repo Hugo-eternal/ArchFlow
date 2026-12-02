@@ -11763,7 +11763,7 @@ function slideMinPt(rect, c = slideConf(), root) {
 function slidePtText(pt) {
   if (!pt) return ''; const q = '「' + pt.text + '」';
   return tr('最小字約 ', 'smallest text ≈ ') + pt.min.toFixed(1) + ' pt' + tr(q, ' ("' + pt.text + '")') + (pt.title !== null ? tr(' · 方塊名稱 ', ' · block names ') + pt.title.toFixed(1) + ' pt' : '') +
-    (pt.advise || pt.warn ? tr('（建議內文 ≥ 12、方塊名稱 ≥ 16 pt）', ' (advised: body 12, block names 16 pt)') : '');
+    (pt.advise || pt.warn ? tr('（建議 ≥ 12／16 pt）', ' (advised ≥ 12 / 16 pt)') : '');
 }
 let slideTimer = 0, slideLast = null;
 function slideEl() { const w = document.getElementById('world'); if (!w) return null; let el = document.getElementById('v2fSlide');
