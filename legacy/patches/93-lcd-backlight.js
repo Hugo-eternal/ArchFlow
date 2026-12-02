@@ -26,15 +26,16 @@ function lcdBluPins(bl) {
 /** Board evaluation: total LEDs, string voltage, total current, power. */
 // LM8c: series / parallel follow the type until edited — direct-lit is usually one LED per string (each string a zone),
 // edge-lit several in series. bl.ser / bl.par are null while automatic.
-const LCD_BL_NUM = { direct: { ser: 1, par: 48 }, edge: { ser: 6, par: 4 }, none: { ser: 1, par: 48 } };
-const lcdBlEff = bl => ({ ...bl, ser: bl.ser ?? LCD_BL_NUM[bl.type].ser, par: bl.par ?? LCD_BL_NUM[bl.type].par });
-function lcdBluEval(b0) { const bl = lcdBlEff(b0), leds = bl.ser * bl.par, v = bl.ser * bl.vf, i = bl.par * bl.ifmA; return { leds, v: +v.toFixed(2), mA: +i.toFixed(1), w: +(v * i / 1000).toFixed(2) }; }
+// LM8d: LED Drivers (in the module for direct-lit, external for edge-lit) and their channels per driver; null = automatic.
+const LCD_BL_NUM = { direct: { ser: 1, par: 48, drivers: 2, ch: 16 }, edge: { ser: 6, par: 4, drivers: 1, ch: 8 }, none: { ser: 1, par: 48, drivers: 2, ch: 16 } };
+const lcdBlEff = bl => { const D = LCD_BL_NUM[bl.type]; return { ...bl, ser: bl.ser ?? D.ser, par: bl.par ?? D.par, drivers: bl.drivers ?? D.drivers, ch: bl.ch ?? D.ch }; };
+function lcdBluEval(b0) { const bl = lcdBlEff(b0), leds = bl.ser * bl.par, v = bl.ser * bl.vf, i = bl.par * bl.ifmA; return { leds, v: +v.toFixed(2), mA: +i.toFixed(1), w: +(v * i / 1000).toFixed(2), channels: bl.drivers * bl.ch, short: bl.drivers * bl.ch < bl.par }; }
 
 lcdCleanSteps.push(function bluClean(raw, out) {
   const b = raw.bl && typeof raw.bl === 'object' ? raw.bl : {};
   const pins = Array.isArray(b.pins) && b.pins.length ? b.pins.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : '') : null;
   out.bl = { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser ?? NaN, 1, 99, null), par: lcdNum(b.par ?? NaN, 1, 999, null), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
-    zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers, 1, 8, 2),
+    zones: lcdNum(b.zones, 1, 9999, 48), bars: lcdNum(b.bars, 1, 8, 1), barSide: LCD_BAR_SIDES.includes(b.barSide) ? b.barSide : 'b', drivers: lcdNum(b.drivers ?? NaN, 1, 8, null), ch: lcdNum(b.ch ?? NaN, 1, 128, null),
     alt: b.alt === true, label: typeof b.label === 'string' ? b.label.trim().slice(0, 24) : '',
     pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => LCD_KINDS.includes(b.types[j]) ? b.types[j] : '') : null };
 });
@@ -88,7 +89,7 @@ lcdDrawSteps.push(function bluDraw(n, z, ctx) {
   over.push(`<path class="lcd-blu-fpc" d="M${P(0, c - half).join(' ')}L${P(B.F * 0.4, c - half).join(' ')}L${P(B.F, a1).join(' ')}L${P(B.F, a2).join(' ')}L${P(B.F * 0.4, c + half).join(' ')}L${P(0, c + half).join(' ')}Z" fill="${look.fill}" stroke="${look.stroke}" stroke-width="1"/>`);
   { let tr = ''; for (let q = 1; q <= n.afLcd.fpcLines; q++) { const w0 = c - half + 2 * half * q / (n.afLcd.fpcLines + 1), w1 = a1 + (a2 - a1) * q / (n.afLcd.fpcLines + 1); tr += 'M' + P(2, w0).join(' ') + 'L' + P(B.F * 0.4, w0).join(' ') + 'L' + P(B.F, w1).join(' '); } if (tr) over.push(`<path class="lcd-trace lcd-blu-trace" d="${tr}" fill="none" stroke="${look.trace}" stroke-width="0.8"/>`); }
   if (bl.type === 'direct') {
-    const r = rect(B.F * 0.4 - 7, B.F * 0.4 + 7, c - half + 3, c + half - 3), [cx, cy] = P(B.F * 0.4, c), t = `LED DRV ×${bl.drivers}`;
+    const r = rect(B.F * 0.4 - 7, B.F * 0.4 + 7, c - half + 3, c + half - 3), [cx, cy] = P(B.F * 0.4, c), t = `LED DRV ×${lcdBlEff(bl).drivers}`;
     over.push(`<rect class="lcd-led-drv" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#14202C" stroke="none"/>`);
     let px = 8; while (px > 6 && lcdTextWidth(t, px, 700, ctx.font) > 2 * half - 10) px -= 0.5;
     over.push(`<text class="lcd-led-drv-name" x="${cx}" y="${cy}" font-family="${ctx.fontAttr}" font-size="${px}" font-weight="700" fill="#ffffff" stroke="none" text-anchor="middle" dominant-baseline="central"${vert ? '' : ` transform="rotate(-90 ${cx} ${cy})"`}>${ctx.esc(t)}</text>`);
@@ -131,14 +132,17 @@ lcdPanelSteps.push(function bluPanel(n, body) {
     lcdNumField(T('並（路數）', 'Parallel (strings)'), lcdBlEff(bl).par, { min: 1, max: 999, step: 1 }, v => lcdBl(n, { par: v })),
     lcdNumField('Vf（V）', bl.vf, { min: 0.5, max: 9.9, step: 0.1 }, v => lcdBl(n, { vf: v })),
     lcdNumField(T('If（mA／路）', 'If (mA per string)'), bl.ifmA, { min: 1, max: 2000, step: 1 }, v => lcdBl(n, { ifmA: v })));
-  if (bl.type === 'direct') grid.append(lcdNumField(T('調光區數', 'Dimming zones'), bl.zones, { min: 1, max: 9999, step: 1 }, v => lcdBl(n, { zones: v })), lcdNumField(T('LED Driver 顆數（模組內）', 'LED Drivers (in the module)'), bl.drivers, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { drivers: v })));
-  else grid.append(lcdNumField(T('燈條數', 'Light bars'), bl.bars, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { bars: v })));
+  if (bl.type === 'direct') grid.append(lcdNumField(T('調光區數', 'Dimming zones'), bl.zones, { min: 1, max: 9999, step: 1 }, v => lcdBl(n, { zones: v })));
+  grid.append(lcdNumField(bl.type === 'direct' ? T('LED Driver 顆數（模組內）', 'LED Drivers (in the module)') : T('LED Driver 顆數（外部）', 'LED Drivers (external)'), lcdBlEff(bl).drivers, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { drivers: v })),
+    lcdNumField(T('每顆通道數（ch）', 'Channels per driver'), lcdBlEff(bl).ch, { min: 1, max: 128, step: 1 }, v => lcdBl(n, { ch: v })));
+  if (bl.type === 'edge') grid.append(lcdNumField(T('燈條數', 'Light bars'), bl.bars, { min: 1, max: 8, step: 1 }, v => lcdBl(n, { bars: v })));
   body.append(grid);
   if (bl.type === 'edge') body.append(lcdSeg(T('燈條位置', 'Bar position'), [['b', T('下', 'Bottom')], ['t', T('上', 'Top')], ['l', T('左', 'Left')], ['r', T('右', 'Right')], ['lr', T('左右', 'L+R')], ['tb', T('上下', 'T+B')]], bl.barSide, v => lcdBl(n, { barSide: v })));
   // the evaluation (not checked against any driver limit)
   { const e = lcdBluEval(bl), t = document.createElement('dl'); t.className = 'af50-eval';
-    for (const [k, v] of [[T('LED 總數', 'LEDs'), T(`${e.leds} 顆（${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P）`, `${e.leds} (${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P)`)], [T('串電壓', 'String voltage'), e.v.toFixed(1) + ' V'], [T('總電流', 'Total current'), (e.mA % 1 ? e.mA.toFixed(1) : e.mA) + ' mA'], [T('背光功耗', 'Backlight power'), e.w.toFixed(1) + ' W']]) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; t.append(dt, dd); }
-    body.append(t); }
+    for (const [k, v] of [[T('LED 總數', 'LEDs'), T(`${e.leds} 顆（${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P）`, `${e.leds} (${lcdBlEff(bl).ser}S${lcdBlEff(bl).par}P)`)], [T('串電壓', 'String voltage'), e.v.toFixed(1) + ' V'], [T('總電流', 'Total current'), (e.mA % 1 ? e.mA.toFixed(1) : e.mA) + ' mA'], [T('背光功耗', 'Backlight power'), e.w.toFixed(1) + ' W'], [T('Driver 通道', 'Driver channels'), `${lcdBlEff(bl).drivers} × ${lcdBlEff(bl).ch} = ${e.channels} ch`]]) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; t.append(dt, dd); }
+    body.append(t);
+    if (e.short) { const w = document.createElement('p'); w.className = 'af23-hint af50-warn'; w.textContent = T(`Driver 通道 ${e.channels} ch 少於並數 ${lcdBlEff(bl).par} 路（只提示）。`, `Driver channels (${e.channels}) are fewer than the ${lcdBlEff(bl).par} strings (a note only).`); body.append(w); } }
   // the BLU connector: names one per line, a type per pin
   const pins = lcdBluPins(bl), names = pins.map(p => p.name);
   { const l = document.createElement('label'); l.className = 'af41-names af50-pins af50-blu-pins'; const cap = document.createElement('span'); cap.textContent = T('BLU 連接器腳位（一行一腳）', 'BLU connector pins (one per line)');
@@ -151,5 +155,5 @@ lcdPanelSteps.push(function bluPanel(n, body) {
   if (bl.pins) { const b = document.createElement('button'); b.type = 'button'; b.className = 'af24-flip af50-auto'; b.textContent = T('BLU 腳位還原預設', 'Default BLU pins'); b.onclick = () => { lcdRemapPins(n, LCD_BLU_CN, names, LCD_BL_DEF[bl.type].map(x => x[0])); lcdBl(n, { pins: null, types: null }, T('BLU 腳位已還原預設。', 'Default BLU pins restored.')); }; body.append(b); }
 });
 lcdValidateSteps.push(function bluValidate(n, s) { for (const p of n.ports || []) { const q = (s.ports || []).find(x => x && x.id === p.id); if (q && q.afCn === LCD_BLU_CN && Number.isInteger(q.afPin) && q.afPin >= 0 && q.afPin < LCD_MAXPINS) { p.afCn = LCD_BLU_CN; p.afPin = q.afPin; } } });
-{ const css = document.createElement('style'); css.id = 'v2f-lcd4-css'; css.textContent = '.af50-numgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:6px 0 10px}.af50-num{display:block}.af50-num>span{display:block;font-size:11px;color:#405366;margin-bottom:3px}.af50-num input{width:100%;box-sizing:border-box;margin:0!important}.af50-eval{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:6px 0 12px;padding:8px 10px;border:1px solid #DCE3EB;border-radius:6px;background:#F7F9FB;font-size:12px}.af50-eval dt{color:#405366}.af50-eval dd{margin:0;font-weight:700;color:#14202C;text-align:right}.af50-blu-types{display:grid;gap:4px;margin:4px 0 10px}.af50-blu-type{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.af50-blu-type select{width:auto;margin:0}'; document.head.append(css); }
+{ const css = document.createElement('style'); css.id = 'v2f-lcd4-css'; css.textContent = '.af50-numgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:6px 0 10px}.af50-num{display:block}.af50-num>span{display:block;font-size:11px;color:#405366;margin-bottom:3px}.af50-num input{width:100%;box-sizing:border-box;margin:0!important}.af50-eval{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:6px 0 12px;padding:8px 10px;border:1px solid #DCE3EB;border-radius:6px;background:#F7F9FB;font-size:12px}.af50-eval dt{color:#405366}.af50-warn{color:#9A5B00!important}.af50-eval dd{margin:0;font-weight:700;color:#14202C;text-align:right}.af50-blu-types{display:grid;gap:4px;margin:4px 0 10px}.af50-blu-type{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.af50-blu-type select{width:auto;margin:0}'; document.head.append(css); }
 window.afLcd.bluEval = n => lcdBluEval(n.afLcd.bl); window.afLcd.bluPins = n => lcdBluPins(n.afLcd.bl);

@@ -40,7 +40,7 @@ describe('LCD module backlight (LM4)', () => {
 
   it('none by default: no BLU layer or connector', async () => {
     const s = await blu(app);
-    expect(s.bl).toMatchObject({ type: 'none', ser: null, par: null, vf: 3, ifmA: 60, zones: 48, drivers: 2, bars: 1, barSide: 'b', pins: null, types: null });
+    expect(s.bl).toMatchObject({ type: 'none', ser: null, par: null, vf: 3, ifmA: 60, zones: 48, drivers: null, ch: null, bars: 1, barSide: 'b', pins: null, types: null });
     expect([s.pins.length, s.layer]).toEqual([0, 0]);
   });
 
@@ -56,14 +56,16 @@ describe('LCD module backlight (LM4)', () => {
   it('the evaluation: LEDs, string voltage, total current and power follow the fields', async () => {
     const ev = () => app.eval(() => [...document.querySelectorAll('#inspector .af50-eval dd')].map(d => d.textContent));
     await panel(app, async () => {});
-    expect(await ev()).toEqual(['48 顆（1S48P）', '3.0 V', '2880 mA', '8.6 W']); // LM8c: direct-lit, one LED per string
+    expect(await ev()).toEqual(['48 顆（1S48P）', '3.0 V', '2880 mA', '8.6 W', '2 × 16 = 32 ch']); // LM8c: direct-lit, one LED per string; LM8d: 2 drivers × 16 ch
+    expect(await app.eval(() => document.querySelector('#inspector .af50-warn')?.textContent)).toBe('Driver 通道 32 ch 少於並數 48 路（只提示）。');
     await set(app, { type: 'edge' }); await panel(app, async () => {});
-    expect(await ev()).toEqual(['24 顆（6S4P）', '18.0 V', '240 mA', '4.3 W']); // edge-lit defaults
+    expect(await ev()).toEqual(['24 顆（6S4P）', '18.0 V', '240 mA', '4.3 W', '1 × 8 = 8 ch']); // edge-lit defaults (one external driver)
     await set(app, { type: 'direct' }); await panel(app, async () => {});
     await panel(app, async P => { const f = [...P.querySelectorAll('.af50-num')], inp = t => f.find(l => l.textContent.startsWith(t)).querySelector('input'); const ser = inp('串'); ser.value = '6'; ser.dispatchEvent(new Event('change')); });
     await panel(app, async P => { const f = [...P.querySelectorAll('.af50-num')], inp = t => f.find(l => l.textContent.startsWith(t)).querySelector('input'); const par = inp('並'); par.value = '4'; par.dispatchEvent(new Event('change')); });
-    expect(await ev()).toEqual(['24 顆（6S4P）', '18.0 V', '240 mA', '4.3 W']);
-    expect(await app.eval(() => window.afLcd.bluEval(model.nodes.find(x => x.afSym === 'lcd')))).toEqual({ leds: 24, v: 18, mA: 240, w: 4.32 });
+    expect(await ev()).toEqual(['24 顆（6S4P）', '18.0 V', '240 mA', '4.3 W', '2 × 16 = 32 ch']);
+    expect(await app.eval(() => !!document.querySelector('#inspector .af50-warn'))).toBe(false);
+    expect(await app.eval(() => window.afLcd.bluEval(model.nodes.find(x => x.afSym === 'lcd')))).toEqual({ leds: 24, v: 18, mA: 240, w: 4.32, channels: 32, short: false });
   });
 
   it('wires: VIN is a power wire; edited pins (add FAULT, SDA, a type) keep it by name; defaults come back on request', async () => {
