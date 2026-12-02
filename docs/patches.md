@@ -42,3 +42,4 @@
 | LM3 | 引擎 | LCD 模組：合併一條 FPC（電源共用、LVDS 依 IC 編號）、LVDS 2 Port（Odd／Even）、Cascade SYNC 連線 | `legacy/patches/92-lcd-fpc-lvds.js` | — |
 | LM4 | 引擎 | LCD 模組背光：無／直下式（LED Driver 在模組內，BLU 連接器 VIN／EN／PWM）／側入式（外部 Driver，LED+／LED−）；疊層錯位、燈板評估、BLU 腳位可新增改名設類型 | `legacy/patches/93-lcd-backlight.js` | — |
 | LM9b | 引擎 | LCD 模組的連接器與背光模塊可沿玻璃邊拖曳（預設對齊 IC，可還原對齊） | `legacy/patches/94-lcd-drag.js` | — |
+| LM9d | 引擎 | LCD 模組連接器名稱可編輯（CN1、CN2、CN3・BLU 的 CN# 部分，例如改成 TDDI1_CN 對應 IC） | `legacy/patches/95-lcd-cn-names.js` | — |

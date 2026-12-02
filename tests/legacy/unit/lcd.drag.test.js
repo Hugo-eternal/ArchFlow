@@ -59,3 +59,24 @@ describe('LCD module: drag the connectors and the backlight module (LM9b)', () =
     expect((await state(app)).off).toEqual({});
   });
 });
+
+describe('LCD module: connector names (LM9d)', () => {
+  let app;
+  beforeAll(async () => {
+    app = await openApp(); await app.createProject('function', { examples: false });
+    await app.eval(async () => { const v = document.getElementById('view').getBoundingClientRect(); window.afLib.insert('blk_lcd', { x: v.left + v.width / 2, y: v.top + v.height / 2 }); await new Promise(r => setTimeout(r, 50)); const n = model.nodes.find(x => x.afSym === 'lcd'); n.afLcd.bl = { ...n.afLcd.bl, type: 'edge' }; window.afLcd.layout(n); render(); commit(); });
+  });
+  afterAll(async () => { await app?.close(); });
+  const titles = () => app.eval(() => [...document.getElementById(model.nodes.find(x => x.afSym === 'lcd').id).querySelectorAll('.lcd-cn-title')].map(t => t.textContent));
+  const rename = (group, v) => app.eval(async ([group, v]) => { const wait = ms => new Promise(r => setTimeout(r, ms)); select({ type: 'node', id: model.nodes.find(x => x.afSym === 'lcd').id }); await wait(250);
+    const i = document.querySelector(`#inspector [data-lcd-group="${group}"] .af50-cn-name input`); i.value = v; i.dispatchEvent(new Event('blur')); await wait(150); }, [group, v]);
+
+  it('the IC connector on the tab and the backlight module are renamed; empty goes back to CN#', async () => {
+    expect(await titles()).toEqual(['CN1', 'CN2', 'CN3・BLU']);
+    await rename('fpc', 'TDDI1_CN'); await rename('bl', 'J9');
+    expect(await titles()).toEqual(['TDDI1_CN', 'CN2', 'J9・BLU']);
+    expect(await app.eval(() => [...document.querySelectorAll('#inspector .af50-cntabs button')].map(b => b.textContent))).toEqual(['TDDI1_CN', 'CN2']);
+    expect(await app.eval(() => model.nodes.find(x => x.afSym === 'lcd').afLcd.cnNames)).toEqual({ cn0: 'TDDI1_CN', blu0: 'J9' });
+    await rename('fpc', ''); expect((await titles())[0]).toBe('CN1');
+  });
+});

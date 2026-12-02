@@ -131,7 +131,7 @@ lcdDrawSteps.push(function driversDraw(n, z, ctx) {
   for (const c of D.cns) {
     const r = rect(D.F, D.F + D.CW, c.top + D.P * 1.3, c.top + c.H - D.P * 0.5), pins = c.pins;
     over.push(`<rect class="lcd-cn" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.2"/>`);
-    over.push(text(D.F + D.CW / 2, c.top + D.P * 0.75, 'CN' + (c.i + 1), { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
+    over.push(text(D.F + D.CW / 2, c.top + D.P * 0.75, lcdCnLabel(a, 'cn' + c.i, 'CN' + (c.i + 1)), { px: 10, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
     c.rows.vis.forEach((j, q) => {
       const v = c.top + (q + 2) * D.P, [type, bus] = lcdKindType(c.types[j], pins[j]);
       over.push(`<path class="lcd-stub" d="M${P(D.F + D.CW, v).join(' ')}L${P(D.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`);
@@ -187,7 +187,7 @@ lcdPanelSteps.push(function driversPanel(n, root) {
   for (let i = 0; i < a.ics; i++) body.append(lcdField(T(`IC ${i + 1} 名稱`, `IC ${i + 1} name`), a.icNames[i] || '', lcdIcName({ ...a, icNames: [] }, i), v => { const names = [...a.icNames]; names[i] = v === lcdIcName({ ...a, icNames: [] }, i) ? '' : v; lcdApply(n, { icNames: names }, T('已更新 IC 名稱。', 'IC name updated.')); }, 'af50-icname'));
   body = lcdSection(root, 'fpc', T('FPC 與連接器', 'FPC and connectors'));
   const conns = lcdConns(a); if (lcdCnTab >= conns.length) lcdCnTab = 0;
-  if (conns.length > 1) { const tabs = lcdSeg(T('連接器', 'Connector'), conns.map((c, q) => [q, 'CN' + (c.i + 1)]), lcdCnTab, v => { lcdCnTab = v; inspector(); }); tabs.classList.add('af50-cntabs'); body.append(tabs); }
+  if (conns.length > 1) { const tabs = lcdSeg(T('連接器', 'Connector'), conns.map((c, q) => [q, lcdCnLabel(a, 'cn' + c.i, 'CN' + (c.i + 1))]), lcdCnTab, v => { lcdCnTab = v; inspector(); }); tabs.classList.add('af50-cntabs'); body.append(tabs); }
   { const cn = conns[lcdCnTab], i = cn.i, cur = cn.pins, l = document.createElement('label'); l.className = 'af41-names af50-pins'; const cap = document.createElement('span'); cap.textContent = T(`CN${i + 1} 腳位名稱（一行一腳）`, `CN${i + 1} pin names (one per line)`);
     const ta = document.createElement('textarea'); ta.rows = Math.min(10, Math.max(4, cur.length)); ta.spellcheck = false; ta.value = cur.join('\n');
     const save = () => { const lines = ta.value.replace(/\r/g, '').split('\n'); while (lines.length && !lines.at(-1).trim()) lines.pop(); const pins = lines.slice(0, LCD_MAXPINS).map(x => x.trim().slice(0, 16)); if (!pins.length || JSON.stringify(pins) === JSON.stringify(cur)) return; lcdRemapPins(n, i, cur, pins); lcdApply(n, cn.save(pins, lcdTypesByName(cur, cn.types, pins)), T(`CN${i + 1} 已更新為 ${pins.length} 腳。`, `CN${i + 1} now has ${pins.length} pins.`)); };

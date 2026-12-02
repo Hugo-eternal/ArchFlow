@@ -54,7 +54,7 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   // bottom edges: they sit in a band next to the glass, written across, and the pins run along below them.
   const items = list.map(x => {
     const bs = x.bl.alt ? LCD_OPP[LCD_BLU_SIDE[z.side]] : LCD_BLU_SIDE[z.side], pins = lcdBluPins(x.bl), across = bs === 't' || bs === 'b', direct = x.bl.type === 'direct';
-    const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 4, drv = direct ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, words = Math.max(title * 7 + 20, drv * 6 + 26);
+    const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 1 + lcdCnLabel(n.afLcd, 'blu' + x.b, 'CN3').length, drv = direct ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, words = Math.max(title * 7 + 20, drv * 6 + 26);
     const pinW = Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 6.4;
     if (across) { const band = direct ? 2 : 1, slots = Math.max(pins.length + 1, Math.ceil(words / P)), first = Math.floor((slots - pins.length - 1) / 2) + 1;
       return { ...x, side: bs, pins, rows: pins.length, across, band, first, H: slots * P, A: z.pw, CW0: up(band * P + 22 + pinW + 8) }; }
@@ -111,7 +111,7 @@ function lcdDrawBlu(n, z, ctx, B, cnNo) {
   { const side = B.ax, lx = side === 'r' ? ox + z.pw + dx + 10 : side === 'l' ? ox + dx - 10 : ox + z.pw * along + dx, ly = side === 'b' ? oy + z.ph + dy + 10 : side === 't' ? oy + dy - 10 : oy + z.ph * along + dy;
     under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="10" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc(bl.label || B.auto + '・' + kind)}</text>`); }
   // LM9: the module box (see the geometry step)
-  const nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side], title = `CN${cnNo}・${bl.label || B.auto}`, e = lcdBlEff(bl), drv = `LED DRV ×${e.drivers} · ${e.ch}ch`;
+  const nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side], title = `${lcdCnLabel(n.afLcd, 'blu' + B.b, 'CN' + cnNo)}・${bl.label || B.auto}`, e = lcdBlEff(bl), drv = `LED DRV ×${e.drivers} · ${e.ch}ch`;
   const flat = (u, v, s0, o) => { const [x, y] = P(u, v); return `<text x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${o.px}" font-weight="${o.w || 400}" fill="${o.fill}" stroke="none" text-anchor="middle" dominant-baseline="central"${o.cls ? ` class="${o.cls}"` : ''}>${ctx.esc(s0)}</text>`; };
   if (B.across) {
     const r = rect(B.F, B.F + B.CW, B.top + B.P * 0.3, B.top + B.H - B.P * 0.3), hb = rect(B.F, B.F + B.band * B.P + 6, B.top + B.P * 0.3, B.top + B.H - B.P * 0.3), mid = B.top + B.H / 2;
