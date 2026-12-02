@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-02 SF9 完成**（補丁 `86-compact-arrange.js`／`window.afArrange`；slideInfo 動作清單 L10424 加按鈕，中英）。四欄以上的圖（入門電源樹、車用顯示器）單靠間距仍放不進 16:9，需要拆頁（SF2）或縮短名稱。快速檢查：patches、locales、pack；unit arrange.compact、slide.frame、readability；E2E slide-frame。下一項 LM13a。
 - **2026-12-02 SF6 完成**（L3366，中英；說明字級不改：實際大小下已約 14.7 pt）。快速檢查：patches、locales、pack；unit templates、templates.zoom、wire-kind、golden、slide.frame；E2E start-screen、smoke。下一項 SF9。
 - **2026-12-02 SF4 完成**（改到匯出管線 `pageExportDocument` → 推送前要跑完整驗證；快速檢查：patches、locales、pack；unit slide.frame、readability、export.legend；E2E slide-frame、export-dialog、export-layout）。入門範本在實際大小下超出框（高 740 對 540），SF6／SF9 處理。下一項 SF6。
 - **2026-12-02 SF3 完成**（快速檢查：patches --check、check:locales、pack；unit slide.frame、readability、export.legend；E2E slide-frame、export-dialog）。下一項 SF4。
@@ -577,7 +578,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [ ] SF5（評估後改寫）投影片可讀一鍵修正：不改預設字級；檢查結果依原因給動作——超出框 → 緊湊化方塊＋緊湊排列（SF9）；字小於門檻 → 算出倍數放大文字（`afScaleText`）再量一次
 - [x] SF6（評估後改寫）範本標題貼齊內容：標題與說明依方塊最上緣放（不再固定 y=−70），說明 11 → 13 pt；匯出頁邊不動
 - [ ] SF7 內容區比例：投影片框多「16:9 內容區（扣標題列）」選項，或自訂 cm 的常用值，符合實際貼進簡報的大小
-- [ ] SF9（提案，待使用者決定）緊湊排列：實測方塊只佔圖面外框 35–36%（入門、02），其餘是方塊之間的間距與繞線；現有「緊湊化」只縮方塊（面積 −21%～−34%），不移動方塊，所以圖的寬只少 2–4%。新增「緊湊排列」：保持方塊上下左右順序與連線，把欄距／列距縮到線名與接腳需要的最小值，一個復原步驟；可接在「緊湊化」之後自動執行
+- [x] SF9（使用者 2026-12-02 以 optimize 要求執行）緊湊排列：實測方塊只佔圖面外框 35–36%（入門、02），其餘是方塊之間的間距與繞線；現有「緊湊化」只縮方塊（面積 −21%～−34%），不移動方塊，所以圖的寬只少 2–4%。新增「緊湊排列」：保持方塊上下左右順序與連線，把欄距／列距縮到線名與接腳需要的最小值，一個復原步驟；可接在「緊湊化」之後自動執行
 - [ ] SF8 驗證工具：把匯出的 PNG／SVG 放進 .pptx（python-pptx）再用 LibreOffice 轉圖量字級，作為 E2E 以外的實際驗收
 
 ### 交接

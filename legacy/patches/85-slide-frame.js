@@ -144,6 +144,9 @@ function slideRow(force) {
     : tr('框是實際投影片大小：畫布 1 px＝投影片 1 pt。內容超出框時匯出會縮小。', 'The frame is the real slide: 1 px on the canvas = 1 pt on the slide. Content outside the frame is shrunk on export.'))
     : tr('在畫布上顯示一張投影片的範圍與實際字級（pt）。', 'Shows one slide\'s area and the real text size (pt) on the canvas.');
   row.append(hint);
+  if (c.on) { const b = document.createElement('button'); b.type = 'button'; b.id = 'v2fSlideArrange'; b.className = 'v2f-slide-act'; b.textContent = tr('縮小方塊間距', 'Close up the spacing');
+    b.title = tr('方塊順序與連線不變，只把方塊之間的空白縮到線名需要的寬度（可復原）', 'Keeps the order of the blocks and their wires; shrinks the blank between them to what the wire names need (undo available)');
+    b.addEventListener('click', () => window.afArrange?.compact()); row.append(b); } // SF9
   const after = document.getElementById('v2fKindColors') || document.getElementById('v2fViewRow');
   if (after && after.parentElement === insp) after.after(row); else insp.prepend(row);
 }
@@ -171,6 +174,6 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
   '#inspector .v2f-slide-head input{width:18px!important;height:18px!important;margin:0!important;flex:none;accent-color:#2B5C8A}' +
   '#inspector .v2f-slide-row select{width:100%}' +
   '.v2f-slide-custom{display:flex;align-items:center;gap:6px;font-size:12px;color:#4A5B6E}#inspector .v2f-slide-custom input{width:84px!important;flex:none}' +
-  '.v2f-slide-row .v2f-hint{margin:0}#inspector .v2f-slide-mode{display:grid;grid-template-columns:1fr 1fr}';
+  '.v2f-slide-row .v2f-hint{margin:0}#inspector .v2f-slide-mode{display:grid;grid-template-columns:1fr 1fr}#inspector .v2f-slide-act{align-self:flex-start}';
   document.head.append(css); }
 window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageScale: slidePageScale };
