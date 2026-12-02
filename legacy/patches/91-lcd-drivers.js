@@ -41,7 +41,7 @@ lcdCleanSteps.push(function driversClean(raw, out) {
   out.icNames = [0, 1, 2].map(i => typeof raw.icNames?.[i] === 'string' ? raw.icNames[i].trim().slice(0, 16) : '');
   out.pins = [0, 1, 2].map(i => { const p = raw.pins?.[i]; if (!Array.isArray(p)) return [...LCD_PINS]; const c = p.slice(0, LCD_MAXPINS).map(x => typeof x === 'string' ? x.trim().slice(0, 16) : ''); return c.length ? c : [...LCD_PINS]; });
   out.ptypes = [0, 1, 2].map(i => out.pins[i].map((_, j) => LCD_KINDS.includes(raw.ptypes?.[i]?.[j]) ? raw.ptypes[i][j] : ''));
-  out.cnHide = raw.cnHide === true; // LM13b: the IC connectors are not drawn; their contacts sit on the glass edge
+  out.cnHide = raw.cnHide === true; // LM13b/d: the IC connectors are not drawn and have no external pins (their pin lists are kept)
   // LM9: no FPC drawing; fpcColor / fpcLines of older files are ignored
 });
 
@@ -70,6 +70,10 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   const a = n.afLcd, G = z.G, k = z.k, R = v => Math.round(v / G) * G, up = v => Math.ceil(v / G) * G, kc = lcdCnK(a), hid = a.cnHide === true, P = lcdPitchK(G, kc);
   const A = z.side === 'l' || z.side === 'r' ? z.ph : z.pw, m = a.ics, conns = lcdConns(a), mc = conns.length;
   const rows = n.afLcdRows?.length === mc && n.afLcdRows.every((r, q) => r.vis.every(j => j < conns[q].pins.length)) ? n.afLcdRows : conns.map(c => ({ vis: c.pins.map((_, j) => j), hidden: 0 }));
+  // ICs in the glass edge band
+  const T = Math.min(z.E - 6, Math.max(10, Math.round(14 * k))), Lc = Math.max(30, Math.min(A / m - 16 * k, 96 * k));
+  const ics = [...Array(m).keys()].map(i => ({ i, c: A * (i + 0.5) / m, L: Lc, T, u: -z.E / 2 }));
+  if (hid) { z.drivers = { P, STUB: 0, CW: 0, F: 0, out: 0, cns: [], ics, kc, hid }; return; } // LM13d (user 2026-12-02): no connector, no pins
   const longest = Math.max(4, ...conns.flatMap(c => c.pins.map(x => x.length)));
   // LM9 (user picked A): no FPC — the connector stands a little off the glass edge. LM13: sizes × kc; hidden: only the stubs
   const STUB = up((G >= 20 ? G : 10) * kc), CW = hid ? 0 : up(Math.max(60, 30 + longest * 7) * kc), F = hid ? 0 : up(20 * kc);
@@ -87,9 +91,6 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   const lo = Math.min(0, Math.min(...cns.map(c => c.top))), hi = Math.max(A, ...cns.map(c => c.top + c.H));
   const out = STUB + CW + F, before = -lo, after = hi - A;
   if (z.side === 'l' || z.side === 'r') { z.pad[z.side] += out; z.pad.t += before; z.pad.b += after; } else { z.pad[z.side] += out; z.pad.l += before; z.pad.r += after; }
-  // ICs in the glass edge band
-  const T = Math.min(z.E - 6, Math.max(10, Math.round(14 * k))), Lc = Math.max(30, Math.min(A / m - 16 * k, 96 * k));
-  const ics = [...Array(m).keys()].map(i => ({ i, c: A * (i + 0.5) / m, L: Lc, T, u: -z.E / 2 }));
   z.drivers = { P, STUB, CW, F, out, cns, ics, kc, hid };
 });
 
@@ -137,7 +138,6 @@ lcdDrawSteps.push(function driversDraw(n, z, ctx) {
   const K = D.kc;
   for (const c of D.cns) {
     const r = rect(D.F, D.F + D.CW, c.top + D.P * 1.3, c.top + c.H - D.P * 0.5), pins = c.pins;
-    if (D.hid) { c.rows.vis.forEach((j, q) => { const v = c.top + (q + 2) * D.P; over.push(`<path class="lcd-stub" d="M${P(0, v).join(' ')}L${P(D.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`); }); continue; } // LM13b
     over.push(`<rect class="lcd-cn" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="2" fill="#ffffff" stroke="#2A3A4B" stroke-width="1.2"/>`);
     over.push(text(D.F + D.CW / 2, c.top + D.P * 0.75, lcdCnLabel(a, 'cn' + c.i, 'CN' + (c.i + 1)), { px: 12 * K, w: 700, fill: '#14202C', rot: vert, cls: 'lcd-cn-title' }));
     c.rows.vis.forEach((j, q) => {
@@ -195,7 +195,8 @@ lcdPanelSteps.push(function driversPanel(n, root) {
   for (let i = 0; i < a.ics; i++) body.append(lcdField(T(`IC ${i + 1} 名稱`, `IC ${i + 1} name`), a.icNames[i] || '', lcdIcName({ ...a, icNames: [] }, i), v => { const names = [...a.icNames]; names[i] = v === lcdIcName({ ...a, icNames: [] }, i) ? '' : v; lcdApply(n, { icNames: names }, T('已更新 IC 名稱。', 'IC name updated.')); }, 'af50-icname'));
   body = lcdSection(root, 'fpc', T('FPC 與連接器', 'FPC and connectors'));
   { const l = document.createElement('label'); l.className = 'af41-check af50-cnshow'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !a.cnHide; // LM13b
-    cb.onchange = () => lcdApply(n, { cnHide: !cb.checked }, cb.checked ? T('已顯示 IC 連接器。', 'IC connectors shown.') : T('已收起 IC 連接器：線從 IC 所在的玻璃邊直接接出，接線不變。', 'IC connectors hidden: wires leave the glass edge at the ICs; connections unchanged.'));
+    cb.onchange = () => lcdApply(n, { cnHide: !cb.checked }, cb.checked ? T('已顯示 IC 連接器。', 'IC connectors shown.') : T('已收起 IC 連接器（沒有對外接點；腳位設定保留）。', 'IC connectors hidden (no external pins; the pin lists are kept).'));
+    l.title = T('收起後不畫連接器，也沒有對外接點；已接的線會一起刪除（可復原）。', 'Hidden: no connector and no external pins; wires on them are deleted (undo available).');
     l.append(cb, document.createTextNode(T('顯示 IC 連接器', 'Show the IC connectors'))); body.append(l); }
   const conns = lcdConns(a); if (lcdCnTab >= conns.length) lcdCnTab = 0;
   if (conns.length > 1) { const tabs = lcdSeg(T('連接器', 'Connector'), conns.map((c, q) => [q, lcdCnLabel(a, 'cn' + c.i, 'CN' + (c.i + 1))]), lcdCnTab, v => { lcdCnTab = v; inspector(); }); tabs.classList.add('af50-cntabs'); body.append(tabs); }

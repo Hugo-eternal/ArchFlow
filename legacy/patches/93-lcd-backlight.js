@@ -38,7 +38,7 @@ function lcdCleanBl(b0) {
   return { type: ['direct', 'edge'].includes(b.type) ? b.type : 'none', ser: lcdNum(b.ser ?? NaN, 1, 99, null), par: lcdNum(b.par ?? NaN, 1, 999, null), vf: lcdNum(b.vf, 0.5, 9.9, 3, 2), ifmA: lcdNum(b.ifmA, 1, 2000, 60, 1),
     zones: lcdNum(b.zones, 1, 9999, 48), drivers: lcdNum(b.drivers ?? NaN, 1, 8, null), ch: lcdNum(b.ch ?? NaN, 1, 128, null),
     card: b.card === true, // LM5
-    cnHide: b.cnHide === true, // LM13b: the backlight module is not drawn; its contacts sit on the glass edge
+    cnHide: b.cnHide === true, // LM13b/d: the backlight module is not drawn and has no external pins (its pin list is kept)
     show: b.show && typeof b.show === 'object' ? Object.fromEntries(LCD_SHOW_KEYS.map(k => [k, b.show[k] === true])) : null, // LM12a: what the module shows (null = by type)
     rel: [1, 2, 3].includes(+b.rel) ? +b.rel : b.alt === true ? 1 : 3, label: typeof b.label === 'string' ? b.label.trim().slice(0, 24) : '',
     pins, types: pins && Array.isArray(b.types) ? pins.map((_, j) => LCD_KINDS.includes(b.types[j]) ? b.types[j] : '') : null };
@@ -58,7 +58,7 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   // bottom edges: they sit in a band next to the glass, written across, and the pins run along below them.
   const items = list.map(x => {
     const bs = lcdBluSide(z.side, x.bl.rel), pins = lcdBluPins(x.bl), across = bs === 't' || bs === 'b', direct = x.bl.type === 'direct', hid = x.bl.cnHide === true;
-    if (hid) return { ...x, side: bs, pins, rows: pins.length, across, hid, band: 0, hdr: 1, sum: [], first: 1, H: (pins.length + 1) * P, A: across ? z.pw : z.ph, CW0: 0 }; // LM13b: stubs only
+    if (hid) return { ...x, side: bs, pins: [], rows: 0, across, hid, band: 0, hdr: 0, sum: [], first: 0, H: 0, A: across ? z.pw : z.ph, CW0: 0 }; // LM13d: no module, no pins (the BLU layer stays)
     // LM13a: text and room × kc (title 12, summary and pill 10, pins 11 px at 100%)
     const e = lcdBlEff(x.bl), title = (x.bl.label || x.auto).length + 1 + lcdCnLabel(n.afLcd, 'blu' + x.b, 'CN3').length, drv = lcdShows(x.bl).drv ? `LED DRV ×${e.drivers} · ${e.ch}ch`.length : 0, sum = lcdBluShown(x.bl), sumF = getComputedStyle(document.body).fontFamily, words = Math.max(title * 8.4 + 20, drv * 6.6 + 26, ...sum.map(l => lcdTextWidth(l, 10, 400, sumF) + 24)) * kc, sumRows = Math.ceil(sum.length * 14 * kc / P); //
     const pinW = Math.max(4, ...pins.map(p => p.name.length + (p.type === 'bus' ? 4 : 0))) * 7 * kc;
@@ -74,7 +74,8 @@ lcdGeomSteps.push(function bluGeom(n, z) {
   z.pad[ax] = Math.max(z.pad[ax], off + lab); z.pad[ay] = Math.max(z.pad[ay], off);
   // connectors: outermost on their edge (past the IC connectors there); two on one edge share it (at ⅓ and ⅔)
   for (const side of ['l', 't', 'r', 'b']) {
-    const g = items.filter(x => x.side === side); if (!g.length) continue;
+    for (const x of items) if (x.hid && x.side === side) Object.assign(x, { P, STUB: 0, CW: 0, F: 0, out: 0, top: 0, ax, ay, off, lab, layer: x.b, kc }); // LM13d
+    const g = items.filter(x => x.side === side && !x.hid); if (!g.length) continue;
     const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side] + (CW ? up(20 * kc) : 0), out = STUB + CW + F;
     g.forEach((x, q) => { const A = x.A; let top = R(A * (q + 1) / (g.length + 1) - x.H / 2); if (x.H <= A && g.length === 1) top = Math.max(0, Math.min(R(A - x.H), top));
       top += R(+(n.afLcd.cnOff?.['blu' + x.b]) || 0); // LM9b: dragged along the edge
@@ -121,7 +122,7 @@ function lcdDrawBlu(n, z, ctx, B, cnNo) {
     under.push(`<text class="lcd-blu-label" x="${lx}" y="${ly}" font-family="${ctx.fontAttr}" font-size="${10 * Math.max(1, k)}" font-weight="700" fill="#55657A" stroke="none" text-anchor="middle" dominant-baseline="central"${side === 'l' || side === 'r' ? ` transform="rotate(90 ${lx} ${ly})"` : ''}>${ctx.esc(bl.label || B.auto + (two ? (B.layer ? T('（右）', ' (right)') : T('（左）', ' (left)')) : '') + '・' + kind)}</text>`); }
   // LM9: the module box (see the geometry step)
   const K = B.kc || 1;
-  if (B.hid) { B.pins.forEach((pin, j) => { const v = B.top + (j + B.first) * B.P; over.push(`<path class="lcd-stub" d="M${P(0, v).join(' ')}L${P(B.out, v).join(' ')}" fill="none" stroke="#2A3A4B" stroke-width="1.2"/>`); }); return { under: under.join(''), over: over.join('') }; } // LM13b: from the glass edge
+  if (B.hid) return { under: under.join(''), over: '' }; // LM13d: only the BLU layer
   const nameAnchor = { l: 'start', r: 'end', t: 'end', b: 'start' }[B.side], title = `${lcdCnLabel(n.afLcd, 'blu' + B.b, 'CN' + cnNo)}・${bl.label || B.auto}`, e = lcdBlEff(bl), drv = `LED DRV ×${e.drivers} · ${e.ch}ch`;
   const flat = (u, v, s0, o) => { const [x, y] = P(u, v); return `<text x="${x}" y="${y}" font-family="${ctx.fontAttr}" font-size="${o.px}" font-weight="${o.w || 400}" fill="${o.fill}" stroke="none" text-anchor="middle" dominant-baseline="central"${o.cls ? ` class="${o.cls}"` : ''}>${ctx.esc(s0)}</text>`; };
   if (B.across) {
@@ -171,7 +172,8 @@ lcdPanelSteps.push(function bluPanel(n, body) {
   body.append(lcdSeg(T('型式', 'Type'), [['none', T('無', 'None')], ['direct', T('直下式', 'Direct')], ['edge', T('側入式', 'Edge')]], bl.type, v => { if (!bl.pins && bl.type !== 'none' && v !== 'none') lcdRemapPins(n, CN, LCD_BL_DEF[bl.type].map(x => x[0]), LCD_BL_DEF[v].map(x => x[0])); lcdBl(n, { type: v }, v === 'none' ? T('已移除背光。', 'Backlight removed.') : v === 'direct' ? T('背光改為直下式（LED Driver 在模組內）。', 'Direct-lit backlight (LED Driver in the module).') : T('背光改為側入式（LED Driver 在外部）。', 'Edge-lit backlight (external LED Driver).')); }));
   if (bl.type === 'none') return;
   { const l = document.createElement('label'); l.className = 'af41-check af50-blushow'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !bl.cnHide; // LM13b
-    cb.onchange = () => lcdBl(n, { cnHide: !cb.checked }, cb.checked ? T('已顯示背光模塊。', 'Backlight module shown.') : T('已收起背光模塊：線從玻璃邊直接接出，接線不變。', 'Backlight module hidden: wires leave the glass edge; connections unchanged.'));
+    cb.onchange = () => lcdBl(n, { cnHide: !cb.checked }, cb.checked ? T('已顯示背光模塊。', 'Backlight module shown.') : T('已收起背光模塊（沒有對外接點；腳位設定保留）。', 'Backlight module hidden (no external pins; the pin list is kept).'));
+    l.title = T('收起後不畫背光模塊，也沒有對外接點；已接的線會一起刪除（可復原）。', 'Hidden: no backlight module and no external pins; wires on them are deleted (undo available).');
     l.append(cb, document.createTextNode(T('顯示背光模塊（BLU 連接器）', 'Show the backlight module (BLU connector)'))); body.append(l); }
   // LM8g: the BLU name (layer label and connector title); automatic: "BLU・直下式" / "BLU"
   body.append(lcdField(T('BLU 名稱', 'BLU name'), bl.label || '', AUTO + '・' + (bl.type === 'direct' ? T('直下式', 'direct-lit') : T('側入式', 'edge-lit')), v => lcdBl(n, { label: v }, v ? T('已更新 BLU 名稱。', 'BLU name updated.') : T('BLU 名稱改回自動。', 'BLU name is automatic again.')), 'af50-blu-name'));

@@ -69,29 +69,45 @@ describe('LCD module connectors scale and can be hidden (LM13)', () => {
     expect(r.pitch).toBe(20);
   });
 
-  it('hidden: no connector or backlight module drawn, contacts on the glass edge, wire and pins kept; one undo step each; saved', async () => {
+  it('hidden (LM13d): no connector or backlight module and no external pins; the wire on them goes (said, undo brings it back); pin lists kept; saved', async () => {
     await set(app, { scale: 1 }); const a = await look(app);
     const steps = await app.eval(async () => { const n = model.nodes.find(x => x.afSym === 'lcd'); select({ type: 'node', id: n.id }); await new Promise(r => setTimeout(r, 250));
       const s0 = past.length; document.querySelector('#inspector .af50-cnshow input').click(); await new Promise(r => setTimeout(r, 150));
-      const s1 = past.length; document.querySelector('#inspector .af50-blushow input').click(); await new Promise(r => setTimeout(r, 150)); return [s1 - s0, past.length - s1]; });
+      const note = document.getElementById('notice').textContent;
+      const s1 = past.length; document.querySelector('#inspector .af50-blushow input').click(); await new Promise(r => setTimeout(r, 150)); return [s1 - s0, past.length - s1, note]; });
     const r = await look(app);
-    expect(steps).toEqual([1, 1]);
+    expect(steps.slice(0, 2)).toEqual([1, 1]);
+    expect(steps[2]).toMatch(/1 條接在已移除腳位上的線已刪除/);
     expect(r.a).toEqual({ cnHide: true, bl: true });
     expect(r.cn).toBe(0);
     expect(r.module).toBe(0);
     expect(r.pin).toEqual([]);
-    expect(r.ports).toBe(a.ports);
-    expect(r.wire).toBe(true);
+    expect(r.ports).toBe(0);
+    expect(r.wire).toBe(false);
     expect(r.w).toBeLessThan(a.w);
+    const pins = await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return [n.afLcd.pins[0].length, window.afLcd.bluPins(n).length]; });
+    expect(pins).toEqual([6, 3]);
     const saved = await app.eval(() => projectData());
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(900);
     const b = await look(app);
     expect(b.a).toEqual({ cnHide: true, bl: true });
-    expect(b.wire).toBe(true);
+    expect(b.ports).toBe(0);
     const svg = await app.eval(() => exportSvgDocument(false).source);
     expect(svg).not.toContain('lcd-cn"');
-    expect(svg).toContain('lcd-stub');
+    expect(svg).not.toContain('lcd-stub');
+    // shown again: the pins come back from the kept lists
+    await set(app, { cnHide: false }, { cnHide: false }); const c = await look(app);
+    expect(c.ports).toBe(a.ports);
     expect(app.errors).toEqual([]);
+  });
+
+  it('hiding with a wire, then undo: the wire is back on VDD', async () => {
+    await app.eval(async () => { const n = model.nodes.find(x => x.afSym === 'lcd'), p = n.ports.find(q => q.afCn === 0 && q.name === 'VDD');
+      model.edges.push({ id: 'w1', a: { node: 'src', port: model.nodes.find(x => x.id === 'src').ports[0].id }, b: { node: n.id, port: p.id }, kind: 'power', name: 'VDD' }); render(); commit();
+      select({ type: 'node', id: n.id }); await new Promise(r => setTimeout(r, 250)); document.querySelector('#inspector .af50-cnshow input').click(); await new Promise(r => setTimeout(r, 150)); undo(); await new Promise(r => setTimeout(r, 300)); });
+    const r = await look(app);
+    expect(r.wire).toBe(true);
+    expect(r.a.cnHide).toBe(false);
   });
 });
