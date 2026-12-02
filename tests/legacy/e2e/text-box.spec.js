@@ -121,3 +121,24 @@ for (const [label, type] of DESIGNS) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const [label, type] of DESIGNS) {
+  test(`${label}: the status bar follows the text tool (TX6)`, async ({ page }) => {
+    const { app, errors, f } = await open(page, type);
+    const notice = () => f.evaluate(() => document.getElementById('notice').textContent);
+    await app.getByRole('button', { name: '新增文字' }).click();
+    expect(await notice()).toBe('點擊畫布空白處輸入文字；Esc 取消。');
+    await page.mouse.click(700, 300);
+    await expect.poll(notice).toBe('已新增文字框：直接輸入，按 Esc 或點別處結束。');
+    await expect(app.locator('.af2-status-notice')).toHaveText('已新增文字框：直接輸入，按 Esc 或點別處結束。'); // the shell's status bar shows it
+    await page.keyboard.type('note');
+    await page.keyboard.press('Escape');
+    await expect.poll(notice).toBe('');
+    // the tool turned on and cancelled with Esc
+    await app.getByRole('button', { name: '新增文字' }).click();
+    await page.keyboard.press('Escape');
+    await expect.poll(notice).toBe('文字工具已關閉。');
+    expect(await texts(f)).toEqual(['note']);
+    expect(errors).toEqual([]);
+  });
+}
