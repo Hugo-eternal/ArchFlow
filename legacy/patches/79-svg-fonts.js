@@ -1,6 +1,6 @@
 /**
  * @patch AU5
- * @title SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同
+ * @title SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同；AU14：下載的 SVG 有 <title>（專案 - 設計）
  * @layer engine
  */
 /* AU5 (impeccable audit 2026-11-30): an exported SVG only named its font, so on a computer without Source Han Sans TC
@@ -37,6 +37,17 @@ function afSvgFonts(source) {
   const i = source.indexOf('>', source.indexOf('<svg')); if (i < 0) return source;
   return source.slice(0, i + 1) + '<defs><style type="text/css"><![CDATA[' + css + ']]></style></defs>' + source.slice(i + 1);
 }
+// AU14: the downloaded SVG gets a <title> (project - design, as the file name, B15) as its first child, so viewers and
+// screen readers name the image. Only the download: the preview, the PNG and the golden exports are unchanged.
+function svgTitle(source) {
+  if (typeof source !== 'string' || /^<svg[^>]*>\s*<title[\s>]/.test(source)) return source;
+  const p = String(projectMeta?.name || '').trim(), d = String(currentDesign?.()?.name || '').trim();
+  const text = (p && p !== d ? p + ' - ' + d : d || p).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  if (!text) return source;
+  const i = source.indexOf('>', source.indexOf('<svg')); if (i < 0) return source;
+  return source.slice(0, i + 1) + '<title>' + text + '</title>' + source.slice(i + 1);
+}
+function afSvgDownload(source) { return svgTitle(afSvgFonts(source)); }
 function syncSvgFontRow() {
   const anchor = document.getElementById('v2fLegendRow') || document.getElementById('transparentExport')?.parentElement; if (!anchor) return null;
   let row = document.getElementById('v2fSvgFontRow');
@@ -56,4 +67,5 @@ function syncSvgFontRow() {
 document.getElementById('exportFormat')?.addEventListener('change', syncSvgFontRow);
 document.getElementById('exportBtn')?.addEventListener('click', syncSvgFontRow, true);
 window.afSvgFonts = afSvgFonts;
+window.afSvgDownload = afSvgDownload;
 window.afExportSvgFonts = { sync: syncSvgFontRow, on: svgFontsOn, faces: () => fontFaces().map(f => [f.lo, f.hi]), weights: usedWeights };

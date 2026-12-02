@@ -360,7 +360,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] AU11 P2 三個對話框沒有名稱：`designManagerDialog`、`ggCheckDialog`、`scheduleSnapDialog`（補 `aria-labelledby`）
 - [x] AU12 P2 點擊範圍小於 24 px：選取列配色點 18×18、「個別設定」52×17、「還原預設」60×23
 - [x] AU13 P2 起始畫面小工具卡片蓋住示意圖下方說明（1440×900）
-- [ ] AU14 P3 `.gg-help` 11 px；Gamma Tuner 預留文字 2.1:1、空狀態卡片套卡片；匯出 SVG 沒有 `<title>`
+- [x] AU14 P3 `.gg-help` 11 px；Gamma Tuner 預留文字 2.1:1、空狀態卡片套卡片；匯出 SVG 沒有 `<title>`
 - 不改（審核結論）：方塊上緣類別色條、左側清單選中的側邊色條雖被偵測器標為 AI 樣式，但有實際功能，保留。
 
 
