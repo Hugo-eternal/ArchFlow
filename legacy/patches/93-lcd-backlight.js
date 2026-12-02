@@ -69,6 +69,7 @@ lcdGeomSteps.push(function bluGeom(n, z) {
     const g = items.filter(x => x.side === side); if (!g.length) continue;
     const CW = Math.max(...g.map(x => x.CW0)), F = z.pad[side] + up(20), out = STUB + CW + F;
     g.forEach((x, q) => { const A = x.A; let top = R(A * (q + 1) / (g.length + 1) - x.H / 2); if (x.H <= A && g.length === 1) top = Math.max(0, Math.min(R(A - x.H), top));
+      top += R(+(n.afLcd.cnOff?.['blu' + x.b]) || 0); // LM9b: dragged along the edge
       if (q && top < g[q - 1].top + g[q - 1].H) top = up(g[q - 1].top + g[q - 1].H);
       Object.assign(x, { P, STUB, CW, F, out, top, ax, ay, off, lab, layer: x.b }); });
     z.pad[side] = out;

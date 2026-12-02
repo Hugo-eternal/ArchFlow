@@ -76,7 +76,9 @@ lcdGeomSteps.push(function driversGeom(n, z) {
   }
   // packing pushed some connectors along: shift the run back by the mean push, so the offsets are shared evenly
   const push = cns.reduce((t, c) => t + c.top - c.want, 0) / mc, back = R(push); if (back) for (const c of cns) c.top -= back;
-  const lo = Math.min(0, cns[0].top), hi = Math.max(A, cns.at(-1).top + cns.at(-1).H);
+  // LM9b: a connector dragged along the edge keeps its offset (afLcd.cnOff['cn' + i]); the next one never overlaps it
+  cns.forEach((c, q) => { c.top += R(+(a.cnOff?.['cn' + c.i]) || 0); if (q && c.top < cns[q - 1].top + cns[q - 1].H) c.top = up(cns[q - 1].top + cns[q - 1].H); });
+  const lo = Math.min(0, Math.min(...cns.map(c => c.top))), hi = Math.max(A, ...cns.map(c => c.top + c.H));
   const out = STUB + CW + F, before = -lo, after = hi - A;
   if (z.side === 'l' || z.side === 'r') { z.pad[z.side] += out; z.pad.t += before; z.pad.b += after; } else { z.pad[z.side] += out; z.pad.l += before; z.pad.r += after; }
   // ICs in the glass edge band
