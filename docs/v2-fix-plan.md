@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
 - **2026-12-02 SF9 完成**（補丁 `86-compact-arrange.js`／`window.afArrange`；slideInfo 動作清單 L10424 加按鈕，中英）。四欄以上的圖（入門電源樹、車用顯示器）單靠間距仍放不進 16:9，需要拆頁（SF2）或縮短名稱。快速檢查：patches、locales、pack；unit arrange.compact、slide.frame、readability；E2E slide-frame。下一項 LM13a。
 - **2026-12-02 SF6 完成**（L3366，中英；說明字級不改：實際大小下已約 14.7 pt）。快速檢查：patches、locales、pack；unit templates、templates.zoom、wire-kind、golden、slide.frame；E2E start-screen、smoke。下一項 SF9。
 - **2026-12-02 SF4 完成**（改到匯出管線 `pageExportDocument` → 推送前要跑完整驗證；快速檢查：patches、locales、pack；unit slide.frame、readability、export.legend；E2E slide-frame、export-dialog、export-layout）。入門範本在實際大小下超出框（高 740 對 540），SF6／SF9 處理。下一項 SF6。

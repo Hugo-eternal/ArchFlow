@@ -44,6 +44,8 @@ describe('LCD module (LM1)', () => {
   it('the panel edits name, subtitle, size, orientation and the active area; the name follows the size until edited', async () => {
     const r = await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), n = model.nodes.find(x => x.afSym === 'lcd'), out = {};
+      // room to grow to 40": right of everything else (where the insert lands depends on the example's layout, SF6)
+      n.x = Math.max(...model.nodes.filter(o => o !== n).map(o => o.x + size(o).w)) + 200; n.y = 0; render(); commit();
       select({ type: 'node', id: n.id }); await wait(300);
       const P = () => document.getElementById('inspector'), field = c => P().querySelector(`.${c} input`), set = async (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('blur')); await wait(150); };
       const btn = t => [...P().querySelectorAll('.af50-lcd-panel button')].find(b => b.textContent.trim() === t);
