@@ -69,3 +69,33 @@ for (const [label, type] of DESIGNS) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const [label, type] of DESIGNS) {
+  test(`${label}: a text box left empty is removed (TX4)`, async ({ page }) => {
+    const { app, errors, f } = await open(page, type);
+    await place(page, app, 700, 300, 'keep');
+    await page.keyboard.press('Escape');
+    const steps = await f.evaluate(() => past.length);
+    // placed and left with Esc: gone, and no undo step left behind
+    await place(page, app, 500, 600);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => texts(f)).toEqual(['keep']);
+    expect(await f.evaluate(() => [past.length, selection])).toEqual([steps, null]);
+    // placed, typed, erased, then the canvas pressed: gone
+    await place(page, app, 500, 600, 'ab');
+    await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace');
+    await page.mouse.click(1000, 750);
+    await expect.poll(() => texts(f)).toEqual(['keep']);
+    expect(await f.evaluate(() => past.length)).toBe(steps);
+    // an existing box emptied on the canvas: removed as one undo step, Ctrl+Z brings it back
+    const c = await boxCentre(app, 0);
+    await page.mouse.dblclick(c.x, c.y);
+    await page.keyboard.press('Control+a'); await page.keyboard.press('Delete');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => texts(f)).toEqual([]);
+    expect(await app.locator('.free-text').count()).toBe(0);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => texts(f)).toEqual(['keep']);
+    expect(errors).toEqual([]);
+  });
+}
