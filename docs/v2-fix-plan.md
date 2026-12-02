@@ -317,6 +317,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
 - **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
+- **2026-12-02 LM4 完成**（背光，補丁 `93-lcd-backlight.js`；BLU 接點 `afCn: 9`；接點擴充點改為回傳接點、由 90 統一刪線）。**完整驗證通過**（3dd8ac7：單元＋golden 285 項、E2E 全過）。下一步 LM5（說明卡＋連接器旁摘要；評估公式在 `lcdBluEval`），再 LM6（GOA 帶），完成後發 V2.14.0。
 - **2026-12-02 LM2b、LM3 完成**（FPC 置中；合併 FPC、LVDS 2 Port、Cascade SYNC，補丁 `92-lcd-fpc-lvds.js`；連接器由 91 的 `lcdConns`／`lcdConnSteps` 產生）。**完整驗證通過**（e8c556d：單元＋golden 279 項、E2E 全過）。下一步 LM4 背光，之後 LM5、LM6（GOA 帶，使用者選 A）。
 - **2026-12-02 LM2 完成**（驅動 IC、FPC、連接器；補丁 `91-lcd-drivers.js`，接在 90 的擴充點 `lcdCleanSteps`／`lcdGeomSteps`／`lcdLayoutSteps`／`lcdDrawSteps`／`lcdPanelSteps`／`lcdValidateSteps`）。使用者決定不提供 Gate IC（閘極由 GOA 驅動），並詢問 GOA 線路的呈現方式（待使用者選擇，見對話；可作為新項目 LM6）。**完整驗證通過**（17ee81e：單元＋golden 273 項、E2E 全過）。LM3 下一步：合併一條 FPC、LVDS 2 Port、Cascade SYNC。
 - **2026-12-02 LM1b 完成**（使用者要求：LCD 模組等比例縮放，`afLcd.scale`，右下角把手與面板比例欄位）。**完整驗證通過**（單元＋golden 265 項、E2E 全過）。
