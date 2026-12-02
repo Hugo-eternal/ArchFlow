@@ -156,17 +156,17 @@ function lcdRemapPins(n, i, before, after) {
     if (j < 0) { p.afPin = -1; continue; } taken.add(j); p.afPin = j;
   }
 }
-function lcdSection(body, title) { const h = document.createElement('div'); h.className = 'section-title af50-sec'; h.textContent = title; body.append(h); }
-lcdPanelSteps.push(function driversPanel(n, body) {
+const lcdSection = lcdGroup; // categories of the module panel (90-lcd-module.js)
+lcdPanelSteps.push(function driversPanel(n, root) {
   const a = n.afLcd;
-  lcdSection(body, T('驅動 IC', 'Driver ICs'));
+  let body = lcdSection(root, 'ic', T('驅動 IC', 'Driver ICs'));
   body.append(lcdSeg(T('數量', 'Count'), [[1, '1'], [2, '2'], [3, '3']], a.ics, v => lcdApply(n, { ics: v }, T(`驅動 IC 改為 ${v} 顆。`, `${v} driver IC(s).`))));
   { const row = lcdSeg(T('位置', 'Edge'), [['l', T('左', 'Left')], ['r', T('右', 'Right')], ['t', T('上', 'Top')], ['b', T('下', 'Bottom')]], a.side, v => lcdApply(n, { side: v }, T('已移動驅動 IC 所在的玻璃邊。', 'Driver ICs moved to another edge.'))); row.classList.add('af50-sides'); body.append(row); }
   { const q = document.createElement('div'); q.className = 'af24-presets af50-sizes af50-icbase'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', T('IC 種類', 'IC type'));
     for (const b0 of LCD_IC_BASES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = b0; b.setAttribute('aria-pressed', String(a.icBase === b0)); b.onclick = () => lcdApply(n, { icBase: b0, icNames: ['', '', ''] }, T(`驅動 IC 改為 ${b0}。`, `Driver ICs set to ${b0}.`)); q.append(b); }
     body.append(q); }
   for (let i = 0; i < a.ics; i++) body.append(lcdField(T(`IC ${i + 1} 名稱`, `IC ${i + 1} name`), a.icNames[i] || '', lcdIcName({ ...a, icNames: [] }, i), v => { const names = [...a.icNames]; names[i] = v === lcdIcName({ ...a, icNames: [] }, i) ? '' : v; lcdApply(n, { icNames: names }, T('已更新 IC 名稱。', 'IC name updated.')); }, 'af50-icname'));
-  lcdSection(body, T('FPC 與連接器', 'FPC and connectors'));
+  body = lcdSection(root, 'fpc', T('FPC 與連接器', 'FPC and connectors'));
   const conns = lcdConns(a); if (lcdCnTab >= conns.length) lcdCnTab = 0;
   if (conns.length > 1) { const tabs = lcdSeg(T('連接器', 'Connector'), conns.map((c, q) => [q, 'CN' + (c.i + 1)]), lcdCnTab, v => { lcdCnTab = v; inspector(); }); tabs.classList.add('af50-cntabs'); body.append(tabs); }
   { const cn = conns[lcdCnTab], i = cn.i, cur = cn.pins, l = document.createElement('label'); l.className = 'af41-names af50-pins'; const cap = document.createElement('span'); cap.textContent = T(`CN${i + 1} 腳位名稱（一行一腳）`, `CN${i + 1} pin names (one per line)`);

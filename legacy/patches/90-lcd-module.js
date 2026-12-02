@@ -202,13 +202,22 @@ function lcdField(label, value, ph, save, cls) {
   i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); done(); } if (ev.key === 'Escape') { i.value = value; i.blur(); } });
   i.addEventListener('blur', done); l.append(cap, i); return l;
 }
+/** A collapsible category inside the module's panel (面板／驅動 IC／FPC 與連接器／背光); open unless the user closed it
+ *  (remembered for the session). Not an .fb-group, so the shell's own group handling leaves it alone. */
+const lcdOpen = new Map();
+function lcdGroup(root, key, title) {
+  const d = document.createElement('details'); d.className = 'af50-group'; d.dataset.lcdGroup = key; d.open = lcdOpen.get(key) ?? true;
+  const s = document.createElement('summary'); s.textContent = title; const b = document.createElement('div'); b.className = 'af50-gbody';
+  d.addEventListener('toggle', () => lcdOpen.set(key, d.open)); d.append(s, b); root.append(d); return b;
+}
 function lcdPanel(n, panel) {
   if (!n.afLcd) return; const a = n.afLcd;
   // the inspector's basic group (open like any block's) holds the module's fields; its own fields and the other groups are hidden
   for (const d of panel.querySelectorAll(':scope > details.fb-group')) if (d.dataset.fbGroup !== 'basic') d.hidden = true;
   const sec = panel.querySelector(':scope > details[data-fb-group="basic"]'); if (!sec || sec.querySelector('.af50-name')) return;
-  sec.classList.add('af50-lcd-panel'); sec.open = true; const sm = sec.querySelector(':scope > summary'); if (sm) sm.textContent = T('面板基本資料', 'Panel basics'); // the shell opens the group whose title has 基本資料／Basic (L10374)
-  const body = sec.querySelector(':scope > .fb-group-body') || sec; for (const c of [...body.children]) c.hidden = true;
+  sec.classList.add('af50-lcd-panel'); sec.open = true; const sm = sec.querySelector(':scope > summary'); if (sm) sm.textContent = T('LCD 模組基本資料', 'LCD module basics'); // the shell opens the group whose title has 基本資料／Basic (L10374)
+  const root = sec.querySelector(':scope > .fb-group-body') || sec; for (const c of [...root.children]) c.hidden = true;
+  const body = lcdGroup(root, 'panel', T('面板', 'Panel'));
   // name: automatic from the size until edited; "back to automatic" when edited
   const name = lcdField(T('名稱', 'Name'), a.nameAuto ? '' : a.name, lcdAutoName(a), v => lcdApply(n, v && v !== lcdAutoName(a) ? { name: v, nameAuto: false } : { name: '', nameAuto: true }, T('已更新面板名稱。', 'Panel name updated.')), 'af50-name');
   body.append(name);
@@ -237,8 +246,8 @@ function lcdPanel(n, panel) {
   body.append(lcdSeg(T('方向', 'Orientation'), [['v', T('直式', 'Portrait')], ['h', T('橫式', 'Landscape')]], a.orient, v => lcdApply(n, { orient: v }, v === 'h' ? T('改為橫式。', 'Now landscape.') : T('改為直式。', 'Now portrait.'))));
   { const row = document.createElement('div'); row.className = 'af24-orient'; const l = document.createElement('span'); l.textContent = T('旋轉', 'Turn'); const b = document.createElement('button'); b.type = 'button'; b.className = 'af24-flip af24-turn'; b.textContent = T('↻ 旋轉 90°', '↻ Turn 90°'); b.onclick = () => lcdRotate(n); row.append(l, b); body.append(row); }
   { const l = document.createElement('label'); l.className = 'af41-check af50-aa'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.aa; cb.onchange = () => lcdApply(n, { aa: cb.checked }, cb.checked ? T('顯示有效區與對角尺寸。', 'Showing the active area and diagonal.') : T('隱藏有效區與對角尺寸。', 'Active area and diagonal hidden.')); l.append(cb, document.createTextNode(T('有效區與對角尺寸', 'Active area and diagonal'))); body.append(l); }
-  for (const f of lcdPanelSteps) f(n, body);
-  const tip = document.createElement('p'); tip.className = 'af23-hint'; tip.textContent = T('拖曳右下角等比例縮放；按 R 順時針旋轉 90°（文字保持正向）。從連接器腳位拉線接到其他方塊。', 'Drag the bottom-right corner to scale it proportionally; press R to turn it 90° clockwise (text stays upright). Wire from the connector pins to other blocks.'); body.append(tip);
+  for (const f of lcdPanelSteps) f(n, root);
+  const tip = document.createElement('p'); tip.className = 'af23-hint'; tip.textContent = T('拖曳右下角等比例縮放；按 R 順時針旋轉 90°（文字保持正向）。從連接器腳位拉線接到其他方塊。', 'Drag the bottom-right corner to scale it proportionally; press R to turn it 90° clockwise (text stays upright). Wire from the connector pins to other blocks.'); root.append(tip);
 }
 
 /* ---------- saved files keep the module ---------- */
@@ -252,5 +261,5 @@ afValidatePost[afValidatePost.length] = function lcdStep(__r, raw) {
   } catch (e) { console.warn('lcd validate', e); }
   return c;
 };
-{ const css = document.createElement('style'); css.id = 'v2f-lcd-css'; css.textContent = '.af50-field{display:block;margin:0 0 10px}.af50-field>span{display:block;font-size:12px;color:#405366;margin-bottom:4px}.af50-field input{width:100%;box-sizing:border-box}.af50-auto{margin:-4px 0 12px!important;width:auto!important}.af50-inch input{width:96px!important;margin:0!important}.af50-sizes{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 12px}.af50-sizes button{min-width:0!important;padding:0 8px!important;height:26px}.af50-sizes button[aria-pressed=true]{background:#14202C!important;color:#fff!important;border-color:#14202C!important}.af50-lcd-panel .af24-orient{margin:0 0 10px}.af50-scale input{width:96px!important;margin:0!important}#blocks .block.af24-sym>.af50-resize{display:none!important;position:absolute!important;right:-7px!important;bottom:-7px!important;left:auto!important;top:auto!important;width:12px!important;height:12px!important;padding:0!important;margin:0!important;border:1.5px solid #2B5C8A!important;border-radius:3px!important;background:#fff!important;cursor:nwse-resize!important;pointer-events:auto!important;z-index:5!important;box-sizing:border-box!important;transform:none!important}#blocks .block.af24-sym>.af50-resize::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}#blocks .block.af24-sym.selected>.af50-resize,#blocks .block.af24-sym.ux-selected>.af50-resize{display:block!important}'; document.head.append(css); }
+{ const css = document.createElement('style'); css.id = 'v2f-lcd-css'; css.textContent = '.af50-field{display:block;margin:0 0 10px}.af50-field>span{display:block;font-size:12px;color:#405366;margin-bottom:4px}.af50-field input{width:100%;box-sizing:border-box}.af50-auto{margin:-4px 0 12px!important;width:auto!important}.af50-inch input{width:96px!important;margin:0!important}.af50-sizes{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 12px}.af50-sizes button{min-width:0!important;padding:0 8px!important;height:26px}.af50-sizes button[aria-pressed=true]{background:#14202C!important;color:#fff!important;border-color:#14202C!important}.af50-lcd-panel .af24-orient{margin:0 0 10px}.af50-group{border-top:1px solid #E3E8EE;margin:0}.af50-group:first-of-type{border-top:0}.af50-group>summary{cursor:pointer;padding:10px 0;font-size:13px;font-weight:700;color:#14202C;list-style:none;display:flex;align-items:center;gap:6px}.af50-group>summary::before{content:"▸";color:#55657A;font-size:11px;transition:transform .15s}.af50-group[open]>summary::before{transform:rotate(90deg)}.af50-group>summary::-webkit-details-marker{display:none}.af50-gbody{padding:0 0 10px}.af50-scale input{width:96px!important;margin:0!important}#blocks .block.af24-sym>.af50-resize{display:none!important;position:absolute!important;right:-7px!important;bottom:-7px!important;left:auto!important;top:auto!important;width:12px!important;height:12px!important;padding:0!important;margin:0!important;border:1.5px solid #2B5C8A!important;border-radius:3px!important;background:#fff!important;cursor:nwse-resize!important;pointer-events:auto!important;z-index:5!important;box-sizing:border-box!important;transform:none!important}#blocks .block.af24-sym>.af50-resize::after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%)}#blocks .block.af24-sym.selected>.af50-resize,#blocks .block.af24-sym.ux-selected>.af50-resize{display:block!important}'; document.head.append(css); }
 window.afLcd = { shape: lcdShape, decorate: lcdDecorate, panel: lcdPanel, layout: lcdLayout, rotate: lcdRotate, geom: lcdGeom, name: n => lcdName(n.afLcd), clean: lcdClean, sizes: LCD_SIZES };

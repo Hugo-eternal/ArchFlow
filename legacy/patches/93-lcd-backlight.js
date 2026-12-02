@@ -112,7 +112,7 @@ function lcdNumField(label, value, opt, save) {
 const lcdBl = (n, patch, msg) => lcdApply(n, { bl: { ...n.afLcd.bl, ...patch } }, msg);
 lcdPanelSteps.push(function bluPanel(n, body) {
   const a = n.afLcd, bl = a.bl;
-  lcdSection(body, T('背光', 'Backlight'));
+  body = lcdSection(body, 'bl', T('背光', 'Backlight'));
   body.append(lcdSeg(T('型式', 'Type'), [['none', T('無', 'None')], ['direct', T('直下式', 'Direct')], ['edge', T('側入式', 'Edge')]], bl.type, v => { if (!bl.pins && bl.type !== 'none' && v !== 'none') lcdRemapPins(n, LCD_BLU_CN, LCD_BL_DEF[bl.type].map(x => x[0]), LCD_BL_DEF[v].map(x => x[0])); lcdBl(n, { type: v }, v === 'none' ? T('已移除背光。', 'Backlight removed.') : v === 'direct' ? T('背光改為直下式（LED Driver 在模組內）。', 'Direct-lit backlight (LED Driver in the module).') : T('背光改為側入式（LED Driver 在外部）。', 'Edge-lit backlight (external LED Driver).')); }));
   if (bl.type === 'none') return;
   const grid = document.createElement('div'); grid.className = 'af50-numgrid';
