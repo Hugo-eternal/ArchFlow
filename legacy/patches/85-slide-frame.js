@@ -233,7 +233,7 @@ function slideFix() {
   const len0 = past.length, a = drawSlide(); if (!a) return null; const ptBefore = a.pt, overBefore = a.over;
   const quiet = fn => { const n0 = window.notify; window.notify = () => {}; try { return fn(); } finally { window.notify = n0; } };
   let r = a;
-  if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afArrange?.compact(); }); r = drawSlide() || r; }
+  if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afBlocks?.repitch(model.nodes, true); window.afArrange?.compact(); }); r = drawSlide() || r; } // BD3: ports by content too
   if (!c.fit && r.outside && r.over >= .999) { const at = slideCentre(c); model.afSlide = { ...model.afSlide, ...at }; commit(); r = drawSlide() || r; } // SF10: then the frame goes over the content
   if (r.over >= .999 && r.pt < SLIDE_BODY) {
     const keep = JSON.stringify(model), lenB = past.length, f = Math.min(1.5, SLIDE_BODY / r.pt);
