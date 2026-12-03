@@ -39,12 +39,18 @@ describe('render with many blocks (AU3)', () => {
 
   // V2.14.0: 739 style recalculations for 100 blocks; now about 45 (14 layouts). The bound leaves room for timers
   // that run while the browser is loaded by other test workers.
+  // Stabilised (2026-12-03): the counters are cumulative for the page, so timers that fire during the CDP round trips
+  // (more of them while other test workers load the machine) were counted too — 196–273 instead of ~41 now and then.
+  // Timers only ever add to a count, so the smallest of five renders is what render() itself does.
   it('render() forces far fewer style / layout passes than blocks', async () => {
     const n = await app.eval(() => model.nodes.length);
-    const a = await metrics();
-    await app.eval(() => { render(); });
-    const b = await metrics();
-    const styles = b.RecalcStyleCount - a.RecalcStyleCount, layouts = b.LayoutCount - a.LayoutCount;
+    let styles = Infinity, layouts = Infinity;
+    for (let k = 0; k < 5; k++) {
+      const a = await metrics();
+      await app.eval(() => { render(); });
+      const b = await metrics();
+      styles = Math.min(styles, b.RecalcStyleCount - a.RecalcStyleCount); layouts = Math.min(layouts, b.LayoutCount - a.LayoutCount);
+    }
     expect(styles, `style recalcs for ${n} blocks`).toBeLessThan(n);
     expect(layouts, `layouts for ${n} blocks`).toBeLessThan(n);
   });
