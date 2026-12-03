@@ -11,16 +11,32 @@
 //   await app.close();
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import url from 'node:url';
 
 // Same font injection as index.html's afWithFont(): the embedded Source Han Sans TC
 // (AF_FONT_CSS on index.html line 3) is added before </head>, so text metrics — and
 // therefore block sizes, routes and exports — match the shipped file on any machine.
+// Speed: the font CSS is 5.7 MB of base64; parsing it inline costs about 0.9 s per page load.
+// The same font bytes are written once to files in the OS temp dir and the CSS points at them
+// (file:// URLs), so metrics are identical and each load is about twice as fast.
 let fontCss = null;
+function fileFonts(css) {
+  const dir = path.join(os.tmpdir(), 'archflow-test-fonts-' + crypto.createHash('sha1').update(css).digest('hex').slice(0, 12));
+  fs.mkdirSync(dir, { recursive: true });
+  let k = 0;
+  return css.replace(/url\(\s*["']?data:([^;,"')]+)(?:;[^,"')]*)?,([A-Za-z0-9+/=]+)["']?\s*\)/g, (m, mime, b64) => {
+    const file = path.join(dir, `font${k++}.${/woff2/.test(mime) ? 'woff2' : /woff/.test(mime) ? 'woff' : 'ttf'}`);
+    if (!fs.existsSync(file)) fs.writeFileSync(file + '.tmp' + process.pid, Buffer.from(b64, 'base64')), fs.renameSync(file + '.tmp' + process.pid, file);
+    return `url("${url.pathToFileURL(file).href}")`;
+  });
+}
 function withFont(html) {
   if (fontCss === null) {
     const line = fs.readFileSync('index.html', 'utf8').split('\n').find(l => l.startsWith('const AF_FONT_CSS='));
-    fontCss = JSON.parse(line.slice('const AF_FONT_CSS='.length, line.indexOf('";function afWithFont') + 1));
+    fontCss = fileFonts(JSON.parse(line.slice('const AF_FONT_CSS='.length, line.indexOf('";function afWithFont') + 1)));
   }
   const tag = '<style id="af2-fonts">' + fontCss + '</style>';
   const i = html.indexOf('</head>');

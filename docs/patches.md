@@ -21,9 +21,10 @@
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |
-| N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動 | `legacy/patches/61-multi-move.js` | — |
+| N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
 | S1 | 殼層 | 多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」 | `legacy/patches/63-multi-head.js` | editor: `.af2-insp-head .af2-insp-title` |
+| AU4 | 引擎 | 不用滑鼠也能操作圖面：左側清單列出線路、清單重建後焦點留在同一項、選取與移動用螢幕報讀唸出 | `legacy/patches/64-keyboard-canvas.js` | — |
 | AD1c | 引擎 | 畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈） | `legacy/patches/70-wire-legend.js` | — |
 | AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視 | `legacy/patches/71-view-emphasis.js` | — |
 | AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點 | `legacy/patches/72-new-block-name.js` | — |
@@ -33,7 +34,22 @@
 | E7 | 殼層 | 元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方 | `legacy/patches/76-parts-scroll.js` | editor: `[data-cmd="parts"]` |
 | W1 | 引擎 | 統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線 | `legacy/patches/77-wire-kind-colors.js` | — |
 | W2 | 引擎 | 多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有 | `legacy/patches/78-wire-multi.js` | — |
+| AU5 | 引擎 | SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同；AU14：下載的 SVG 有 <title>（專案 - 設計） | `legacy/patches/79-svg-fonts.js` | — |
 | T1 | 殼層 | 小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC） | `legacy/patches/80-gamma-tuner.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
 | U2 | 殼層 | 首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉 | `legacy/patches/81-tips-compact.js` | tips: `.af2-tips`<br>tips: `.af2-tips-head` |
 | U9 | 殼層 | 殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題 | `legacy/patches/82-type-scale.js` | editor: `.af2-ver`<br>editor: `.af2-insp-kind`<br>editor: `.af2-insp-hint`<br>selected: `.af2-insp-name`<br>selected: `.af2-sb-btn.has-label` |
-| U6 | 殼層 | 浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍放大到 26 px | `legacy/patches/83-selbar-swatches.js` | selected: `.af2-sb-swatches`<br>selected: `.af2-sb-sw` |
+| U6 | 殼層 | 浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍 24 px（AU12：以置中的 ::after 計，不受外框粗細影響） | `legacy/patches/83-selbar-swatches.js` | selected: `.af2-sb-swatches`<br>selected: `.af2-sb-sw` |
+| AU8 | 殼層 | 窄視窗：支援 1024 px 以上；更窄時狀態列提示「建議至少 1024 px」，720 px 以下應用列縮減，儲存／開啟／匯出不被擠出畫面 | `legacy/patches/84-narrow-window.js` | editor: `.af2-appbar .af2-actions`<br>editor: `.af2-appbar .af2-crumbs`<br>editor: `.af2-status` |
+| SF1 | 引擎 | 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」 | `legacy/patches/85-slide-frame.js` | — |
+| SF9 | 引擎 | 緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟） | `legacy/patches/86-compact-arrange.js` | — |
+| BD3 | 引擎 | 方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟） | `legacy/patches/87-block-pins.js` | — |
+| LM1 | 引擎 | LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd | `legacy/patches/90-lcd-module.js` | — |
+| LM2 | 引擎 | LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊） | `legacy/patches/91-lcd-drivers.js` | — |
+| LM3 | 引擎 | LCD 模組：合併一條 FPC（電源共用、LVDS 依 IC 編號）、LVDS 2 Port（Odd／Even）、Cascade SYNC 連線 | `legacy/patches/92-lcd-fpc-lvds.js` | — |
+| LM4 | 引擎 | LCD 模組背光：無／直下式（LED Driver 在模組內，BLU 連接器 VIN／EN／PWM）／側入式（外部 Driver，LED+／LED−）；疊層錯位、燈板評估、BLU 腳位可新增改名設類型 | `legacy/patches/93-lcd-backlight.js` | — |
+| LM9b | 引擎 | LCD 模組的連接器可沿玻璃邊拖曳（預設對齊 IC，可還原對齊）；背光模塊可拖到任一非 IC 邊（LM12b） | `legacy/patches/94-lcd-drag.js` | — |
+| LM9d | 引擎 | LCD 模組連接器名稱可編輯（CN1、CN2、CN3・BLU 的 CN# 部分，例如改成 TDDI1_CN 對應 IC） | `legacy/patches/95-lcd-cn-names.js` | — |
+| LM5 | 引擎 | LCD 模組背光：模塊上的摘要（型式・區數、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫） | `legacy/patches/96-lcd-summary.js` | — |
+| LM6 | 引擎 | LCD 模組 GOA：在與 IC 邊垂直的玻璃邊畫淡紫色斜線帶並標「GOA」，可選無／單側／雙側（示意，不能接線） | `legacy/patches/97-lcd-goa.js` | — |
+| LM10 | 殼層 | 選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」 | `legacy/patches/98-lcd-head.js` | selected: `.af2-insp-head .af2-insp-kind` |
+| LM12c | 引擎 | LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方 | `legacy/patches/99-lcd-panel.js` | — |

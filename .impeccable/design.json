@@ -1,0 +1,459 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-11-30T07:18:48Z",
+ "title": "Design System: ArchFlow",
+ "extensions": {
+  "colorMeta": {
+   "blueprint-ink": {
+    "role": "primary",
+    "displayName": "藍曬圖墨 Blueprint Ink",
+    "canonical": "#2B5C8A",
+    "oklch": "oklch(46.3% 0.092 249.2)",
+    "tonalRamp": [
+     "#010C1A",
+     "#0E2840",
+     "#244769",
+     "#3C6A96",
+     "#628DB9",
+     "#8EB2D6",
+     "#B8D4F1",
+     "#DBF1FF"
+    ]
+   },
+   "copper": {
+    "role": "secondary",
+    "displayName": "銅 Copper",
+    "canonical": "#C7832F",
+    "oklch": "oklch(66.6% 0.127 67.5)",
+    "tonalRamp": [
+     "#190500",
+     "#3E1D00",
+     "#663800",
+     "#925600",
+     "#B67B35",
+     "#D4A36F",
+     "#F0C9A0",
+     "#FFE9C9"
+    ]
+   },
+   "verified-green": {
+    "role": "tertiary",
+    "displayName": "校驗綠 Verified Green",
+    "canonical": "#2F7D5B",
+    "oklch": "oklch(53.2% 0.094 161.7)",
+    "tonalRamp": [
+     "#001006",
+     "#042F1E",
+     "#185139",
+     "#2E7656",
+     "#589979",
+     "#88BCA1",
+     "#B4DCC7",
+     "#D8F7E6"
+    ]
+   },
+   "danger": {
+    "role": "tertiary",
+    "displayName": "警示紅 Danger",
+    "canonical": "#B4362B",
+    "oklch": "oklch(51.9% 0.164 28.9)",
+    "tonalRamp": [
+     "#210000",
+     "#4B0906",
+     "#7B2018",
+     "#AD382D",
+     "#D26254",
+     "#EF9183",
+     "#FFBBAF",
+     "#FFDED4"
+    ]
+   },
+   "drafting-graphite": {
+    "role": "neutral",
+    "displayName": "繪圖墨 Drafting Graphite",
+    "canonical": "#14202C",
+    "oklch": "oklch(23.8% 0.029 249.1)",
+    "tonalRamp": [
+     "#070C10",
+     "#20272F",
+     "#3C4651",
+     "#5A6875",
+     "#7E8B98",
+     "#A4AFBB",
+     "#C9D2DB",
+     "#E9EFF6"
+    ]
+   },
+   "body-ink": {
+    "role": "neutral",
+    "displayName": "正文墨 Body Ink",
+    "canonical": "#1B2733",
+    "oklch": "oklch(26.7% 0.028 248.9)",
+    "tonalRamp": [
+     "#080C10",
+     "#20272E",
+     "#3C4650",
+     "#5B6875",
+     "#7E8B98",
+     "#A5AFBA",
+     "#CAD2DB",
+     "#E9EFF6"
+    ]
+   },
+   "hint-ink": {
+    "role": "neutral",
+    "displayName": "說明墨 Hint Ink",
+    "canonical": "#607386",
+    "oklch": "oklch(54.7% 0.037 248.5)",
+    "tonalRamp": [
+     "#060C12",
+     "#1E2731",
+     "#394754",
+     "#57687A",
+     "#7A8B9D",
+     "#A1B0BE",
+     "#C7D2DE",
+     "#E7F0F9"
+    ]
+   },
+   "drafting-table": {
+    "role": "neutral",
+    "displayName": "繪圖桌灰綠 Drafting Table",
+    "canonical": "#ECEFED",
+    "oklch": "oklch(94.9% 0.004 157.2)",
+    "tonalRamp": [
+     "#0B0B0B",
+     "#252726",
+     "#444544",
+     "#646765",
+     "#878A88",
+     "#ACAEAD",
+     "#D0D1D0",
+     "#EDEFEE"
+    ]
+   },
+   "tracing-paper": {
+    "role": "neutral",
+    "displayName": "描圖紙 Tracing Paper",
+    "canonical": "#FAFBFA",
+    "oklch": "oklch(98.7% 0.002 145.6)",
+    "tonalRamp": [
+     "#0B0B0B",
+     "#262626",
+     "#444544",
+     "#656665",
+     "#888988",
+     "#ADAEAD",
+     "#D0D1D0",
+     "#EEEEEE"
+    ]
+   },
+   "rule": {
+    "role": "neutral",
+    "displayName": "框線 Rule",
+    "canonical": "#D2D9D5",
+    "oklch": "oklch(87.9% 0.009 161.3)",
+    "tonalRamp": [
+     "#0A0C0B",
+     "#242726",
+     "#424644",
+     "#626864",
+     "#858B87",
+     "#AAAFAC",
+     "#CED2D0",
+     "#ECEFED"
+    ]
+   },
+   "wire-signal": {
+    "role": "diagram",
+    "displayName": "訊號線 Signal Wire",
+    "canonical": "#334E70",
+    "oklch": "oklch(41.8% 0.066 254.7)",
+    "tonalRamp": [
+     "#040B17",
+     "#192739",
+     "#324660",
+     "#4E6889",
+     "#718BAC",
+     "#9AB0CC",
+     "#C1D3E9",
+     "#E2F0FF"
+    ]
+   },
+   "wire-power": {
+    "role": "diagram",
+    "displayName": "電源線 Power Wire",
+    "canonical": "#A14D0A",
+    "oklch": "oklch(51.7% 0.131 50.8)",
+    "tonalRamp": [
+     "#1C0300",
+     "#431800",
+     "#6E3102",
+     "#9C4D14",
+     "#C07344",
+     "#DE9D78",
+     "#F8C4A7",
+     "#FFE5CE"
+    ]
+   },
+   "wire-bus": {
+    "role": "diagram",
+    "displayName": "匯流排 Bus Wire",
+    "canonical": "#0F766E",
+    "oklch": "oklch(51.1% 0.086 186.4)",
+    "tonalRamp": [
+     "#00100D",
+     "#002E2A",
+     "#06504A",
+     "#1C756D",
+     "#4D9890",
+     "#81BBB4",
+     "#AFDCD6",
+     "#D5F7F2"
+    ]
+   }
+  },
+  "typographyMeta": {
+   "display": {
+    "displayName": "Display",
+    "purpose": "起始畫面頁首。"
+   },
+   "headline": {
+    "displayName": "Headline",
+    "purpose": "畫布上的圖面標題。"
+   },
+   "block-title": {
+    "displayName": "Block Title",
+    "purpose": "方塊名稱（圖面內容，不受介面字級表限制）。"
+   },
+   "title": {
+    "displayName": "Title",
+    "purpose": "面板與對話框標題、選項名稱。"
+   },
+   "body": {
+    "displayName": "Body",
+    "purpose": "介面正文、欄位與清單。"
+   },
+   "label": {
+    "displayName": "Label",
+    "purpose": "工具列標籤、分段開關、狀態列。"
+   },
+   "caption": {
+    "displayName": "Caption",
+    "purpose": "快速鍵提示與次要說明。"
+   },
+   "pin-badge": {
+    "displayName": "Pin Badge",
+    "purpose": "接腳方向標籤（11 px，AU7 起）。"
+   },
+   "mono": {
+    "displayName": "Mono",
+    "purpose": "十六進位、數值與程式碼。"
+   }
+  },
+  "shadows": [
+   {
+    "name": "block-rest",
+    "value": "0 2px 6px rgba(24,52,81,.03)",
+    "purpose": "畫布上的方塊：幾乎看不見的紙張浮起。"
+   },
+   {
+    "name": "control-float",
+    "value": "0 2px 8px rgba(20,32,44,.08)",
+    "purpose": "縮放控制。"
+   },
+   {
+    "name": "pop",
+    "value": "0 1px 2px rgba(20,32,44,.08), 0 14px 36px -10px rgba(20,32,44,.30)",
+    "purpose": "選單、彈出面板、提示卡。"
+   },
+   {
+    "name": "selbar",
+    "value": "0 10px 28px -8px rgba(15,24,33,.55)",
+    "purpose": "深色選取快捷列。"
+   },
+   {
+    "name": "dialog",
+    "value": "0 30px 80px -20px rgba(15,24,33,.5), 0 0 0 1px rgba(15,24,33,.08)",
+    "purpose": "模態對話框。"
+   }
+  ],
+  "motion": [
+   {
+    "name": "ease-out",
+    "value": "cubic-bezier(.16,1,.3,1)",
+    "purpose": "浮層出現、展開（--af2-out）。"
+   },
+   {
+    "name": "ease-standard",
+    "value": "cubic-bezier(.2,.8,.2,1)",
+    "purpose": "一般狀態轉換（--af2-ease）。"
+   },
+   {
+    "name": "duration-fast",
+    "value": "150ms",
+    "purpose": "懸停、展開箭頭旋轉。"
+   },
+   {
+    "name": "reduced-motion",
+    "value": "prefers-reduced-motion: reduce",
+    "purpose": "減少動態效果時停用轉場與動畫（已實作）。"
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "toolbar-icons",
+    "value": "≈1024px",
+    "purpose": "工具列文字收成圖示（觀察值）。"
+   },
+   {
+    "name": "inspector-collapse",
+    "value": "≈768px",
+    "purpose": "屬性面板收合（觀察值）；最小支援寬度未定。"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "主要按鈕 Primary Button",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "每個區域唯一的實心主色動作（新增方塊、儲存、確認）。",
+   "html": "<button class=\"ds-btn-primary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>新增方塊</button>",
+   "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 13px 0 10px;border:0;border-radius:7px;background:#2B5C8A;color:#fff;font:600 13px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;cursor:pointer;transition:background .15s}.ds-btn-primary:hover{background:#234D75}.ds-btn-primary:focus-visible{outline:2px solid #2B5C8A;outline-offset:2px}.ds-btn-primary:active{background:#1F4468}"
+  },
+  {
+   "name": "工具按鈕 Tool Button",
+   "kind": "button",
+   "refersTo": "button-tool",
+   "description": "工具列與面板中的透明按鈕。",
+   "html": "<button class=\"ds-btn-tool\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M13 7.5h4.5V11\"/></svg>元件庫</button>",
+   "css": ".ds-btn-tool{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:7px;background:transparent;color:#4A5765;font:500 13px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;cursor:pointer;transition:background .15s,color .15s}.ds-btn-tool:hover{background:#EEF2F1;color:#1B2733}.ds-btn-tool:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}"
+  },
+  {
+   "name": "外框按鈕 Outline Button",
+   "kind": "button",
+   "refersTo": "button-outline",
+   "description": "面板中的次要新增動作（＋ 輸入／輸出／雙向）。",
+   "html": "<button class=\"ds-btn-outline\">＋ 輸入</button>",
+   "css": ".ds-btn-outline{height:34px;padding:0 10px;border:1px solid #A9B8C6;border-radius:6px;background:#fff;color:#2B5C8A;font:600 13px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;cursor:pointer}.ds-btn-outline:hover{background:#EAF0F6;border-color:#2B5C8A}.ds-btn-outline:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}"
+  },
+  {
+   "name": "輸入框 Input Field",
+   "kind": "input",
+   "refersTo": "input-field",
+   "description": "屬性面板的文字欄位；焦點時框線轉主色並加淡藍外圈。",
+   "html": "<label class=\"ds-field\"><span>名稱 / 型號</span><input value=\"微控制器\"></label>",
+   "css": ".ds-field{display:flex;flex-direction:column;gap:6px;width:240px;font:400 12px/1.25 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;color:#5F6C77}.ds-field input{height:39px;padding:9px 10px;border:1px solid #D2D9D5;border-radius:6px;background:#fff;color:#1B2733;font:400 13px/1.5 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;box-sizing:border-box}.ds-field input:hover{border-color:#A9B8C6}.ds-field input:focus{outline:none;border-color:#2B5C8A;box-shadow:0 0 0 3px #EAF0F6}"
+  },
+  {
+   "name": "分段開關 Segmented Control",
+   "kind": "chip",
+   "refersTo": "segmented-option",
+   "description": "面板內的分段開關：淡灰軌道、選中項白色浮起（接點名稱位置、連接器類型、接線側）。檢視切換另用實心主色的重分段。",
+   "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"true\">FPC / FFC</button><button role=\"radio\" aria-checked=\"false\">線束</button></div>",
+   "css": ".ds-seg{display:inline-flex;padding:3px;gap:2px;border-radius:8px;background:#EEF2F6}.ds-seg button{height:29px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#405366;font:500 13px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;cursor:pointer}.ds-seg button:hover{color:#14202C}.ds-seg button[aria-checked=true]{background:#fff;color:#14202C;box-shadow:0 1px 2px rgba(20,32,44,.14)}.ds-seg button:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}"
+  },
+  {
+   "name": "導覽項目 Navigator Item",
+   "kind": "nav",
+   "refersTo": "nav-item-active",
+   "description": "左側「專案內容」清單；選中項淡藍曬底與左側主色線。",
+   "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item is-active\"><i style=\"background:#2A6F8C\"></i>感測器</button><button class=\"ds-nav-item\"><i style=\"background:#2B5C8A\"></i>微控制器</button><button class=\"ds-nav-item\"><i style=\"background:#9A6A26\"></i>電源</button></nav>",
+   "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:200px;padding:8px;background:#FAFBFA}.ds-nav-item{display:flex;align-items:center;gap:8px;height:30px;padding:6px 10px;border:0;border-radius:0 6px 6px 0;background:transparent;color:#1B2733;font:500 13px/1.35 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;text-align:left;cursor:pointer}.ds-nav-item i{width:6px;height:6px;border-radius:2px}.ds-nav-item:hover{background:#EEF2F1}.ds-nav-item.is-active{background:#EAF0F6;color:#2B5C8A;box-shadow:inset 2px 0 0 #2B5C8A}.ds-nav-item:focus-visible{outline:2px solid #2B5C8A;outline-offset:-2px}"
+  },
+  {
+   "name": "選取快捷列 Selection Bar",
+   "kind": "custom",
+   "refersTo": "selection-bar",
+   "description": "選取後浮在圖上的深色快捷列；介面唯一的深色元件。",
+   "html": "<div class=\"ds-selbar\"><button>名稱</button><button>輸入</button><button>輸出</button><span class=\"ds-sw\" style=\"background:#fff\"></span><span class=\"ds-sw\" style=\"background:#F3F6FA\"></span><span class=\"ds-sw\" style=\"background:#F3F7F5\"></span><span class=\"ds-sw\" style=\"background:#F9F6F0\"></span></div>",
+   "css": ".ds-selbar{display:inline-flex;align-items:center;gap:2px;height:38px;padding:4px;border-radius:10px;background:#14202C;box-shadow:0 10px 28px -8px rgba(15,24,33,.55)}.ds-selbar button{height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#E9EEF2;font:500 13px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;cursor:pointer}.ds-selbar button:hover{background:rgba(255,255,255,.1);color:#fff}.ds-selbar button:focus-visible{outline:2px solid #9FB0BF;outline-offset:1px}.ds-sw{width:18px;height:18px;margin:0 2px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.35)}"
+  },
+  {
+   "name": "接腳標籤 Pin Badges",
+   "kind": "chip",
+   "refersTo": "pin-badge-in",
+   "description": "接腳方向：IN 淡藍曬、PWR 淡銅、I/O 淡灰；10 px 字重 700。",
+   "html": "<span class=\"ds-pin ds-pin-in\">IN</span> <span class=\"ds-pin ds-pin-pwr\">PWR</span> <span class=\"ds-pin ds-pin-io\">I/O</span>",
+   "css": ".ds-pin{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:26px;padding:0 6px;border-radius:6px;font:700 11px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;letter-spacing:.02em}.ds-pin-in{background:#EAF0F6;color:#2B5C8A}.ds-pin-pwr{background:#F7EBDD;color:#8A5A16}.ds-pin-io{background:#EEF0F2;color:#5F6C77}"
+  },
+  {
+   "name": "方塊 Block",
+   "kind": "card",
+   "refersTo": "block",
+   "description": "畫布上的功能方塊：上緣 3 px 類別色條、紙張浮起陰影、接點白色圓點。",
+   "html": "<div class=\"ds-block\"><span class=\"ds-port ds-l\"></span><strong>微控制器</strong><small>MCU</small><span class=\"ds-port ds-r\"></span></div>",
+   "css": ".ds-block{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:200px;height:96px;border:1px solid #B4C3D3;border-top:3px solid #2B5C8A;border-radius:5px;background:#F3F6FA;box-shadow:0 2px 6px rgba(24,52,81,.03);font-family:\"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif}.ds-block strong{font:600 20px/1.2 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;color:#1C2733}.ds-block small{font:400 13px/1 \"Source Han Sans TC\",\"Noto Sans CJK TC\",\"PingFang TC\",\"Microsoft JhengHei\",system-ui,sans-serif;color:#405775}.ds-port{position:absolute;top:50%;width:6px;height:6px;margin-top:-4px;border:1px solid #5C8298;border-radius:50%;background:#fff}.ds-l{left:-4px}.ds-r{right:-4px}.ds-block:hover{border-color:#2B5C8A}"
+  }
+ ],
+ "narrative": {
+  "northStar": "The Engineer's Drafting Table（工程師的繪圖桌）",
+  "overview": "ArchFlow 是一張安靜的繪圖桌：灰綠的檯面（#ECEFED）圍著一張淡格線描圖紙（#FAFBFA），工具列、面板與對話框都是擺在桌邊的白色紙張與量具。視線的中心永遠是那張圖；介面退到邊緣，只在被叫用時出現。\n\n氣質是精準而內斂：細框線、6–10 px 的小圓角、幾乎沒有陰影；整個介面只有一個主色（藍曬圖墨 #2B5C8A），保留給最主要的動作與選取狀態。密度偏高但不擁擠，資訊靠對齊與分組而非裝飾區分。中文為主、英文同步，兩種語言共用同一套字型與字級。\n\n顏色的語意集中在圖面上：方塊的類別色條、線路的種類色（電源銅褐、訊號藍灰、匯流排青綠）、接腳的方向標籤。介面本身用中性色，讓圖的顏色說話。",
+  "keyCharacteristics": [
+   "檯面灰綠、描圖紙近白、紙張白：三層中性色構成全部背景。",
+   "一個主色（藍曬圖墨），只用在主要動作、選取與焦點。",
+   "平面為主；只有浮在圖上、可以關掉的東西才有陰影。",
+   "一套字級（10／11／12／13／14／15／18／24 px），說明文字對比 ≥ 4.5:1。",
+   "深色只用在一個地方：選取後浮在圖上的快捷列（繪圖墨 #14202C）。"
+  ],
+  "rules": [
+   {
+    "name": "The Drawing Comes First Rule",
+    "body": "介面用中性色；顏色的語意留給圖面（方塊類別、線路種類、接腳方向）。新增的介面元件不加彩色裝飾。",
+    "section": "colors"
+   },
+   {
+    "name": "The One Ink Rule",
+    "body": "藍曬圖墨是介面唯一的主色：只給主要動作、選中、焦點與連結。一個畫面上只有一到兩個實心主色按鈕。",
+    "section": "colors"
+   },
+   {
+    "name": "The Copper Is a Signal Rule",
+    "body": "銅色只作狀態提示與電源相關的底色，從不作為文字色。",
+    "section": "colors"
+   },
+   {
+    "name": "The Readable Gray Rule",
+    "body": "說明文字最淺用 hint-ink（#607386）；不得再引入更淺的灰色文字。",
+    "section": "colors"
+   },
+   {
+    "name": "The One Scale Rule",
+    "body": "介面文字只用 10、11、12、13、14、15、18、24 px（V2.13.0 U9 起，E2E type-scale 把關）；不用半像素字級。18 px 只給圖示字元；10 px 只給接腳標籤。",
+    "section": "typography"
+   },
+   {
+    "name": "The One Family Rule",
+    "body": "中英文共用同一套黑體；等寬字只用在數值、位址與程式碼。",
+    "section": "typography"
+   },
+   {
+    "name": "The Drawing Stays Centred Rule",
+    "body": "畫布尺寸改變時，畫面中央的內容保持不動；任何浮層都不得長期遮住圖面。",
+    "section": "layout"
+   },
+   {
+    "name": "The Floating Layer Rule",
+    "body": "陰影代表「浮在圖上、可以關掉」。固定在版面中的面板、工具列、卡片不加陰影；需要分隔時用 rule／rule-soft 框線。",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "Do 用 `--af-*` 變數取色（`--af-trace`、`--af-ink`、`--af-text`、`--af-paper`、`--af-board`、`--af-rule`…）；需要新顏色時先加進 DESIGN.md 的色票。",
+   "Do 說明文字用 hint-ink（#607386）或更深；在白底、描圖紙、檯面上都要 ≥ 4.5:1。",
+   "Do 介面文字只用 10／11／12／13／14／15／18／24 px。",
+   "Do 每個區域只放一個實心主色按鈕，其餘用工具按鈕或外框按鈕。",
+   "Do 浮層（選單、提示卡、快捷列、對話框）才加陰影，並依 Elevation & Depth 的五種陰影選一種。",
+   "Do 中英兩份同時修改，版面在兩種語言下都成立。"
+  ],
+  "donts": [
+   "Don't 再新增寫死的灰色或藍色（審核時已有約 1,150 種顏色值）；用既有變數。",
+   "Don't 用銅色（#C7832F）當文字色：白底只有 3.1:1。",
+   "Don't 用半像素字級（12.5、13.5、14.5 px）或低於 10 px 的字。",
+   "Don't 移除焦點外框而不提供 ≥ 3:1 的替代。",
+   "Don't 給固定面板、工具列或卡片加陰影。",
+   "Don't 讓浮層長期遮住圖面或其他浮層。"
+  ]
+ }
+}

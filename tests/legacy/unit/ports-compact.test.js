@@ -16,8 +16,8 @@ describe('compact port list (U7)', () => {
       const shown = () => [...document.querySelectorAll('#inspector .af15-port .af-port-pos')].filter(e => e.getClientRects().length).length;
       const a = shown(), btn = document.querySelector('#inspector .af-pos-each');
       btn.click(); await wait(100); const b = shown(); btn.click(); await wait(100); const c = shown();
-      // one port outside → the rows show without 個別設定
-      const g = document.querySelectorAll('#inspector .af15-port .af-pos-seg')[0]; g.children[1].click(); await wait(400);
+      // one port differs from the default (BD1: new designs default to outside, so this one goes inside) → the rows show without 個別設定
+      const g = document.querySelectorAll('#inspector .af15-port .af-pos-seg')[0]; g.children[0].click(); await wait(400);
       const d = shown(), dis = document.querySelector('#inspector .af-pos-each')?.disabled;
       return { ports: n.ports.length, a, b, c, d, dis };
     });

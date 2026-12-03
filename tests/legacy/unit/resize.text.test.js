@@ -8,7 +8,12 @@ import { openApp } from '../../helpers/load-app.js';
 
 describe('text follows a resized block (R1)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  beforeAll(async () => {
+    app = await openApp(); await app.createProject('function');
+    // EX1: the starter's blocks are compact now (MCU 200 x 80); these steps were written for a 260 x 160 MCU with the
+    // radio module right next to it, so give it that size and move the supply out of the way
+    await app.eval(() => { const [, mcu, , psu] = model.nodes; mcu.w = 260; mcu.h = 160; psu.y = 300; for (const e of model.edges) e.manual = null; render(); commit(); camera.z = 1; applyCamera(); }); // the drags below are in screen px at 100 %
+  });
   afterAll(async () => { await app?.close(); });
 
   const info = () => app.eval(() => { const n = model.nodes[1]; return { w: n.w, h: n.h, title: Math.round(n.appearance.titleSize * 10) / 10, sub: Math.round((n.afFont?.subtitle || 0) * 10) / 10, note: document.getElementById('notice').textContent }; });

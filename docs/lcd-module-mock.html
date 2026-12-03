@@ -1,0 +1,165 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>LCD Module v5</title><style>
+:root{--ink:#2B5C8A;--graphite:#14202C;--text:#1B2733;--muted:#5F6C77;--hint:#607386;--board:#ECEFED;--paper:#FAFBFA;--rule:#D2D9D5;--rule2:#E3E7EB;--tint:#EAF0F6}
+*{box-sizing:border-box}body{margin:0;background:var(--board);font:13px/1.5 "Source Han Sans TC","WenQuanYi Zen Hei",sans-serif;color:var(--text)}
+.sheet{width:1680px;padding:28px 32px 36px}h1{font-size:24px;font-weight:700;margin:0 0 4px;color:var(--graphite)}.sub{color:var(--hint);margin:0 0 20px}
+.row{display:flex;gap:20px;margin-bottom:20px;align-items:stretch}.card{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:16px 18px;flex:1;min-width:0}
+.card h2{font-size:15px;font-weight:600;margin:0 0 2px;color:var(--graphite)}.n{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;text-align:center;line-height:20px;margin-right:6px}
+.card p.d{margin:0 0 10px;color:var(--hint);font-size:12px}
+.canvas{background-color:var(--paper);background-image:linear-gradient(#E6EBE8 1px,transparent 1px),linear-gradient(90deg,#E6EBE8 1px,transparent 1px);background-size:10px 10px;border:1px solid var(--rule2);border-radius:8px;display:flex;align-items:center;justify-content:center;gap:26px;padding:14px;flex-wrap:wrap}
+.white{background:#fff}svg text{font-family:"Source Han Sans TC","WenQuanYi Zen Hei",sans-serif}
+.fig{display:flex;flex-direction:column;align-items:center}.cap{font-size:12px;color:var(--muted);margin-top:4px;text-align:center}
+table{border-collapse:collapse;width:100%;font-size:12.5px}td,th{border-top:1px solid var(--rule2);padding:5px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px;border-top:0}
+code{font:12px "Cascadia Mono",Consolas,monospace}
+.pw{color:#8A5A16;font-weight:600}.sg{color:#334E70;font-weight:600}.gd{color:#5F6C77;font-weight:600}.bs{color:#0F766E;font-weight:700}
+.insp{background:#fff;border:1px solid var(--rule);border-radius:10px;padding:14px 16px;width:300px;flex:none}
+.grp{font-size:13px;font-weight:650;margin:10px 0 6px}.grp:first-child{margin-top:0}.lab{font-size:12px;color:var(--muted);margin:8px 0 4px}
+.in{height:32px;border:1px solid var(--rule);border-radius:6px;padding:6px 10px;font-size:13px;background:#fff}
+.two{display:flex;gap:6px}.two>div{flex:1}
+.seg{display:flex;padding:3px;gap:2px;background:#EEF2F6;border-radius:8px}.seg span{flex:1;text-align:center;height:26px;line-height:26px;border-radius:6px;font-size:12.5px;color:#405366}.seg span.on{background:#fff;color:var(--graphite);box-shadow:0 1px 2px rgba(20,32,44,.14);font-weight:500}
+.chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.chk i{width:15px;height:15px;border:1.5px solid var(--ink);border-radius:3px;background:var(--ink);position:relative;flex:none}.chk i::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}.chk i.off{background:#fff;border-color:#A9B8C6}.chk i.off::after{display:none}
+.ta{border:1px solid var(--rule);border-radius:8px;padding:6px 8px;font:12px/1.5 "Cascadia Mono",Consolas,monospace;white-space:pre}
+.eval{border:1px solid var(--rule);border-radius:8px;margin-top:10px;overflow:hidden}.eval div{display:flex;justify-content:space-between;padding:5px 10px;font-size:12.5px;border-top:1px solid var(--rule2)}.eval div:first-child{border-top:0}.eval b{font-variant-numeric:tabular-nums}.eval .ok{background:#E3F1EA;color:#2F7D5B}.eval .warn{background:#FBEDEA;color:#B4362B}
+.hint{font-size:12px;color:var(--hint);margin-top:8px}
+.notes{font-size:12.5px;line-height:1.65;margin:0;padding-left:18px}.notes li{margin:4px 0}.notes b{color:var(--graphite)}
+.q{background:#FFF8EE;border:1px solid #EBCB9F;border-radius:10px;padding:12px 16px}.q h2{color:#7A4A0E;margin:0 0 4px;font-size:15px}.q ol{margin:6px 0 0 18px;padding:0;font-size:12.5px}.q li{margin:4px 0}
+</style></head><body><div class="sheet" id="s">
+<h1>LCD 模組 — 定案規格（第六版）</h1>
+<p class="sub">背光以疊層錯位表示（方案 A）；「展開說明卡」打開時在旁邊加一張圖例卡（方案 B 簡化版）：只畫一個串並示意與燈區圖示，數量用文字寫，不逐顆、不逐區畫。</p>
+<div class="row">
+ <div class="card" style="flex:1.2"><h2><span class="n">1</span>預設樣式：直下式，LED Driver 在模組內</h2><p class="d">每顆 IC 的連接器：VDD、AVDD、AVEE、VGH、VGL、LVDS（一個輸入，不含 GND）。背光 FPC 上的 LED Driver 標示顆數（LED DRV ×2）；BLU 連接器 VIN、EN、PWM。</p><div class="canvas" id="f1"></div></div>
+ <div class="card"><h2><span class="n">2</span>LVDS 2 Port／側入式</h2><p class="d">左：2 Port 時每顆 IC 兩個輸入：LVDS Odd、LVDS Even。右：側入式的 LED Driver 在外部，BLU 連接器為 LED+ 與 LED−（×並數），由外部 LED Driver 方塊接線。</p><div class="canvas" id="f2"></div></div>
+</div>
+<div class="row">
+ <div class="card"><h2><span class="n">3</span>展開說明卡：直下式</h2><p class="d">圖例：一串的示意（3 顆＋⋮）、兩路並聯＋「…」，旁邊標「幾串」「幾並」；燈區只放一個分區圖示，區數寫文字（例如 48 區）。</p><div class="canvas" id="f3"></div></div>
+ <div class="card"><h2><span class="n">4</span>展開說明卡：側入式</h2><p class="d">同一張卡，燈區圖示換成側邊燈條；寫燈條數與位置，並註明 LED Driver 在外部。</p><div class="canvas" id="f4"></div></div>
+</div>
+<div class="row">
+ <div class="card" style="flex:1.6"><h2><span class="n">★</span>系統接線範例</h2><p class="d">TCON 的 LVDS 各一條匯流排到 CN1、CN2；PMIC 供面板電源；主機供背光 VIN，PWM／EN 由 MCU 控制。</p><div class="canvas white" id="sys"></div></div>
+ <div class="insp">
+  <div class="grp">▾ FPC 與連接器</div><div class="seg"><span class="on">每顆 IC 一條</span><span>合併一條</span></div>
+  <div class="lab">LVDS 輸入</div><div class="seg"><span class="on">1 Port</span><span>2 Port（Odd／Even）</span></div>
+  <div class="lab">腳位名稱（一行一腳）</div><div class="ta">VDD
+AVDD
+AVEE
+VGH
+VGL
+LVDS</div>
+  <div class="grp">▾ 背光</div><div class="seg"><span>無</span><span class="on">直下式</span><span>側入式</span></div>
+  <div class="two"><div><div class="lab">串（每串顆數）</div><div class="in">8</div></div><div><div class="lab">並（路數）</div><div class="in">12</div></div></div>
+  <div class="two"><div><div class="lab">Vf（V）</div><div class="in">3.0</div></div><div><div class="lab">If（mA／路）</div><div class="in">60</div></div></div>
+  <div class="two"><div><div class="lab">調光區數</div><div class="in">48</div></div><div><div class="lab">LED Driver 顆數（模組內）</div><div class="in">2</div></div></div>
+  <div class="eval"><div><span>LED 總數</span><b>96 顆（8S12P）</b></div><div><span>串電壓</span><b>24.0 V</b></div><div><span>總電流</span><b>720 mA</b></div><div><span>背光功耗</span><b>17.3 W</b></div></div>
+  <div class="chk"><i class="off"></i>展開說明卡</div><div class="chk"><i></i>在連接器旁標示摘要</div>
+ </div>
+</div>
+<div class="row">
+ <div class="card"><h2>定案規則</h2><ul class="notes">
+  <li><b>LED Driver</b>：直下式放在模組內（背光 FPC 上），以文字標示顆數「LED DRV ×N」，摘要與說明卡也寫「LED Driver ×N（模組內）」。側入式放外部：BLU 連接器為 LED+／LED−（×並數）。</li>
+  <li><b>預設腳位</b>：VDD、AVDD、AVEE、VGH、VGL、LVDS，不含 GND（需要時可自行加入）。</li>
+  <li><b>LVDS</b>：一個輸入，匯流排；2 Port 時為 LVDS Odd、LVDS Even。</li>
+  <li><b>背光呈現</b>：預設疊層錯位；「展開說明卡」顯示串並圖例與文字，燈區與 LED 不逐一畫出。</li>
+  <li><b>計算</b>：LED 總數、串電壓、總電流、功耗；不檢查驅動器上限。</li></ul></div>
+</div>
+</div><script>
+// small LED symbol (anode up), x,y = top of the symbol
+const led=(x,y)=>`<path d="M${x-6} ${y}H${x+6}L${x} ${y+9}Z" fill="#FFF4DC" stroke="#C7832F" stroke-width="1.1" stroke-linejoin="round"/><path d="M${x-6} ${y+9}H${x+6}" stroke="#C7832F" stroke-width="1.3"/><path d="M${x+8} ${y+1}l4 -3m-1 0h1v1M${x+8} ${y+5}l4 -3m-1 0h1v1" stroke="#C7832F" stroke-width=".8" fill="none"/>`;
+// one string drawn as 3 LEDs + ellipsis, repeated twice + "…" for the parallel strings
+function strings(x,y,ser,par){let s=`<path d="M${x-14} ${y}H${x+64}" stroke="#8A5A16" stroke-width="1.4"/><text x="${x-18}" y="${y+3}" text-anchor="end" font-size="9.5" font-weight="600" fill="#8A5A16">LED+</text>`;
+ for(const [k,dx] of [[0,0],[1,28]]){const cx=x+dx;s+=`<path d="M${cx} ${y}V${y+6}" stroke="#5F6C77"/>`+led(cx,y+6)+`<path d="M${cx} ${y+15}V${y+21}" stroke="#5F6C77"/>`+led(cx,y+21)+`<text x="${cx}" y="${y+44}" text-anchor="middle" font-size="11" fill="#5F6C77">⋮</text><path d="M${cx} ${y+48}V${y+52}" stroke="#5F6C77"/>`+led(cx,y+52)+`<path d="M${cx} ${y+61}V${y+70}" stroke="#5F6C77"/><text x="${cx}" y="${y+80}" text-anchor="middle" font-size="8.5" fill="#0F766E" font-weight="600">${k?'LED2−':'LED1−'}</text>`}
+ s+=`<text x="${x+54}" y="${y+40}" font-size="13" fill="#5F6C77" font-weight="700">…</text>`;
+ s+=`<path d="M${x+78} ${y+6}h4V${y+61}h-4" stroke="#2B5C8A" fill="none"/><text x="${x+86}" y="${y+37}" font-size="11" font-weight="700" fill="#2B5C8A">${ser} 串</text>`;
+ s+=`<path d="M${x-4} ${y+88}v4H${x+60}v-4" stroke="#2B5C8A" fill="none"/><text x="${x+28}" y="${y+104}" text-anchor="middle" font-size="11" font-weight="700" fill="#2B5C8A">${par} 並</text>`;return s}
+// zone icon: 4×3 mini grid with "…" — never the real zone count
+const zoneIcon=(x,y)=>{let s=`<rect x="${x}" y="${y}" width="44" height="32" rx="2" fill="#FFFBF4" stroke="#C7832F" stroke-width=".9"/>`;for(let i=1;i<4;i++)s+=`<path d="M${x+11*i} ${y}V${y+32}" stroke="#C7832F" stroke-opacity=".6" stroke-dasharray="2 2"/>`;for(let i=1;i<3;i++)s+=`<path d="M${x} ${y+10.7*i}H${x+44}" stroke="#C7832F" stroke-opacity=".6" stroke-dasharray="2 2"/>`;return s};
+const edgeIcon=(x,y)=>`<rect x="${x}" y="${y}" width="44" height="32" rx="2" fill="#F3F6FA" stroke="#8FA3B8" stroke-width=".9"/><rect x="${x+2}" y="${y+26}" width="40" height="4" rx="1" fill="#FFF4DC" stroke="#C7832F" stroke-width=".8"/><path d="M${x+8} ${y+24}v-6M${x+16} ${y+24}v-8M${x+24} ${y+24}v-6M${x+32} ${y+24}v-8" stroke="#C7832F" stroke-opacity=".5" stroke-width=".8"/>`;
+function legend(x,y,bl){const w=230,lines=bl.lines;let s=`<rect x="${x}" y="${y}" width="${w}" height="${166+lines.length*17}" rx="6" fill="#fff" stroke="#5F6C77" stroke-width="1.4"/><text x="${x+12}" y="${y+20}" font-size="12" font-weight="700" fill="${G}">背光 BLU</text><text x="${x+w-12}" y="${y+20}" text-anchor="end" font-size="11" fill="#607386">${bl.type==='edge'?'側入式':'直下式'}</text><path d="M${x} ${y+30}H${x+w}" stroke="#E3E7EB"/>`;
+ s+=strings(x+44,y+46,bl.ser,bl.par);s+=(bl.type==='edge'?edgeIcon:zoneIcon)(x+w-58,y+50);s+=`<text x="${x+w-36}" y="${y+96}" text-anchor="middle" font-size="9.5" fill="#7A4A0E" font-weight="600">${bl.type==='edge'?bl.bar:bl.zones}</text>`;
+ lines.forEach((l,i)=>s+=`<text x="${x+12}" y="${y+170+i*17}" font-size="11" fill="${i?'#33414F':'#14202C'}" ${i?'':'font-weight="700"'}>${l}</text>`);return s}
+const tag=(tx,ty,lines)=>`<g transform="translate(${tx} ${ty})"><rect x="0" y="-${lines.length*8+6}" width="168" height="${lines.length*16+10}" rx="4" fill="#FFFBF4" stroke="#EBCB9F"/>${lines.map((l,i)=>`<text x="8" y="${-lines.length*8+8+i*16}" font-size="10.5" fill="#7A4A0E" ${i?'':'font-weight="700"'}>${l}</text>`).join('')}</g>`;
+
+const G='#14202C',CU='#C7832F',CUT='#F6E7D3',AAF='#F3F6FA',AAS='#B4C3D3',P=20;
+const TYPE={p:'#8A5A16',s:'#22313F',g:'#5F6C77',b:'#0F766E'};
+const PWR=[['VDD','p'],['AVDD','p'],['AVEE','p'],['VGH','p'],['VGL','p']];
+const LV=(k=4,pre='LVDS_')=>{const a=[[pre+'CLK+','s'],[pre+'CLK−','s']];for(let i=0;i<k;i++)a.push([pre+'D'+i+'+','s'],[pre+'D'+i+'−','s']);return a};
+function mapper(side,W,H){return (u,v)=>side==='l'?[v,u]:side==='r'?[W-v,u]:side==='t'?[u,v]:[u,H-v]}
+function rectOf(pt,u0,u1,v0,v1){const[a,b]=pt(u0,v0),[c,d]=pt(u1,v1);return[Math.min(a,c),Math.min(b,d),Math.abs(c-a),Math.abs(d-b)]}
+function connector(pt,side,c,pins,label,fpcLen,o={}){ // returns svg + pin ends
+ const vert=side==='l'||side==='r',BAR=vert?(o.bar||72):62;let s='',ends=[];const rows=pins.length,ph=(rows+1)*P,u0=c-ph/2,u1=c+ph/2;
+ const[x,y,w,h]=rectOf(pt,u0,u1,-fpcLen,-fpcLen-BAR);s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#fff" stroke="${G}" stroke-width="1.6"/>`;
+ {const[a,b,c2,d]=rectOf(pt,u0,u1,-fpcLen,-fpcLen-6);s+=`<rect x="${a}" y="${b}" width="${c2}" height="${d}" fill="${G}" fill-opacity=".14"/>`;}
+ pins.forEach(([nm,t,cnt],r)=>{const u=u0+(r+1)*P;const[sx,sy]=pt(u,-fpcLen-BAR),[ex,ey]=pt(u,-fpcLen-BAR-10),[nx,ny]=pt(u,-fpcLen-14),[mx,my]=pt(u,-fpcLen-BAR+5);
+  s+=`<path d="M${sx} ${sy}L${ex} ${ey}" stroke="${G}" stroke-width="${t==='b'?3:1.6}"/><circle cx="${ex}" cy="${ey}" r="3" fill="#fff" stroke="#5C8298" stroke-width="1.2"/>`;
+  if(!o.noNum)s+=`<text x="${nx}" y="${ny}" text-anchor="middle" dominant-baseline="central" font-size="8.5" fill="#7A8794">${t==='b'?'':r+1}</text>`;
+  const lab=t==='b'&&cnt?`${nm} ×${cnt}`:nm;const fw=t==='b'?700:500;
+  s+=vert?`<text x="${mx}" y="${my}" text-anchor="${side==='l'?'start':'end'}" dominant-baseline="central" font-size="${o.fs||9.5}" font-weight="${fw}" fill="${TYPE[t]}">${lab}</text>`:`<text transform="translate(${mx} ${my}) rotate(-90)" text-anchor="${side==='t'?'end':'start'}" dominant-baseline="central" font-size="${o.fs||9.5}" font-weight="${fw}" fill="${TYPE[t]}">${lab}</text>`;
+  ends.push({name:nm,t,x:ex,y:ey});});
+ const[lx,ly]=pt(u0-11,-fpcLen-BAR/2);s+=vert?`<text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${G}">${label}</text>`:`<text x="${lx}" y="${ly}" text-anchor="end" dominant-baseline="central" font-size="11" font-weight="700" fill="${G}">${label}</text>`;
+ return{s,ends,u0,u1};
+}
+function spread(items,gap=34){items.sort((a,b)=>a.c-b.c);const want=items.reduce((t,i)=>t+i.c,0)/items.length;let pos=[];items.forEach((it,i)=>{let c=it.c;if(i){const prev=pos[i-1];const min=prev.c+prev.h/2+gap+it.h/2;if(c<min)c=min}pos.push({...it,c})});const got=pos.reduce((t,i)=>t+i.c,0)/pos.length;pos.forEach(p=>p.c+=want-got);return pos}
+function fpcShape(pt,u0,u1,c0,c1,v0,len,k){const p=[pt(u0,v0),pt(u1,v0),pt(u1,0),pt(c1,-len*.45),pt(c1,-len),pt(c0,-len),pt(c0,-len*.45),pt(u0,0)];let s=`<path d="M${p.map(q=>q.join(' ')).join('L')}Z" fill="${CUT}" stroke="${CU}" stroke-width="1.2" stroke-linejoin="round"/>`;let d='';for(let j=0;j<k;j++){const a=u0+(u1-u0)*(j+.5)/k,b=c0+(c1-c0)*(j+.5)/k;const q=[pt(a,v0),pt(a,-2),pt(b,-len*.45),pt(b,-len)];d+='M'+q.map(x=>x.join(' ')).join('L')}return s+`<path d="${d}" stroke="${CU}" stroke-opacity=".55" stroke-width=".9" fill="none"/>`}
+function lcd(o){
+ const {W,H,side='l',n=2,pins=[...PWR,...LV()],name='12.9 inch Display',sub='',inch='12.9"',aa=true,merged=false,sync=false,fpcLen=80,bl=null,ics=null,blSide='b',summary=false,bar}=o;
+ const vert=side==='l'||side==='r',L=vert?H:W,LEDGE=46,pt=mapper(side,W,H);let s='',ends=[],pre='',post='';
+ s+=`<rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="#fff" stroke="${G}" stroke-width="4"/>`;
+ {const[x,y,w,h]=rectOf(pt,4,L-4,LEDGE,LEDGE);s+=`<path d="M${x} ${y}h${w}v${h}" stroke="#D2D9D5" stroke-width="1" fill="none"/>`;}
+ const inset={l:[LEDGE+10,14,14,14],r:[14,14,LEDGE+10,14],t:[14,LEDGE+10,14,14],b:[14,14,14,LEDGE+10]}[side];
+ const ax=inset[0],ay=inset[1],aw=W-inset[0]-inset[2],ah=H-inset[1]-inset[3];
+ if(aa)s+=`<rect x="${ax}" y="${ay}" width="${aw}" height="${ah}" rx="3" fill="${AAF}" stroke="${AAS}" stroke-width="1"/>`;
+ if(aa){const x1=ax+12,y1=ay+ah-12,x2=ax+aw-12,y2=ay+12;s+=`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#8FA3B8" stroke-width="1" marker-start="url(#d0)" marker-end="url(#d1)"/>`;const t=.8,lx=x1+(x2-x1)*t,ly=y1+(y2-y1)*t,ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;s+=`<g transform="translate(${lx} ${ly}) rotate(${ang})"><rect x="-17" y="-9" width="34" height="16" rx="3" fill="${AAF}"/><text y="3" text-anchor="middle" font-size="11" fill="#4F6A86" font-weight="600">${inch}</text></g>`}
+ const cx=ax+aw/2,cy=ay+ah/2,nl=W<260&&vert?name.replace(' Display','\nDisplay').split('\n'):[name];
+/*nb*/ if(false){const tw=Math.max(...nl.map(t=>t.length))*(W<220?8:10.5)+24,th=nl.length*20+(sub?22:6);s+=`<rect x="${cx-tw/2}" y="${cy-th/2-4}" width="${tw}" height="${th+8}" rx="4" fill="${AAF}"/>`}
+ nl.forEach((t,i)=>s+=`<text x="${cx}" y="${cy+(i-(nl.length-1)/2)*20+6}" text-anchor="middle" font-size="${W<260?15:18}" font-weight="700" fill="${G}" stroke="${AAF}" stroke-width="6" paint-order="stroke">${t}</text>`);
+ if(sub)s+=`<text x="${cx}" y="${cy+28}" text-anchor="middle" font-size="11.5" fill="#5F6C77" stroke="${AAF}" stroke-width="5" paint-order="stroke">${sub}</text>`;
+ // ICs
+ const icLen=Math.min(100,L/n*0.6),icDep=18,icV=(LEDGE-icDep)/2,centers=[...Array(n)].map((_,i)=>L*(i+.5)/n);
+ let fp='';
+ if(!merged){const items=spread(centers.map((c,i)=>({c,h:(pins.length+1)*P,i})));items.forEach(it=>{const c=centers[it.i],ph=it.h,c0=it.c-ph/2+6,c1=it.c+ph/2-6;fp+=fpcShape(pt,c-icLen*.42,c+icLen*.42,c0,c1,icV+2,fpcLen,6);const cn=connector(pt,side,it.c,pins,'CN'+(it.i+1),fpcLen,{bar});fp+=cn.s;ends.push(...cn.ends.map(e=>({...e,cn:'CN'+(it.i+1)})))})}
+ else{const mp=o.mergedPins;const c=L/2,ph=(mp.length+1)*P;fp+=fpcShape(pt,centers[0]-icLen*.42,centers[n-1]+icLen*.42,c-ph/2+6,c+ph/2-6,icV+2,fpcLen,10);const cn=connector(pt,side,c,mp,'CN1',fpcLen,{bar});fp+=cn.s;ends.push(...cn.ends.map(e=>({...e,cn:'CN1'})))}
+ s+=fp;
+ if(sync&&n>1){for(let i=0;i<n-1;i++){const[a,b]=pt(centers[i]+icLen/2,LEDGE/2),[c,d]=pt(centers[i+1]-icLen/2,LEDGE/2);s+=`<path d="M${a} ${b}L${c} ${d}" stroke="#6D28D9" stroke-width="1.6"/>`;const[mx,my]=[(a+c)/2,(b+d)/2];s+=vert?`<text transform="translate(${mx+9} ${my}) rotate(90)" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6D28D9">SYNC</text>`:`<text x="${mx}" y="${my-6}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6D28D9">SYNC</text>`}}
+ centers.forEach((c,i)=>{const[x,y,w,h]=rectOf(pt,c-icLen/2,c+icLen/2,icV,icV+icDep);s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#1F2A37"/>`;const nm=ics?ics[i]:'TDDI'+(n>1?' '+(i+1):'');s+=vert?`<text transform="translate(${x+w/2} ${y+h/2}) rotate(90)" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="600" fill="#fff">${nm}</text>`:`<text x="${x+w/2}" y="${y+h/2}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="600" fill="#fff">${nm}</text>`});
+ // ---- BLU: offset layer (A) + optional legend card (B); LED driver inside or outside the module ----
+ if(bl){const len=bl.drvIn?92:56,bpins=bl.drvIn?[['VIN','p'],['EN','s'],['PWM','s']]:[['LED+','p'],['LED−','b',bl.par]];
+  const conn=(ox,oy,w,h,c)=>{const bpt0=mapper('b',w,h),bpt=(u,v)=>{const[x,y]=bpt0(u,v);return[x+ox,y+oy]};const ph=(bpins.length+1)*P;let t=fpcShape(bpt,c-30,c+30,c-ph/2+6,c+ph/2-6,6,len,3);
+   if(bl.drvIn){const[dx,dy]=bpt(c,-len*.42);t+=`<rect x="${dx-32}" y="${dy-11}" width="64" height="22" rx="2" fill="#1F2A37"/><text x="${dx}" y="${dy+1}" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#fff">LED DRV ×${bl.drv||1}</text>`}
+   const cn=connector(bpt,'b',c,bpins,'CN3・BLU',len,{bar:62});ends.push(...cn.ends.map(e=>({...e,cn:'BL'})));
+   if(summary&&!bl.card){const[tx,ty]=bpt(c+ph/2+14,-len-31);t+=tag(tx,ty,summary)}
+   return t+cn.s};
+  const O=14;pre+=`<rect x="${O}" y="${O}" width="${W}" height="${H}" rx="12" fill="#E9EDF1" stroke="#5F6C77" stroke-width="2"/>`;pre+=conn(O,O,W,H,W*.62);
+  post+=`<g transform="translate(${W+O+8} ${H*.16})"><text font-size="11" font-weight="700" fill="#4A5765" transform="rotate(90)">BLU・${bl.type==='edge'?'側入式':'直下式'}</text></g>`;
+  if(bl.card){const cx0=W+O+64,cy0=H*.22;post+=`<path d="M${W+O+2} ${cy0+40}H${cx0}" stroke="#5F6C77" stroke-width="1.2" stroke-dasharray="5 4"/>`+legend(cx0,cy0,bl)}
+ }
+ return{svg:pre+s+post,ends};
+}
+const defs=`<defs><marker id="d0" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M10 1L1 5L10 9" fill="none" stroke="#8FA3B8" stroke-width="1.5"/></marker><marker id="d1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1L9 5L0 9" fill="none" stroke="#8FA3B8" stroke-width="1.5"/></marker></defs>`;
+const fit=(el,inner,scale=1,pad=14)=>{el.innerHTML=`<svg>${defs}<g>${inner}</g></svg>`;const sv=el.querySelector('svg'),b=sv.querySelector('g').getBBox();sv.setAttribute('viewBox',`${b.x-pad} ${b.y-pad} ${b.width+2*pad} ${b.height+2*pad}`);sv.setAttribute('width',(b.width+2*pad)*scale);sv.setAttribute('height',(b.height+2*pad)*scale)};
+const figure=(host,inner,cap,scale)=>{const d=document.createElement('div');d.className='fig';const f=document.createElement('div');d.append(f);host.append(d);fit(f,inner,scale);if(cap){const c=document.createElement('div');c.className='cap';c.innerHTML=cap;d.append(c)}};
+
+
+const P1=[...PWR,['LVDS','b']],P2=[...PWR,['LVDS Odd','b'],['LVDS Even','b']];
+const DL=['直下式・48 區','LED Driver ×2（模組內）','96 顆・8 串 12 並（8S12P）','Vf 3.0 V・If 60 mA','串電壓 24.0 V・總電流 720 mA','功耗 17.3 W'];
+const EL=['側入式・燈條 1 條（下側）','LED Driver：外部','24 顆・6 串 4 並（6S4P）','Vf 3.0 V・If 80 mA','串電壓 18.0 V・總電流 320 mA','功耗 5.8 W'];
+const SUMD=['直下式・48 區','LED Driver ×2（模組內）','8S12P・96 顆','24.0 V・720 mA・17.3 W'];
+figure(document.getElementById('f1'),lcd({W:240,H:420,n:2,sync:true,pins:P1,fpcLen:60,bl:{type:'direct',ser:8,par:12,drvIn:true,drv:2},summary:SUMD}).svg,'',.8);
+figure(document.getElementById('f2'),lcd({W:180,H:340,n:2,sync:true,pins:P2,fpcLen:50}).svg,'LVDS 2 Port（Odd／Even）',.62);
+figure(document.getElementById('f2'),lcd({W:180,H:340,n:1,pins:P1,fpcLen:50,bl:{type:'edge',ser:6,par:4,drvIn:false}}).svg,'側入式：LED Driver 在外部',.62);
+figure(document.getElementById('f3'),lcd({W:200,H:360,n:2,sync:true,pins:P1,fpcLen:50,bl:{type:'direct',ser:8,par:12,drvIn:true,drv:2,card:true,zones:'48 區',lines:DL}}).svg,'',.62);
+figure(document.getElementById('f4'),lcd({W:200,H:360,n:1,pins:P1,fpcLen:50,bl:{type:'edge',ser:6,par:4,drvIn:false,card:true,bar:'燈條 ×1',lines:EL}}).svg,'',.62);
+{const m=lcd({W:300,H:560,n:2,sync:true,pins:P1,fpcLen:80,sub:'1600 × 2560',bl:{type:'direct',ser:8,par:12,drvIn:true,drv:2},summary:SUMD});
+ const OX=760,OY=30;let s=`<g transform="translate(${OX} ${OY})">${m.svg}</g>`;const E=m.ends.map(e=>({...e,x:e.x+OX,y:e.y+OY}));
+ const blk=(x,y,w,h,t,sub,col)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${col[1]}" stroke="${col[2]}"/><rect x="${x}" y="${y}" width="${w}" height="3" fill="${col[0]}"/><text x="${x+w/2-14}" y="${y+h/2}" text-anchor="middle" font-size="18" font-weight="600" fill="#1C2733">${t}</text><text x="${x+w/2-14}" y="${y+h/2+18}" text-anchor="middle" font-size="11" fill="#405775">${sub}</text>`;
+ const pin=(x,y,lab,end=true)=>`<circle cx="${x}" cy="${y}" r="3" fill="#fff" stroke="#5C8298" stroke-width="1.2"/><text x="${end?x-7:x+7}" y="${y+4}" text-anchor="${end?'end':'start'}" font-size="10.5" fill="#33414F">${lab}</text>`;
+ const f=(cn,n)=>E.find(e=>e.cn===cn&&e.name===n);
+ const pw=['VDD','AVDD','AVEE','VGH','VGL'],volt=['3.3V','5.6V','−5.6V','16V','−8V'];
+ const p1=f('CN1','VDD').y,PX=120,PW=190;s+=blk(PX,p1-30,PW,f('CN1','VGL').y-p1+60,'PMIC','面板電源',['#9A6A26','#F9F6F0','#D3C19F']);
+ pw.forEach((n,i)=>{const a=f('CN1',n),b=f('CN2',n),y=a.y,tx=a.x-150+i*14;s+=`<path d="M${PX+PW} ${y}H${a.x}M${tx} ${y}V${b.y}H${b.x}" stroke="#A14D0A" stroke-width="2.4" fill="none"/><circle cx="${tx}" cy="${y}" r="3" fill="#A14D0A"/>`+pin(PX+PW,y,n)+`<text x="${PX+PW+40}" y="${y-5}" font-size="10" fill="#A14D0A">${volt[i]}</text>`});
+ const l1=f('CN1','LVDS'),l2=f('CN2','LVDS');const ty=f('CN2','VGL').y+10;s+=blk(PX,ty-50,PW,140,'TCON','Timing Ctrl',['#2B5C8A','#F3F6FA','#B4C3D3']);
+ [[l1,ty-10,'LVDS1',0],[l2,ty+40,'LVDS2',1]].forEach(([e,yy,lab,k])=>{const jx=e.x-210+k*24;s+=`<path d="M${PX+PW} ${yy}H${jx}V${e.y}H${e.x}" stroke="#0F766E" stroke-width="3.6" fill="none"/>`+pin(PX+PW,yy,lab)+`<g transform="translate(${PX+PW+34} ${yy})"><rect x="-18" y="-17" width="36" height="14" rx="3" fill="#fff"/><text y="-6" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">LVDS</text></g>`});
+ // BLU: VIN from host 12V, EN/PWM from MCU
+ const vin=E.find(e=>e.name==='VIN'),en=E.find(e=>e.name==='EN'),pwm=E.find(e=>e.name==='PWM');
+ const my=vin.y+80;s+=blk(vin.x-260,my,180,80,'MCU','背光控制',['#2B5C8A','#F3F6FA','#B4C3D3']);
+ s+=`<path d="M${vin.x} ${vin.y}V${my+120}" stroke="#A14D0A" stroke-width="2.4"/><text x="${vin.x+6}" y="${my+116}" font-size="10.5" fill="#A14D0A" font-weight="600">VIN 12 V（主機）</text>`;
+ for(const [e,k] of [[en,0],[pwm,1]]){const yy=my+28+k*26;s+=`<path d="M${e.x} ${e.y}V${yy}H${vin.x-80}" stroke="#334E70" stroke-width="2" fill="none"/>`+pin(vin.x-80,yy,e.name,false).replace(`x="${vin.x-73}"`,`x="${vin.x-88}" text-anchor="end"`)}
+ fit(document.getElementById('sys'),s,.8,16);}
+</script></body></html>

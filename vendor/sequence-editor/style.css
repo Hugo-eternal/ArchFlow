@@ -89,7 +89,7 @@ select.cell{padding-right:4px;cursor:pointer}
 .cell:hover:not(:disabled){border-color:var(--line)}
 .cell:focus{outline:none;border-color:var(--trace);background:#fff;box-shadow:0 0 0 3px var(--tint)}
 .cell:disabled{color:var(--faint)}
-.cell::placeholder{color:#B5BEC6}
+.cell::placeholder{color:#607386}
 .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
 .st svg{width:14px;height:14px}
 .st{color:var(--muted);font-weight:600}

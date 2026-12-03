@@ -73,7 +73,7 @@ describe('architecture templates (B)', () => {
       return out;
     });
     expect(r.tree[0]).toMatch(/^一路輸入/);
-    expect(r.auto[0]).toMatch(/^電源與訊號並行/);
+    expect(r.auto[0]).toMatch(/^電源：電池/); // EX1: one-line description
     expect(r.starter[0]).toMatch(/^四個方塊/);
     for (const [desc, box] of Object.values(r)) expect(box).not.toBe(desc);
   });

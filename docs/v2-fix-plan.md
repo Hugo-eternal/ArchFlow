@@ -313,6 +313,86 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ## 進度與交接
 
+### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
+**現況**
+- **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
+- **2026-12-03 已發佈 V2.16.1**（GT1–GT5、TS1）。
+- **2026-12-03 GT1–GT4 完成**（`legacy/tools/gamma-tuner.html`，`npm run patches` 嵌入）。快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增）、gamma-tool、patch-anchors。未發版。
+- **2026-12-03 已發佈 V2.16.0**（`AF_VERSION`；SF3–SF13、BD1–BD5、EX1、LM13a–d、CN1）。下一步：使用者新需求；待決定 L1（依投影片比例編排）、SF2（多頁）、SF8（先不做）。
+- **2026-12-03 EX1 完成**（L3265 起範本、L3346 build、L1257 多腳最小高度、L336 fit 先畫框、L317 U14、L10440 BD5 CSS、85 SF13）。快速檢查：patches、locales、pack；完整單元（只有 core.render-perf 高負載不穩定）、E2E 全部（resize-center 修正後通過）。下一項：發佈 V2.16.0。
+- **2026-12-03 評估不做**：「方塊只顯示名稱」（省去副標題與電源標註）。實測方塊高度 −33%、寬度不變；01 電源樹 88% → 100%，02 車用 63% → 67%。使用者決定不做。
+- **2026-12-03 SF10–SF12、BD1–BD4 合併回 `v2-fix`**（使用者同意更新 golden power panels）。尚未發版。待決定：L1 依投影片比例編排、SF2 多頁（01、02 範例仍需其一才能 1:1）。
+- **完整驗證（23ebc88）**：單元＋golden 77 個檔案 360 項只剩 golden `power` panels.json（BD1 的「不顯示」，有意的改變，**待使用者同意更新快照**：`npx vitest run -c vitest.legacy.config.js tests/legacy/golden/power.test.js -u`）；`core.render-perf` 這次通過；E2E 70 項全過（`-- --e2e-only`）。**尚未推送**（等快照更新後重跑完整驗證再推）。
+- **完整驗證（BD1–BD4 後）第一次失敗**：golden `power` panels（BD1 的「不顯示」，待使用者同意更新）；`view-emphasis` 以「電壓」字樣判斷匯出有數值（BD2 造成，改用單位判斷）；`core.render-perf` 在完整驗證高負載下 196 次樣式重算（單獨跑與 BD3 前都通過，重跑確認）。
+- **2026-12-03 BD4 完成**（L10440 CSS 同一行；DESIGN.md「圖面字級」）。實測（BD1–BD3＋調到投影片可讀）：入門 100%／13 pt；01 電源樹 88%／13 pt（三排錯開，高度放不下 540）；02 車用 63%／13 pt，LCD 面板 520 → 260。最小字全部 13 pt，但 01、02 仍需 L1（依比例編排）或 SF2（拆頁）才能 1:1。
+- **2026-12-03 BD3 完成**（補丁 `87-block-pins.js`／`window.afBlocks`；`render()` 會依內容把方塊撐高，所以第二次依實際高度置中；85 `slideFix` 也呼叫）。快速檢查：patches、locales、pack；unit block.pins（新增）、slide.fix、arrange.compact、conn.grid、core.*、golden（只有 BD1 panels 待更新）。下一項 BD4。
+- **2026-12-03 BD2 完成**（L2053 `appendMetrics` 層加 class 與 title、L18 CSS、L3140 存檔、L3144／3145／3367 預設、L10430 版面與字體勾選）。快速檢查：patches、locales、pack；unit metrics.compact（新增）、power.pins、export.*、readability、slide.*、golden（只有 BD1 的 panels 待更新）。下一項 BD3。
+- **2026-12-03 BD1 完成**（L3140 存檔接受 hidden、L3144／3145／3367 預設 outside、L3159 三選、L10440 CSS、L10473 `applyPinModes` 的 `data-af-hide`）。golden `power` 的 panels.json 待更新（屬性面板多「不顯示」）。下一項 BD2。
+- **2026-12-03 SF12 完成**（L336 `fit()`；85 `slideMask`／`slideFocus`；遮罩 z-index 15 蓋過文字框 14，框 16）。快速檢查：patches、locales、pack；unit slide.frame、slide.fix、templates.zoom、text.*；E2E slide-frame、resize-center、floating-overlap。下一項 BD1。
+- **2026-12-03 SF10、SF11 完成**（同一個 commit：同一段框位置與匯出比例；85 `slideCentre`／`slideOutside`／`slidePageRect`／標籤拖曳；L441 `afSlide.pageRect`）。快速檢查：patches、locales、pack；unit slide.frame、slide.fix、readability、export.*、arrange.compact、golden；E2E slide-frame、export-dialog、export-layout。改到匯出管線 → 推送前完整驗證。下一項 SF12。
+- **2026-12-03 計畫**：投影片框與方塊設計 SF10–SF12、BD1–BD4（見該節；使用者決定接腳預設方塊外、匯出只取框內、視角以框為主）。尚未實作，等使用者說開始。
+- **2026-12-03 合併回 `v2-fix`**（使用者要求）：SF3–SF7、SF9、LM13a–d、CN1。尚未發版（`AF_VERSION` 仍 V2.15.0，變更在 CHANGELOG-V2.md「未發佈」）。待決定：SF2 多頁、SF8（先不做）。
+- **2026-12-02 CN1 完成**（引擎 af41 模組 L4461 起，中英；`sizeOf`、`pitch(g,k)`、`barW(g,k)`、CSS `--af41-k`）。快速檢查：locales、pack；unit conn.size（新增）、conn.grid、conn.rotate、lcd.module、export.*、golden 的 SVG 通過。golden `function` 的 `panels.json` 因新增「大小」列，經使用者同意更新（2026-12-03）。
+- **2026-12-02 LM13d 完成**（91 `driversGeom` 收起時不排連接器；93 收起的背光不排模塊與接點）。快速檢查：patches、locales、pack；unit lcd.*。下一項 CN1。
+- **2026-12-02 SF7 完成**（`SLIDE_RATIOS` 加 `16:9c`）。下一步：完整驗證後推送；SF8 先不做，SF2 待決定。
+- **2026-12-02 SF5 完成**（85 `slideFix`／`afSlide.fix`；86 改進：上下最小 40 px、區域框整塊、文字寬度、最多 3 次）。快速檢查：patches、locales、pack；unit slide.fix（新增）、arrange.compact、frames、slide.frame。下一項 SF7；SF8 使用者說先不要做。
+- **2026-12-02 LM13a–c 完成**（同一個 commit：改同幾行；`91`、`92`、`93`，`lcdCnK`／`lcdPitchK`；格線 20 時 BLU 層標籤的空間取整格，否則 150% 被拒）。快速檢查：patches、locales、pack；unit lcd.*（含新增 lcd.connector-scale）、conn.grid、golden、export.*、slide.frame。下一項 SF5。
+- **2026-12-02 SF9 完成**（補丁 `86-compact-arrange.js`／`window.afArrange`；slideInfo 動作清單 L10424 加按鈕，中英）。四欄以上的圖（入門電源樹、車用顯示器）單靠間距仍放不進 16:9，需要拆頁（SF2）或縮短名稱。快速檢查：patches、locales、pack；unit arrange.compact、slide.frame、readability；E2E slide-frame。下一項 LM13a。
+- **2026-12-02 SF6 完成**（L3366，中英；說明字級不改：實際大小下已約 14.7 pt）。快速檢查：patches、locales、pack；unit templates、templates.zoom、wire-kind、golden、slide.frame；E2E start-screen、smoke。下一項 SF9。
+- **2026-12-02 SF4 完成**（改到匯出管線 `pageExportDocument` → 推送前要跑完整驗證；快速檢查：patches、locales、pack；unit slide.frame、readability、export.legend；E2E slide-frame、export-dialog、export-layout）。入門範本在實際大小下超出框（高 740 對 540），SF6／SF9 處理。下一項 SF6。
+- **2026-12-02 SF3 完成**（快速檢查：patches --check、check:locales、pack；unit slide.frame、readability、export.legend；E2E slide-frame、export-dialog）。下一項 SF4。
+- **2026-12-02 新增待辦**：LM13a–c LCD 模組連接器隨比例放大／可不顯示（待使用者確認兩點）；SF3–SF8 投影片上的字偏小（實測表在投影片框一節，待使用者決定方向，SF4 是主要決策）。
+- **2026-12-02 已發佈 V2.15.0**（使用者要求；`AF_VERSION`；投影片框 SF1 與審核待修 AU1–AU9、AU11–AU14；完整驗證通過，數字見「最後通過的驗證」）。下一步：使用者新需求；待決定 SF2 多頁、AU10。
+- **2026-12-02 SF1 投影片框完成**（使用者要求；補丁 `85-slide-frame.js`／`window.afSlide`；`fit()` L336 與 `slideInfo()` 約 L10418 直接改，中英兩份）。完整驗證通過；之後合併 v2-fix 的 AU5–AU14 再跑一次（見「最後通過的驗證」）。使用者決定：比例 16:9／4:3／A4 橫直／自訂 cm 都可選；框依內容自動貼合；先做單頁（多頁之後再議）。AU5 起的審核待修順序不變。
+- **2026-12-02 審核待修 AU1–AU9、AU11–AU14 完成**（未發版，`AF_VERSION` 仍是 V2.14.0；變更記在 CHANGELOG-V2.md「未發佈」）。AU10 使用者決定這次跳過（保持未勾選）。使用者決定：AU7 接腳標籤 11 px（字級表不再有 10 px）、AU8 支援 1024 px 以上＋更窄時提示。**完整驗證通過**（AU14 之後：單元＋golden 307 項 128 s、E2E 68 項 294 s）。完整驗證中修掉兩件事：AU6 改了電源時序表格的 CSS，`vendor/sequence-editor` 用 `scripts/extract-vendor.mjs` 重新抽取；E2E 在 4 個 worker 下偶發失敗（測試在 App 還沒解析完時就操作），`openIndex` 改為等到 `afPatches` 存在。新測試：單元 `core.render-perf`、`a11y.dialogs`；E2E `text-contrast`、`focus-ring`、`keyboard-canvas`、`svg-fonts`、`narrow-window`、`target-size`、`start-tools`、`audit-p3`。新補丁 64（鍵盤）、79（SVG 字型與標題）、84（窄視窗）；`index.html` 第 2 行改為 gzip 格式（`tools/sources.mjs`）。下一步：發佈新版（建議 V2.15.0）或使用者新需求；AU10 留待之後。
+- 已發佈 **V2.13.1**（`AF_VERSION='V2.13.1'`，commit d80ff09）：V1 元件庫連接器可旋轉。V1 只跑快速檢查（使用者指示只驗元件庫）；**最後一次完整驗證是 2c180f0（U1–U14 後）**，V1 之後尚未跑 `npm run v2:check`。
+- **2026-12-02 文字框 TX1–TX7 完成**（未發版，`AF_VERSION` 仍是 V2.13.1；變更記在 CHANGELOG-V2.md「未發佈」）。**完整驗證通過**（a1a6ef1 之後：單元＋golden 87 s、E2E 54 項 170 s）。新測試：E2E `text-box`（14 項）、單元 `text.export-schedule`。
+- **2026-12-02 已發佈 V2.14.0**（`AF_VERSION`；LCD 模組 LM1–LM12d 與文字框 TX1–TX7；完整驗證通過：單元＋golden 301 項、E2E 全過）。是否打 git 標籤、合併到預設分支待使用者決定。下一步：審核待修 AU1–AU14 或使用者新需求。
+- **2026-12-02 LM12a–c 完成**（背光顯示項目勾選 `bl.show`、兩片背光左右並排與自由移動 `bl.rel`、面板改版 99）。**完整驗證通過**（單元＋golden 301 項、E2E 全過）。剩「發佈 V2.14.0」等使用者同意。
+- **2026-12-02 LM5、LM6、LM10、LM11 完成**（摘要與說明卡 96、GOA 97、殼層標題 98、文件）。**完整驗證通過**（單元＋golden 300 項、E2E 全過）。LCD 模組清單只剩「發佈 V2.14.0」：等使用者同意後改 `AF_VERSION`、CHANGELOG 版本標題，跑完整驗證再推送。
+- **2026-12-02 LM9、LM9b、LM9d、LM9c 完成**（無 FPC、背光模塊、拖曳 `cnOff`、連接器名稱 `cnNames`；補丁 94、95）。**完整驗證通過**（2c602b4 之後：單元＋golden 294 項、E2E 全過）。下一步 LM5（說明卡與摘要），再 LM6、殼層標題、文件、發佈。
+- **2026-12-02 LM8a–g 完成**（f→b/g→c→d→e→a 的順序；LM8b、LM8g 同一個 commit，因為改同幾行）。**完整驗證通過**（1e06fd5：單元＋golden 291 項、E2E 全過）。下一步 LM5（說明卡與摘要：要用 `lcdBls`／`lcdBluEval`／`lcdBlEff`，兩片背光各一張卡），再 LM6，然後發 V2.14.0。
+- **2026-12-02 LM7a–c 完成**（面板分類、FPC 顏色與走線數、IC 腳位類型；改在 90／91／92／93 原檔）。**完整驗證通過**（b50562b：單元＋golden 288 項、E2E 全過）。下一步依序 LM8a–g → LM5 → LM6 → 發 V2.14.0（見 LCD 模組清單）。
+- **2026-12-02 LM4 完成**（背光，補丁 `93-lcd-backlight.js`；BLU 接點 `afCn: 9`；接點擴充點改為回傳接點、由 90 統一刪線）。**完整驗證通過**（3dd8ac7：單元＋golden 285 項、E2E 全過）。下一步 LM5（說明卡＋連接器旁摘要；評估公式在 `lcdBluEval`），再 LM6（GOA 帶），完成後發 V2.14.0。
+- **2026-12-02 LM2b、LM3 完成**（FPC 置中；合併 FPC、LVDS 2 Port、Cascade SYNC，補丁 `92-lcd-fpc-lvds.js`；連接器由 91 的 `lcdConns`／`lcdConnSteps` 產生）。**完整驗證通過**（e8c556d：單元＋golden 279 項、E2E 全過）。下一步 LM4 背光，之後 LM5、LM6（GOA 帶，使用者選 A）。
+- **2026-12-02 LM2 完成**（驅動 IC、FPC、連接器；補丁 `91-lcd-drivers.js`，接在 90 的擴充點 `lcdCleanSteps`／`lcdGeomSteps`／`lcdLayoutSteps`／`lcdDrawSteps`／`lcdPanelSteps`／`lcdValidateSteps`）。使用者決定不提供 Gate IC（閘極由 GOA 驅動），並詢問 GOA 線路的呈現方式（待使用者選擇，見對話；可作為新項目 LM6）。**完整驗證通過**（17ee81e：單元＋golden 273 項、E2E 全過）。LM3 下一步：合併一條 FPC、LVDS 2 Port、Cascade SYNC。
+- **2026-12-02 LM1b 完成**（使用者要求：LCD 模組等比例縮放，`afLcd.scale`，右下角把手與面板比例欄位）。**完整驗證通過**（單元＋golden 265 項、E2E 全過）。
+- **2026-12-02 LM1 完成**（LCD 模組本體，補丁 `legacy/patches/90-lcd-module.js`／`window.afLcd`；引擎元件庫在連接器的同一組接點交給它）。**完整驗證通過**（f92cf99 之後：單元＋golden 264 項 85 s、E2E 173 s）。LM2 從 `lcdGeom` 的 `pad`（外框外留給 FPC／連接器的空間）與 `n.ports` 開始；腳位與接線保留規則參考 af41 `layout`（約 L4471）。已知小問題：選取 LCD 模組時殼層面板標題的類型寫「電路符號」（殼層依 afSym 判斷），可在 LM5 一併處理。
+- 再之前只有文件提交：PRODUCT.md、DESIGN.md＋`.impeccable/design.json`、LCD 模組規格（`docs/lcd-module.md`、`docs/lcd-module-spec.png`、提案圖原稿 `docs/lcd-module-mock.html`，瀏覽器直接開）。
+- 分支：在 `v2-fix` 開發，每次同時推送 `v2-fix` 與 `claude/lucid-turing-qr3qvw`（兩者目前相同）。工作規則見 `CLAUDE.md`（分層驗證、每項一個 commit、不加覆寫層、補丁管理）。
+
+**下一步（依序）**
+0. ~~文字框 TX1–TX7~~ 已完成（2026-12-02）。可與 LCD 模組一起發 V2.14.0，或先單獨發 V2.13.2（待使用者決定）。
+1. **LCD 模組 LM1–LM5**（下方清單；規格已定案，使用者說開始即做，完成後發 **V2.14.0**）。LM1 會改共用核心的機會不大，但插入／存檔／匯出要補 `tests/legacy` 測試；發佈前必跑完整驗證。
+2. **審核待修 AU1–AU14**（下方清單，來源：impeccable audit 2026-11-30，分數 9/20）。使用者尚未要求修，排在 LCD 模組之後或依使用者指示。
+
+**待使用者決定**
+- 是否發佈 AU 修正（建議 V2.15.0：有新功能 SVG 內嵌字型、鍵盤操作）；AU10 顏色集中化何時做。
+- （已決定 2026-12-02：最小支援寬度 1024 px → AU8；接腳標籤 11 px → AU7。）
+
+**工具備註**
+- impeccable skill 是使用者上傳的 zip（不在 repo）；換帳號要重新上傳才能用。啟動器沒有執行權限時用 `sh <skill>/scripts/impeccable …`。審核報告存在 `.impeccable/audit/`（自帶 .gitignore，不會提交），所以發現項目已抄到下方 AU 清單。
+- 完整驗證 `npm run v2:check` 已加速（2026-11-30）：單元測試字型改由暫存檔載入、單元 6 個 worker（`vitest.legacy.config.js`，測試多半在固定等待，CPU 閒置）、E2E 4 個 worker＋`fullyParallel`（`playwright.legacy.config.js`）。實測整套 290 s：單元＋golden 110 s、E2E 179 s，全部通過（原本 E2E 單一 worker 約 7–9 分鐘，常被 590 秒逾時截斷）。每步會印出耗時；`-- --e2e-only` 只跑 E2E；懷疑時序問題時用 `V2_E2E_WORKERS=1` 逐一跑。
+- 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### 審核待修（impeccable audit 2026-11-30；AU10 以外已完成）
+- [x] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`
+- [x] AU2 P1 屬性面板輸入框焦點看不清：`#inspector input:focus` 等 `outline:none`，只剩 `#EAF0F6` 3 px 陰影（約 1.1:1，WCAG 2.4.11）→ 框線 `#2B5C8A` 或 2 px 外框
+- [x] AU3 P1 方塊多時很慢：124 個方塊 `render()` 1,007 ms；103 個方塊 `commit` 151 ms、復原 696 ms → 減少 render 層重掃（共用核心，需完整驗證）
+- [x] AU4 P1 畫布只能用滑鼠：方塊 `tabIndex=-1`、無 role；線路無法用鍵盤選 → 左側清單加入線路、選取後方向鍵移動、Delete 刪除、live region 唸出
+- [x] AU5 P2 SVG 匯出沒有內嵌字型（只寫字型名稱），沒有思源黑體的電腦字寬會變 → 內嵌用到的字（woff2）或「文字轉外框」選項；PNG 不受影響
+- [x] AU6 P2 預留文字太淡：起始畫面「新專案」2.3:1、搜尋框「搜尋任務或元件」4.0:1
+- [x] AU7 P2 接腳標籤 IN／I/O／PWR（`.af15-tag`）10 px，低於偵測器 11 px 下限（見「待使用者決定」）
+- [x] AU8 P2 窄於約 768 px 時「儲存／開啟」被擠出畫面、屬性面板寬 0；沒有最小寬度提示
+- [x] AU9 P2 `index.html` 13.8 MB、本機載入約 4.1 s → 字型只留用到的字、woff2、兩語系共用一份（仍是單一離線檔）
+- [ ] AU10 P2 顏色未集中：約 1,150 種不同色值、37 個 `--af` 變數、1,745 個 `!important` → 依 DESIGN.md 逐步換成變數
+- [x] AU11 P2 三個對話框沒有名稱：`designManagerDialog`、`ggCheckDialog`、`scheduleSnapDialog`（補 `aria-labelledby`）
+- [x] AU12 P2 點擊範圍小於 24 px：選取列配色點 18×18、「個別設定」52×17、「還原預設」60×23
+- [x] AU13 P2 起始畫面小工具卡片蓋住示意圖下方說明（1440×900）
+- [x] AU14 P3 `.gg-help` 11 px；Gamma Tuner 預留文字 2.1:1、空狀態卡片套卡片；匯出 SVG 沒有 `<title>`
+- 不改（審核結論）：方塊上緣類別色條、左側清單選中的側邊色條雖被偵測器標為 AI 樣式，但有實際功能，保留。
+
+
 依 7.1 的順序，區域框提前到 P1 之後；每項一個 commit。
 
 - [x] O8 `npm run v2:check`（locale 檢查、pack、test:legacy、test:legacy:e2e）
@@ -439,6 +519,131 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] U13 線路顏色色票換行；區域框面板圖示不一致（低；引擎＋殼層補丁）
 - [x] U14 窄螢幕「適合畫面」沒有扣掉屬性面板（低；可直接改引擎）
 
+### 使用者回報（2026-11-30，修正後直接發 V2.13.1，只驗元件庫）
+- [x] V1 元件庫的連接器不能旋轉（R、選取列「旋轉」與面板都沒有作用）
+
+### 文字框輸入與屬性（使用者 2026-12-02 回報使用上有問題；實測架構圖與專案時程，排在 LCD 模組之前，依序 TX2→TX3→TX4→TX5→TX1→TX6→TX7）
+上電時序與流程圖沒有文字框（流程圖只有「註解」圖形），不在範圍內。
+- [x] TX2 專案時程雙擊文字框無法進入編輯（L610 攔下時程的所有雙擊）
+- [x] TX3 編輯中點別的文字框或畫布空白處，輸入不會結束（游標留在原框，字打進未選取的框；L499 `preventDefault`）
+- [x] TX4 空的文字框留在圖上（放置後直接 Esc／點開；結束編輯時刪除空框）
+- [x] TX5 結尾按 Enter 存成兩個換行並逐次累積（存入時去掉結尾換行）
+- [x] TX1 專案時程匯出沒有文字框，圖片範圍也不含文字框（`afScheduleSvg` L754、`graphBounds` L689；匯出管線，需完整驗證）
+- [x] TX6 文字框建立後狀態列仍顯示「點擊畫布空白處輸入文字」
+- [x] TX7 選取文字框後方向鍵移動（同方塊；Shift 加大步距）
+
+### LCD 模組（使用者 2026-11-30 定案，規格 `docs/lcd-module.md`，參考圖 `docs/lcd-module-spec.png`；完成後發 V2.14.0；**實作順序：LM8a–g → LM5 → LM6 → 發佈**）
+已完成：
+- [x] LM1 元件本體：登錄表「常用方塊」項目；面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉；存檔 `afLcd`
+- [x] LM1b LCD 模組等比例縮放：右下角把手、面板「比例（%）」50–300%，存檔 `afLcd.scale`（使用者要求 2026-12-02）
+- [x] LM2 驅動 IC 1–3 顆（位置、名稱）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS 匯流排，無 GND；只顯示已接線；連接器錯開不重疊）
+- [x] LM2b FPC 與連接器以腳位列置中對準 IC，放不下時平均分攤偏移（使用者回報 2026-12-02）
+- [x] LM3 合併 FPC、LVDS 2 Port（LVDS Odd／Even）、Cascade SYNC
+- [x] LM4 背光：直下式（LED Driver 模組內、顆數文字、BLU 連接器 VIN／EN／PWM）與側入式（外部 Driver、LED+／LED− 匯流排）；疊層錯位呈現；燈板評估計算；BLU 連接器腳位可新增、改名、設類型
+- [x] LM7a 屬性面板分類：面板／驅動 IC／FPC 與連接器／背光（可收折）
+- [x] LM7b FPC 顏色與走線數可調（IC 與背光 FPC）— LM9 取消 FPC 後移除
+- [x] LM7c IC 連接器腳位可設類型（電源／接地／訊號／匯流排），與 BLU 腳位相同
+#### 下一批（依序）：LM8 背光與清單修正（使用者 2026-12-02 備註；LM8 先做再做 LM5，因為 LM8c／d 會改變評估與摘要的內容）
+- [x] LM8a 背光可為兩片（少見；預設一片）：每片各自的 BLU 外框標示、背光 FPC 與連接器（CN·BLU1／BLU2）、各自的評估
+- [x] LM8b BLU 連接器輸出方向可切換左／右（目前固定在 IC 邊的相鄰邊，例如 IC 在左時固定在下方）
+- [x] LM8c 直下式預設「一串一顆」（串 = 1），並數即燈區／LED 數；側入式維持多顆串聯
+- [x] LM8d LED Driver 記錄通道數（每顆 Driver 的 channel 數），面板欄位、評估（總通道數是否足夠並聯路數只提示、不阻擋）與摘要
+- [x] LM8e 腳位類型清單精簡（使用者選方案一）：腳位多時清單太長 → 例如只列出與名稱預設不同的腳位、可收折，或在名稱後加類型標記（如 `PWM:訊號`），IC 與 BLU 連接器共用
+- [x] LM8f 取消「只顯示已接線的腳位」（面板勾選、`afLcd.only`、「+N」列；舊檔的 only 忽略）
+- [x] LM8g BLU 標示名稱可編輯（目前依型式自動顯示「BLU・直下式／側入式」；改過後保留，可還原為自動）
+- [x] LM9 取消 FPC（方案 A）：連接器離玻璃邊留空、背光為一個模塊；移除 FPC 顏色與走線數（使用者 2026-12-02 確認外觀方向）
+- [x] LM9b 連接器與背光模塊可拖曳改變位置（沿玻璃邊移動；預設對齊 IC，可「還原對齊」；存檔記錄位置；接線跟著走、不重疊）
+- [x] LM9d 連接器名稱可編輯（CN1、CN2、CN3・BLU 的「CN#」部分，例如改成 TDDI1_CN 以對應 IC；預設依序編號）
+- [x] LM9c 測試與完整驗證收尾（拖曳、存檔重開、旋轉後位置、匯出）
+#### 之後
+- [x] LM5 展開說明卡（串並圖例＋文字，不逐顆／逐區畫）與連接器旁摘要；匯出一致；中英文
+- [x] LM6 GOA（使用者選 A，2026-12-02）：在與 IC 邊垂直的兩側玻璃邊畫淡紫色斜線帶並標「GOA」，可選雙側／單側；只是示意，不畫訊號束、不能接線
+- [x] LM10 選取 LCD 模組時面板標題類型顯示「LCD 模組」
+- [x] LM11 文件：`docs/lcd-module.md`（無 FPC、背光模塊、兩片背光、通道數、拖曳、連接器名稱、GOA）與 `docs/parts-library.md` 擴充點
+#### LCD 模組優化（使用者 2026-12-02，impeccable 評估後）
+- [x] LM12a 背光模塊顯示項目可勾選（LED DRV 標籤、型式、LED Driver、串並、電氣；直下式／側入式各有預設）
+- [x] LM12b 兩片背光左右並排（BLU 外框分左右兩半）；背光模塊可拖到玻璃的任一非 IC 邊（自由移動，不只沿邊）
+- [x] LM12c 屬性面板改版：只展開「面板」、各類別「進階」收起、欄位一律標籤在左、評估移到背光最上方、去掉重複文字、改用設計系統顏色
+- [x] LM12d 移除燈條標註（燈條數、燈條位置、摘要與說明卡的燈條；使用者驗證回報）
+- [x] 發佈 V2.14.0（2026-12-02，使用者驗收後同意；完整驗證通過）
+#### LCD 模組連接器隨比例放大（使用者 2026-12-02 回報；待使用者確認兩點後開始）
+實測 V2.15.0：比例 100%→200% 時面板名稱 14.5→28.5 px，但 CN 名稱 10 px、腳位名 10 px、編號 9 px、腳距 20 px 都不變（`91-lcd-drivers.js` `driversGeom`／`driversDraw` L134–139、`93-lcd-backlight.js` L126–142 寫死；規格 `docs/lcd-module.md` §1「腳距不隨比例縮放」）。IC 名稱上限 11 px。
+使用者決定（2026-12-02）：「不顯示」＝收起**整個**連接器，IC（TDDI／DDI）連接器與背光（BLU）連接器都要有這個選項。比例 < 100% 是否維持原大小：尚未回覆，預設維持。
+- [x] LM13a 連接器隨比例放大：腳距＝依比例放大後取格線倍數（200% → 40 px），連接器寬度、引線、CN 名稱、腳位名稱與編號字級乘比例；< 100% 維持原大小；IC 名稱放寬上限；背光 CN・BLU 同規則；接線跟著接點
+- [x] LM13b 可選擇不顯示連接器：「FPC 與連接器」加「顯示連接器」開關（預設開）；關閉時不畫連接器本體、編號、腳名、CN 名稱，接點移到 IC 邊，模組外框縮回；接線保留；存檔記錄，舊檔視為顯示；背光連接器各自一個開關
+- [x] LM13c 文件（`docs/lcd-module.md` §1、§3）與測試（100%／200%、格線 20：腳位在格線上、字級隨比例；關閉後接線保留、存開檔、匯出一致）；完整驗證
+- [x] LM13d 收起的連接器沒有對外接點（使用者 2026-12-02 追加）：IC 連接器與背光模塊收起時不產生接點，線一起刪除（提示、可復原），腳位清單保留
+- [x] CN1 元件庫連接器（FPC／線束）可調整大小（使用者 2026-12-02 追加）：面板「大小」100–300%
+
+### 投影片框（使用者 2026-12-02 要求：畫布上顯示實際簡報大小的框，匯出到簡報時知道比例）
+- [x] SF1 投影片框：未選取時的面板「投影片框」開關＋比例（16:9、4:3、A4 橫向／直向、自訂 cm）；框依內容自動貼合（與匯出的頁面擺放相同）；標籤顯示尺寸與投影片上的最小字（pt）；匯出視窗多「投影片框」版面並預設選取；「適合畫面」包含整個框；存於 `model.afSlide`，一個復原步驟
+- [x] 發佈 V2.15.0（2026-12-02，使用者要求；完整驗證通過）
+- [ ] SF2（待使用者決定）多頁：一張圖分成多個投影片框，各自匯出
+#### 投影片上的字偏小（使用者 2026-12-02 回報：開投影片框後，輸出到 PPT 等報告的設計都偏小；先檢討，待使用者決定方向）
+實測 V2.15.0（投影片框 16:9，匯出頁面「投影片框」）：
+| 圖 | 投影片上最小字 | 方塊名稱 | 方塊佔投影片寬／高 |
+|---|---|---|---|
+| 入門方塊圖（4 方塊） | 8.9 pt（接腳、線名、功能名稱） | 13.7 pt | 64%／51% |
+| 01 入門電源樹（5） | 7.8 pt（數值） | 14.1 pt | 90%／52% |
+| 02 車用顯示器（10） | 5.5 pt（數值） | 10 pt | 92%／65% |
+| 單獨 LCD 模組 | 9.5 pt（SYNC）、IC 名 9.8 pt | 面板名 16.3 pt | 32%／67%（放大上限 3 倍） |
+原因：① 投影片框「隨內容貼合」，畫布 px 對應投影片 pt 的比例每張圖都不同，畫的時候看不出實際字級；② 預設字級小（新專案方塊名稱 20 px、其他 13 px，數值再小 2 px）；③ 標題與方塊之間的大片空白、3% 頁邊佔掉高度（入門圖方塊只佔 51% 高）；④ 框標籤與匯出檢查只量方塊名稱與接腳，數值、線名、區域框名、LCD 模組文字沒量，門檻 10 pt；⑤ 實際簡報頁還有標題列，貼進去的圖通常只佔內容區（約 85%×75%），會再縮小。
+**完整評估（2026-12-02，impeccable optimize 前置；依此調整項目內容與順序）**
+- 投影片框現在是「隨內容貼合」：`slideRect`（85）與 `pageExportDocument`（L441）都用 `min((W−2m)/w,(H−2m)/h,3)`，所以圖越小放越大、越大縮越小，畫布 px 對投影片 pt 沒有固定比例。固定框只要在這兩處多一個上限 `s0 = 頁寬 px ÷ 框寬 pt`（1 px＝1 pt）：內容放得下時照 1:1，放不下時照舊縮小並在框上警告。改動小，但 `pageExportDocument` 是匯出管線 → 完整驗證。
+- 1 px＝1 pt 下，預設字級已是方塊名稱 20 pt、接腳／線名／功能名稱 13 pt、數值標籤 11 pt，都過門檻。**不放大預設字級**（原 SF5 改寫）：放大只會讓更多圖超出框而被縮小。真正的瓶頸是圖太寬（02：1760 px 對 960 pt 的框），要靠 SF9。
+- 入門範本的大片空白來自範本本身：標題文字固定放在 y=−70／−34（L3366），方塊從 y=180 開始。SF6 改成依方塊最上緣放標題，不必動匯出管線；說明文字 11 → 13 pt。
+- 匯出 SVG 的文字沒有分類 class（方塊名稱、功能名稱、數值都是無 class 的 `text`），SF3 以字級量全部文字、回報最小的那一段文字內容；方塊名稱另用 model 量。
+- SF9 採「空白帶壓縮」：沿 x、y 各找出沒有任何方塊／文字框投影到的空白帶，壓到 max(格距倍數 40 px, 穿過該帶的線名寬＋24 px)。單調映射保證方塊順序不變、不會重疊；分支接點、文字框跟著同一個映射；手動繞線清除後重新配線；區域框用 `afFrames.refitAfterLayout`。一個復原步驟。
+- LCD 模組文字低於設計規範（腳位編號、摘要 9 px，DESIGN.md 禁止低於 10 px）：LM13a 一併把 100% 的基準調為編號 10、腳位名 11、CN 名稱 12、摘要 10 px。
+- **新順序**：SF3 → SF4 → SF6 → SF9 → LM13a → LM13b → LM13c → SF5 → SF7 → SF8。
+
+- [x] SF3 量測完整：框標籤與匯出檢查改量匯出 SVG 裡所有文字（含數值、線名、區域框名、LCD 模組），回報最小的類別；門檻改為內文 12 pt、方塊名稱 16 pt（數值 10.5 pt）
+- [x] SF4（使用者 2026-12-02 決定：固定）固定尺寸投影片框：框不再隨內容縮放，而是固定 1 px＝1 pt（16:9＝960×540 px），畫布上的字級就是投影片上的 pt；內容超出框時標示並建議緊湊化或拆頁（SF2）。保留現行「貼合內容」為另一個選項
+- [x] SF5（評估後改寫）投影片可讀一鍵修正：不改預設字級；檢查結果依原因給動作——超出框 → 緊湊化方塊＋緊湊排列（SF9）；字小於門檻 → 算出倍數放大文字（`afScaleText`）再量一次
+- [x] SF6（評估後改寫）範本標題貼齊內容：標題與說明依方塊最上緣放（不再固定 y=−70），說明 11 → 13 pt；匯出頁邊不動
+- [x] SF7 內容區比例：投影片框多「16:9 內容區（扣標題列）」選項，或自訂 cm 的常用值，符合實際貼進簡報的大小
+- [x] SF9（使用者 2026-12-02 以 optimize 要求執行）緊湊排列：實測方塊只佔圖面外框 35–36%（入門、02），其餘是方塊之間的間距與繞線；現有「緊湊化」只縮方塊（面積 −21%～−34%），不移動方塊，所以圖的寬只少 2–4%。新增「緊湊排列」：保持方塊上下左右順序與連線，把欄距／列距縮到線名與接腳需要的最小值，一個復原步驟；可接在「緊湊化」之後自動執行
+- [ ] SF8（使用者 2026-12-02：先不要做）驗證工具：把匯出的 PNG／SVG 放進 .pptx（python-pptx）再用 LibreOffice 轉圖量字級，作為 E2E 以外的實際驗收
+
+### 投影片框與方塊設計（使用者 2026-12-03：「優化整體設計，而非單一範例」；先評估與計畫，尚未實作）
+**使用者決定**：接腳名稱預設在方塊外（可不顯示）；投影片框不隨內容移動，匯出只取框內範圍；編輯時的視角以投影片框為主，而不是整張畫布。
+
+**評估（2026-12-03 實測，16:9 實際大小，先「緊湊化」再「縮小方塊間距」）**
+| 範例 | 接腳名稱 方塊內 → 方塊外 | 方塊總寬 | 圖面 | 投影片縮放 | 最小字 |
+|---|---|---|---|---|---|
+| 入門 | | 700 → 520（−26%） | 700×446 → 530×426 | 100% → 100% | 13 pt |
+| 01 電源樹 | | 980 → 760（−22%） | 970×516 → 810×516 | 89% → 88% | 9.8 → 9.7 pt（「電壓」） |
+| 02 車用 | | 2030 → 1620（−20%） | 1370×756 → 1240×766 | 64% → 63% | 7.0 → 6.9 pt（「電壓」） |
+「不顯示」與「方塊外」結果幾乎相同。結論：
+1. 接腳名稱移到方塊外，方塊窄 20–26%，但名稱改佔方塊之間的空間，而且目前卡住的是**高度**，所以縮放幾乎不變。BD1 仍要做（方塊外觀與一致性），但不能只靠它。
+2. 最小字一直是數值帶的「電壓／電流」標籤（11 px）→ BD2 數值精簡效益最大（所有電源圖的最小字 11 → 13 px）。
+3. 高度：方塊上下留白固定、接腳平均拉開（LCD 面板 520 px）、數值帶一列 → BD3 方塊高度規則。
+4. 投影片框目前每次以內容中心重新置中，移動方塊時框跟著跑；匯出把整張圖縮進頁面（SF4），框外的內容也會出現 → SF10、SF11。
+
+**現況程式（計畫依據）**：`model.afPinLabels` 'inside'｜'outside'（全圖，新圖與範本預設 'inside'：L3144、L3145、L3367）；每個接點 `afLabelPos` inside／outside／hidden 與 `showLabel`（L10473 `effPos`、`applyPinModes`）。投影片框 `85-slide-frame.js`（`slideRect` 以匯出 viewBox 置中）；匯出 `pageExportDocument` L441（SF4 的 `afSlide.pageScale`）；匯出圖例 `74-export-legend.js` 依 viewBox 角落擺放；適合畫面 `fit()` L336（SF1 已包含框）。
+
+**計畫（依序；每項一個 commit；標 ★ 的改到共用核心，推送前跑完整驗證；黃金檔變動先經使用者同意）**
+- [x] SF10 投影片框固定位置：第一次開啟時放在內容中央並存 `afSlide.x／y`（圖面座標，取整格）；之後不隨內容移動；拖曳框的標籤移動框（一個復原步驟，吸附格線）；面板「框置中到內容」；舊檔（V2.15 存的框沒有位置）開啟時置中一次。
+- [x] SF11 ★ 匯出只取框內：選「投影片框」頁面時，匯出範圍＝框（1 px＝1 pt，不再縮放）；框外的方塊、線、文字不出現；框標籤與匯出視窗顯示「框外有 N 個方塊／M 條線被裁切」；圖例與標題放在框內（圖例改以框的角落定位）。風險：匯出管線與圖例位置 → 黃金檔與 export 測試會變（有意的改變）。
+- [x] SF12 視角以投影片框為主：框開啟時「適合畫面」（F）適合框而非整張圖；框外畫布加淡色遮罩（仍可編輯，提示「不會匯出」）；開檔、切換設計、開啟框時視角對準框；框關閉時維持現行行為。
+- [x] BD1 接腳名稱預設方塊外：新圖與範本預設 'outside'；「圖面設定 → 接點名稱」改為三選（方塊內／方塊外／不顯示），「不顯示」時選取方塊或滑過接點才顯示名稱、匯出不畫；舊檔維持存檔中的設定。黃金檔（範本）會變。
+- [x] BD2 ★ 數值精簡：數值帶改為「3.3 V · 2.5 A · 90 %」一行，不顯示「電壓／電流／效率」字樣（滑過或屬性面板才有完整標籤），數值字級＝接腳字級（13 px，等寬數字）；可在「版面與字體」切回完整標籤。最小字 11 → 13 px。
+- [x] BD3 ★ 方塊高度規則：接腳由上而下以固定間距（20 px，格線 > 10 時兩格）排列，方塊高度＝max(名稱＋副標題＋數值所需, 接腳列數 × 間距)＋上下各一格；不再平均拉開（LCD 面板類方塊高度約 −30～40%）。舊檔的接點位置保留，屬性面板「依內容重排接腳」套用。
+- [x] BD4 方塊細節：縮放三角只在選取時顯示；數值帶與方塊底色區隔加深；名稱 20／副標題 13 灰／接腳 13／數值 13 的字級表寫進 DESIGN.md。
+- 每項完成後用 SF3 的量測重跑上表，記錄縮放與最小字的變化；全部完成後再評估是否需要 SF2（多頁）與 L1（依投影片比例自動編排）。
+- **預估**（BD1–BD3 後，估計值）：01 電源樹約 95–100%、最小字 12–13 pt；02 車用約 75–80%、最小字約 10 pt（10 個方塊、5 欄仍需拆頁才能 ≥ 12 pt）。
+
+### 範例（使用者 2026-12-03：優化所有範例，車用是重點；驗證後發新版）
+- [x] EX1 三個架構圖範例重新排版（中英文 1:1 放進 16:9 投影片框，最小字 13 pt）；連帶 BD5 新排版方塊標題區緊湊、單側多腳最小高度依接點名稱位置、SF13 框以圖面本身判斷放得下、U14 計入文字框
+- [x] 發佈 V2.16.0（2026-12-03，使用者要求驗證後發版）
+
+### Gamma Tuner VLC 順序（使用者 2026-12-03 確認：只有 VLC 反轉、亮度不用；輸出跟著輸入；偵測後自動切換；說明不要加長）
+- [x] GT1 VLC 輸入順序 0→255／255→0（亮度固定 0→255），雙欄各自灰階編號
+- [x] GT2 偵測反著貼：自動切換為 255→0 並在狀態列說明（使用者改為自動切換）
+- [x] GT3 輸出順序跟著 VLC 輸入順序；單欄提示寫對第一格
+- [x] GT4 測試（E2E gamma-vlc-order）
+- [x] GT5 VLC 顯示 6 位小數、量測表 10 列、刪除說明（使用者 2026-12-03）
+
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。
 - **已完成**（細節見 `CHANGELOG-V2.md`）：O8、O6、O1、O3、B2+D9、B1、B3、O5、F1–F9、D4、D5、D7、D8、D17–D23。
@@ -511,6 +716,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **U14 完成**：L317 畫布 `ResizeObserver`：尺寸改變時保持畫面中央的點不動；原本整張圖都看得到、改變後放不下時重新「適合畫面」（時程設計不處理）。評審建議的「1366 px 以下預設收合屬性面板」未做：收合會讓使用者找不到設定，改用此項處理圖面被切掉的問題。
 - **完整驗證第一次失敗**：`inspector.layout`（N6）預設色票會換行，U13 改成一列後前提不成立；改為檢查不換行、標籤仍對齊（有意的行為改變）。
 - **V2.13.0 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.13.0'`）。內容：U1–U14。發佈 commit 只改版本常數與文件，跑快速檢查；完整驗證在相同程式碼（2c180f0）已通過。之後修正發 V2.13.1…，新功能發 V2.14。
+- **V1 完成**：連接器模組 af41（約 L4455 起）：`afConn.rot`（0／90／180／270，順時針）；`layout` 先排直立再轉；`glyph` 外包 `<g transform>`；`decorate` 依轉向放編號與名稱（橫放時名稱直書，不會上下顛倒）；面板加「方向 ↻ 旋轉 90°」；存檔保留 `rot`。L3942 `canTurn` 與 L3959 `rotate` 把 `conn` 轉給 `afConn.rotate`（殼層的 R 與選取列「旋轉」走 `afLib.canRotate/rotate`）。
+- **LCD 模組規格定案**（2026-11-30）：見 `docs/lcd-module.md`；工作項 LM1–LM5（上方清單）。尚未實作，**下一項：LM1**（等使用者說開始）。
+- **V2.13.1 已發佈**（2026-11-30，使用者要求；`AF_VERSION='V2.13.1'`）。內容：V1。依使用者指示只驗元件庫相關測試（快速檢查），完整驗證未跑；最後一次完整驗證是 2c180f0（U1–U14 後）。
 - **下一項**：等待使用者的新需求。
 - **X3 完成**：`mountText`（L3015）不再排除時程；時程文字框不再建「外觀」卡（L2271 `mount()`，`appearancePanel` L2270 刪除）；選取文字框時隱藏「屬性／外觀」分頁與外觀區（L2277 CSS）。
 - **下一項**：等待使用者的新需求。
@@ -540,6 +748,19 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 完整驗證（V2.16.1 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（116 s）、E2E 71 項（232 s）全部通過。
+  - 完整驗證（GT1–GT4 與自動切換後，0c448ec）：單元＋golden 78 個檔案 366 項、E2E 71 項全部通過（第一次 core.render-perf 高負載不穩定，重跑通過）。
+  - 完整驗證（V2.16.0 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（112 s）、E2E 70 項（210 s）全部通過。
+  - 完整驗證（SF10–SF12、BD1–BD4、golden power panels 更新後）：patches、locales、pack；單元＋golden 77 個檔案 360 項（111 s）、E2E 70 項（205 s）全部通過。注意：`core.render-perf` 在完整驗證高負載下偶爾超過門檻（樣式重算 196–273 次／100 方塊；單獨跑 41 次，BD4 前後相同；0947dde 也有一次失敗），是既有的不穩定，不是這批造成。
+  - 完整驗證（f97219e：LM13d、CN1、golden panels 更新後）：patches、locales、pack；單元＋golden 74 個檔案 347 項（115 s）、E2E 70 項（225 s）全部通過。
+  - 完整驗證（9db1e60：SF5、SF7、LM13 後）：patches、locales、pack；單元＋golden 73 個檔案 342 項（129 s）、E2E 70 項（256 s）全部通過。
+  - 完整驗證（171e0c9：SF3、SF4、SF6、SF9 後）：patches、locales、pack；單元＋golden 71 個檔案 331 項（124 s）、E2E 69 項（243 s）全部通過。
+  - 完整驗證（發佈 V2.15.0 前）：patches、locales、pack；單元＋golden 321 項、E2E 69 項全部通過。
+  - 完整驗證（788c126：SF1 合併 v2-fix AU5–AU14 後）：patches、locales、pack；單元＋golden 70 個檔案 321 項、E2E 69 項全部通過。
+  - 完整驗證（SF1 後，0b7628a）：單元＋golden 69 個檔案 319 項全過；E2E 58 過 1 失敗——`type-scale`：AU4 線路清單的「起點 → 終點」10.5 px（殼層 `.navitem small`），不是 SF1 造成。修正：補丁 64 加 11 px 樣式（合併 v2-fix 後移除：AU7 已把 `.navitem small` 全面改為 11 px）；`type-scale`、`keyboard-canvas` 重跑通過，E2E 全部重跑見下一行。
+  - 完整驗證（926960a，AU4 修正後）：`test:legacy:e2e` 59 項全部通過（單元＋golden 沿用上一行，修正只改 CSS）。
+  - 快速檢查：SF1——patches --check、check:locales、pack；unit slide.frame（新增，中英各 7 項）、export.legend、readability、io.roundtrip、templates.zoom、golden；E2E slide-frame（新增）、export-dialog、patch-anchors、smoke。完整驗證未跑（推送前跑）。
+  - 快速檢查：V1——patches --check、check:locales、pack；unit conn.rotate（新增）、conn.grid、io.roundtrip、io.validate、export.*、parts.*、golden（function 的 `panels.json` 因連接器面板新增「方向」列與 R 提示而更新）；E2E create-and-wire、context-menu、selbar、smoke。完整驗證未跑（使用者指示）。
   - 完整驗證：U1–U14 後（b3560d0）——patches、locales、pack、`test:legacy` 58 個檔案 253 項、`test:legacy:e2e` 42 項全部通過（E2E 另外執行：v2:check 的 590 秒逾時截斷在 E2E 階段）。
   - 快速檢查：U14——patches --check、check:locales、pack；unit golden、zoom／template／view／schedule 相關；E2E resize-center、floating-overlap、selbar、smoke、designs-save-reopen
   - 快速檢查：U13——patches --check、check:locales、pack；unit golden、frame／text／wire 相關；E2E swatch-row、frames-panel、type-scale

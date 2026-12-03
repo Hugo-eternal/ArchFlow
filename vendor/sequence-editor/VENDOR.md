@@ -7,7 +7,7 @@
 | File | V2 variable | Lines in legacy/app.zh-Hant.html | Bytes | SHA-256 |
 |---|---|---|---|---|
 | `bundle.js` | `Bf` | 5327-5327 | 294424 | `87764a33ea2ea69e…` |
-| `style.css` | `Ef` | 5327-5563 | 16206 | `27be3365cadf5220…` |
+| `style.css` | `Ef` | 5327-5563 | 16206 | `d0e89ad0da3808ea…` |
 
 ## What it is
 
