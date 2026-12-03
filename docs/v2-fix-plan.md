@@ -316,6 +316,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
+- **2026-12-03 分支規則**（使用者）：建立 `V2-fix_test`；以後不再新增分支，直接在 `v2-fix` 提交推送（見 CLAUDE.md「分支」）。PR #5（`claude/tender-hawking-pphfsj` → `release`）已合併，該分支已刪除。
 - **2026-12-03 已發佈 V2.16.1**（GT1–GT5、TS1）。
 - **2026-12-03 GT1–GT4 完成**（`legacy/tools/gamma-tuner.html`，`npm run patches` 嵌入）。快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增）、gamma-tool、patch-anchors。未發版。
 - **2026-12-03 已發佈 V2.16.0**（`AF_VERSION`；SF3–SF13、BD1–BD5、EX1、LM13a–d、CN1）。下一步：使用者新需求；待決定 L1（依投影片比例編排）、SF2（多頁）、SF8（先不做）。
