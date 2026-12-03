@@ -11922,18 +11922,22 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
  *  dropped if the content would then overflow. The default type sizes do not change (1 px = 1 pt already gives 13 pt). */
 function slideFix() {
   const c = slideConf(); if (!c.on || !model.nodes.length) return null;
-  const len0 = past.length, a = drawSlide(); if (!a) return null; const ptBefore = a.pt, overBefore = a.over;
+  const a = drawSlide(); if (!a) return null; const ptBefore = a.pt, overBefore = a.over;
   const quiet = fn => { const n0 = window.notify; window.notify = () => {}; try { return fn(); } finally { window.notify = n0; } };
-  let r = a;
-  if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afBlocks?.repitch(model.nodes, true); window.afArrange?.compact(); }); r = drawSlide() || r; } // BD3: ports by content too
-  if (!c.fit && r.outside && r.over >= .999) { const at = slideCentre(c); model.afSlide = { ...model.afSlide, ...at }; commit(); r = drawSlide() || r; } // SF10: then the frame goes over the content
-  if (r.over >= .999 && r.pt < SLIDE_BODY) {
-    const keep = JSON.stringify(model), lenB = past.length, f = Math.min(1.5, SLIDE_BODY / r.pt);
-    quiet(() => { window.afScaleText?.(f); window.afCompact?.(model.nodes); window.afArrange?.compact(); }); const b = drawSlide();
-    if (b && b.over >= .999 && !b.outside) r = b; else { model = JSON.parse(keep); past.splice(lenB); render(); r = drawSlide() || r; }
-  }
-  if (past.length > len0 + 1) past.splice(len0, past.length - len0 - 1); // one undo step
-  if (past.length === len0) { notify(tr('已經是投影片上可讀的大小。', 'Already readable on the slide.')); return r; }
+  let r = a; const before = JSON.stringify(model), top = past.at(-1);
+  // CR1: one undo step through batch() (O5, L288): the steps' commit() calls are deferred, so the history is not
+  // counted by length (it stays at 80 once full, which made a change read as "already readable" and left several steps)
+  batch(() => {
+    if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afBlocks?.repitch(model.nodes, true); window.afArrange?.compact(); }); r = drawSlide() || r; } // BD3: ports by content too
+    if (!c.fit && r.outside && r.over >= .999) { const at = slideCentre(c); model.afSlide = { ...model.afSlide, ...at }; r = drawSlide() || r; } // SF10: then the frame goes over the content
+    if (r.over >= .999 && r.pt < SLIDE_BODY) {
+      const keep = JSON.stringify(model), f = Math.min(1.5, SLIDE_BODY / r.pt);
+      quiet(() => { window.afScaleText?.(f); window.afCompact?.(model.nodes); window.afArrange?.compact(); }); const b = drawSlide();
+      if (b && b.over >= .999 && !b.outside) r = b; else { model = JSON.parse(keep); render(); r = drawSlide() || r; }
+    }
+  }, 'none');
+  if (JSON.stringify(model) === before) { notify(tr('已經是投影片上可讀的大小。', 'Already readable on the slide.')); return r; }
+  commit(); if (past.at(-1) === top) return null; // refused: the engine restored the drawing and said why
   const pct = v => Math.round(v * 100) + '%';
   notify(tr(`投影片可讀：最小字 ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
     `Slide-readable: smallest text ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
