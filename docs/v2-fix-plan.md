@@ -316,6 +316,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
+- **2026-12-03 已發佈 V2.16.1**（GT1–GT5、TS1）。
 - **2026-12-03 GT1–GT4 完成**（`legacy/tools/gamma-tuner.html`，`npm run patches` 嵌入）。快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增）、gamma-tool、patch-anchors。未發版。
 - **2026-12-03 已發佈 V2.16.0**（`AF_VERSION`；SF3–SF13、BD1–BD5、EX1、LM13a–d、CN1）。下一步：使用者新需求；待決定 L1（依投影片比例編排）、SF2（多頁）、SF8（先不做）。
 - **2026-12-03 EX1 完成**（L3265 起範本、L3346 build、L1257 多腳最小高度、L336 fit 先畫框、L317 U14、L10440 BD5 CSS、85 SF13）。快速檢查：patches、locales、pack；完整單元（只有 core.render-perf 高負載不穩定）、E2E 全部（resize-center 修正後通過）。下一項：發佈 V2.16.0。
@@ -747,6 +748,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 完整驗證（V2.16.1 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（116 s）、E2E 71 項（232 s）全部通過。
   - 完整驗證（GT1–GT4 與自動切換後，0c448ec）：單元＋golden 78 個檔案 366 項、E2E 71 項全部通過（第一次 core.render-perf 高負載不穩定，重跑通過）。
   - 完整驗證（V2.16.0 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（112 s）、E2E 70 項（210 s）全部通過。
   - 完整驗證（SF10–SF12、BD1–BD4、golden power panels 更新後）：patches、locales、pack；單元＋golden 77 個檔案 360 項（111 s）、E2E 70 項（205 s）全部通過。注意：`core.render-perf` 在完整驗證高負載下偶爾超過門檻（樣式重算 196–273 次／100 方塊；單獨跑 41 次，BD4 前後相同；0947dde 也有一次失敗），是既有的不穩定，不是這批造成。
