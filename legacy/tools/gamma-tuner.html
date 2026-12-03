@@ -70,7 +70,7 @@ aside.side{background:#fff;border-right:1px solid var(--line);overflow:auto;padd
 .sec>h3>.ttl,.card-h h2{display:inline-flex;align-items:center}
 .sec>h3 .acts{display:inline-flex;gap:2px}
 /* measurement grid: gray numbers + VLC + luminance share one scroll, so row n is always gray n */
-.dg{--dgl:20px;display:grid;grid-template-columns:46px minmax(var(--c1,11ch),1fr) minmax(var(--c2,11ch),1fr);max-height:340px;overflow:auto;border:1px solid var(--field);border-radius:8px;background:#fff;overscroll-behavior:contain}
+.dg{--dgl:20px;display:grid;grid-template-columns:46px minmax(var(--c1,11ch),1fr) minmax(var(--c2,11ch),1fr);max-height:240px;overflow:auto;border:1px solid var(--field);border-radius:8px;background:#fff;overscroll-behavior:contain}
 .dg{position:relative}
 .dg.tall{max-height:calc(100vh - 220px)}
 .dg-band{position:absolute;left:0;right:0;height:20px;background:rgba(43,92,138,.12);box-shadow:inset 3px 0 0 var(--pri);pointer-events:none;z-index:0}
@@ -364,7 +364,6 @@ tr.hl td{background:var(--pri-soft)}
         <textarea id="inLv" wrap="off" spellcheck="false" placeholder="0.5723&#10;0.5939&#10;…"></textarea>
       </div>
       <div class="fld vin"><span class="lbl" data-t="VLC 順序|VLC order"></span><div class="seg" role="group" aria-label="VLC order"><button type="button" data-vin="asc">0→255</button><button type="button" data-vin="desc">255→0</button></div></div>
-      <p class="hint" data-t="從 Excel 複製灰階 0–255 共 256 格；兩欄一起複製貼到任一格也可以。|Copy gray 0–255 (256 cells) from Excel; both columns at once into either box also works."></p>
       <div id="status" class="msg ok" role="status"></div>
     </div>
     <div class="sec">
@@ -1044,11 +1043,16 @@ function hl(g) { if (lastHl !== null) $('r' + lastHl)?.classList.remove('hl'); c
 function gridRow(g) { const dg = $('dg'); if (dg.contains(document.activeElement)) return; let b = dg.querySelector('.dg-band'); if (!b) { b = document.createElement('div'); b.className = 'dg-band'; b.setAttribute('aria-hidden', 'true'); dg.appendChild(b); } const top = 30 + 6 + g * 20; b.style.top = top + 'px'; b.hidden = false; dg.scrollTop = Math.max(0, top - dg.clientHeight / 2); }
 function fullTable(sep) { const d = +$('dec').value; const L = [['gray', 'VLC_now', 'VLC_new', 'dVLC_mV', 'Tr_meas', 'Tr_target', 'gamma_now', 'gamma_after'].join(sep)];
   order().forEach(i => L.push([i, fx(data.vlc[i], d), fx(res.out[i], d), ((res.out[i] - data.vlc[i]) * 1000).toFixed(3), fx(res.G[i], 6), fx(res.H[i], 6), fx(res.gB[i], 4), fx(res.gA[i], 4)].join(sep))); return L.join('\n'); }
+/* GT5 (user 2026-12-03): the VLC column shows at most 6 decimals (µV); longer values are rounded where they enter
+   (paste, sample, a stored session, leaving the box), not while typing */
+function tidyVlc() { const a = $('inVlc'); let changed = false;
+  const lines = a.value.split('\n').map(l => { const t = l.trim(); if (!/^[-+]?\d*\.\d{7,}$/.test(t)) return l; changed = true; return String(+(+t).toFixed(6)); });
+  if (changed) a.value = lines.join('\n'); return changed; }
 function splitPaste(e) {
   const text = e.clipboardData && e.clipboardData.getData('text'); if (!text) return;
   const t = table(text); if (t.cols.length < 2) return;
   const a = t.cols[0].filter(isFinite), b = t.cols[1].filter(isFinite); if (a.length < 2 || b.length !== a.length) return;
-  e.preventDefault(); $('inVlc').value = a.join('\n'); $('inLv').value = b.join('\n'); renderV(); toast(T('已分成 VLC 與亮度兩欄', 'Split into VLC and luminance'));
+  e.preventDefault(); $('inVlc').value = a.join('\n'); $('inLv').value = b.join('\n'); tidyVlc(); renderV(); toast(T('已分成 VLC 與亮度兩欄', 'Split into VLC and luminance'));
 }
 function setSegV() {
   document.querySelectorAll('[data-ref]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.ref === st.ref));
@@ -1070,7 +1074,8 @@ $('gamma').addEventListener('input', e => { $('gammaRange').value = e.target.val
 ['vmin', 'vmax', 'damp'].forEach(id => $(id).addEventListener('input', renderV));
 $('dec').addEventListener('input', () => { renderV(); });
 let pt; ['inVlc', 'inLv'].forEach(id => { $(id).addEventListener('input', () => { fitGrid(); clearTimeout(pt); pt = setTimeout(renderV, 200); }); $(id).addEventListener('paste', splitPaste); });
-function loadSampleV() { $('inVlc').value = (st.vin === 'desc' ? SAMPLE.vlc.slice().reverse() : SAMPLE.vlc).join('\n'); $('inLv').value = SAMPLE.lv.join('\n'); $('gamma').value = '2.20'; $('gammaRange').value = 2.2; $('vmin').value = '0.32'; $('vmax').value = '5.205'; renderV(); }
+$('inVlc').addEventListener('paste', () => setTimeout(() => { if (tidyVlc()) { fitGrid(); renderV(); } }, 0)); $('inVlc').addEventListener('blur', () => { if (tidyVlc()) { fitGrid(); renderV(); } });
+function loadSampleV() { $('inVlc').value = (st.vin === 'desc' ? SAMPLE.vlc.slice().reverse() : SAMPLE.vlc).join('\n'); tidyVlc(); $('inLv').value = SAMPLE.lv.join('\n'); $('gamma').value = '2.20'; $('gammaRange').value = 2.2; $('vmin').value = '0.32'; $('vmax').value = '5.205'; renderV(); }
 $('bSample').addEventListener('click', () => { loadSampleV(); toast(T('已載入範例', 'Sample loaded')); });
 $('vBody').addEventListener('click', e => { if (e.target.closest('[data-sample]')) loadSampleV(); });
 $('bClear').addEventListener('click', () => { $('inVlc').value = ''; $('inLv').value = ''; renderV(); $('inVlc').focus(); });
@@ -1469,7 +1474,7 @@ document.addEventListener('keydown', e => { if (HOST && e.key === 'Escape' && !e
 
 /* ---------- init ---------- */
 const sv = store.get('vlc', null);
-if (sv) { $('inVlc').value = sv.vlc || ''; $('inLv').value = sv.lv || ''; }
+if (sv) { $('inVlc').value = sv.vlc || ''; $('inLv').value = sv.lv || ''; tidyVlc(); }
 $('gamma').value = sv && sv.gamma ? sv.gamma : '2.20'; $('gammaRange').value = $('gamma').value;
 $('vmin').value = sv && sv.vmin ? sv.vmin : '0.32'; $('vmax').value = sv && sv.vmax ? sv.vmax : '5.205';
 $('damp').value = sv && sv.damp ? sv.damp : '1'; if (sv && sv.dec) $('dec').value = sv.dec;

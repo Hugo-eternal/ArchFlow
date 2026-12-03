@@ -15,6 +15,10 @@ test('Gamma Tuner: VLC pasted 255→0 gives the same new VLC, exported 255→0',
   await tool.locator('[data-vin=asc]').click();
   await tool.locator('#bSample').click();
   await expect(tool.locator('#sum')).toContainText('2.200');
+  // GT5: VLC shown to 6 decimals at most; ten rows in view; no hint sentence under the grid
+  const look = await body.evaluate(() => { const v = document.getElementById('inVlc').value.trim().split('\n'), dg = document.getElementById('dg');
+    return { long: v.filter(x => /\.\d{7,}/.test(x)).length, rows: Math.round((dg.clientHeight - 36) / 20), hint: !!document.querySelector('#vVlc .side .sec:first-child p.hint') }; });
+  expect(look).toEqual({ long: 0, rows: 10, hint: false });
   const asc = await body.evaluate(() => ({ out: gtVlc.out(), lv: document.getElementById('inLv').value, vlc: document.getElementById('inVlc').value.trim().split('\n'), text: gtVlc.outText(), first: document.getElementById('dgGut').textContent.split('\n')[0] }));
   expect(asc.first).toBe('0');
 
