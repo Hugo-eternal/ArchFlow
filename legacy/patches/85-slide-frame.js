@@ -97,14 +97,14 @@ function scaleSlideTag() { const el = document.getElementById('v2fSlide'); if (!
 function drawSlide() {
   slideTimer = 0; const c = slideConf(); let rect = null;
   if (c.on) try { rect = slideRect(c); } catch (e) { rect = null; }
-  const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideLast = null; return null; }
+  const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideMask(null); slideLast = null; return null; }
   const el = slideEl(); Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
   const pt = slideMinPt(rect, c, rect.root), warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
   if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; } // SF10: placed once, then it stays
   const over = c.fit ? (rect.over < .999 ? tr('內容超出框，匯出縮為 ', 'content overflows: exported at ') + Math.round(rect.over * 100) + '% · ' : '')
     : (rect.outside ? tr(`框外有 ${rect.outside} 個方塊（不會匯出）`, `${rect.outside} block(s) outside (not exported)`) + ' · ' : '') + (rect.over < .999 ? tr('內容比框大，需縮小到 ', 'content larger than the slide: needs ') + Math.round(rect.over * 100) + '% · ' : '');
   tag.textContent = c.name + ' · ' + slideSizeText(c) + ' · ' + over + (pt ? slidePtText(pt) : '');
-  el.classList.toggle('warn', warn || rect.over < .999 || !!rect.outside); el.classList.toggle('fixed', !c.fit); scaleSlideTag();
+  el.classList.toggle('warn', warn || rect.over < .999 || !!rect.outside); el.classList.toggle('fixed', !c.fit); scaleSlideTag(); slideMask(c.fit ? null : rect);
   slideLast = { ...rect, root: undefined, fit: c.fit, pt: pt && pt.min, ptText: pt && pt.text, titlePt: pt && pt.title, ratio: c.ratio, page: slidePage(c) }; return slideLast;
 }
 /** SF10: drag the frame by its label (snaps to the grid, one undo step; Esc cancels). */
@@ -120,6 +120,16 @@ function slideDragStart(ev) {
   window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true); window.addEventListener('keydown', key, true);
 }
 function slideToContent() { const c = slideConf(); if (!c.on || c.fit) return; const at = slideCentre(c); if (at.x === c.x && at.y === c.y) { notify(tr('投影片框已經在內容中央。', 'The slide frame is already centred on the content.')); return; } setSlide(at); notify(tr('投影片框已置中到內容（可復原）。', 'Slide frame centred on the content (undo available).')); }
+/** SF12: at actual size the canvas outside the frame is faded (above the blocks, never catching a click) — it is not
+ *  exported. */
+function slideMask(r) { const w = document.getElementById('world'); let m = document.getElementById('v2fSlideMask'); if (!r || !w) { m?.remove(); return; }
+  if (!m) { m = document.createElement('div'); m.id = 'v2fSlideMask'; m.setAttribute('aria-hidden', 'true'); } if (m.parentElement !== w || m !== w.lastElementChild) w.append(m);
+  Object.assign(m.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); }
+/** SF12: opening a project or switching designs with the frame on puts the view on the frame. */
+let slideSeen = null;
+function slideFocus() { const key = [typeof designs !== 'undefined' ? designs : null, typeof currentDesign === 'function' ? currentDesign()?.id : null];
+  if (slideSeen && slideSeen[0] === key[0] && slideSeen[1] === key[1]) return; const first = !slideSeen; slideSeen = key; const c = slideConf();
+  if (first || !c.on || c.fit) return; setTimeout(() => { if (drawSlide() && typeof fit === 'function') fit(); }, 0); }
 function queueSlide() { if (slideTimer) clearTimeout(slideTimer); if (!slideConf().on) { drawSlide(); return; }
   slideTimer = setTimeout(function again() { if (typeof drag !== 'undefined' && drag) { slideTimer = setTimeout(again, 250); return; } drawSlide(); }, 250); }
 function setSlide(patch) {
@@ -134,7 +144,7 @@ function setSlide(patch) {
     const v = document.getElementById('view'), z = camera.z, L = slideLast, inView = L.x * z + camera.x >= 0 && (L.y - 30) * z + camera.y >= 0 && (L.x + L.w) * z + camera.x <= v.clientWidth && (L.y + L.h) * z + camera.y <= v.clientHeight;
     if (!was || !inView) fit(); }
 }
-afRenderLayers[afRenderLayers.length] = function slideFrameLayer(next, ...a) { const r = next(...a); queueSlide(); slideRow(); return r; };
+afRenderLayers[afRenderLayers.length] = function slideFrameLayer(next, ...a) { const r = next(...a); queueSlide(); slideRow(); slideFocus(); return r; };
 afValidatePost[afValidatePost.length] = function slideFrameStep(__r, raw) { const c = __r, s = raw && raw.afSlide;
   if (s && typeof s === 'object' && SLIDE_RATIOS.some(r => r[0] === s.ratio)) { const o = { on: s.on === true, ratio: s.ratio }; if (s.ratio === 'custom') { o.w = slideCm(s.w) || 33.87; o.h = slideCm(s.h) || 19.05; } if (s.fit === true) o.fit = true; else if (Number.isFinite(s.x) && Number.isFinite(s.y)) { o.x = Math.round(s.x); o.y = Math.round(s.y); } c.afSlide = o; }
   return c; };
@@ -205,6 +215,8 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
   '#v2fSlide .v2f-slide-tag{position:absolute;left:-1px;bottom:100%;transform-origin:0 100%;white-space:nowrap;font:600 11.5px/1 var(--af-ui,system-ui,sans-serif);color:#fff;background:#5B7FA6;padding:4px 7px;border-radius:4px 4px 0 0}' +
   '#v2fSlide.warn .v2f-slide-tag{background:#B5651D}' +
   '#v2fSlide.fixed .v2f-slide-tag{pointer-events:auto;cursor:move;touch-action:none}' +
+  '#v2fSlideMask{position:absolute;pointer-events:none;z-index:15;box-shadow:0 0 0 100000px rgba(238,242,246,.62)}' +
+  '#v2fSlide.fixed{z-index:16;background:none}' +
   '.v2f-slide-row{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB);display:flex;flex-direction:column;gap:8px}' +
   '.v2f-slide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}#inspector .v2f-slide-head .section-title{margin:0!important;border:0!important;padding:0!important}' +
   '#inspector .v2f-slide-head input{width:18px!important;height:18px!important;margin:0!important;flex:none;accent-color:#2B5C8A}' +

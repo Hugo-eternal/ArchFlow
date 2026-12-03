@@ -139,6 +139,23 @@ for (const locale of ['zh-Hant', 'en']) {
       expect(r.info).toContain(r.text);
     });
 
+    it('SF12: at actual size 適合畫面 shows the frame alone; outside is faded by a mask that never takes a click', async () => {
+      const r = await app.eval(async () => {
+        window.afSlide.set({ on: true, ratio: '16:9' }); await new Promise(res => setTimeout(res, 50)); window.afSlide.draw(); fit();
+        const f = window.afSlide.rect(), v = document.getElementById('view'), z = camera.z;
+        const left = f.x * z + camera.x, right = (f.x + f.w) * z + camera.x, m = document.getElementById('v2fSlideMask');
+        return { left, right, vw: v.clientWidth, mask: !!m, pe: m && getComputedStyle(m).pointerEvents, last: m && m === document.getElementById('world').lastElementChild, box: m && [parseFloat(m.style.left), parseFloat(m.style.width)], f: [f.x, f.w] };
+      });
+      expect(r.left).toBeGreaterThanOrEqual(0);
+      expect(r.right).toBeLessThanOrEqual(r.vw);
+      expect((r.vw - (r.right - r.left)) / 2).toBeLessThan(80); // the frame fills the view's width (not the whole drawing)
+      expect(r.mask).toBe(true);
+      expect(r.pe).toBe('none');
+      expect(r.box[0]).toBe(r.f[0]); expect(r.box[1]).toBeCloseTo(r.f[1], 1);
+      const off = await app.eval(async () => { window.afSlide.set({ fit: true }); await new Promise(res => setTimeout(res, 50)); window.afSlide.draw(); const m = !!document.getElementById('v2fSlideMask'); window.afSlide.set({ fit: false }); return m; });
+      expect(off).toBe(false); // fit-content mode: no mask
+    });
+
     it('save → load keeps the frame; undo turns it off again', async () => {
       const saved = await app.eval(() => projectData());
       await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
@@ -146,6 +163,8 @@ for (const locale of ['zh-Hant', 'en']) {
       const r = await app.eval(() => ({ saved: model.afSlide, frame: !!document.getElementById('v2fSlide') }));
       expect(r).toMatchObject({ saved: { on: true, ratio: '16:9' }, frame: true });
       expect(Number.isFinite(r.saved.x)).toBe(true); // SF10: the position is saved
+      const view = await app.eval(async () => { await new Promise(res => setTimeout(res, 300)); const f = window.afSlide.rect(), z = camera.z; return [f.x * z + camera.x >= 0, (f.x + f.w) * z + camera.x <= document.getElementById('view').clientWidth]; });
+      expect(view).toEqual([true, true]); // SF12: reopened with the view on the frame
       const off = await app.eval(async () => { window.afSlide.set({ on: false }); await new Promise(res => setTimeout(res, 50)); const a = !!document.getElementById('v2fSlide'); undo(); await new Promise(res => setTimeout(res, 400)); return { a, b: model.afSlide?.on }; });
       expect(off).toEqual({ a: false, b: true });
     });
