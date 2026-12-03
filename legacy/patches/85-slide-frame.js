@@ -91,18 +91,22 @@ function slidePtText(pt) {
   return tr('最小字約 ', 'smallest text ≈ ') + pt.min.toFixed(1) + ' pt' + tr(q, ' ("' + pt.text + '")') + (pt.title !== null ? tr(' · 方塊名稱 ', ' · block names ') + pt.title.toFixed(1) + ' pt' : '') +
     (pt.advise || pt.warn ? tr('（建議 ≥ 12／16 pt）', ' (advised ≥ 12 / 16 pt)') : '');
 }
-let slideTimer = 0, slideLast = null;
+let slideTimer = 0, slideLast = null, slideMemo = null;
+/** CR5: the frame is measured from a full export (about 224 ms for 100 blocks) after every render; when the drawing, the
+ *  language and the fonts are the same as last time, the last measurement is used again. */
+const slideSig = () => JSON.stringify(model) + '|' + document.documentElement.lang + '|' + (document.fonts?.status || '');
 function slideEl() { const w = document.getElementById('world'); if (!w) return null; let el = document.getElementById('v2fSlide');
   if (!el) { el = document.createElement('div'); el.id = 'v2fSlide'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span class="v2f-slide-tag"></span>'; el.firstChild.addEventListener('pointerdown', slideDragStart); }
   if (el.parentElement !== w) w.prepend(el); return el; }
 function scaleSlideTag() { const el = document.getElementById('v2fSlide'); if (!el) return; const z = camera.z || 1; el.style.borderWidth = (1.5 / z) + 'px'; el.querySelector('.v2f-slide-tag').style.transform = 'scale(' + (1 / z) + ')'; } /* same size on screen at any zoom */
 function drawSlide() {
-  slideTimer = 0; const c = slideConf(); let rect = null;
-  if (c.on) try { rect = slideRect(c); } catch (e) { rect = null; }
-  const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideMask(null); slideLast = null; return null; }
+  slideTimer = 0; const c = slideConf(); let rect = null, pt = null; const sig = c.on ? slideSig() : null, memo = c.on && slideMemo?.sig === sig;
+  if (memo) ({ rect, pt } = slideMemo); else if (c.on) try { rect = slideRect(c); } catch (e) { rect = null; }
+  const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideMask(null); slideLast = null; slideMemo = null; return null; }
   const el = slideEl(); Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
-  const pt = slideMinPt(rect, c, rect.root), warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
-  if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; slideKeepPlace(rect.x, rect.y); } // SF10: placed once, then it stays
+  if (!memo) pt = slideMinPt(rect, c, rect.root); const warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
+  if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; slideKeepPlace(rect.x, rect.y); rect = { ...rect, placed: true }; } // SF10: placed once, then it stays
+  if (!memo) slideMemo = { sig: slideSig(), rect: { ...rect, root: undefined }, pt };
   const over = c.fit ? (rect.over < .999 ? tr('內容超出框，匯出縮為 ', 'content overflows: exported at ') + Math.round(rect.over * 100) + '% · ' : '')
     : (rect.outside ? tr(`框外有 ${rect.outside} 個方塊（不會匯出）`, `${rect.outside} block(s) outside (not exported)`) + ' · ' : '') + (rect.over < .999 ? tr('內容比框大，需縮小到 ', 'content larger than the slide: needs ') + Math.round(rect.over * 100) + '% · ' : '');
   tag.textContent = c.name + ' · ' + slideSizeText(c) + ' · ' + over + (pt ? slidePtText(pt) : '');
