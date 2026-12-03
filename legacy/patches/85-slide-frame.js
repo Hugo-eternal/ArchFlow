@@ -56,7 +56,9 @@ function slideRect(c = slideConf()) {
   const root = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement, vb = root.getAttribute('viewBox').split(/\s+/).map(Number);
   const [x, y, w, h] = vb, [W, H] = slidePage(c); if (!(w > 0 && h > 0)) return null;
   if (!c.fit) { const FW = c.w * CM_PT, FH = c.h * CM_PT, at = c.x !== null && c.y !== null ? { x: c.x, y: c.y } : slideCentre(c), f = { x: at.x, y: at.y, w: FW, h: FH };
-    return { ...f, scale: W / FW, over: Math.min(1, FW / w, FH / h), outside: slideOutside(f), placed: c.x !== null, root }; }
+    // SF13: the export pads the drawing by 48 px (baseSvgExport), which the frame crops away; fit is judged on the drawing itself with a 16 px margin
+    const cw = Math.max(1, w - 2 * 48 + 2 * 16), ch = Math.max(1, h - 2 * 48 + 2 * 16);
+    return { ...f, scale: W / FW, over: Math.min(1, FW / cw, FH / ch), outside: slideOutside(f), placed: c.x !== null, root }; }
   const { s, s0, over } = slideScale(c, w, h, W, H), f = s0 || s; // fixed: the frame stays W/s0 wide even when the content overflows
   return { x: x + w / 2 - W / f / 2, y: y + h / 2 - H / f / 2, w: W / f, h: H / f, scale: s, over, root };
 }

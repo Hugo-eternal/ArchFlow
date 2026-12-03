@@ -26,7 +26,7 @@ for (const locale of ['zh-Hant', 'en']) {
       });
       expect(r.steps).toBe(1);
       expect(r.saved).toMatchObject({ on: true, ratio: '16:9' });
-      expect(r.saved.x % 10).toBe(0); expect(r.saved.y % 10).toBe(0); // SF10: placed (on the grid) in the same undo step
+      expect(Math.abs(r.saved.x % 10)).toBe(0); expect(Math.abs(r.saved.y % 10)).toBe(0); // SF10: placed (on the grid) in the same undo step
       expect(r.w).toBe('world');
       expect(r.f.page).toEqual([2560, 1440]);
       expect(r.f.w / r.f.h).toBeCloseTo(16 / 9, 3);

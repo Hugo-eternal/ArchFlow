@@ -10,8 +10,10 @@ for (const locale of ['zh-Hant', 'en']) {
     beforeAll(async () => { app = await openApp({ locale }); await app.createProject('function', { examples: true }); });
     afterAll(async () => { await app?.close(); });
 
-    it('the starter overflows the 16:9 frame; one click makes it fit at 1:1 with text ≥ 12 pt; one undo step back', async () => {
+    it('the starter spread out overflows the 16:9 frame; one click makes it fit at 1:1 with text ≥ 12 pt; one undo step back', async () => {
       const r = await app.eval(async () => {
+        // EX1: the starter fits a slide as it comes, so spread it out first
+        for (const n of model.nodes) { n.x = n.x * 2.4; n.y = n.y * 2.4; } for (const e of model.edges) e.manual = null; render(); commit();
         select(null); window.afSlide.set({ on: true }); await new Promise(res => setTimeout(res, 100));
         const a = window.afSlide.draw(), theme = JSON.stringify(diagramTheme()), steps = past.length, before = JSON.stringify(model.nodes.map(n => [n.x, n.y, n.w, n.h]));
         const btn = !!document.getElementById('v2fSlideFix'); window.afSlide.fix(); await new Promise(res => setTimeout(res, 100));

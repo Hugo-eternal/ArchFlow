@@ -3,7 +3,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
-const SCRAMBLED = [[700, 400], [60, 420], [720, 40], [80, 60]];
+// EX1 (templates re-laid out, smaller blocks): scrambled so that every wire has to go round a block (sensor and radio swapped, supply above the MCU): re-layering clearly helps
+const SCRAMBLED = [[640, 300], [300, 300], [0, 300], [300, 0]];
 
 // geometry snapshot taken inside the app: block boxes and routed wire points
 const snapshot = app => app.eval(() => {
