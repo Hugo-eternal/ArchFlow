@@ -1,7 +1,7 @@
 // module: designs:function — v2-fix SF9 (user 2026-12-02: "my blocks take a lot of room"): 縮小方塊間距 squeezes the
 // blank between blocks (blocks covered only 35–36% of the drawing) down to what the wire names need. Blocks keep their
 // order and size, never overlap, stay on the grid; wires keep their ends; routes stay valid; frames move with their
-// blocks (same size) and still hold them; one undo step.
+// blocks (same size) and still hold them; one undo step. CR6: a centred text box between two blocks stays between them.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -63,3 +63,27 @@ for (const locale of ['zh-Hant', 'en']) {
     });
   });
 }
+
+describe('compact arrangement keeps a centred text box in place (CR6)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); });
+  afterAll(async () => { await app?.close(); });
+
+  it('a wide box with centred text between two blocks: the text stays between them, on the grid', async () => {
+    const r = await app.eval(async () => {
+      const blk = (id, x) => ({ id, x, y: 0, w: 200, h: 100, title: id, partNumber: '', ref: '', text: '', color: '#355c82', ports: [], showMetrics: {} });
+      model.nodes = [blk('A', 0), blk('B', 1200)]; model.edges = []; model.texts = [{ id: 'T1', x: 300, y: 20, w: 700, text: 'Hello', align: 'center' }]; render(); commit();
+      await new Promise(res => setTimeout(res, 200));
+      const span = () => { const el = document.querySelector('.free-text[data-text-id="T1"]'), c = el.querySelector('.free-text-content') || el, rg = document.createRange(); rg.selectNodeContents(c);
+        const v = document.getElementById('view').getBoundingClientRect(), z = camera.z || 1, q = rg.getBoundingClientRect(); return [Math.round((q.left - v.left - camera.x) / z), Math.round((q.right - v.left - camera.x) / z)]; };
+      const before = span(), x0 = model.texts[0].x; window.afArrange.compact(); await new Promise(res => setTimeout(res, 200));
+      const after = span(), A = model.nodes.find(n => n.id === 'A'), B = model.nodes.find(n => n.id === 'B');
+      return { before, after, A: A.x + 200, B: B.x, moved: x0 - model.texts[0].x, g: model.afGrid?.enabled ? Number(model.afGrid.size) : 10 };
+    });
+    expect(r.B).toBeLessThan(1200);           // the blank was squeezed
+    expect(r.after[0]).toBeGreaterThan(r.A);  // the text still starts after A
+    expect(r.after[1]).toBeLessThan(r.B);     // and ends before B
+    expect(r.moved % r.g).toBe(0);            // the box stays on the grid
+    expect(app.errors).toEqual([]);
+  });
+});
