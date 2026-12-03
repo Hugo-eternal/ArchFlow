@@ -2,6 +2,7 @@
 // blocks and the blank between them when the drawing overflows the actual-size slide frame, then enlarges text still
 // under 12 pt only if the drawing keeps fitting; one undo step; nothing to do → says so. Default type sizes unchanged.
 // CR1 (code review 2026-12-03): still one undo step, and still reported, when the undo history is full (80 steps).
+// CR3: blocks without any text (no smallest text to measure) do not break it and are not enlarged.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -74,6 +75,32 @@ describe('slide-readable with a full undo history (CR1)', () => {
     expect(r.fits).toBeGreaterThanOrEqual(0.999);
     expect(r.note).toMatch(/投影片可讀：最小字/);
     expect(r.undone).toBe(true);
+    expect(app.errors).toEqual([]);
+  });
+});
+
+describe('slide-readable with no text at all (CR3)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); });
+  afterAll(async () => { await app?.close(); });
+
+  it('blank blocks far apart: no error, the text size is left alone, the message says — for the text size', async () => {
+    const r = await app.eval(async () => {
+      const blank = (id, x) => ({ id, x, y: 0, w: 160, h: 80, title: '', partNumber: '', ref: '', text: '', color: '#355c82', ports: [], showMetrics: {} });
+      model.nodes = [blank('a', 0), blank('b', 2400)]; model.edges = []; model.texts = []; render(); commit();
+      // blocks always draw a name, so take the text out of the export to reach the case
+      const real = exportSvgDocument; exportSvgDocument = (...a) => { const x = real(...a); return { ...x, source: x.source.replace(/<text[\s\S]*?<\/text>/g, '') }; };
+      try {
+        select(null); window.afSlide.set({ on: true }); await new Promise(res => setTimeout(res, 100));
+        const theme = JSON.stringify(diagramTheme()), pt = window.afSlide.draw().pt; let error = null;
+        try { window.afSlide.fix(); } catch (e) { error = e.message; } await new Promise(res => setTimeout(res, 100));
+        return { pt, error, theme: JSON.stringify(diagramTheme()) === theme, note: document.getElementById('notice').textContent };
+      } finally { exportSvgDocument = real; }
+    });
+    expect(r.pt ?? null).toBe(null);
+    expect(r.error).toBe(null);
+    expect(r.theme).toBe(true);
+    expect(r.note).toMatch(/最小字 — → — pt|已經是投影片上可讀/);
     expect(app.errors).toEqual([]);
   });
 });

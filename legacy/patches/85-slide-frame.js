@@ -240,7 +240,7 @@ function slideFix() {
   batch(() => {
     if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afBlocks?.repitch(model.nodes, true); window.afArrange?.compact(); }); r = drawSlide() || r; } // BD3: ports by content too
     if (!c.fit && r.outside && r.over >= .999) { const at = slideCentre(c); model.afSlide = { ...model.afSlide, ...at }; r = drawSlide() || r; } // SF10: then the frame goes over the content
-    if (r.over >= .999 && r.pt < SLIDE_BODY) {
+    if (r.over >= .999 && Number.isFinite(r.pt) && r.pt < SLIDE_BODY) { // CR3: no text at all (pt null) → nothing to enlarge
       const keep = JSON.stringify(model), f = Math.min(1.5, SLIDE_BODY / r.pt);
       quiet(() => { window.afScaleText?.(f); window.afCompact?.(model.nodes); window.afArrange?.compact(); }); const b = drawSlide();
       if (b && b.over >= .999 && !b.outside) r = b; else { model = JSON.parse(keep); render(); r = drawSlide() || r; }
@@ -248,9 +248,9 @@ function slideFix() {
   }, 'none');
   if (JSON.stringify(model) === before) { notify(tr('已經是投影片上可讀的大小。', 'Already readable on the slide.')); return r; }
   commit(); if (past.at(-1) === top) return null; // refused: the engine restored the drawing and said why
-  const pct = v => Math.round(v * 100) + '%';
-  notify(tr(`投影片可讀：最小字 ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
-    `Slide-readable: smallest text ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
+  const pct = v => Math.round(v * 100) + '%', pt = v => Number.isFinite(v) ? v.toFixed(1) : '—';
+  notify(tr(`投影片可讀：最小字 ${pt(ptBefore)} → ${pt(r.pt)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
+    `Slide-readable: smallest text ${pt(ptBefore)} → ${pt(r.pt)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
   slideRow(true); if (typeof fit === 'function') fit(); return r; // show the whole frame
 }
 window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageRect: slidePageRect, fix: slideFix, centre: slideToContent };

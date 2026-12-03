@@ -315,7 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-03 程式審查修正 CR1–CR7 進行中**（清單在「程式審查修正」）。CR1 完成，快速檢查：patches、locales、pack；unit slide.fix（新增滿紀錄案例）、slide.frame、block.pins、arrange.compact。CR2 完成，快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增雙向）、gamma-tool、patch-anchors。下一項 CR3。完整驗證未跑（全部完成後推送前跑）。
+- **2026-12-03 程式審查修正 CR1–CR7 進行中**（清單在「程式審查修正」）。CR1 完成，快速檢查：patches、locales、pack；unit slide.fix（新增滿紀錄案例）、slide.frame、block.pins、arrange.compact。CR2 完成，快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增雙向）、gamma-tool、patch-anchors。CR3 完成，快速檢查：patches、locales、pack；unit slide.fix（新增無文字案例）、slide.frame。下一項 CR4。完整驗證未跑（全部完成後推送前跑）。
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
 - **2026-12-03 分支規則**（使用者）：建立 `V2-fix_test`；以後不再新增分支，直接在 `v2-fix` 提交推送（見 CLAUDE.md「分支」）。PR #5（`claude/tender-hawking-pphfsj` → `release`）已合併，該分支已刪除。
 - **2026-12-03 已發佈 V2.16.1**（GT1–GT5、TS1）。
@@ -649,7 +649,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### 程式審查修正（使用者 2026-12-03：修正 code review 的 7 項發現；依編號逐項）
 - [x] CR1 `slideFix` 改用 `batch()`：復原紀錄滿 80 步時仍是一個步驟、正確回報
 - [x] CR2 Gamma Tuner VLC 順序雙向自動偵測（只在 VLC 內容改變時；手動選擇不被覆蓋）
-- [ ] CR3 `slideFix` 沒有任何文字時（最小字為 null）不出錯、不放大文字
+- [x] CR3 `slideFix` 沒有任何文字時（最小字為 null）不出錯、不放大文字
 - [ ] CR4 投影片框第一次放置的位置寫進目前的復原紀錄頂端（自動儲存與復原都看得到）
 - [ ] CR5 投影片框重算快取：圖面內容沒變就不重新匯出（100 方塊約 224 ms／次）
 - [ ] CR6 緊湊排列時文字框依文字本身的位置移動（置中文字不再跑到方塊另一側）
