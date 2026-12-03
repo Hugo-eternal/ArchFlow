@@ -82,6 +82,9 @@ aside.side{background:#fff;border-right:1px solid var(--line);overflow:auto;padd
 .dg-h label{color:var(--ink2)}
 .dg-gut{position:sticky;left:0;z-index:1;margin:0;padding:6px 8px 8px 0;text-align:right;font:12.5px/var(--dgl) ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--faint);background:#FAFBFC;border-right:1px solid var(--line);user-select:none;white-space:pre}
 .dg-gut .x{color:var(--bad);font-weight:600}
+/* GT1: VLC pasted 255→0 next to luminance 0→255: each column gets its own gray numbers */
+.dg .dg-h2,.dg .dg-gut2{display:none}.dg.rev{grid-template-columns:36px minmax(var(--c1,11ch),1fr) 36px minmax(var(--c2,11ch),1fr)}.dg.rev .dg-gut{padding-right:6px}.dg.rev .dg-h2,.dg.rev .dg-gut2{display:block}.dg.rev .dg-gut2{position:static;border-left:1px solid var(--line)}
+.fld.vin{margin:10px 0 0}.msg .fix{margin-left:8px}
 .dg textarea{display:block;border:0;border-radius:0;resize:none;overflow:hidden;white-space:pre;padding:6px 10px 8px;font:12.5px/var(--dgl) ui-monospace,"Cascadia Mono",Consolas,monospace;background:transparent;min-height:0}
 .dg textarea+textarea{border-left:1px solid var(--line)}
 .dg textarea:focus{outline:none;background:#FCFDFE}
@@ -353,12 +356,15 @@ tr.hl td{background:var(--pri-soft)}
       <div class="dg" id="dg">
         <div class="dg-h" aria-hidden="true" data-t="灰階|Gray"></div>
         <div class="dg-h"><label for="inVlc">VLC (V)</label><span class="cnt" id="cntVlc"></span></div>
+        <div class="dg-h dg-h2" aria-hidden="true" data-t="灰階|Gray"></div>
         <div class="dg-h"><label for="inLv" data-t="亮度|Luminance"></label><span class="cnt" id="cntLv"></span></div>
         <pre class="dg-gut" id="dgGut" aria-hidden="true"></pre>
         <textarea id="inVlc" wrap="off" spellcheck="false" placeholder="0.3157&#10;0.4121&#10;…"></textarea>
+        <pre class="dg-gut dg-gut2" id="dgGut2" aria-hidden="true"></pre>
         <textarea id="inLv" wrap="off" spellcheck="false" placeholder="0.5723&#10;0.5939&#10;…"></textarea>
       </div>
-      <p class="hint" data-t="從 Excel 複製灰階 0–255 共 256 格；兩欄一起複製貼到任一格也可以。|Copy gray 0–255 (256 cells) from Excel; both columns at once into either box also works."></p>
+      <div class="fld vin"><span class="lbl" data-t="VLC 順序|VLC order"></span><div class="seg" role="group" aria-label="VLC order"><button type="button" data-vin="asc">0→255</button><button type="button" data-vin="desc">255→0</button></div></div>
+      <p class="hint" data-t="從 Excel 複製 256 格：VLC 可依 0→255 或 255→0 貼上（上面選順序），亮度一律 0→255；兩欄一起複製貼到任一格也可以。|Copy 256 cells from Excel: VLC in 0→255 or 255→0 order (choose above), luminance always 0→255; both columns at once into either box also works."></p>
       <div id="status" class="msg ok" role="status"></div>
     </div>
     <div class="sec">
@@ -888,19 +894,21 @@ const llX = [1, 2, 4, 8, 16, 32, 64, 128, 255], llXN = [1, 4, 16, 64, 255];
 
 
 /* ======================= VLC TUNING ======================= */
-const st = Object.assign({ ref: 1, ord: 'asc', alg: 'pchip', tgt: 'pow', iso: 1, fmt: 'col', vv: 'gamma' }, store.get('vlc-opts', {}));
+const st = Object.assign({ ref: 1, ord: 'asc', vin: 'asc', alg: 'pchip', tgt: 'pow', iso: 1, fmt: 'col', vv: 'gamma' }, store.get('vlc-opts', {}));
 let data = null, res = null;
 function saveV() { store.set('vlc', { vlc: $('inVlc').value, lv: $('inLv').value, gamma: $('gamma').value, vmin: $('vmin').value, vmax: $('vmax').value, damp: $('damp').value, dec: $('dec').value }); store.set('vlc-opts', st); }
 function setCnt(id, n) { const e = $(id); e.textContent = n ? `${n}/256` : ''; e.className = 'cnt ' + (n === 256 ? 'ok' : n ? 'bad' : ''); }
 function parseV() {
-  const vlc = colNums($('inVlc').value), lv = colNums($('inLv').value);
+  const raw = colNums($('inVlc').value), lv = colNums($('inLv').value), vlc = st.vin === 'desc' ? raw.slice().reverse() : raw; // GT1: VLC may be pasted 255→0
   setCnt('cntVlc', vlc.length); setCnt('cntLv', lv.length);
   if (!vlc.length && !lv.length) return { empty: true };
   if (!vlc.length) return { err: T('請貼上 VLC 欄。', 'Paste the VLC column.') };
   if (!lv.length) return { err: T('請貼上亮度欄。', 'Paste the luminance column.') };
   if (vlc.length !== 256 || lv.length !== 256) return { err: T(`VLC ${vlc.length} 格、亮度 ${lv.length} 格，兩欄都要 256 格。`, `VLC has ${vlc.length} values and luminance ${lv.length}; both need 256.`) };
   if (lv.some(v => !(v > 0))) return { err: T('亮度需要全部大於 0。', 'Every luminance value must be above 0.') };
-  return { vlc, lv };
+  // GT2: pasted 255→0 while the order says 0→255 (VLC falls almost everywhere): suggest switching, never switch by itself
+  let down = 0; for (let i = 1; i < 256; i++) if (raw[i] < raw[i - 1]) down++;
+  return { vlc, lv, looksReversed: st.vin === 'asc' && down > 200 };
 }
 const opts = () => ({ gamma: +$('gamma').value, vmin: +$('vmin').value, vmax: +$('vmax').value, ref: st.ref, alg: st.alg, tgt: st.tgt, iso: !!st.iso, damp: Math.min(1, Math.max(0.05, +$('damp').value || 1)) });
 function stats(arr, lo, hi, tgt) { let s = 0, n = 0, mx = 0; for (let i = lo; i <= hi; i++) { const v = arr[i]; if (v == null || !isFinite(v)) continue; const t = Array.isArray(tgt) ? tgt[i] : tgt; s += v; n++; mx = Math.max(mx, Math.abs(v - t)); } return { avg: n ? s / n : NaN, dev: mx }; }
@@ -926,8 +934,9 @@ function fitGrid() {
   const used = Math.max(a.value.trim() ? la.length : 0, b.value.trim() ? lb.length : 0), rows = Math.max(used, 12);
   const h = rows * 20 + 14 + 'px'; a.style.height = h; b.style.height = h;
   const w = l => Math.max(11, ...l.map(x => x.length)) + 2 + 'ch'; const g = $('dg'); g.style.setProperty('--c1', w(la)); g.style.setProperty('--c2', w(lb));
-  let t = ''; for (let i = 0; i < rows; i++) t += (i < used ? (i > 255 ? `<span class="x">${i}</span>` : i) : '') + '\n';
-  $('dgGut').innerHTML = t;
+  const rev = st.vin === 'desc', nv = a.value.trim() ? la.length : 0, nl = b.value.trim() ? lb.length : 0; g.classList.toggle('rev', rev);
+  const gut = (n, down) => { let t = ''; for (let i = 0; i < rows; i++) t += (i < n ? (i > 255 ? `<span class="x">${i}</span>` : down ? 255 - i : i) : '') + '\n'; return t; };
+  $('dgGut').innerHTML = rev ? gut(nv, true) : gut(used, false); $('dgGut2').innerHTML = rev ? gut(nl, false) : ''; // GT1: VLC grays 255…0, luminance grays 0…255
 }
 function expandGrid(on) { $('dg').classList.toggle('tall', on); const e = $('bExpand'); e.setAttribute('aria-expanded', on); e.textContent = on ? T('收合', 'Collapse') : T('展開', 'Expand'); }
 $('bExpand').addEventListener('click', () => expandGrid(!$('dg').classList.contains('tall')));
@@ -941,7 +950,8 @@ function renderV() {
   res = compute(data.vlc, data.lv, o);
   ['bCopy', 'bCsv', 'bToCmp'].forEach(id => $(id).disabled = false); $('outCard').hidden = false; $('tblCard').hidden = false; $('vSplit').classList.remove('solo');
   $('sum').hidden = false; $('vLegend').hidden = false; $('vImgActs').hidden = false; s.hidden = false;
-  if (res.warns.length) { s.className = 'msg warn'; s.innerHTML = res.warns.map(w => esc(warnText(w))).join('<br>'); }
+  if (data.looksReversed) { s.className = 'msg warn'; s.innerHTML = esc(T('VLC 幾乎全部遞減，看起來是依 255→0 貼上。', 'VLC falls almost everywhere: it looks pasted 255→0.')) + `<button type="button" class="btn ghost sm fix" data-vin-fix>${esc(T('改為 255→0', 'Switch to 255→0'))}</button>`; }
+  else if (res.warns.length) { s.className = 'msg warn'; s.innerHTML = res.warns.map(w => esc(warnText(w))).join('<br>'); }
   else { s.className = 'msg ok'; s.textContent = T('✓ 已讀取 256 階', '✓ 256 grays read'); }
   const cE = cvError(data.vlc, res.lv, o.ref, 'excel'), cP = cvError(data.vlc, res.lv, o.ref, 'pchip');
   $('cvNote').innerHTML = T(`在這組數據上的內插誤差：原 Excel <b>${cE.rms.toFixed(2)} mV</b>，log＋PCHIP <b>${cP.rms.toFixed(2)} mV</b>（rms）。`, `Interpolation error on this data: Excel <b>${cE.rms.toFixed(2)} mV</b>, log + PCHIP <b>${cP.rms.toFixed(2)} mV</b> (rms).`);
@@ -988,7 +998,7 @@ const fmtD = v => v == null || !isFinite(v) ? '—' : (v >= 0 ? '+' : '') + v.to
 const pctF = v => v == null || !isFinite(v) ? '—' : (v * 100 >= 1 ? (v * 100).toFixed(2) : (v * 100).toFixed(4)) + '%';
 const order = () => { const i = [...Array(256).keys()]; return st.ord === 'desc' ? i.reverse() : i; };
 const FMT = {
-  col: { hint: () => T('貼到 Excel：點 VLC 欄灰階 0 那格再貼上。', 'In Excel, click the gray-0 cell of the VLC column and paste.'), label: () => T('複製 256 格 VLC', 'Copy 256 VLC values'), done: () => T('已複製 256 格，到 Excel 點灰階 0 那格貼上', 'Copied 256 values; paste at the gray-0 cell in Excel'), text: d => order().map(i => res.out[i].toFixed(d)).join('\n') },
+  col: { hint: () => T(`貼到 Excel：點 VLC 欄灰階 ${st.ord === 'desc' ? 255 : 0} 那格再貼上。`, `In Excel, click the gray-${st.ord === 'desc' ? 255 : 0} cell of the VLC column and paste.`), label: () => T('複製 256 格 VLC', 'Copy 256 VLC values'), done: () => T(`已複製 256 格，到 Excel 點灰階 ${st.ord === 'desc' ? 255 : 0} 那格貼上`, `Copied 256 values; paste at the gray-${st.ord === 'desc' ? 255 : 0} cell in Excel`), text: d => order().map(i => res.out[i].toFixed(d)).join('\n') },
   pair: { hint: () => T('第一欄灰階、第二欄新 VLC，不含標題。', 'Gray in the first column, new VLC in the second; no header.'), label: () => T('複製灰階＋VLC', 'Copy gray + VLC'), done: () => T('已複製 256 列 × 2 欄', 'Copied 256 rows × 2 columns'), text: d => order().map(i => i + '\t' + res.out[i].toFixed(d)).join('\n') },
   line: { hint: () => T('適合貼進程式碼或設定檔。', 'Handy for code or config files.'), label: () => T('複製一行', 'Copy as one line'), done: () => T('已複製 256 個值（逗號分隔）', 'Copied 256 comma-separated values'), text: d => order().map(i => res.out[i].toFixed(d)).join(', ') },
   table: { hint: () => T('含 Tr 與 γ，適合存檔或回報。', 'Includes Tr and γ, for records or reports.'), label: () => T('複製完整表格', 'Copy full table'), done: () => T('已複製 8 欄表格（含標題）', 'Copied the 8-column table with header'), text: () => fullTable('\t') }
@@ -1042,6 +1052,7 @@ function splitPaste(e) {
 function setSegV() {
   document.querySelectorAll('[data-ref]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.ref === st.ref));
   document.querySelectorAll('[data-ord]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ord === st.ord));
+  document.querySelectorAll('[data-vin]').forEach(b => b.setAttribute('aria-pressed', b.dataset.vin === st.vin));
   document.querySelectorAll('[data-alg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.alg === st.alg));
   document.querySelectorAll('[data-tgt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tgt === st.tgt));
   document.querySelectorAll('[data-iso]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.iso === st.iso));
@@ -1049,12 +1060,17 @@ function setSegV() {
 }
 [['ref', v => +v], ['alg', v => v], ['tgt', v => v], ['iso', v => +v]].forEach(([k, f]) => document.querySelectorAll(`[data-${k}]`).forEach(b => b.addEventListener('click', () => { st[k] = f(b.dataset[k]); setSegV(); renderV(); })));
 document.querySelectorAll('[data-ord]').forEach(b => b.addEventListener('click', () => { st.ord = b.dataset.ord; setSegV(); renderOut(); saveV(); }));
+/* GT1/GT3: the VLC input order; the output order follows it (it can still be changed under 輸出) */
+function setVin(v) { if (st.vin === v) return; st.vin = v; st.ord = v; setSegV(); renderV(); saveV(); toast(T(`VLC 依 ${v === 'desc' ? '255→0' : '0→255'} 讀取，輸出順序也改為相同`, `VLC read ${v === 'desc' ? '255→0' : '0→255'}; the export order follows`)); }
+document.querySelectorAll('[data-vin]').forEach(b => b.addEventListener('click', () => setVin(b.dataset.vin)));
+$('status').addEventListener('click', e => { if (e.target.closest('[data-vin-fix]')) setVin('desc'); });
+window.gtVlc = { st, out: () => res ? res.out.slice() : null, outText: () => outText(), setVin }; // a read-only entry for tests (the page's code is block-scoped)
 $('gammaRange').addEventListener('input', e => { $('gamma').value = (+e.target.value).toFixed(2); renderV(); });
 $('gamma').addEventListener('input', e => { $('gammaRange').value = e.target.value; renderV(); });
 ['vmin', 'vmax', 'damp'].forEach(id => $(id).addEventListener('input', renderV));
 $('dec').addEventListener('input', () => { renderV(); });
 let pt; ['inVlc', 'inLv'].forEach(id => { $(id).addEventListener('input', () => { fitGrid(); clearTimeout(pt); pt = setTimeout(renderV, 200); }); $(id).addEventListener('paste', splitPaste); });
-function loadSampleV() { $('inVlc').value = SAMPLE.vlc.join('\n'); $('inLv').value = SAMPLE.lv.join('\n'); $('gamma').value = '2.20'; $('gammaRange').value = 2.2; $('vmin').value = '0.32'; $('vmax').value = '5.205'; renderV(); }
+function loadSampleV() { $('inVlc').value = (st.vin === 'desc' ? SAMPLE.vlc.slice().reverse() : SAMPLE.vlc).join('\n'); $('inLv').value = SAMPLE.lv.join('\n'); $('gamma').value = '2.20'; $('gammaRange').value = 2.2; $('vmin').value = '0.32'; $('vmax').value = '5.205'; renderV(); }
 $('bSample').addEventListener('click', () => { loadSampleV(); toast(T('已載入範例', 'Sample loaded')); });
 $('vBody').addEventListener('click', e => { if (e.target.closest('[data-sample]')) loadSampleV(); });
 $('bClear').addEventListener('click', () => { $('inVlc').value = ''; $('inLv').value = ''; renderV(); $('inVlc').focus(); });
