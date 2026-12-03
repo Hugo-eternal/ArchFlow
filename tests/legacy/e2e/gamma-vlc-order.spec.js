@@ -1,6 +1,6 @@
 // module: tools:gamma — v2-fix GT1–GT3 (user 2026-12-03): the VLC column can be pasted L255→L0 (luminance stays
 // L0→L255). The result is the same as with the column pasted L0→L255; each column shows its own gray numbers; a VLC
-// column pasted 255→0 while the order says 0→255 gets a prompt with a button (never switched by itself); the export
+// column pasted 255→0 while the order says 0→255 switches the order by itself (user 2026-12-03) and says so; the export
 // order follows the VLC input order (still changeable) and the column hint names the right first cell.
 import { test, expect } from '@playwright/test';
 import { openIndex } from './helpers.js';
@@ -18,11 +18,9 @@ test('Gamma Tuner: VLC pasted 255→0 gives the same new VLC, exported 255→0',
   const asc = await body.evaluate(() => ({ out: gtVlc.out(), lv: document.getElementById('inLv').value, vlc: document.getElementById('inVlc').value.trim().split('\n'), text: gtVlc.outText(), first: document.getElementById('dgGut').textContent.split('\n')[0] }));
   expect(asc.first).toBe('0');
 
-  // paste the VLC column the other way round while the order still says 0→255: a prompt with a button, no switch
+  // paste the VLC column the other way round while the order still says 0→255: switched to 255→0 by itself, and said so
   await body.evaluate(() => { const a = document.getElementById('inVlc'); a.value = a.value.trim().split('\n').reverse().join('\n'); a.dispatchEvent(new Event('input', { bubbles: true })); });
-  await expect(tool.locator('#status [data-vin-fix]')).toBeVisible();
-  expect(await body.evaluate(() => gtVlc.st.vin)).toBe('asc');
-  await tool.locator('#status [data-vin-fix]').click();
+  await expect(tool.locator('#status')).toContainText('已自動切換');
 
   // same result, luminance untouched, own gray numbers per column, export 255→0 with the right hint
   const desc = await body.evaluate(() => { const $ = id => document.getElementById(id); return { out: gtVlc.out(), lv: $('inLv').value, vin: gtVlc.st.vin, ord: gtVlc.st.ord, text: gtVlc.outText(), gV: $('dgGut').textContent.split('\n').slice(0, 2), gL: $('dgGut2').textContent.split('\n').slice(0, 2), rev: $('dg').classList.contains('rev'), status: $('status').textContent }; });
@@ -34,7 +32,6 @@ test('Gamma Tuner: VLC pasted 255→0 gives the same new VLC, exported 255→0',
   expect(desc.gV).toEqual(['255', '254']);
   expect(desc.gL).toEqual(['0', '1']);
   expect(desc.rev).toBe(true);
-  expect(desc.status).not.toMatch(/看起來是依 255→0/);
   await tool.locator('[data-fmt=col]').click();
   await expect(tool.locator('#outHint')).toContainText('灰階 255');
 
