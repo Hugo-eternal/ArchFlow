@@ -10,7 +10,7 @@
 // and rigid inside every covered band, so blocks keep their order, never overlap and keep their size; junctions, text
 // boxes and hand-routed wires follow the same map (orthogonal routes stay orthogonal); a route that no longer fits is
 // routed again; area frames (with their name tab) count as boxes, so they move rigidly with their blocks and keep their
-// size and room for the tab. Ports and wires are untouched.
+// size and room for the tab. Ports and wires are untouched. Text boxes move with their text (CR6).
 const ARRANGE_MIN = { x: 60, y: 40 }, ARRANGE_PAD = 24, ARRANGE_TAB = 16; // y: wire names on vertical wires sit beside the wire
 function arrangeGrid() { return model.afGrid?.enabled ? Number(model.afGrid.size) || 10 : 10; }
 /** Screen rect → diagram rect. */
@@ -22,7 +22,7 @@ function arrangeBoxes() {
   const out = model.nodes.map(n => { const s = size(n); return { x: n.x, y: n.y, w: s.w, h: s.h }; });
   for (const t of model.texts || []) { const el = document.querySelector('.free-text[data-text-id="' + CSS.escape(t.id) + '"]'); if (!el) continue; const r = arrangeRect(el), c = el.querySelector('.free-text-content') || el;
     const rg = document.createRange(); rg.selectNodeContents(c); const tw = rg.getBoundingClientRect().width / (camera.z || 1), dx = (rg.getBoundingClientRect().left - el.getBoundingClientRect().left) / (camera.z || 1);
-    out.push({ ...(tw > 0 ? { x: t.x + dx, y: t.y, w: Math.min(r.w, tw), h: r.h } : { x: t.x, y: t.y, w: r.w, h: r.h }), text: true }); }
+    out.push({ ...(tw > 0 ? { x: t.x + dx, y: t.y, w: Math.min(r.w, tw), h: r.h, dx } : { x: t.x, y: t.y, w: r.w, h: r.h, dx: 0 }), text: true, id: t.id }); }
   for (const f of model.afFrames || []) out.push({ x: f.x, y: f.y - ARRANGE_TAB, w: f.w, h: f.h + ARRANGE_TAB }); // the frame and its name tab
   return out;
 }
@@ -53,7 +53,10 @@ function arrangePass(g) {
   if (!fx.cut && !fy.cut) return [0, 0];
   const P = (x, y) => [Math.round(fx(x)), Math.round(fy(y))];
   for (const n of model.nodes) [n.x, n.y] = P(n.x, n.y);
-  for (const t of model.texts || []) [t.x, t.y] = P(t.x, t.y);
+  // CR6: a text box moves with its text (centred or right-aligned text starts dx inside the box), not with the box's
+  // left edge, which can lie in a squeezed blank and moved less — the text then ended up beyond the next block
+  const dxOf = new Map(boxes.filter(b => b.text).map(b => [b.id, b.dx || 0]));
+  for (const t of model.texts || []) { const d = dxOf.get(t.id) || 0; t.x = Math.round(fx(t.x + d) - d); t.y = Math.round(fy(t.y)); }
   for (const j of model.junctions || []) [j.x, j.y] = P(j.x, j.y);
   for (const f of model.afFrames || []) [f.x, f.y] = P(f.x, f.y); // rigid: a frame covers its whole band
   for (const e of model.edges) { delete e.afCleanRoute; if (Array.isArray(e.manual)) e.manual = e.manual.map(q => Array.isArray(q) ? P(q[0], q[1]) : { ...q, x: P(q.x, q.y)[0], y: P(q.x, q.y)[1] }); }

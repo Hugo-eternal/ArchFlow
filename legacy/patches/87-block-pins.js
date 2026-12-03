@@ -36,12 +36,12 @@ function pinsRepitch(n, keep) {
 /** Several blocks, one undo step; quiet for 調到投影片可讀. Returns how many changed, or null when refused. */
 function pinsRelayout(nodes, quiet) {
   if (!blockDesign()) return 0; const sig = n => JSON.stringify([n.w, n.h, n.ports.map(p => [p.t, p.afGridOffset])]), was = new Map(nodes.map(n => [n.id, sig(n)]));
-  let changed = nodes.filter(n => pinsRepitch(n)); const keep = JSON.stringify(model);
+  let changed = nodes.filter(n => pinsRepitch(n)); // a block it leaves alone is not touched (same size and port places)
   if (changed.length) { const planned = new Map(changed.map(n => [n.id, n.h])); render();
     // the engine grows a block to fit its content (title, values): centre the ports again on the size it got
     const grown = changed.filter(n => n.h !== planned.get(n.id)); if (grown.length) { grown.forEach(n => pinsRepitch(n, true)); render(); }
     changed = changed.filter(n => sig(n) !== was.get(n.id)); }
-  if (!changed.length) { if (keep !== JSON.stringify(model)) render(); if (!quiet) notify(tr('接腳已經依內容排列。', 'The ports are already laid out by content.')); return 0; }
+  if (!changed.length) { if (!quiet) notify(tr('接腳已經依內容排列。', 'The ports are already laid out by content.')); return 0; }
   const ids = new Set(changed.map(n => n.id)); for (const e of model.edges) if (ids.has(e.a?.node) || ids.has(e.b?.node)) { e.manual = null; delete e.afCleanRoute; }
   const top = past[past.length - 1]; if (typeof drawEdges === 'function') drawEdges(); commit(); if (past[past.length - 1] === top) return null;
   if (!quiet) notify(tr(`已依內容重排 ${changed.length} 個方塊的接腳（可復原）。`, `Ports of ${changed.length} block(s) laid out by content (undo available).`));

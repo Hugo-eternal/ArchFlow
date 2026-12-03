@@ -894,7 +894,7 @@ const llX = [1, 2, 4, 8, 16, 32, 64, 128, 255], llXN = [1, 4, 16, 64, 255];
 
 /* ======================= VLC TUNING ======================= */
 const st = Object.assign({ ref: 1, ord: 'asc', vin: 'asc', alg: 'pchip', tgt: 'pow', iso: 1, fmt: 'col', vv: 'gamma' }, store.get('vlc-opts', {}));
-let data = null, res = null, autoVin = false; // autoVin: GT2 just switched the VLC order by itself
+let data = null, res = null, autoVin = false, vinSeen = null; // autoVin: GT2 just switched the VLC order by itself; vinSeen: the VLC text last checked (CR2)
 function saveV() { store.set('vlc', { vlc: $('inVlc').value, lv: $('inLv').value, gamma: $('gamma').value, vmin: $('vmin').value, vmax: $('vmax').value, damp: $('damp').value, dec: $('dec').value }); store.set('vlc-opts', st); }
 function setCnt(id, n) { const e = $(id); e.textContent = n ? `${n}/256` : ''; e.className = 'cnt ' + (n === 256 ? 'ok' : n ? 'bad' : ''); }
 function parseV() {
@@ -905,9 +905,10 @@ function parseV() {
   if (!lv.length) return { err: T('請貼上亮度欄。', 'Paste the luminance column.') };
   if (vlc.length !== 256 || lv.length !== 256) return { err: T(`VLC ${vlc.length} 格、亮度 ${lv.length} 格，兩欄都要 256 格。`, `VLC has ${vlc.length} values and luminance ${lv.length}; both need 256.`) };
   if (lv.some(v => !(v > 0))) return { err: T('亮度需要全部大於 0。', 'Every luminance value must be above 0.') };
-  // GT2: pasted 255→0 while the order says 0→255 (VLC falls almost everywhere): renderV switches to 255→0 by itself (user 2026-12-03)
-  let down = 0; for (let i = 1; i < 256; i++) if (raw[i] < raw[i - 1]) down++;
-  return { vlc, lv, looksReversed: st.vin === 'asc' && down > 200 };
+  // GT2: the VLC column read in the chosen order falls almost everywhere: it was pasted the other way round, and renderV
+  // switches the order by itself (user 2026-12-03). CR2: both ways (a 0→255 paste after the order was set to 255→0 too).
+  let down = 0; for (let i = 1; i < 256; i++) if (vlc[i] < vlc[i - 1]) down++;
+  return { vlc, lv, looksReversed: down > 200 };
 }
 const opts = () => ({ gamma: +$('gamma').value, vmin: +$('vmin').value, vmax: +$('vmax').value, ref: st.ref, alg: st.alg, tgt: st.tgt, iso: !!st.iso, damp: Math.min(1, Math.max(0.05, +$('damp').value || 1)) });
 function stats(arr, lo, hi, tgt) { let s = 0, n = 0, mx = 0; for (let i = lo; i <= hi; i++) { const v = arr[i]; if (v == null || !isFinite(v)) continue; const t = Array.isArray(tgt) ? tgt[i] : tgt; s += v; n++; mx = Math.max(mx, Math.abs(v - t)); } return { avg: n ? s / n : NaN, dev: mx }; }
@@ -942,7 +943,9 @@ $('bExpand').addEventListener('click', () => expandGrid(!$('dg').classList.conta
 function renderV() {
   fitGrid(); { const g = +$('gamma').value; $('gNote').innerHTML = `${T('目標', 'Target')} γ ${isFinite(g) ? g.toFixed(2) : '—'}${g === 2.2 ? T('（標準）', ' (standard)') : `<span class="pill warn">${T('非標準', 'non-standard')}</span>`} · ${T('在進階設定調整', 'change in Advanced')}`; }
   const s = $('status'); data = parseV();
-  if (data.looksReversed) { st.vin = 'desc'; st.ord = 'desc'; autoVin = true; setSegV(); fitGrid(); data = parseV(); } // GT2: switched by itself
+  // GT2/CR2: switched by itself only when the VLC text is new (pasted, typed, loaded), so a choice made with the buttons stays
+  if (data.looksReversed && $('inVlc').value !== vinSeen) { st.vin = st.vin === 'desc' ? 'asc' : 'desc'; st.ord = st.vin; autoVin = true; setSegV(); fitGrid(); data = parseV(); }
+  vinSeen = $('inVlc').value;
   if (data.empty) { s.className = 'msg'; s.textContent = ''; s.hidden = true; res = null; emptyV(); saveV(); return; }
   if (data.err) { s.hidden = false; s.className = 'msg bad'; s.textContent = data.err; res = null; emptyV(data.err); saveV(); return; }
   const o = opts();
@@ -951,7 +954,7 @@ function renderV() {
   ['bCopy', 'bCsv', 'bToCmp'].forEach(id => $(id).disabled = false); $('outCard').hidden = false; $('tblCard').hidden = false; $('vSplit').classList.remove('solo');
   $('sum').hidden = false; $('vLegend').hidden = false; $('vImgActs').hidden = false; s.hidden = false;
   if (res.warns.length) { s.className = 'msg warn'; s.innerHTML = res.warns.map(w => esc(warnText(w))).join('<br>'); }
-  else { s.className = 'msg ok'; s.textContent = T('✓ 已讀取 256 階', '✓ 256 grays read') + (autoVin ? T('（VLC 為 255→0，已自動切換）', ' (VLC is 255→0; switched automatically)') : ''); }
+  else { s.className = 'msg ok'; s.textContent = T('✓ 已讀取 256 階', '✓ 256 grays read') + (autoVin ? (st.vin === 'desc' ? T('（VLC 為 255→0，已自動切換）', ' (VLC is 255→0; switched automatically)') : T('（VLC 為 0→255，已自動切換）', ' (VLC is 0→255; switched automatically)')) : ''); }
   autoVin = false;
   const cE = cvError(data.vlc, res.lv, o.ref, 'excel'), cP = cvError(data.vlc, res.lv, o.ref, 'pchip');
   $('cvNote').innerHTML = T(`在這組數據上的內插誤差：原 Excel <b>${cE.rms.toFixed(2)} mV</b>，log＋PCHIP <b>${cP.rms.toFixed(2)} mV</b>（rms）。`, `Interpolation error on this data: Excel <b>${cE.rms.toFixed(2)} mV</b>, log + PCHIP <b>${cP.rms.toFixed(2)} mV</b> (rms).`);

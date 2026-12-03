@@ -91,24 +91,32 @@ function slidePtText(pt) {
   return tr('最小字約 ', 'smallest text ≈ ') + pt.min.toFixed(1) + ' pt' + tr(q, ' ("' + pt.text + '")') + (pt.title !== null ? tr(' · 方塊名稱 ', ' · block names ') + pt.title.toFixed(1) + ' pt' : '') +
     (pt.advise || pt.warn ? tr('（建議 ≥ 12／16 pt）', ' (advised ≥ 12 / 16 pt)') : '');
 }
-let slideTimer = 0, slideLast = null;
+let slideTimer = 0, slideLast = null, slideMemo = null;
+/** CR5: the frame is measured from a full export (about 224 ms for 100 blocks) after every render; when the drawing, the
+ *  language and the fonts are the same as last time, the last measurement is used again. */
+const slideSig = () => JSON.stringify(model) + '|' + document.documentElement.lang + '|' + (document.fonts?.status || '');
 function slideEl() { const w = document.getElementById('world'); if (!w) return null; let el = document.getElementById('v2fSlide');
   if (!el) { el = document.createElement('div'); el.id = 'v2fSlide'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span class="v2f-slide-tag"></span>'; el.firstChild.addEventListener('pointerdown', slideDragStart); }
   if (el.parentElement !== w) w.prepend(el); return el; }
 function scaleSlideTag() { const el = document.getElementById('v2fSlide'); if (!el) return; const z = camera.z || 1; el.style.borderWidth = (1.5 / z) + 'px'; el.querySelector('.v2f-slide-tag').style.transform = 'scale(' + (1 / z) + ')'; } /* same size on screen at any zoom */
 function drawSlide() {
-  slideTimer = 0; const c = slideConf(); let rect = null;
-  if (c.on) try { rect = slideRect(c); } catch (e) { rect = null; }
-  const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideMask(null); slideLast = null; return null; }
+  slideTimer = 0; const c = slideConf(); let rect = null, pt = null; const sig = c.on ? slideSig() : null, memo = c.on && slideMemo?.sig === sig;
+  if (memo) ({ rect, pt } = slideMemo); else if (c.on) try { rect = slideRect(c); } catch (e) { rect = null; }
+  const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideMask(null); slideLast = null; slideMemo = null; return null; }
   const el = slideEl(); Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
-  const pt = slideMinPt(rect, c, rect.root), warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
-  if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; } // SF10: placed once, then it stays
+  if (!memo) pt = slideMinPt(rect, c, rect.root); const warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
+  if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; slideKeepPlace(rect.x, rect.y); rect = { ...rect, placed: true }; } // SF10: placed once, then it stays
+  if (!memo) slideMemo = { sig: slideSig(), rect: { ...rect, root: undefined }, pt };
   const over = c.fit ? (rect.over < .999 ? tr('內容超出框，匯出縮為 ', 'content overflows: exported at ') + Math.round(rect.over * 100) + '% · ' : '')
     : (rect.outside ? tr(`框外有 ${rect.outside} 個方塊（不會匯出）`, `${rect.outside} block(s) outside (not exported)`) + ' · ' : '') + (rect.over < .999 ? tr('內容比框大，需縮小到 ', 'content larger than the slide: needs ') + Math.round(rect.over * 100) + '% · ' : '');
   tag.textContent = c.name + ' · ' + slideSizeText(c) + ' · ' + over + (pt ? slidePtText(pt) : '');
   el.classList.toggle('warn', warn || rect.over < .999 || !!rect.outside); el.classList.toggle('fixed', !c.fit); scaleSlideTag(); slideMask(c.fit ? null : rect);
   slideLast = { ...rect, root: undefined, fit: c.fit, pt: pt && pt.min, ptText: pt && pt.text, titlePt: pt && pt.title, ratio: c.ratio, page: slidePage(c) }; return slideLast;
 }
+/** CR4: a frame placed by drawing (an old file or a template with the frame on but no position) is written into the
+ *  newest undo state too, without a new undo step: the autosave sees it, and undoing an edit does not move the frame. */
+function slideKeepPlace(x, y) { try { const top = past.at(-1); if (!top) return; const t = JSON.parse(top), s = t.afSlide;
+  if (!s || !s.on || s.fit || Number.isFinite(s.x) || s.ratio !== model.afSlide.ratio) return; s.x = x; s.y = y; past[past.length - 1] = JSON.stringify(t); } catch (e) {} }
 /** SF10: drag the frame by its label (snaps to the grid, one undo step; Esc cancels). */
 let slideDrag = null;
 function slideDragStart(ev) {
@@ -232,21 +240,25 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
  *  dropped if the content would then overflow. The default type sizes do not change (1 px = 1 pt already gives 13 pt). */
 function slideFix() {
   const c = slideConf(); if (!c.on || !model.nodes.length) return null;
-  const len0 = past.length, a = drawSlide(); if (!a) return null; const ptBefore = a.pt, overBefore = a.over;
+  const a = drawSlide(); if (!a) return null; const ptBefore = a.pt, overBefore = a.over;
   const quiet = fn => { const n0 = window.notify; window.notify = () => {}; try { return fn(); } finally { window.notify = n0; } };
-  let r = a;
-  if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afBlocks?.repitch(model.nodes, true); window.afArrange?.compact(); }); r = drawSlide() || r; } // BD3: ports by content too
-  if (!c.fit && r.outside && r.over >= .999) { const at = slideCentre(c); model.afSlide = { ...model.afSlide, ...at }; commit(); r = drawSlide() || r; } // SF10: then the frame goes over the content
-  if (r.over >= .999 && r.pt < SLIDE_BODY) {
-    const keep = JSON.stringify(model), lenB = past.length, f = Math.min(1.5, SLIDE_BODY / r.pt);
-    quiet(() => { window.afScaleText?.(f); window.afCompact?.(model.nodes); window.afArrange?.compact(); }); const b = drawSlide();
-    if (b && b.over >= .999 && !b.outside) r = b; else { model = JSON.parse(keep); past.splice(lenB); render(); r = drawSlide() || r; }
-  }
-  if (past.length > len0 + 1) past.splice(len0, past.length - len0 - 1); // one undo step
-  if (past.length === len0) { notify(tr('已經是投影片上可讀的大小。', 'Already readable on the slide.')); return r; }
-  const pct = v => Math.round(v * 100) + '%';
-  notify(tr(`投影片可讀：最小字 ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
-    `Slide-readable: smallest text ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
+  let r = a; const before = JSON.stringify(model), top = past.at(-1);
+  // CR1: one undo step through batch() (O5, L288): the steps' commit() calls are deferred, so the history is not
+  // counted by length (it stays at 80 once full, which made a change read as "already readable" and left several steps)
+  batch(() => {
+    if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afBlocks?.repitch(model.nodes, true); window.afArrange?.compact(); }); r = drawSlide() || r; } // BD3: ports by content too
+    if (!c.fit && r.outside && r.over >= .999) { const at = slideCentre(c); model.afSlide = { ...model.afSlide, ...at }; r = drawSlide() || r; } // SF10: then the frame goes over the content
+    if (r.over >= .999 && Number.isFinite(r.pt) && r.pt < SLIDE_BODY) { // CR3: no text at all (pt null) → nothing to enlarge
+      const keep = JSON.stringify(model), f = Math.min(1.5, SLIDE_BODY / r.pt);
+      quiet(() => { window.afScaleText?.(f); window.afCompact?.(model.nodes); window.afArrange?.compact(); }); const b = drawSlide();
+      if (b && b.over >= .999 && !b.outside) r = b; else { model = JSON.parse(keep); render(); r = drawSlide() || r; }
+    }
+  }, 'none');
+  if (JSON.stringify(model) === before) { notify(tr('已經是投影片上可讀的大小。', 'Already readable on the slide.')); return r; }
+  commit(); if (past.at(-1) === top) return null; // refused: the engine restored the drawing and said why
+  const pct = v => Math.round(v * 100) + '%', pt = v => Number.isFinite(v) ? v.toFixed(1) : '—';
+  notify(tr(`投影片可讀：最小字 ${pt(ptBefore)} → ${pt(r.pt)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
+    `Slide-readable: smallest text ${pt(ptBefore)} → ${pt(r.pt)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
   slideRow(true); if (typeof fit === 'function') fit(); return r; // show the whole frame
 }
 window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageRect: slidePageRect, fix: slideFix, centre: slideToContent };

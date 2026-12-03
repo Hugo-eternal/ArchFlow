@@ -1,7 +1,9 @@
 // module: export — v2-fix SF1: the slide frame. A dashed rectangle on the canvas shows one slide (16:9, 4:3, A4
 // landscape/portrait or a custom size in cm), fitted to the content exactly like the export dialog places the
 // diagram on a page; the export dialog offers a "Slide frame" page; the label gives the smallest text in pt on the
-// real slide. Saved with the design; one undo step; off by default.
+// real slide. Saved with the design; one undo step; off by default. CR4: a frame without a position (old file,
+// template) is placed in the newest undo state too, so undoing an edit does not move it. CR5: the frame is measured
+// again (a full export) only when the drawing, the language or the fonts changed.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -176,3 +178,50 @@ for (const locale of ['zh-Hant', 'en']) {
     });
   });
 }
+
+describe('a frame placed by drawing is kept in the undo history (CR4)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+
+  it('an old file with the frame on and no position: placed once, in the newest undo state, and an undo keeps it', async () => {
+    const r = await app.eval(async () => {
+      select(null); model.afSlide = { on: true, ratio: '16:9' }; commit(); const steps = past.length; // as loaded from a file saved without x / y
+      window.afSlide.draw(); const at = [model.afSlide.x, model.afSlide.y], top = JSON.parse(past.at(-1)).afSlide;
+      model.nodes[0].title = 'Edited'; render(); commit(); window.afSlide.draw(); const edited = past.length - steps;
+      undo(); await new Promise(res => setTimeout(res, 300)); window.afSlide.draw();
+      return { placed: Number.isFinite(at[0]), edited, steps: past.length - steps, top: [top.x, top.y], at, after: [model.afSlide.x, model.afSlide.y] };
+    });
+    expect(r.placed).toBe(true);
+    expect(r.top).toEqual(r.at);
+    expect(r.after).toEqual(r.at);
+    expect(r.edited).toBe(1); // placing the frame added no undo step of its own
+    expect(r.steps).toBe(0);
+    expect(app.errors).toEqual([]);
+  });
+});
+
+describe('the frame is measured again only when the drawing changed (CR5)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+
+  it('renders that change nothing do not export again; an edit or an undo does', async () => {
+    const r = await app.eval(async () => {
+      select(null); window.afSlide.set({ on: true }); await new Promise(res => setTimeout(res, 400));
+      const real = exportSvgDocument; let n = 0; exportSvgDocument = (...a) => { n++; return real(...a); };
+      try {
+        const first = window.afSlide.draw(); render(); render(); await new Promise(res => setTimeout(res, 400)); window.afSlide.draw(); const idle = n;
+        n = 0; model.nodes[0].title = 'A much longer block name'; render(); commit(); const edited = window.afSlide.draw(); const afterEdit = n;
+        n = 0; undo(); await new Promise(res => setTimeout(res, 400)); const back = window.afSlide.draw(); const afterUndo = n;
+        return { idle, afterEdit, afterUndo, same: JSON.stringify([first.x, first.y, first.w, first.pt]) === JSON.stringify([back.x, back.y, back.w, back.pt]), grew: edited.over <= first.over };
+      } finally { exportSvgDocument = real; }
+    });
+    expect(r.idle).toBe(0);
+    expect(r.afterEdit).toBeGreaterThan(0);
+    expect(r.afterUndo).toBeGreaterThan(0);
+    expect(r.same).toBe(true);
+    expect(r.grew).toBe(true);
+    expect(app.errors).toEqual([]);
+  });
+});
