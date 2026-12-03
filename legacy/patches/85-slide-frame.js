@@ -102,13 +102,17 @@ function drawSlide() {
   const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideMask(null); slideLast = null; return null; }
   const el = slideEl(); Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
   const pt = slideMinPt(rect, c, rect.root), warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
-  if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; } // SF10: placed once, then it stays
+  if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; slideKeepPlace(rect.x, rect.y); } // SF10: placed once, then it stays
   const over = c.fit ? (rect.over < .999 ? tr('內容超出框，匯出縮為 ', 'content overflows: exported at ') + Math.round(rect.over * 100) + '% · ' : '')
     : (rect.outside ? tr(`框外有 ${rect.outside} 個方塊（不會匯出）`, `${rect.outside} block(s) outside (not exported)`) + ' · ' : '') + (rect.over < .999 ? tr('內容比框大，需縮小到 ', 'content larger than the slide: needs ') + Math.round(rect.over * 100) + '% · ' : '');
   tag.textContent = c.name + ' · ' + slideSizeText(c) + ' · ' + over + (pt ? slidePtText(pt) : '');
   el.classList.toggle('warn', warn || rect.over < .999 || !!rect.outside); el.classList.toggle('fixed', !c.fit); scaleSlideTag(); slideMask(c.fit ? null : rect);
   slideLast = { ...rect, root: undefined, fit: c.fit, pt: pt && pt.min, ptText: pt && pt.text, titlePt: pt && pt.title, ratio: c.ratio, page: slidePage(c) }; return slideLast;
 }
+/** CR4: a frame placed by drawing (an old file or a template with the frame on but no position) is written into the
+ *  newest undo state too, without a new undo step: the autosave sees it, and undoing an edit does not move the frame. */
+function slideKeepPlace(x, y) { try { const top = past.at(-1); if (!top) return; const t = JSON.parse(top), s = t.afSlide;
+  if (!s || !s.on || s.fit || Number.isFinite(s.x) || s.ratio !== model.afSlide.ratio) return; s.x = x; s.y = y; past[past.length - 1] = JSON.stringify(t); } catch (e) {} }
 /** SF10: drag the frame by its label (snaps to the grid, one undo step; Esc cancels). */
 let slideDrag = null;
 function slideDragStart(ev) {
