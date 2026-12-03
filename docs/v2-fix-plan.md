@@ -316,6 +316,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
+- **完整驗證（23ebc88）**：單元＋golden 77 個檔案 360 項只剩 golden `power` panels.json（BD1 的「不顯示」，有意的改變，**待使用者同意更新快照**：`npx vitest run -c vitest.legacy.config.js tests/legacy/golden/power.test.js -u`）；`core.render-perf` 這次通過；E2E 70 項全過（`-- --e2e-only`）。**尚未推送**（等快照更新後重跑完整驗證再推）。
 - **完整驗證（BD1–BD4 後）第一次失敗**：golden `power` panels（BD1 的「不顯示」，待使用者同意更新）；`view-emphasis` 以「電壓」字樣判斷匯出有數值（BD2 造成，改用單位判斷）；`core.render-perf` 在完整驗證高負載下 196 次樣式重算（單獨跑與 BD3 前都通過，重跑確認）。
 - **2026-12-03 BD4 完成**（L10440 CSS 同一行；DESIGN.md「圖面字級」）。實測（BD1–BD3＋調到投影片可讀）：入門 100%／13 pt；01 電源樹 88%／13 pt（三排錯開，高度放不下 540）；02 車用 63%／13 pt，LCD 面板 520 → 260。最小字全部 13 pt，但 01、02 仍需 L1（依比例編排）或 SF2（拆頁）才能 1:1。
 - **2026-12-03 BD3 完成**（補丁 `87-block-pins.js`／`window.afBlocks`；`render()` 會依內容把方塊撐高，所以第二次依實際高度置中；85 `slideFix` 也呼叫）。快速檢查：patches、locales、pack；unit block.pins（新增）、slide.fix、arrange.compact、conn.grid、core.*、golden（只有 BD1 panels 待更新）。下一項 BD4。
