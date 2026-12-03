@@ -11,7 +11,7 @@ const state = () => {
   return {
     view: designMode(), power: [...new Set(by(k => k === 'power'))], other: [...new Set(by(k => k !== 'power'))],
     bands: [...document.querySelectorAll('#blocks .block-metrics')].filter(m => getComputedStyle(m).display !== 'none').length,
-    exportFaded: [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('path.wire')].filter(w => w.style.opacity === '0.3').length, exportValues: />電壓<\/text>/.test(svg),
+    exportFaded: [...new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('path.wire')].filter(w => w.style.opacity === '0.3').length, exportValues: />(V|mA|A|W|%)<\/text>/.test(svg), /* BD2: values show units only (no 電壓 word) */
   };
 };
 
