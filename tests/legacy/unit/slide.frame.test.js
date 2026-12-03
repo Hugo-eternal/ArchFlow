@@ -25,7 +25,8 @@ for (const locale of ['zh-Hant', 'en']) {
         return { steps: past.length - before, f, page: [page.width, page.height, page.diagramScale], css: [parseFloat(el.style.left), parseFloat(el.style.top), parseFloat(el.style.width), parseFloat(el.style.height)], tag: el.textContent, saved: model.afSlide, w: el.parentElement.id };
       });
       expect(r.steps).toBe(1);
-      expect(r.saved).toEqual({ on: true, ratio: '16:9' });
+      expect(r.saved).toMatchObject({ on: true, ratio: '16:9' });
+      expect(r.saved.x % 10).toBe(0); expect(r.saved.y % 10).toBe(0); // SF10: placed (on the grid) in the same undo step
       expect(r.w).toBe('world');
       expect(r.f.page).toEqual([2560, 1440]);
       expect(r.f.w / r.f.h).toBeCloseTo(16 / 9, 3);
@@ -40,27 +41,54 @@ for (const locale of ['zh-Hant', 'en']) {
       const r = await app.eval(() => { window.afSlide.set({ fit: true }); const f = window.afSlide.rect(), saved = { ...model.afSlide };
         const inside = model.nodes.every(n => { const s = size(n); return n.x >= f.x && n.y >= f.y && n.x + s.w <= f.x + f.w && n.y + s.h <= f.y + f.h; });
         window.afSlide.set({ fit: false }); return { inside, saved, after: { ...model.afSlide }, w: Math.round(window.afSlide.rect().w) }; });
-      expect(r).toEqual({ inside: true, saved: { on: true, ratio: '16:9', fit: true }, after: { on: true, ratio: '16:9' }, w: 960 });
+      expect(r).toMatchObject({ inside: true, saved: { on: true, ratio: '16:9', fit: true }, after: { on: true, ratio: '16:9' }, w: 960 });
+      expect(r.saved.x).toBeUndefined();
     });
 
-    it('SF4: content that fits is exported 1:1 (20 px block name = 20 pt); content wider than the frame is shrunk and the frame warns', async () => {
+    it('SF4/SF10/SF11: actual size 1:1 (20 px name = 20 pt); the frame stays put when blocks move; a block outside is flagged and not exported', async () => {
       const r = await app.eval(async () => {
         const keep = JSON.stringify(model), id = model.nodes[0].id; model.nodes = model.nodes.filter(n => n.id === id); model.edges = []; model.texts = []; model.junctions = []; render(); commit();
-        const a = window.afSlide.draw(); document.getElementById('exportBtn').click(); const page = pageExportDocument(false); document.getElementById('exportDialog').close();
-        const one = { scale: a.scale, over: a.over, page: page.diagramScale, title: a.titlePt, warn: document.getElementById('v2fSlide').classList.contains('warn') };
-        const n2 = clone(model.nodes[0]); n2.id = 'far'; n2.x = model.nodes[0].x + 1600; model.nodes.push(n2); render(); commit();
+        window.afSlide.centre(); const a = window.afSlide.draw(); document.getElementById('exportBtn').click(); const page = pageExportDocument(false); document.getElementById('exportDialog').close();
+        const one = { scale: a.scale, over: a.over, outside: a.outside, page: page.diagramScale, title: a.titlePt, at: [a.x, a.y] };
+        const n2 = clone(model.nodes[0]); n2.id = 'far'; n2.x = model.nodes[0].x + 1600; n2.title = 'FAR-OUT'; n2.partNumber = 'FAR-OUT'; model.nodes.push(n2); render(); commit();
         const b = window.afSlide.draw(), el = document.getElementById('v2fSlide');
-        const two = { over: b.over, w: b.w, warn: el.classList.contains('warn'), tag: el.textContent };
+        document.getElementById('exportBtn').click(); const p2 = pageExportDocument(false); document.getElementById('exportDialog').close();
+        const svg = new DOMParser().parseFromString(p2.source, 'image/svg+xml').documentElement, g = svg.querySelector('g[transform]'), m = /scale\(([\d.]+)\) translate\((-?[\d.]+),(-?[\d.]+)\)/.exec(g.getAttribute('transform'));
+        const two = { at: [b.x, b.y], outside: b.outside, over: b.over, w: b.w, warn: el.classList.contains('warn'), tag: el.textContent, farX: m && (n2.x + +m[2]) * +m[1], page: [p2.width, p2.height] };
         model = JSON.parse(keep); render(); commit(); return { one, two };
       });
       expect(r.one.scale).toBeCloseTo(2560 / 960, 3);
       expect(r.one.page).toBeCloseTo(2560 / 960, 3);
       expect(r.one.over).toBe(1);
+      expect(r.one.outside).toBe(0);
       expect(r.one.title).toBeCloseTo(20, 0);
-      expect(r.two.over).toBeLessThan(.75);
+      expect(r.two.at).toEqual(r.one.at); // SF10: the frame did not follow the content
+      expect(r.two.outside).toBe(1);
       expect(r.two.w).toBeCloseTo(960, 0);
       expect(r.two.warn).toBe(true);
-      expect(r.two.tag).toMatch(locale === 'en' ? /overflows: exported at \d+%/ : /內容超出框，匯出縮為 \d+%/);
+      expect(r.two.tag).toMatch(locale === 'en' ? /1 block\(s\) outside \(not exported\)/ : /框外有 1 個方塊（不會匯出）/);
+      expect(r.two.farX).toBeGreaterThan(2560); // SF11: placed past the page's right edge, so not in the image
+      expect(r.two.page).toEqual([2560, 1440]);
+    });
+
+    it('SF10: drag the label to move the frame (grid, one undo step, Esc cancels); 置中到內容 brings it back; a new size is centred', async () => {
+      const r = await app.eval(async () => {
+        select(null); window.afSlide.set({ ratio: '16:9' }); await new Promise(res => setTimeout(res, 50)); window.afSlide.draw();
+        const el = document.getElementById('v2fSlide'), tag = el.querySelector('.v2f-slide-tag'), a = window.afSlide.rect(), z = camera.z, b0 = tag.getBoundingClientRect();
+        const ev = (t, x, y, o = {}) => (t === 'pointerdown' ? tag : window).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: y, ...o }));
+        const steps = past.length; ev('pointerdown', b0.x + 5, b0.y + 5); ev('pointermove', b0.x + 5 + 123 * z, b0.y + 5 + 47 * z); ev('pointerup', b0.x + 5 + 123 * z, b0.y + 5 + 47 * z);
+        const moved = window.afSlide.rect(), dSteps = past.length - steps;
+        ev('pointerdown', b0.x + 5, b0.y + 5); ev('pointermove', b0.x + 300, b0.y + 5); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); const esc = window.afSlide.draw();
+        const btn = !!document.getElementById('v2fSlideCentre'); window.afSlide.centre(); const back = window.afSlide.rect();
+        window.afSlide.set({ ratio: '4:3' }); const r43 = window.afSlide.rect(); window.afSlide.set({ ratio: '16:9' });
+        return { a: [a.x, a.y], moved: [moved.x, moved.y], dSteps, esc: [esc.x, esc.y], btn, back: [back.x, back.y], saved: [model.afSlide.x, model.afSlide.y], r43: [r43.x, r43.y, r43.w] };
+      });
+      expect(r.moved).toEqual([r.a[0] + 120, r.a[1] + 50]);
+      expect(r.dSteps).toBe(1);
+      expect(r.esc).toEqual(r.moved);
+      expect(r.btn).toBe(true);
+      expect(r.back).toEqual(r.a);
+      expect(r.r43[2]).toBeCloseTo(720, 0);
     });
 
     it('ratios: 4:3, A4 landscape and portrait give their own page; custom cm sizes are kept within 5–200 cm', async () => {
@@ -77,8 +105,8 @@ for (const locale of ['zh-Hant', 'en']) {
       expect(r.a4.page).toEqual([2560, 1810]);
       expect(r.a4p.page).toEqual([1810, 2560]);
       expect(r.a4p.ratio).toBeCloseTo(21 / 29.7, 3);
-      expect(r.custom).toEqual({ page: [2560, 640], saved: { on: true, ratio: 'custom', w: 40, h: 10 }, inputs: true });
-      expect(r.clamped).toEqual({ on: true, ratio: 'custom', w: 33.87, h: 10 });
+      expect(r.custom).toMatchObject({ page: [2560, 640], saved: { on: true, ratio: 'custom', w: 40, h: 10 }, inputs: true });
+      expect(r.clamped).toMatchObject({ on: true, ratio: 'custom', w: 33.87, h: 10 });
     });
 
     it('export dialog: the "Slide frame" page is chosen and its estimate uses the real slide size', async () => {
@@ -116,7 +144,8 @@ for (const locale of ['zh-Hant', 'en']) {
       await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
       await app.page.waitForTimeout(900);
       const r = await app.eval(() => ({ saved: model.afSlide, frame: !!document.getElementById('v2fSlide') }));
-      expect(r).toEqual({ saved: { on: true, ratio: '16:9' }, frame: true });
+      expect(r).toMatchObject({ saved: { on: true, ratio: '16:9' }, frame: true });
+      expect(Number.isFinite(r.saved.x)).toBe(true); // SF10: the position is saved
       const off = await app.eval(async () => { window.afSlide.set({ on: false }); await new Promise(res => setTimeout(res, 50)); const a = !!document.getElementById('v2fSlide'); undo(); await new Promise(res => setTimeout(res, 400)); return { a, b: model.afSlide?.on }; });
       expect(off).toEqual({ a: false, b: true });
     });

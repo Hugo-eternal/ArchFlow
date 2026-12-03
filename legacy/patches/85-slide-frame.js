@@ -23,7 +23,7 @@ const slideCm = v => { const n = Math.round(Number(v) * 100) / 100; return Numbe
 function slideConf() {
   const s = model.afSlide || {}, r = SLIDE_RATIOS.find(x => x[0] === s.ratio) || SLIDE_RATIOS[0];
   const w = r[0] === 'custom' ? slideCm(s.w) || 33.87 : r[1], h = r[0] === 'custom' ? slideCm(s.h) || 19.05 : r[2];
-  return { on: !!s.on && blockDesign(), ratio: r[0], name: tr(r[3], r[4]), w, h, fit: s.fit === true };
+  return { on: !!s.on && blockDesign(), ratio: r[0], name: tr(r[3], r[4]), w, h, fit: s.fit === true, x: Number.isFinite(s.x) ? s.x : null, y: Number.isFinite(s.y) ? s.y : null };
 }
 /** Export page for the frame, as the export dialog's "W x H" value: long side 2560 px. */
 function slidePage(c = slideConf()) { const k = SLIDE_LONG / Math.max(c.w, c.h); return [Math.round(c.w * k), Math.round(c.h * k)]; }
@@ -38,13 +38,25 @@ function slideScale(c, w, h, W, H) {
   if (c.fit) { const m = Math.round(Math.min(W, H) * .03); return { s: Math.min((W - m * 2) / w, (H - m * 2) / h, 3), s0: 0, over: 1 }; }
   const s0 = W / (c.w * CM_PT), s = Math.min(s0, W / w, H / h); return { s, s0, over: s / s0 };
 }
-/** For pageExportDocument (L441): the scale of the "Slide frame" page in fixed mode, or null (any other page, or fit mode). */
-function slidePageScale(w, h, W, H) { const o = document.getElementById('v2fSlideOpt'), c = slideConf(); if (!o || !o.selected || !c.on || c.fit) return null; return slideScale(c, w, h, W, H).s; }
+/** SF11: for pageExportDocument (L441), the "Slide frame" page at actual size is exactly the frame (1 px = 1 pt, nothing
+ *  outside it); null for any other page or in fit mode. */
+function slidePageRect(W, H) { const o = document.getElementById('v2fSlideOpt'), c = slideConf(); if (!o || !o.selected || !c.on || c.fit) return null; const r = slideRect(c); return r ? { x: r.x, y: r.y, s: W / r.w } : null; }
+const slideGrid = () => model.afGrid?.enabled ? Number(model.afGrid.size) || 10 : 10;
+/** SF10 (user 2026-12-03): at actual size the frame stays where it is put (afSlide.x / y, diagram px), like a page on
+ *  the canvas: moving blocks does not move it. The first time (or after 置中到內容) it is centred on the content.
+ *  over = how much the content would have to shrink to fit the frame (1 = it fits); outside = blocks not wholly inside. */
+function slideCentre(c = slideConf()) {
+  const root = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement, [x, y, w, h] = root.getAttribute('viewBox').split(/\s+/).map(Number), g = slideGrid();
+  return { x: Math.round((x + w / 2 - c.w * CM_PT / 2) / g) * g, y: Math.round((y + h / 2 - c.h * CM_PT / 2) / g) * g };
+}
+function slideOutside(f) { return model.nodes.filter(n => { const s = size(n); return n.x < f.x - .5 || n.y < f.y - .5 || n.x + s.w > f.x + f.w + .5 || n.y + s.h > f.y + f.h + .5; }).length; }
 /** The frame in diagram coordinates: the exported viewBox placed on the page exactly like pageExportDocument. */
 function slideRect(c = slideConf()) {
   if (!model.nodes.length && !model.texts?.length) return null;
   const root = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement, vb = root.getAttribute('viewBox').split(/\s+/).map(Number);
   const [x, y, w, h] = vb, [W, H] = slidePage(c); if (!(w > 0 && h > 0)) return null;
+  if (!c.fit) { const FW = c.w * CM_PT, FH = c.h * CM_PT, at = c.x !== null && c.y !== null ? { x: c.x, y: c.y } : slideCentre(c), f = { x: at.x, y: at.y, w: FW, h: FH };
+    return { ...f, scale: W / FW, over: Math.min(1, FW / w, FH / h), outside: slideOutside(f), placed: c.x !== null, root }; }
   const { s, s0, over } = slideScale(c, w, h, W, H), f = s0 || s; // fixed: the frame stays W/s0 wide even when the content overflows
   return { x: x + w / 2 - W / f / 2, y: y + h / 2 - H / f / 2, w: W / f, h: H / f, scale: s, over, root };
 }
@@ -79,7 +91,7 @@ function slidePtText(pt) {
 }
 let slideTimer = 0, slideLast = null;
 function slideEl() { const w = document.getElementById('world'); if (!w) return null; let el = document.getElementById('v2fSlide');
-  if (!el) { el = document.createElement('div'); el.id = 'v2fSlide'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span class="v2f-slide-tag"></span>'; }
+  if (!el) { el = document.createElement('div'); el.id = 'v2fSlide'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span class="v2f-slide-tag"></span>'; el.firstChild.addEventListener('pointerdown', slideDragStart); }
   if (el.parentElement !== w) w.prepend(el); return el; }
 function scaleSlideTag() { const el = document.getElementById('v2fSlide'); if (!el) return; const z = camera.z || 1; el.style.borderWidth = (1.5 / z) + 'px'; el.querySelector('.v2f-slide-tag').style.transform = 'scale(' + (1 / z) + ')'; } /* same size on screen at any zoom */
 function drawSlide() {
@@ -88,17 +100,34 @@ function drawSlide() {
   const old = document.getElementById('v2fSlide'); if (!rect) { old?.remove(); slideLast = null; return null; }
   const el = slideEl(); Object.assign(el.style, { left: rect.x + 'px', top: rect.y + 'px', width: rect.w + 'px', height: rect.h + 'px' });
   const pt = slideMinPt(rect, c, rect.root), warn = !!pt && pt.warn, tag = el.querySelector('.v2f-slide-tag');
-  const over = rect.over < .999 ? tr('內容超出框，匯出縮為 ', 'content overflows: exported at ') + Math.round(rect.over * 100) + '% · ' : '';
+  if (!c.fit && !rect.placed && model.afSlide) { model.afSlide.x = rect.x; model.afSlide.y = rect.y; } // SF10: placed once, then it stays
+  const over = c.fit ? (rect.over < .999 ? tr('內容超出框，匯出縮為 ', 'content overflows: exported at ') + Math.round(rect.over * 100) + '% · ' : '')
+    : (rect.outside ? tr(`框外有 ${rect.outside} 個方塊（不會匯出）`, `${rect.outside} block(s) outside (not exported)`) + ' · ' : '') + (rect.over < .999 ? tr('內容比框大，需縮小到 ', 'content larger than the slide: needs ') + Math.round(rect.over * 100) + '% · ' : '');
   tag.textContent = c.name + ' · ' + slideSizeText(c) + ' · ' + over + (pt ? slidePtText(pt) : '');
-  el.classList.toggle('warn', warn || rect.over < .999); scaleSlideTag();
+  el.classList.toggle('warn', warn || rect.over < .999 || !!rect.outside); el.classList.toggle('fixed', !c.fit); scaleSlideTag();
   slideLast = { ...rect, root: undefined, fit: c.fit, pt: pt && pt.min, ptText: pt && pt.text, titlePt: pt && pt.title, ratio: c.ratio, page: slidePage(c) }; return slideLast;
 }
+/** SF10: drag the frame by its label (snaps to the grid, one undo step; Esc cancels). */
+let slideDrag = null;
+function slideDragStart(ev) {
+  const c = slideConf(), el = document.getElementById('v2fSlide'); if (!c.on || c.fit || !el || ev.button !== 0) return;
+  ev.preventDefault(); ev.stopPropagation(); const L = slideLast; if (!L) return;
+  slideDrag = { x0: ev.clientX, y0: ev.clientY, fx: L.x, fy: L.y, x: L.x, y: L.y };
+  const g = slideGrid(), move = e => { const z = camera.z || 1; slideDrag.x = Math.round((slideDrag.fx + (e.clientX - slideDrag.x0) / z) / g) * g; slideDrag.y = Math.round((slideDrag.fy + (e.clientY - slideDrag.y0) / z) / g) * g; el.style.left = slideDrag.x + 'px'; el.style.top = slideDrag.y + 'px'; };
+  const end = commitIt => { window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('keydown', key, true);
+    const d = slideDrag; slideDrag = null; if (commitIt && (d.x !== d.fx || d.y !== d.fy)) { setSlide({ x: d.x, y: d.y }); notify(tr('已移動投影片框（可復原）。', 'Slide frame moved (undo available).')); } else drawSlide(); };
+  const up = () => end(true), key = e => { if (e.key === 'Escape') { e.stopPropagation(); end(false); } };
+  window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true); window.addEventListener('keydown', key, true);
+}
+function slideToContent() { const c = slideConf(); if (!c.on || c.fit) return; const at = slideCentre(c); if (at.x === c.x && at.y === c.y) { notify(tr('投影片框已經在內容中央。', 'The slide frame is already centred on the content.')); return; } setSlide(at); notify(tr('投影片框已置中到內容（可復原）。', 'Slide frame centred on the content (undo available).')); }
 function queueSlide() { if (slideTimer) clearTimeout(slideTimer); if (!slideConf().on) { drawSlide(); return; }
   slideTimer = setTimeout(function again() { if (typeof drag !== 'undefined' && drag) { slideTimer = setTimeout(again, 250); return; } drawSlide(); }, 250); }
 function setSlide(patch) {
   if (!blockDesign()) return; const next = { ...slideConf(), ...(model.afSlide || {}), ...patch }, out = { on: !!next.on, ratio: SLIDE_RATIOS.some(r => r[0] === next.ratio) ? next.ratio : '16:9' };
   if (next.fit === true) out.fit = true; // SF4: absent = fixed size
+  if (!out.fit && Number.isFinite(next.x) && Number.isFinite(next.y) && next.ratio === (model.afSlide?.ratio ?? next.ratio)) { out.x = next.x; out.y = next.y; } // SF10 (a new size is centred again)
   if (out.ratio === 'custom') { out.w = slideCm(next.w) || 33.87; out.h = slideCm(next.h) || 19.05; }
+  if (out.on && !out.fit && !Number.isFinite(out.x) && (model.nodes.length || model.texts?.length)) { const keep = model.afSlide; model.afSlide = out; try { Object.assign(out, slideCentre(slideConf())); } catch (e) {} model.afSlide = keep; } // SF10: placed in the same undo step
   if (JSON.stringify(out) === JSON.stringify(model.afSlide || { on: false, ratio: '16:9' })) return;
   const was = slideConf().on; model.afSlide = out; commit(); slideRow(true); drawSlide();
   if (out.on && slideLast && typeof fit === 'function') { /* show the whole frame when it appears or changes shape, unless it is already in view */
@@ -107,7 +136,7 @@ function setSlide(patch) {
 }
 afRenderLayers[afRenderLayers.length] = function slideFrameLayer(next, ...a) { const r = next(...a); queueSlide(); slideRow(); return r; };
 afValidatePost[afValidatePost.length] = function slideFrameStep(__r, raw) { const c = __r, s = raw && raw.afSlide;
-  if (s && typeof s === 'object' && SLIDE_RATIOS.some(r => r[0] === s.ratio)) { const o = { on: s.on === true, ratio: s.ratio }; if (s.ratio === 'custom') { o.w = slideCm(s.w) || 33.87; o.h = slideCm(s.h) || 19.05; } if (s.fit === true) o.fit = true; c.afSlide = o; }
+  if (s && typeof s === 'object' && SLIDE_RATIOS.some(r => r[0] === s.ratio)) { const o = { on: s.on === true, ratio: s.ratio }; if (s.ratio === 'custom') { o.w = slideCm(s.w) || 33.87; o.h = slideCm(s.h) || 19.05; } if (s.fit === true) o.fit = true; else if (Number.isFinite(s.x) && Number.isFinite(s.y)) { o.x = Math.round(s.x); o.y = Math.round(s.y); } c.afSlide = o; }
   return c; };
 { const w = document.getElementById('world'); if (w) new MutationObserver(scaleSlideTag).observe(w, { attributes: true, attributeFilter: ['style'] }); }
 
@@ -142,9 +171,11 @@ function slideRow(force) {
   }
   const hint = document.createElement('p'); hint.className = 'v2f-hint';
   hint.textContent = c.on ? (c.fit ? tr('框隨內容自動貼合；匯出時頁面選「投影片框」，圖片就和框內一樣。', 'The frame fits the content; export with the "Slide frame" page and the image matches the frame.')
-    : tr('框是實際投影片大小：畫布 1 px＝投影片 1 pt。內容超出框時匯出會縮小。', 'The frame is the real slide: 1 px on the canvas = 1 pt on the slide. Content outside the frame is shrunk on export.'))
+    : tr('框是實際投影片大小（畫布 1 px＝投影片 1 pt），位置固定；拖曳標籤移動。只匯出框內。', 'The frame is the real slide (1 px on the canvas = 1 pt on the slide) and stays put; drag its label to move it. Only what is inside is exported.'))
     : tr('在畫布上顯示一張投影片的範圍與實際字級（pt）。', 'Shows one slide\'s area and the real text size (pt) on the canvas.');
   row.append(hint);
+  if (c.on && !c.fit) { const b = document.createElement('button'); b.type = 'button'; b.id = 'v2fSlideCentre'; b.className = 'v2f-slide-act'; b.textContent = tr('框置中到內容', 'Centre the frame on the content');
+    b.title = tr('也可以拖曳框上方的標籤移動框', 'You can also drag the label above the frame'); b.addEventListener('click', slideToContent); row.append(b); } // SF10
   if (c.on && !c.fit) { const b = document.createElement('button'); b.type = 'button'; b.id = 'v2fSlideFix'; b.className = 'v2f-slide-act'; b.textContent = tr('調到投影片可讀', 'Make it readable on the slide');
     b.title = tr('先緊湊化方塊並縮小間距；仍小於 12 pt 時放大文字（放得下才保留）。一個復原步驟。', 'Compacts the blocks and the spacing; if text is still under 12 pt, enlarges it when it still fits. One undo step.');
     b.addEventListener('click', () => slideFix()); row.append(b); } // SF5
@@ -173,6 +204,7 @@ document.getElementById('exportBtn')?.addEventListener('click', () => syncSlideE
   '#v2fSlide.warn{border-color:#B5651D}' +
   '#v2fSlide .v2f-slide-tag{position:absolute;left:-1px;bottom:100%;transform-origin:0 100%;white-space:nowrap;font:600 11.5px/1 var(--af-ui,system-ui,sans-serif);color:#fff;background:#5B7FA6;padding:4px 7px;border-radius:4px 4px 0 0}' +
   '#v2fSlide.warn .v2f-slide-tag{background:#B5651D}' +
+  '#v2fSlide.fixed .v2f-slide-tag{pointer-events:auto;cursor:move;touch-action:none}' +
   '.v2f-slide-row{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB);display:flex;flex-direction:column;gap:8px}' +
   '.v2f-slide-head{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}#inspector .v2f-slide-head .section-title{margin:0!important;border:0!important;padding:0!important}' +
   '#inspector .v2f-slide-head input{width:18px!important;height:18px!important;margin:0!important;flex:none;accent-color:#2B5C8A}' +
@@ -189,17 +221,18 @@ function slideFix() {
   const len0 = past.length, a = drawSlide(); if (!a) return null; const ptBefore = a.pt, overBefore = a.over;
   const quiet = fn => { const n0 = window.notify; window.notify = () => {}; try { return fn(); } finally { window.notify = n0; } };
   let r = a;
-  if (r.over < .999) { quiet(() => { window.afCompact?.(model.nodes); window.afArrange?.compact(); }); r = drawSlide() || r; }
+  if (r.over < .999 || r.outside) { quiet(() => { window.afCompact?.(model.nodes); window.afArrange?.compact(); }); r = drawSlide() || r; }
+  if (!c.fit && r.outside && r.over >= .999) { const at = slideCentre(c); model.afSlide = { ...model.afSlide, ...at }; commit(); r = drawSlide() || r; } // SF10: then the frame goes over the content
   if (r.over >= .999 && r.pt < SLIDE_BODY) {
     const keep = JSON.stringify(model), lenB = past.length, f = Math.min(1.5, SLIDE_BODY / r.pt);
     quiet(() => { window.afScaleText?.(f); window.afCompact?.(model.nodes); window.afArrange?.compact(); }); const b = drawSlide();
-    if (b && b.over >= .999) r = b; else { model = JSON.parse(keep); past.splice(lenB); render(); r = drawSlide() || r; }
+    if (b && b.over >= .999 && !b.outside) r = b; else { model = JSON.parse(keep); past.splice(lenB); render(); r = drawSlide() || r; }
   }
   if (past.length > len0 + 1) past.splice(len0, past.length - len0 - 1); // one undo step
   if (past.length === len0) { notify(tr('已經是投影片上可讀的大小。', 'Already readable on the slide.')); return r; }
   const pct = v => Math.round(v * 100) + '%';
-  notify(tr(`投影片可讀：最小字 ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
-    `Slide-readable: smallest text ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
+  notify(tr(`投影片可讀：最小字 ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt，匯出 ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '；仍超出框，可縮短名稱或拆成兩張圖' : '') + '（可復原）。',
+    `Slide-readable: smallest text ${ptBefore.toFixed(1)} → ${r.pt.toFixed(1)} pt, export ${pct(overBefore)} → ${pct(r.over)}` + (r.over < .999 || r.outside ? '; still too large: shorten names or split the drawing' : '') + ' (undo available).'));
   slideRow(true); if (typeof fit === 'function') fit(); return r; // show the whole frame
 }
-window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageScale: slidePageScale, fix: slideFix };
+window.afSlide = { conf: slideConf, set: setSlide, draw: drawSlide, rect: () => slideLast, page: slidePage, exportPt: slideExportPt, syncExport: syncSlideExport, textPt: slideTextPt, ptText: slidePtText, pageRect: slidePageRect, fix: slideFix, centre: slideToContent };
