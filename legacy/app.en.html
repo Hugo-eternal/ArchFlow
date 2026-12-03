@@ -3137,12 +3137,12 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  /* ================= persistence for the new fields ================= */
  
  afValidatePost[afValidatePost.length]=function scheduleCustomStep(__r,raw){const clean=__r;if(!raw||!clean)return clean;
-  if(raw.afPinLabels==='inside'||raw.afPinLabels==='outside')clean.afPinLabels=raw.afPinLabels;
+  if(['inside','outside','hidden'].includes(raw.afPinLabels))clean.afPinLabels=raw.afPinLabels;
   if(Array.isArray(raw.edges)&&Array.isArray(clean.edges))for(const e of clean.edges){const s=raw.edges.find(x=>x&&x.id===e.id)?.afLabelPreset;if(s&&typeof s==='object')e.afLabelPreset={pos:['start','middle','end'].includes(s.pos)?s.pos:'middle',side:s.side==='after'?'after':'before',dir:['auto','h','down','up'].includes(s.dir)?s.dir:'auto'}}
   return clean};
  // New designs and templates put pin names inside blocks; older files keep their look until changed.
- const baseEmpty=emptyDiagram;emptyDiagram=function(...a){const d=baseEmpty(...a);if(d&&!d.schedule)d.afPinLabels='inside';return d};
- const baseExample=workspaceExample;workspaceExample=function(...a){const d=baseExample(...a);if(d&&!d.schedule&&!d.afPinLabels)d.afPinLabels='inside';return d};
+ const baseEmpty=emptyDiagram;emptyDiagram=function(...a){const d=baseEmpty(...a);if(d&&!d.schedule)d.afPinLabels='outside'/* v2-fix BD1: new designs name ports outside the block */;return d};
+ const baseExample=workspaceExample;workspaceExample=function(...a){const d=baseExample(...a);if(d&&!d.schedule&&!d.afPinLabels)d.afPinLabels='outside';return d};
 
  /* ================= port labels inside blocks ================= */
  const pinsInside=()=>!sched()&&model.afPinLabels==='inside';
@@ -3156,8 +3156,8 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   }for(const [b,,pad] of items){b.style.setProperty('--af-px',Math.max(pad.l,pad.r)+'px');b.style.setProperty('--af-pl',pad.l+'px');b.style.setProperty('--af-pr',pad.r+'px');b.style.setProperty('--af-pt',pad.t+'px');b.style.setProperty('--af-pb',pad.b+'px');
   }
  }
- function setPins(mode){if(sched())return;if(mode==='inside')model.afPinLabels='inside';else model.afPinLabels='outside';render();commit();inspector();notify(mode==='inside'?T('接點名稱改放在方塊內。','Port names now sit inside blocks.'):T('接點名稱改放在方塊外。','Port names now sit outside blocks.'))}
- const pinControl=()=>row(T('接點名稱','Port names'),seg([['inside',T('方塊內','Inside'),T('名稱放在方塊邊緣內側，線上只留線路名稱','Inside the block edge; the wire keeps only its net name')],['outside',T('方塊外','Outside'),T('名稱放在接點外側（舊版樣式）','Outside the port (previous style)')]],pinsInside()?'inside':'outside',setPins,T('接點名稱位置','Port name position')));
+ function setPins(mode){if(sched())return;model.afPinLabels=['inside','hidden'].includes(mode)?mode:'outside';render();commit();inspector();notify(mode==='inside'?T('接點名稱改放在方塊內。','Port names now sit inside blocks.'):mode==='hidden'?T('接點名稱不顯示：滑鼠移到方塊上才看得到，匯出不畫。','Port names hidden: they show while the pointer is over a block and are not exported.'):T('接點名稱改放在方塊外。','Port names now sit outside blocks.'))}
+ const pinControl=()=>row(T('接點名稱','Port names'),seg([['inside',T('方塊內','Inside'),T('名稱放在方塊邊緣內側，線上只留線路名稱','Inside the block edge; the wire keeps only its net name')],['outside',T('方塊外','Outside'),T('名稱放在接點外側，方塊只放名稱與數值（預設）','Outside the port; the block holds only its name and values (default)')],['hidden',T('不顯示','Hidden'),T('不畫接點名稱；滑鼠移到方塊上才顯示，匯出不畫','No port names; they show while the pointer is over a block and are not exported')]],pinsInside()?'inside':model.afPinLabels==='hidden'?'hidden':'outside',setPins,T('接點名稱位置','Port name position')));
 
  /* ================= wire label: presets, direction, nudge, size ================= */
  const ANG={h:0,down:90,up:-90};
@@ -3364,7 +3364,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
     const o=target-(horiz?mv.y:mv.x),L=len(mv,mp);if(o<G*2||o>L-G*2||o%G)continue;if(mv.ports.some(q=>q!==mp&&q.side===mp.side&&Math.abs(q.afGridOffset-o)<30))continue;mp.afGridOffset=o;mp.t=o/L;break}}
   nodes.forEach(n=>delete n._k);
   const minX=Math.min(...nodes.map(n=>n.x)),minY=Math.min(...nodes.map(n=>n.y))/* v2-fix SF6: the heading sits on the blocks (was fixed at y −70 / −34: 200 px of blank above the starter), clear of a frame tab around the top blocks */;const texts=[{id:uid(),text:lib.title[0],x:minX,y:minY-126,w:520,size:18,color:'#14202C',bold:true,italic:false,align:'left',background:'transparent'},{id:uid(),text:lib.title[1],x:minX,y:minY-90,w:760,size:11,color:'#5F6C77',bold:false,italic:false,align:'left',background:'transparent'}];
-  return {...base,nodes,edges,junctions:[],texts,afPinLabels:'inside'};
+  return {...base,nodes,edges,junctions:[],texts,afPinLabels:'outside'/* BD1 */};
  }
  const baseExample=workspaceExample;workspaceExample=function(kind,...a){const d=baseExample(kind,...a);if(!d||d.schedule||(kind!=='circuit'&&kind!=='current'))return d;try{return build(d,kind)}catch(err){console.warn('ArchFlow V1.5 template fallback:',err);return d}};
  function relabel(){const type=document.querySelector('#startScreen:not([hidden])')?document.querySelector('[name=projectType]:checked')?.value:(typeof isSchedule==='function'&&isSchedule()?'schedule':designMode()==='power'?'power':'function');const list=DESC[type==='power'?'power':type==='schedule'?'schedule':type==='function'?'function':''];if(!list)return;for(const g of document.querySelectorAll('.af-template-choices'))[...g.querySelectorAll('.af-template-choice:not(.af16-simple)')].forEach((b,i)=>{const s=b.querySelector('small');if(s&&list[i]&&s.textContent!==list[i])s.textContent=list[i]})}
@@ -10437,7 +10437,7 @@ if(typeof loadWorkspaceExample==='function'){const l0=loadWorkspaceExample;loadW
 })();
 </script><style id="af-v280-ux-css">
 /* per-port name position. Outside names sit beside the wire (below it / left of it), not on it, so they do not cover the wire or its net label */
-#world .port[data-af-pos=outside][data-af-side=l] .pinname{right:9px!important;left:auto!important;top:calc(50% + 3px)!important;bottom:auto!important;transform:none!important;text-align:right}
+#world .block .port[data-af-hide="1"] .pinname{visibility:hidden!important}#world .block:hover .port[data-af-hide="1"] .pinname{visibility:visible!important}#world .port[data-af-pos=outside][data-af-side=l] .pinname{right:9px!important;left:auto!important;top:calc(50% + 3px)!important;bottom:auto!important;transform:none!important;text-align:right}
 #world .port[data-af-pos=outside][data-af-side=r] .pinname{left:9px!important;right:auto!important;top:calc(50% + 3px)!important;bottom:auto!important;transform:none!important;text-align:left}
 #world .port[data-af-pos=outside][data-af-side=t] .pinname{right:calc(50% + 5px)!important;left:auto!important;bottom:9px!important;top:auto!important;transform:none!important}
 #world .port[data-af-pos=outside][data-af-side=b] .pinname{right:calc(50% + 5px)!important;left:auto!important;top:9px!important;bottom:auto!important;transform:none!important}
@@ -10473,7 +10473,7 @@ if(typeof validateDiagram==='function'){afValidatePost[afValidatePost.length]=fu
 const defPos=()=>model.afPinLabels==='inside'?'inside':'outside';
 const effPos=p=>p.showLabel===false?'hidden':POS.includes(p.afLabelPos)?p.afLabelPos:defPos();
 function applyPinModes(){if(sched())return;const world=document.getElementById('world');if(!world)return;let any=false;
- /* v2-fix AU3: three passes (positions and sides, every label size, every block's padding) instead of one forced layout per block */const items=[];for(const n of model.nodes){const b=document.getElementById(n.id);if(!b||!b.classList.contains('block'))continue;const pins=[];for(const p of n.ports||[]){const pe=b.querySelector('.port[data-port="'+CSS.escape(p.id)+'"]');if(!pe)continue;const e=effPos(p);if(pe.dataset.afPos!==e)pe.dataset.afPos=e;if(pe.dataset.afSide!==p.side)pe.dataset.afSide=p.side;pins.push([p,pe,e])}items.push([b,pins,{l:0,r:0,t:0,b:0}])}
+ /* v2-fix AU3: three passes (positions and sides, every label size, every block's padding) instead of one forced layout per block */const items=[];for(const n of model.nodes){const b=document.getElementById(n.id);if(!b||!b.classList.contains('block'))continue;const pins=[];for(const p of n.ports||[]){const pe=b.querySelector('.port[data-port="'+CSS.escape(p.id)+'"]');if(!pe)continue;const e=effPos(p),hide=model.afPinLabels==='hidden'&&p.showLabel!==false&&!POS.includes(p.afLabelPos)?'1':'';if(pe.dataset.afPos!==e)pe.dataset.afPos=e;if((pe.dataset.afHide||'')!==hide)pe.dataset.afHide=hide;/* BD1: 不顯示 */if(pe.dataset.afSide!==p.side)pe.dataset.afSide=p.side;pins.push([p,pe,e])}items.push([b,pins,{l:0,r:0,t:0,b:0}])}
   for(const [b,pins,pad] of items)for(const [p,pe,e] of pins){
    if(e==='inside'){any=true;const lab=pe.querySelector('.pinname');if(lab&&lab.offsetParent!==null){if(p.side==='l'||p.side==='r')pad[p.side]=Math.max(pad[p.side],lab.offsetWidth+20);else pad[p.side]=Math.max(pad[p.side],lab.offsetHeight+16)}}}
   for(const [b,,pad] of items){b.style.setProperty('--af-px',Math.max(pad.l,pad.r)+'px');b.style.setProperty('--af-pl',pad.l+'px');b.style.setProperty('--af-pr',pad.r+'px');b.style.setProperty('--af-pt',pad.t+'px');b.style.setProperty('--af-pb',pad.b+'px')}
