@@ -315,7 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-03 程式審查修正 CR1–CR7 進行中**（清單在「程式審查修正」）。CR1 完成，快速檢查：patches、locales、pack；unit slide.fix（新增滿紀錄案例）、slide.frame、block.pins、arrange.compact。CR2 完成，快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增雙向）、gamma-tool、patch-anchors。CR3 完成，快速檢查：patches、locales、pack；unit slide.fix（新增無文字案例）、slide.frame。CR4 完成（`slideKeepPlace`），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、io.roundtrip；E2E slide-frame。CR5 完成（`slideMemo`／`slideSig`；100 方塊重畫 224 → 0.4 ms），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、lcd.module、export.legend；E2E slide-frame、export-dialog。CR6 完成，快速檢查：patches、locales、pack；unit arrange.compact（新增）、slide.fix、templates.slide；E2E slide-frame。CR7 完成，快速檢查：patches、locales、pack；unit block.pins、slide.fix、templates.slide。下一步：完整驗證後推送（未發版）。完整驗證未跑（全部完成後推送前跑）。
+- **2026-12-03 程式審查修正 CR1–CR7 完成並推送 `v2-fix`**（清單在「程式審查修正」；未發版）。完整驗證通過（見「最後通過的驗證」）。CR1 完成，快速檢查：patches、locales、pack；unit slide.fix（新增滿紀錄案例）、slide.frame、block.pins、arrange.compact。CR2 完成，快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增雙向）、gamma-tool、patch-anchors。CR3 完成，快速檢查：patches、locales、pack；unit slide.fix（新增無文字案例）、slide.frame。CR4 完成（`slideKeepPlace`），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、io.roundtrip；E2E slide-frame。CR5 完成（`slideMemo`／`slideSig`；100 方塊重畫 224 → 0.4 ms），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、lcd.module、export.legend；E2E slide-frame、export-dialog。CR6 完成，快速檢查：patches、locales、pack；unit arrange.compact（新增）、slide.fix、templates.slide；E2E slide-frame。CR7 完成，快速檢查：patches、locales、pack；unit block.pins、slide.fix、templates.slide。下一步：完整驗證後推送（未發版）。完整驗證未跑（全部完成後推送前跑）。
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
 - **2026-12-03 分支規則**（使用者）：建立 `V2-fix_test`；以後不再新增分支，直接在 `v2-fix` 提交推送（見 CLAUDE.md「分支」）。PR #5（`claude/tender-hawking-pphfsj` → `release`）已合併，該分支已刪除。
 - **2026-12-03 已發佈 V2.16.1**（GT1–GT5、TS1）。
@@ -759,6 +759,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 完整驗證（CR1–CR7 後，85e988f）：patches、locales、pack；單元＋golden 78 個檔案 371 項（132 s）、E2E 71 項（262 s）全部通過。
   - 完整驗證（V2.16.1 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（116 s）、E2E 71 項（232 s）全部通過。
   - 完整驗證（GT1–GT4 與自動切換後，0c448ec）：單元＋golden 78 個檔案 366 項、E2E 71 項全部通過（第一次 core.render-perf 高負載不穩定，重跑通過）。
   - 完整驗證（V2.16.0 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（112 s）、E2E 70 項（210 s）全部通過。
