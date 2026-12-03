@@ -316,6 +316,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
+- **2026-12-03 合併回 `v2-fix`**（使用者要求）：SF3–SF7、SF9、LM13a–d、CN1。尚未發版（`AF_VERSION` 仍 V2.15.0，變更在 CHANGELOG-V2.md「未發佈」）。待決定：SF2 多頁、SF8（先不做）。
 - **2026-12-02 CN1 完成**（引擎 af41 模組 L4461 起，中英；`sizeOf`、`pitch(g,k)`、`barW(g,k)`、CSS `--af41-k`）。快速檢查：locales、pack；unit conn.size（新增）、conn.grid、conn.rotate、lcd.module、export.*、golden 的 SVG 通過。golden `function` 的 `panels.json` 因新增「大小」列，經使用者同意更新（2026-12-03）。
 - **2026-12-02 LM13d 完成**（91 `driversGeom` 收起時不排連接器；93 收起的背光不排模塊與接點）。快速檢查：patches、locales、pack；unit lcd.*。下一項 CN1。
 - **2026-12-02 SF7 完成**（`SLIDE_RATIOS` 加 `16:9c`）。下一步：完整驗證後推送；SF8 先不做，SF2 待決定。
@@ -693,6 +694,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
 - **最後通過的驗證**：
+  - 完整驗證（f97219e：LM13d、CN1、golden panels 更新後）：patches、locales、pack；單元＋golden 74 個檔案 347 項（115 s）、E2E 70 項（225 s）全部通過。
   - 完整驗證（9db1e60：SF5、SF7、LM13 後）：patches、locales、pack；單元＋golden 73 個檔案 342 項（129 s）、E2E 70 項（256 s）全部通過。
   - 完整驗證（171e0c9：SF3、SF4、SF6、SF9 後）：patches、locales、pack；單元＋golden 71 個檔案 331 項（124 s）、E2E 69 項（243 s）全部通過。
   - 完整驗證（發佈 V2.15.0 前）：patches、locales、pack；單元＋golden 321 項、E2E 69 項全部通過。
