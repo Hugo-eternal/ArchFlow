@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-04 外部稽核完成**（UX、視覺、程式、無障礙與效能四個 agent）：彙整在 `docs/review-2026-12-04.md`，清單 R1–R18 在「外部稽核建議」，等使用者決定順序。V2.16.2 已合併進 `release`（Hugo-eternal/ArchFlow#6）。
 - **2026-12-03 已發佈 V2.16.2**（CR1–CR7）；發佈 PR Hugo-eternal/ArchFlow#6（`v2-fix` → `release`）待使用者合併。
 - **2026-12-03 程式審查修正 CR1–CR7 完成並推送 `v2-fix`**（清單在「程式審查修正」；未發版）。完整驗證通過（見「最後通過的驗證」）。CR1 完成，快速檢查：patches、locales、pack；unit slide.fix（新增滿紀錄案例）、slide.frame、block.pins、arrange.compact。CR2 完成，快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增雙向）、gamma-tool、patch-anchors。CR3 完成，快速檢查：patches、locales、pack；unit slide.fix（新增無文字案例）、slide.frame。CR4 完成（`slideKeepPlace`），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、io.roundtrip；E2E slide-frame。CR5 完成（`slideMemo`／`slideSig`；100 方塊重畫 224 → 0.4 ms），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、lcd.module、export.legend；E2E slide-frame、export-dialog。CR6 完成，快速檢查：patches、locales、pack；unit arrange.compact（新增）、slide.fix、templates.slide；E2E slide-frame。CR7 完成，快速檢查：patches、locales、pack；unit block.pins、slide.fix、templates.slide。下一步：完整驗證後推送（未發版）。完整驗證未跑（全部完成後推送前跑）。
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
@@ -655,6 +656,27 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CR5 投影片框重算快取：圖面內容沒變就不重新匯出（100 方塊約 224 ms／次）
 - [x] CR6 緊湊排列時文字框依文字本身的位置移動（置中文字不再跑到方塊另一側）
 - [x] CR7 `pinsRelayout` 刪除無作用的比較
+
+### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
+建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。
+- [ ] R1 自動暫存：每個 session 自己的 key、寫入失敗提示並刪除舊副本（多分頁互刪、容量滿靜默失敗；已複驗）
+- [ ] R2 交易式開檔：解析 → 驗證 → 一次寫入；bindings／customStyles 驗證後才寫；afSlide 座標範圍；使用者錯誤類別（已複驗）
+- [ ] R3 流程圖圖片存進專案檔或存檔時警告
+- [ ] R4 電源檢視淡化線：線名維持 AA、圖例畫實際樣式、匯出可選是否淡化
+- [ ] R5 線名避開線段與方塊框；修正車用範本；「圖面檢查」加重疊檢查
+- [ ] R6 新增方塊依順序由左到右排列
+- [ ] R7 縮小方塊間距：縮完重排線名並置中；效果 < 5% 時不改圖並說明
+- [ ] R8 鍵盤建立線路（屬性面板接腳列「連接到」、指令面板「連接接腳…」）
+- [ ] R9 焦點管理（起始畫面 inert、殼層 modal 鎖焦點與 Esc、設計選單、線路標註 Tab 停點、刪除／建立後焦點）
+- [ ] R10 非文字對比（輸入框框線、選單與專案名稱焦點）
+- [ ] R11 無障礙語意（aria-current、activedescendant、標題、Gamma Tuner axe critical）
+- [ ] R12 大圖效能（單一方塊移動局部更新、render 熱點、匯出共用 DOM）
+- [ ] R13 設計系統整併（灰／藍 token、輕樣式分段、outline 按鈕、線路色票、起始畫面字級並納入 type-scale E2E）
+- [ ] R14 狀態一致（浮動列與面板、元件代號不重複、清單數量）
+- [ ] R15 匯出流程（複製圖片、對話框內回饋、頁面選項精簡）
+- [ ] R16 1024 px 保留重點按鈕文字、投影片框按鈕可見
+- [ ] R17 小項（見 review 文件）；狀態列作者姓名待使用者決定
+- [ ] R18 可維護性（en 由 zh 產生、惡意輸入與多分頁回歸測試、空 catch）
 
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。
