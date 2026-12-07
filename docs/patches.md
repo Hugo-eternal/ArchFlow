@@ -21,7 +21,7 @@
 | R17i | 殼層 | 作者姓名從狀態列移到「使用說明」底部的「關於」（狀態列不再顯示） | `legacy/patches/38-credit-help.js` | editor: `.af2-status .af2-status-who` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
-| N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |
+| N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
 | S1 | 殼層 | 多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」 | `legacy/patches/63-multi-head.js` | editor: `.af2-insp-head .af2-insp-title` |

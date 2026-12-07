@@ -1,6 +1,6 @@
 /**
  * @patch N9a
- * @title 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製
+ * @title 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除與複製
  * @layer engine
  */
 /* N9a: select several blocks. Shift/Ctrl + click adds or removes a block; Shift + drag on empty canvas draws a selection box. The blocks are outlined; Delete removes them, Ctrl/Cmd + C, X, V copy them with the wires between them, Esc or a plain click clears the selection. The single `selection` stays null while several blocks are chosen. */
@@ -37,4 +37,7 @@ window.addEventListener('pointermove',ev=>{if(marquee){ev.stopImmediatePropagati
 window.addEventListener('pointerup',ev=>{if(marquee){ev.stopImmediatePropagation();endMarquee(ev)}},true);
 window.addEventListener('keydown',ev=>{if(!multi.size||editingText(ev)||document.querySelector('dialog[open]'))return;if(ev.key==='Escape'){clearMulti();return}if((ev.key==='Delete'||ev.key==='Backspace')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){if(deleteMulti()){ev.preventDefault();ev.stopImmediatePropagation()}}},true);
 {const css=document.createElement('style');css.textContent='#blocks .block.v2f-multi{outline:2px solid #2B5C8A;outline-offset:3px;box-shadow:0 0 0 6px rgba(43,92,138,.12)}.v2f-marquee{position:fixed;z-index:50;border:1px solid #2B5C8A;background:rgba(43,92,138,.08);pointer-events:none}.v2f-multi-acts{display:flex;gap:6px;margin-top:10px}#inspector .v2f-multi-acts button{flex:1;width:auto!important;margin:0!important}';document.head.append(css)}
-window.afMulti={ids:multiIds,set:setMulti,clear:clearMulti,size:()=>multiIds().length};
+// FB7: Ctrl/Cmd + A selects every block of the diagram (the browser used to highlight the whole page); not while typing or with a dialog open
+function selectAllBlocks(){if(!blockDesign())return false;const ids=model.nodes.map(n=>n.id);if(!ids.length){notify(tr('圖上還沒有方塊。','There are no blocks yet.'));return true}setMulti(ids,{quiet:true});if(ids.length>1){multiHint=tr('已選取全部 '+ids.length+' 個方塊：可一起移動、複製、刪除，Esc 取消。','All '+ids.length+' blocks selected: move, copy or delete them together; Esc clears.');notify(multiHint)}return true}
+window.addEventListener('keydown',function selectAllKeys(ev){if(!(ev.ctrlKey||ev.metaKey)||ev.altKey||ev.shiftKey||ev.key.toLowerCase()!=='a'||editingText(ev)||document.querySelector('dialog[open]')||!blockDesign())return;const a=document.activeElement;if(a&&a!==document.body&&a.closest?.('aside,nav,[role=listbox],[role=list],[role=menu]')&&!a.closest('#view'))return;ev.preventDefault();ev.stopImmediatePropagation();selectAllBlocks()},true);
+window.afMulti={ids:multiIds,set:setMulti,clear:clearMulti,size:()=>multiIds().length,all:selectAllBlocks};
