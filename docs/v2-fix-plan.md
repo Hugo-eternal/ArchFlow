@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-07 DS4 完成**：引擎刪除 `#view::after` 提示（L128 的「拖曳畫布移動視野／滾輪縮放」、L163 配色、L1480 `data-grid-hint` 內容、L1514 `view.dataset.gridHint`；同一行內刪除，行號不變），補丁 81 刪對應位移規則；新補丁 `39-status-quiet.js`（DS4，殼層）在架構圖／電源設計隱藏 `.af2-status-stats`（`#stats` 不變，時程、流程圖、時序照舊）。快速檢查 patches、locales、pack；unit canvas.quiet（新）、navigator、core.multiselect、schedule.ui、smoke、conn.grid；E2E patch-anchors、narrow-window、tips-compact、floating-overlap、shell-ids、text-contrast、grid-popover、smoke。下一步：完整驗證後推送 DS1–DS4。
 - **2026-12-07 DS3 完成**：刪除補丁 `31-clipboard-buttons.js`（N2b；圖示移到 33-context-menu，60-multi-select 不再呼叫 `syncClipButtons`）；新補丁 `31-zoom-fit.js`（DS3，殼層）以 CSS 隱藏工具列的「適合畫面」，在 `.zoomtools` 最後加 `#v2fZoomFit`（點隱藏的 V1 `#fit`）；F 鍵、指令面板與右鍵選單不變。快速檢查 patches、locales、pack；unit core.clipboard（N2b 測試改成 DS3）、core.multiselect；E2E resize-center、floating-overlap、patch-anchors、shell-ids、keyboard-canvas、context-menu、narrow-window、shortcut-sheet、target-size、focus-ring、select-all。下一項 DS4。
 - **2026-12-07 DS2 完成**：引擎 L2982 線數說明改成輸入框的 `title`，L2983–2984 預覽列與 L2557–2559 預覽 CSS 改成空行（行號不變）；補丁 78 刪 `.v2f-lines-hint`。快速檢查 patches、locales、pack；unit wire-multi、wire-kind、wire-colors、text.style、inspector.layout；E2E create-and-wire、wire-kind、selbar、selbar-swatches、swatch-row、inspector-top、type-scale、target-size、patch-anchors。下一項 DS3。
 - **2026-12-07 DS1 完成**（`/impeccable distill`，使用者選四組 DS1–DS4）：引擎 L314 在架構圖／電源設計不再加 `p.empty-inspector`（時程等其他設計照舊）；補丁 10、77、85 說明縮短，77 色塊改一列，85 未勾選時只留勾選框與一行說明。快速檢查 patches、locales、pack；unit wire-colors、slide.frame、slide.fix、view-emphasis、inspector.check／layout／settle、core.view、core.designmode、schedule.ui；E2E slide-frame、inspector-top、patch-anchors、type-scale、target-size、text-contrast、narrow-window、wire-kind、floating-overlap。下一項 DS2。
@@ -708,7 +709,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] DS1 右側面板（未選取）：刪除重複的「選取方塊設定型號…」段落；設計檢視、線路顏色、投影片框的說明各縮成一行；投影片框未勾選時隱藏比例與大小選項；線路顏色三張卡片改成一列色塊
 - [x] DS2 選取線路面板：刪除「預覽」列；線數說明改成欄位提示（浮動選取列不變）
 - [x] DS3 工具列：移除剪下／複製／貼上按鈕（N2b）；「適合畫面」移到右下縮放控制旁（F 鍵不變）
-- [ ] DS4 畫布左下提示膠囊移除；狀態列不再重複方塊／接點／線路數量
+- [x] DS4 畫布左下提示膠囊移除；狀態列不再重複方塊／接點／線路數量
 
 ### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
 建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。
