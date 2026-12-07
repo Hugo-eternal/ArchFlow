@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+- **CR13（Tool Box 焦點）** Tool Box 開著時，按 Tab／Shift＋Tab 只在 Tool Box 視窗裡移動。
+  - **之前**：視窗標示為對話框（aria-modal），但 Tab 會跑到底下的起始畫面或編輯區，螢幕閱讀器也讀得到底下的內容。
+  - **之後**：開著時底下的畫面暫時不可操作（`inert`），關閉後恢復，焦點回到開啟它的按鈕。補丁 `89-toolbox.js`。測試 `tests/legacy/e2e/toolbox.spec.js`。
 - **CR12（數值欄的 μ）** 微可以打希臘字母 μ（多數鍵盤與輸入法打出的字）。之前只接受 µ（U+00B5）與 u，`10μA` 會被拒絕。補丁 `66-metric-units.js`。測試 `metric-units.test.js`。
 - **CR11（數值欄的 M）** 數值欄不再把大寫 M 當百萬。
   - **之前**：電流欄打 `2MA`（想打 mA）存成 2,000,000 A，沒有提示。

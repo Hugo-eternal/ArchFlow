@@ -1,6 +1,6 @@
 /**
  * @patch TB1
- * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕
+ * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
  * @layer shell
  * @anchor start .af2-tools-home .af2-tool-tile
  * @anchor start .af2-start-top .af2-tool-entry
@@ -65,13 +65,18 @@ function showToolboxApp(id) {
   try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ }
   return f;
 }
+// CR13: while the toolbox is open the rest of the page is inert, so Tab stays in the window (it was aria-modal, but Tab
+// walked on into the editor underneath). Only the elements this step made inert are released again.
+const toolboxInert = new Set();
+function toolboxInertOn(s) { for (const el of document.body.children) if (el !== s && !el.inert) { el.inert = true; toolboxInert.add(el); } }
+function toolboxInertOff() { for (const el of toolboxInert) el.inert = false; toolboxInert.clear(); }
 function openToolbox(id) {
-  const s = toolboxScrim(); toolboxOpener = document.activeElement; toolboxTexts();
-  const f = showToolboxApp(id || toolboxApp); s.hidden = false;
+  const s = toolboxScrim(); if (s.hidden) toolboxOpener = document.activeElement; toolboxTexts();
+  const f = showToolboxApp(id || toolboxApp); s.hidden = false; toolboxInertOn(s);
   requestAnimationFrame(() => { try { s.querySelector('.v2f-tb-app[aria-selected=true]')?.focus(); } catch (e) { /* ignore */ } });
   return f;
 }
-function closeToolbox() { const s = document.getElementById('v2fToolboxScrim'); if (!s || s.hidden) return; s.hidden = true; try { toolboxOpener?.focus?.({ preventScroll: true }); } catch (e) { /* ignore */ } }
+function closeToolbox() { const s = document.getElementById('v2fToolboxScrim'); if (!s || s.hidden) return; s.hidden = true; toolboxInertOff(); try { toolboxOpener?.focus?.({ preventScroll: true }); } catch (e) { /* ignore */ } }
 function toolboxEsc(ev) { if (ev.key !== 'Escape' || ev.defaultPrevented) return; ev.preventDefault(); ev.stopPropagation(); closeToolbox(); }
 window.addEventListener('keydown', ev => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) toolboxEsc(ev); });
 

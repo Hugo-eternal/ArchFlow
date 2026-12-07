@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-07 CR13 完成**：Tool Box 開著時 `document.body` 其他子元素設 `inert`（只還原自己設的）。快速檢查 patches、locales、pack；E2E toolbox（新增 CR13，未修正時焦點跑到起始畫面的卡片）、toolbox-divider、gamma-tool、tools、start-screen、patch-anchors。
 - **2026-12-07 CR12 完成**：快速檢查 patches、locales、pack；unit metric-units（新增 CR12：μ、µ、u）。
 - **2026-12-07 CR11 完成**（使用者：也修 code review 第 4–7 項，CR11–CR14）：快速檢查 patches、locales、pack；unit metric-units（新增 CR11，未修正時存成 2000000）。
 - **2026-12-07 程式審查修正 CR8–CR10**（使用者：修 code review 第 1–3 項；清單在「程式審查修正（2026-12-07）」）。CR8 完成：快速檢查 patches、locales、pack；unit metric-units（新增逗號案例）。CR9 完成：快速檢查 patches、locales、pack；unit core.clipboard（新增 CR9，未修正時失敗）。CR10 完成：快速檢查 patches、locales、pack；unit core.multimove（新增 CR10，未修正時失敗；pointercancel 用真的滑鼠拖曳＋送出事件，失去捕捉用送出的 lostpointercapture，因為無頭 Chromium 的 CDP 滑鼠拿不到實際的指標捕捉）、core.clipboard；E2E smoke、select-all。**完整驗證通過**（CR10 後；unit＋golden 394、E2E 80）並推送 `v2-fix`（未發版）。待辦只剩 SF2（待決定）、SF8（先不做）；code review 第 4–7 項（2MA、希臘 μ、Tool Box 焦點、FB2 改匯出整張圖的尺寸）未做，等使用者決定。
@@ -689,7 +690,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CR10 拖曳方塊被系統中斷（pointercancel／失去指標捕捉）時還原：Alt＋拖曳的複本不留在原位、不再跟著滑鼠
 - [x] CR11 數值欄不收 M（百萬）：`2MA` 之前存成 2,000,000 A；拒絕並提示毫用小寫 m
 - [x] CR12 數值欄接受希臘字母 μ（U+03BC）當微（之前只收 µ U+00B5）
-- [ ] CR13 Tool Box 開著時，底下的畫面不能用 Tab 進入（之前 aria-modal 但焦點可跑出對話框）
+- [x] CR13 Tool Box 開著時，底下的畫面不能用 Tab 進入（之前 aria-modal 但焦點可跑出對話框）
 - [ ] CR14 FB2「改匯出整張圖」用和投影片同尺寸的頁面，沒有時用原始圖面大小，按鈕寫出尺寸（之前固定選第一個選項）
 
 ### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
