@@ -1236,7 +1236,7 @@ const afFunctionMode=()=>!isSchedule(); /* M4: power blocks use the same free pi
 const afMultiText=(zh,en)=>AF_LOCALE==='en'?en:zh;
 function afSpreadPorts(n,side){const list=n.ports.filter(p=>p.side===side);list.forEach((p,i)=>p.t=(i+1)/(list.length+1))}
 function afPortUpdate(n,p,changes){if('side'in changes&&changes.side!==p.side&&!('t'in changes)){const from=p.side;Object.assign(p,changes);/* v2-fix 3.2: a pin moved to another side is spaced evenly with the pins already there; both sides are re-spaced and the block's manual paths are cleared */afSpreadPorts(n,from);afSpreadPorts(n,p.side);for(const e of model.edges)if(e.a.node===n.id||e.b.node===n.id)e.manual=null;render();commit();return}Object.assign(p,changes);for(const e of model.edges)if((e.a.node===n.id&&e.a.port===p.id)||(e.b.node===n.id&&e.b.port===p.id))e.manual=null;render();commit()}
-function afAddFunctionPort(n,type='in',side=type==='out'?'r':'l',position=null){if(n.ports.length>=100){notify(afMultiText('\u6bcf\u500b\u65b9\u584a\u6700\u591a\u652f\u63f4 100 \u500b\u9023\u63a5\u57e0\u3002','A block supports up to 100 ports.'));return}const prefix=type==='out'?'OUT':type==='io'?'IO':'IN';let i=1;while(n.ports.some(p=>p.name===prefix+i))i++;const p={id:uid(),name:prefix+i,side,type,t:position??.5};n.ports.push(p);if(position===null)afSpreadPorts(n,side);selection={type:'node',id:n.id};render();commit();return p}
+function afAddFunctionPort(n,type='in',side=type==='out'?'r':'l',position=null){if(n.ports.length>=100){notify(afMultiText('\u6bcf\u500b\u65b9\u584a\u6700\u591a\u652f\u63f4 100 \u500b\u9023\u63a5\u57e0\u3002','A block supports up to 100 ports.'));return}const prefix=type==='out'?'OUT':type==='io'?'IO':'IN';let i=1;while(n.ports.some(p=>p.name===prefix+i))i++;const last=Math.max(0,...n.ports.filter(q=>q.side===side).map(q=>+q.t||0)),p={id:uid(),name:prefix+i,side,type,t:position??Math.min(1,last+.001)};n.ports.push(p);if(position===null)afSpreadPorts(n,side);selection={type:'node',id:n.id};render();commit();return p}
 
 ioSettings=function(n){if(!afFunctionMode())return;
  const panel=document.querySelector('#inspector');const area=document.createElement('section');area.className='af-multi-ports';
@@ -1267,7 +1267,7 @@ function afArrangeIO(n,orient=false,direction='LR'){
  for(const side of ['l','r','t','b']){
   const ports=n.ports.filter(p=>p.side===side),fixed=ports.filter(p=>p.afLocked).map(p=>p.t),free=ports.filter(p=>!p.afLocked);
   const score=p=>{const refs=[];for(const e of model.edges){if(e.a.node===n.id&&e.a.port===p.id)refs.push(e.b);if(e.b.node===n.id&&e.b.port===p.id)refs.push(e.a)}const pts=refs.map(r=>{try{return anchor(r)}catch(e){return null}}).filter(Boolean);return pts.length?pts.reduce((v,a)=>v+(['l','r'].includes(side)?a.y:a.x),0)/pts.length:p.t*(['l','r'].includes(side)?size(n).h:size(n).w)+(['l','r'].includes(side)?n.y:n.x)};
-  free.sort((a,b)=>score(a)-score(b)||a.id.localeCompare(b.id));
+  free.sort((a,b)=>score(a)-score(b)||n.ports.indexOf(a)-n.ports.indexOf(b));
   const slots=[];const count=Math.max(ports.length*3,12);for(let i=1;i<=count;i++){const t=.06+.88*i/(count+1);if(fixed.every(x=>Math.abs(x-t)>.025))slots.push(t)}
   const used=[...fixed];free.forEach((p,i)=>{const ideal=(i+1)/(free.length+1);const available=slots.filter(t=>used.every(x=>Math.abs(x-t)>.018));const t=available.sort((a,b)=>Math.abs(a-ideal)-Math.abs(b-ideal))[0];if(t!==undefined){p.t=t;used.push(t)}});
  }
