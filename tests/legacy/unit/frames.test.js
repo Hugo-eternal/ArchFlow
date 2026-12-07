@@ -174,6 +174,21 @@ describe('frames do not cut through blocks (F5)', () => {
     expect(app.errors).toEqual([]);
   });
 
+  it('FB7: with several blocks selected, the frame command (or the panel button) frames them all in one step', async () => {
+    await app.createProject('function');
+    const ids = await app.eval(() => { const ids = model.nodes.slice(0, 3).map(n => n.id); window.afMulti.set(ids); return ids; });
+    const p0 = await app.eval(() => past.length);
+    await app.eval(async () => { inspector(); await new Promise(r => setTimeout(r, 30)); [...document.querySelectorAll('#v2fMulti button')].find(b => b.textContent === '加區域框').click(); });
+    await app.page.keyboard.press('Enter');
+    await app.page.waitForTimeout(150);
+    expect(await app.eval(() => ({ n: (model.afFrames || []).length, drawing: window.afFrames.drawing(), multi: window.afMulti.size() }))).toEqual({ n: 1, drawing: false, multi: 0 });
+    const r = await cutAndInside();
+    for (const id of ids) expect(r.inside).toContain(id);
+    expect(r.cut).toEqual([]);
+    expect(await app.eval(() => past.length)).toBe(p0 + 1);
+    expect(app.errors).toEqual([]);
+  });
+
   it('a drawn frame whose border crosses a block grows to include it', async () => {
     await app.createProject('function');
     await app.eval(() => select(null));
