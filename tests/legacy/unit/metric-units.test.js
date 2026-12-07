@@ -44,4 +44,14 @@ describe('value fields accept units (FB7)', () => {
     expect((await typeInto(app, 'efficiency', '120%')).stored).toBe('90');
     expect(app.errors).toEqual([]);
   });
+
+  it('a comma is a thousands separator, never a decimal point (1,500mA was stored as 1.5 mA)', async () => {
+    expect((await typeInto(app, 'voltage', '1,000')).stored).toBe('1000');
+    expect((await typeInto(app, 'power', '12,000.5mW')).stored).toBe('12.0005');
+    expect(Number((await typeInto(app, 'current', '1,500mA')).stored)).toBeCloseTo(1.5, 9);
+    await typeInto(app, 'voltage', '12');
+    expect(await typeInto(app, 'voltage', '3,3')).toMatchObject({ stored: '12', invalid: 'true' });
+    expect((await typeInto(app, 'voltage', '1,2345')).stored).toBe('12');
+    expect(app.errors).toEqual([]);
+  });
 });

@@ -11255,8 +11255,10 @@ const METRIC_PREFIX = { '': 1, p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3, 
 /** Number for a value field, in the field's own unit (fieldUnit: 'V', 'A', 'mA', 'W' or '%'); '' when empty, null when unreadable. */
 function metricNumber(key, raw, fieldUnit) {
   const base = METRIC_BASE[key]; if (!base) return null;
-  const s = String(raw ?? '').trim().replace(/[−–]/g, '-').replace(/,/g, '.').replace(/\s+/g, '');
+  let s = String(raw ?? '').trim().replace(/[−–]/g, '-').replace(/\s+/g, '');
   if (!s) return '';
+  // a comma is a thousands separator (1,500mA = 1500 mA), never a decimal point; any other comma is refused rather than guessed
+  if (s.includes(',')) { if (!/^[+-]?\d{1,3}(?:,\d{3})+(?![\d,])/.test(s)) return null; s = s.replace(/,/g, ''); }
   const m = /^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(.*)$/i.exec(s); if (!m) return null;
   let v = Number(m[1]), suf = m[2];
   if (key === 'efficiency') { if (suf && suf !== '%') return null; }
