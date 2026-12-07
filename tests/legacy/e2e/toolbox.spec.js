@@ -2,7 +2,7 @@
 // from the top bar; its title bar has the name (English in both languages) and one tab per app; it follows the
 // language, and Esc / × close it.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, createProject } from './helpers.js';
 
 test('toolbox opens the PCB trace width app; numbers, language and closing', async ({ page }) => {
   const { app, errors } = await openIndex(page);
@@ -44,4 +44,15 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await app.locator('.v2f-tb-close').click();
   await expect(app.locator('#v2fToolboxScrim')).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+// TB1 fix (V2.16.4): before the toolbox was ever opened its Esc handler swallowed every Escape, so the export
+// dialog no longer closed with Esc.
+test('Esc still closes the export dialog when the toolbox has never been opened', async ({ page }) => {
+  const { app } = await openIndex(page);
+  await createProject(page, app, { name: 'E2E Esc', start: '範本' });
+  await app.getByRole('button', { name: '匯出', exact: true }).click();
+  await expect(app.locator('#exportDialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(app.locator('#exportDialog')).toBeHidden();
 });

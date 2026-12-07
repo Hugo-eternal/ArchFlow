@@ -12200,7 +12200,7 @@ function openToolbox(id) {
 }
 function closeToolbox() { const s = document.getElementById('v2fToolboxScrim'); if (!s || s.hidden) return; s.hidden = true; try { toolboxOpener?.focus?.({ preventScroll: true }); } catch (e) { /* ignore */ } }
 function toolboxEsc(ev) { if (ev.key !== 'Escape' || ev.defaultPrevented) return; ev.preventDefault(); ev.stopPropagation(); closeToolbox(); }
-window.addEventListener('keydown', ev => { if (!document.getElementById('v2fToolboxScrim')?.hidden) toolboxEsc(ev); });
+window.addEventListener('keydown', ev => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) toolboxEsc(ev); });
 
 function toolboxEntries() {
   for (const home of document.querySelectorAll('.af2-tools-home')) {
