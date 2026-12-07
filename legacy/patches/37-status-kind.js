@@ -7,6 +7,7 @@
 // The shell writes the type name as a text node after the icon; it is replaced here and put back each
 // time the shell renders it again (the observer reacts to the shell's text changes only).
 const VIEW_NAMES={function:['架構圖 · 功能檢視','Architecture · function view'],power:['架構圖 · 電源檢視','Architecture · power view']};
-function statusKind(){const k=document.querySelector('.af2-status .af2-status-kind');if(!k)return;const names=VIEW_NAMES[k.dataset.kind];if(!names)return;const want=tr(...names),tn=[...k.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(tn&&tn.nodeValue!==want)tn.nodeValue=want}
+const BOTH_NAME=['架構圖 · 電源＋功能','Architecture · power + function']; // VB1
+function statusKind(){const k=document.querySelector('.af2-status .af2-status-kind');if(!k)return;const names=VIEW_NAMES[k.dataset.kind]&&model.afViewBoth?BOTH_NAME:VIEW_NAMES[k.dataset.kind];if(!names)return;const want=tr(...names),tn=[...k.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(tn&&tn.nodeValue!==want)tn.nodeValue=want}
 new MutationObserver(statusKind).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['data-kind']});
 statusKind();

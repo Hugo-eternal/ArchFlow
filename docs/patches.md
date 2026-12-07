@@ -8,7 +8,7 @@
 | 編號 | 類型 | 內容 | 檔案 | 依賴的殼層元素（狀態: 選擇器） |
 |---|---|---|---|---|
 | CORE | 引擎 | 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字 | `legacy/patches/00-core.js` | — |
-| M6 | 引擎 | 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V） | `legacy/patches/10-view-switch.js` | — |
+| M6 | 引擎 | 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）；「同時顯示電源與功能」開關（VB1） | `legacy/patches/10-view-switch.js` | — |
 | B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框 | `legacy/patches/30-clipboard.js` | — |
 | N2b | 殼層 | 工具列「復原、重做」旁的剪下、複製、貼上按鈕 | `legacy/patches/31-clipboard-buttons.js` | editor: `.af2-cmdbar .af2-group[data-group="history"]` |
@@ -27,7 +27,7 @@
 | S1 | 殼層 | 多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」 | `legacy/patches/63-multi-head.js` | editor: `.af2-insp-head .af2-insp-title` |
 | AU4 | 引擎 | 不用滑鼠也能操作圖面：左側清單列出線路、清單重建後焦點留在同一項、選取與移動用螢幕報讀唸出 | `legacy/patches/64-keyboard-canvas.js` | — |
 | AD1c | 引擎 | 畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈） | `legacy/patches/70-wire-legend.js` | — |
-| AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視 | `legacy/patches/71-view-emphasis.js` | — |
+| AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視；「同時顯示電源與功能」開啟時都不淡化、數值都顯示（VB1） | `legacy/patches/71-view-emphasis.js` | — |
 | AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點 | `legacy/patches/72-new-block-name.js` | — |
 | AD7 | 殼層 | 電源檢視選取方塊時，屬性面板的「電源設定」排在最上方 | `legacy/patches/73-power-first.js` | selected: `#inspector > .af2-arranged-mark`<br>selected: `#inspector > details` |
 | AD8 | 引擎 | 匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇） | `legacy/patches/74-export-legend.js` | — |
