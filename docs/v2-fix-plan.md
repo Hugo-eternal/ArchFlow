@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-07 CR14 完成**：快速檢查 patches、locales、pack；E2E slide-export-guard（新增 16:9 尺寸與 4:3 原始大小；刪掉測試裡寫到舊 session 暫存目錄的截圖）、slide-frame、export-dialog、svg-fonts。
 - **2026-12-07 CR13 完成**：Tool Box 開著時 `document.body` 其他子元素設 `inert`（只還原自己設的）。快速檢查 patches、locales、pack；E2E toolbox（新增 CR13，未修正時焦點跑到起始畫面的卡片）、toolbox-divider、gamma-tool、tools、start-screen、patch-anchors。
 - **2026-12-07 CR12 完成**：快速檢查 patches、locales、pack；unit metric-units（新增 CR12：μ、µ、u）。
 - **2026-12-07 CR11 完成**（使用者：也修 code review 第 4–7 項，CR11–CR14）：快速檢查 patches、locales、pack；unit metric-units（新增 CR11，未修正時存成 2000000）。
@@ -691,7 +692,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CR11 數值欄不收 M（百萬）：`2MA` 之前存成 2,000,000 A；拒絕並提示毫用小寫 m
 - [x] CR12 數值欄接受希臘字母 μ（U+03BC）當微（之前只收 µ U+00B5）
 - [x] CR13 Tool Box 開著時，底下的畫面不能用 Tab 進入（之前 aria-modal 但焦點可跑出對話框）
-- [ ] CR14 FB2「改匯出整張圖」用和投影片同尺寸的頁面，沒有時用原始圖面大小，按鈕寫出尺寸（之前固定選第一個選項）
+- [x] CR14 FB2「改匯出整張圖」用和投影片同尺寸的頁面，沒有時用原始圖面大小，按鈕寫出尺寸（之前固定選第一個選項）
 
 ### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
 建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。
