@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+- **DS1（右側面板未選取時精簡）** 沒有選取時，右側面板只留設定本身。
+  - **之前**：面板底部重複一段「選取方塊設定型號與鎖點；選取線路設定顏色與箭頭。」（上方標題已說明）；設計檢視、線路顏色、投影片框各有兩行說明；投影片框沒勾也顯示比例選單與「實際大小／貼合內容」；線路顏色是三張大卡片。
+  - **之後**：架構圖與電源設計不再加那段文字（引擎 L314；時程等其他設計照舊）；說明各一行；投影片框未勾選時只顯示勾選框與一行說明；線路顏色是一列「色塊＋名稱」。補丁 `10-view-switch.js`、`77-wire-kind-colors.js`、`85-slide-frame.js`。測試 `wire-colors.test.js`、`slide.frame.test.js`、E2E `slide-frame.spec.js`、`inspector-top.spec.js`。
 - **倉庫整理（不影響程式行為）** 移除暫停中的 V3 重構程式、測試、設定與文件（保留在 `v3-refactor` 分支），以及已完成的一次性稽核資料（`scripts/audit/`、`docs/fb-review/`、`docs/review-2026-12-04.md`、`docs/lcd-module-mock.html`）。`package.json` 只保留 V2 用的指令與套件。
 
 ## V2.16.7（2026-12-07）

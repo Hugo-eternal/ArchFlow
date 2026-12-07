@@ -27,7 +27,7 @@ function viewRow(){
  const title=document.createElement('div');title.className='section-title';title.textContent=T('設計檢視','Design view');
  const seg=document.createElement('div');seg.className='af15-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label',T('設計檢視','Design view'));
  for(const[t,z,e]of[['function','功能檢視','Function view'],['power','電源檢視','Power view']]){const b=document.createElement('button');b.type='button';b.textContent=T(z,e);b.setAttribute('aria-pressed',String(d.type===t));b.onclick=()=>switchView(t);seg.append(b)}
- const hint=document.createElement('p');hint.className='v2f-hint';hint.textContent=T('同一張圖的兩種看法：切換不會改變方塊、接腳與線路（Shift＋V）。','Two views of the same diagram: switching keeps blocks, pins and wires (Shift+V).');
+ const hint=document.createElement('p');hint.className='v2f-hint';hint.textContent=T('切換不改變方塊與線路（Shift＋V）','Blocks and wires stay the same (Shift+V)');
  const sw=document.createElement('label');sw.className='v2f-both';const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('role','switch');cb.checked=!!model.afViewBoth;cb.onchange=()=>setViewBoth(cb.checked);
  const txt=document.createElement('span');txt.textContent=T('同時顯示電源與功能','Show power and function together');sw.append(cb,txt);
  row.append(title,seg,sw,hint);insp.prepend(row);

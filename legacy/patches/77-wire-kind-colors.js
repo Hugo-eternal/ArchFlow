@@ -38,7 +38,7 @@ function kindColorRow() {
   for (const [k, z, en] of KIND_COLORS) { const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'color'; i.value = kindColor(k).toLowerCase(); i.dataset.kind = k; i.setAttribute('aria-label', tr(z + '線顏色', en + ' wire colour'));
     i.addEventListener('change', () => setKindColor(k, i.value)); const s = document.createElement('span'); s.textContent = tr(z, en); l.append(i, s); grid.append(l); }
   const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'v2f-kcol-reset'; reset.textContent = tr('還原預設', 'Reset'); reset.onclick = () => resetKindColors();
-  const hint = document.createElement('p'); hint.className = 'v2f-hint'; hint.textContent = tr('套用到沿用預設色的線與之後新增的線；個別改過顏色的線不變。', 'Applies to wires on the default colour and to new wires; wires coloured by hand keep theirs.');
+  const hint = document.createElement('p'); hint.className = 'v2f-hint'; hint.textContent = tr('手動改過顏色的線不受影響', 'Wires coloured by hand keep their colour');
   const head = document.createElement('div'); head.className = 'v2f-kcol-head'; head.append(title, reset);
   row.append(head, grid, hint);
   const view = document.getElementById('v2fViewRow'); if (view && view.parentElement === insp) view.after(row); else insp.prepend(row);
@@ -47,9 +47,9 @@ function kindColorRow() {
 afRenderLayers[afRenderLayers.length] = function kindColorRowLayer(next, ...a) { const r = next(...a); kindColorRow(); return r; };
 { const css = document.createElement('style'); css.textContent = '.v2f-kcol{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB)}' +
   '.v2f-kcol-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#inspector .v2f-kcol-head .section-title{margin:0!important;border:0!important;padding:0!important;flex:1 0 auto;min-width:max-content;white-space:nowrap}#inspector .v2f-kcol-reset{flex:none!important;width:auto!important;min-width:0!important;height:auto!important;min-height:24px!important;margin:0!important;padding:3px 6px!important}' +
-  '.v2f-kcol-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}' +
-  '.v2f-kcol-grid label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#405366;border:1px solid #DCE3EA;border-radius:8px;padding:7px 4px 5px;cursor:pointer;background:#fff;white-space:nowrap}' +
-  '.v2f-kcol-grid label:hover{border-color:#B9C6D3}.v2f-kcol-grid input{-webkit-appearance:none;appearance:none;width:34px;height:18px;padding:0;border:1px solid rgba(15,24,33,.15);border-radius:4px;background:none;cursor:pointer}' +
+  '.v2f-kcol-grid{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}' +
+  '.v2f-kcol-grid label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#405366;cursor:pointer;white-space:nowrap;margin:0!important}' +
+  '.v2f-kcol-grid input{-webkit-appearance:none;appearance:none;flex:none;width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0!important;border:1px solid rgba(15,24,33,.18);border-radius:4px;background:none;cursor:pointer}.v2f-kcol-grid input:hover{border-color:rgba(15,24,33,.4)}' +
   '.v2f-kcol-grid input::-webkit-color-swatch-wrapper{padding:0}.v2f-kcol-grid input::-webkit-color-swatch{border:0;border-radius:3px}.v2f-kcol-grid input::-moz-color-swatch{border:0;border-radius:3px}' +
   '.v2f-kcol-reset{border:0;background:none;color:#2B5C8A;font-size:12px;cursor:pointer;padding:2px 4px}.v2f-kcol-reset:hover{text-decoration:underline}'; document.head.append(css); }
 window.afKindColors = { get: kindColor, set: setKindColor, reset: resetKindColors };

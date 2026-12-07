@@ -176,13 +176,13 @@ function slideRow(force) {
   const sel = document.createElement('select'); sel.id = 'v2fSlideRatio'; sel.setAttribute('aria-label', tr('投影片比例', 'Slide size'));
   for (const [k, w, h, z, en] of SLIDE_RATIOS) { const o = document.createElement('option'); o.value = k; o.textContent = tr(z, en) + (w ? ' · ' + fmtCm(w) + ' × ' + fmtCm(h) + ' cm' : ''); sel.append(o); }
   sel.value = c.ratio; sel.addEventListener('change', () => setSlide({ on: true, ratio: sel.value }));
-  row.append(sel);
-  { const seg = document.createElement('div'); seg.className = 'af24-seg v2f-slide-mode'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', tr('投影片框大小', 'Slide frame size'));
+  if (c.on) row.append(sel);
+  if (c.on) { const seg = document.createElement('div'); seg.className = 'af24-seg v2f-slide-mode'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', tr('投影片框大小', 'Slide frame size'));
     for (const [fit, zh, en, tz, te] of [[false, '實際大小', 'Actual size', '1 px＝投影片上 1 pt：畫布上的字級就是簡報上的字級', '1 px = 1 pt on the slide: text on the canvas is its size in the presentation'], [true, '貼合內容', 'Fit content', '框跟著內容縮放（V2.15.0 的方式）', 'The frame follows the content (as in V2.15.0)']]) {
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = tr(zh, en); b.title = tr(tz, te); b.setAttribute('aria-checked', String(c.fit === fit));
       b.addEventListener('click', () => { if (c.fit !== fit) setSlide({ on: true, fit }); }); seg.append(b); }
     row.append(seg); }
-  if (c.ratio === 'custom') {
+  if (c.on && c.ratio === 'custom') {
     const box = document.createElement('div'); box.className = 'v2f-slide-custom';
     const num = (key, label) => { const i = document.createElement('input'); i.type = 'number'; i.min = SLIDE_MIN; i.max = SLIDE_MAX; i.step = '0.01'; i.value = fmtCm(c[key]); i.id = 'v2fSlide' + key.toUpperCase(); i.setAttribute('aria-label', label);
       i.addEventListener('change', () => { const v = slideCm(i.value); if (v === null) { i.value = fmtCm(slideConf()[key]); notify(tr(`請輸入 ${SLIDE_MIN}–${SLIDE_MAX} cm`, `Enter ${SLIDE_MIN}–${SLIDE_MAX} cm`)); return; } setSlide({ on: true, ratio: 'custom', w: slideConf().w, h: slideConf().h, [key]: v }); }); return i; };
@@ -190,9 +190,9 @@ function slideRow(force) {
     box.append(num('w', tr('寬度（cm）', 'Width (cm)')), x, num('h', tr('高度（cm）', 'Height (cm)')), u); row.append(box);
   }
   const hint = document.createElement('p'); hint.className = 'v2f-hint';
-  hint.textContent = c.on ? (c.fit ? tr('框隨內容自動貼合；匯出時頁面選「投影片框」，圖片就和框內一樣。', 'The frame fits the content; export with the "Slide frame" page and the image matches the frame.')
-    : tr('框是實際投影片大小（畫布 1 px＝投影片 1 pt），位置固定；拖曳標籤移動。只匯出框內。', 'The frame is the real slide (1 px on the canvas = 1 pt on the slide) and stays put; drag its label to move it. Only what is inside is exported.'))
-    : tr('在畫布上顯示一張投影片的範圍與實際字級（pt）。', 'Shows one slide\'s area and the real text size (pt) on the canvas.');
+  hint.textContent = c.on ? (c.fit ? tr('框隨內容貼合；匯出頁面選「投影片框」', 'The frame fits the content; export with the "Slide frame" page')
+    : tr('1 px＝1 pt；拖曳標籤移動，只匯出框內', '1 px = 1 pt; drag the label to move it; only the inside is exported'))
+    : tr('顯示投影片範圍與實際字級（pt）', 'Shows the slide area and real text size (pt)');
   row.append(hint);
   if (c.on && !c.fit) { const b = document.createElement('button'); b.type = 'button'; b.id = 'v2fSlideCentre'; b.className = 'v2f-slide-act'; b.textContent = tr('框置中到內容', 'Centre the frame on the content');
     b.title = tr('也可以拖曳框上方的標籤移動框', 'You can also drag the label above the frame'); b.addEventListener('click', slideToContent); row.append(b); } // SF10
