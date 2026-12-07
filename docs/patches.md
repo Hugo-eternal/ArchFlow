@@ -8,9 +8,9 @@
 | 編號 | 類型 | 內容 | 檔案 | 依賴的殼層元素（狀態: 選擇器） |
 |---|---|---|---|---|
 | CORE | 引擎 | 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字 | `legacy/patches/00-core.js` | — |
-| M6 | 引擎 | 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V） | `legacy/patches/10-view-switch.js` | — |
+| M6 | 引擎 | 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）；「同時顯示電源與功能」開關（VB1） | `legacy/patches/10-view-switch.js` | — |
 | B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
-| N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框 | `legacy/patches/30-clipboard.js` | — |
+| N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿）；同名方塊加序號（FB7） | `legacy/patches/30-clipboard.js` | — |
 | N2b | 殼層 | 工具列「復原、重做」旁的剪下、複製、貼上按鈕 | `legacy/patches/31-clipboard-buttons.js` | editor: `.af2-cmdbar .af2-group[data-group="history"]` |
 | S2 | 殼層 | 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置 | `legacy/patches/32-selbar-placement.js` | selected: `.af2-selbar`<br>selected: `.zoomtools` |
 | S3 | 殼層 | 右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布） | `legacy/patches/33-context-menu.js` | menu: `[role=menu].af2-ctx`<br>menu: `[role=menu].af2-ctx .af2-menu-item .af2-menu-label` |
@@ -21,13 +21,16 @@
 | R17i | 殼層 | 作者姓名從狀態列移到「使用說明」底部的「關於」（狀態列不再顯示） | `legacy/patches/38-credit-help.js` | editor: `.af2-status .af2-status-who` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
-| N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、一起刪除與複製 | `legacy/patches/60-multi-select.js` | — |
-| N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動） | `legacy/patches/61-multi-move.js` | — |
+| N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
+| N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
 | S1 | 殼層 | 多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」 | `legacy/patches/63-multi-head.js` | editor: `.af2-insp-head .af2-insp-title` |
 | AU4 | 引擎 | 不用滑鼠也能操作圖面：左側清單列出線路、清單重建後焦點留在同一項、選取與移動用螢幕報讀唸出 | `legacy/patches/64-keyboard-canvas.js` | — |
+| FB7u | 引擎 | 方塊標註數值欄接受單位：3.3V、500mA、1.2W、90%、-5 V（原本是數字欄，打單位會被清空） | `legacy/patches/66-metric-units.js` | — |
+| FB7h | 引擎 | 接點與方塊縮放把手的點擊範圍在螢幕上至少 16 px（縮小畫面時不再難點） | `legacy/patches/67-hit-areas.js` | — |
+| FB5o | 引擎 | 接腳排序：屬性面板拖曳接腳列，或 Alt＋↑↓ 移動選取的接腳（同一邊內換位置；鎖定的接腳不動；一次復原） | `legacy/patches/68-pin-order.js` | — |
 | AD1c | 引擎 | 畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈） | `legacy/patches/70-wire-legend.js` | — |
-| AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視 | `legacy/patches/71-view-emphasis.js` | — |
+| AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視；「同時顯示電源與功能」開啟時都不淡化、數值都顯示（VB1） | `legacy/patches/71-view-emphasis.js` | — |
 | AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點 | `legacy/patches/72-new-block-name.js` | — |
 | AD7 | 殼層 | 電源檢視選取方塊時，屬性面板的「電源設定」排在最上方 | `legacy/patches/73-power-first.js` | selected: `#inspector > .af2-arranged-mark`<br>selected: `#inspector > details` |
 | AD8 | 引擎 | 匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇） | `legacy/patches/74-export-legend.js` | — |
@@ -44,7 +47,8 @@
 | SF1 | 引擎 | 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」 | `legacy/patches/85-slide-frame.js` | — |
 | SF9 | 引擎 | 緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟） | `legacy/patches/86-compact-arrange.js` | — |
 | BD3 | 引擎 | 方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟） | `legacy/patches/87-block-pins.js` | — |
-| TB1 | 殼層 | Toolbox（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕 | `legacy/patches/89-toolbox.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
+| FB2 | 引擎 | 實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉） | `legacy/patches/88-slide-export-guard.js` | — |
+| TB1 | 殼層 | Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕 | `legacy/patches/89-toolbox.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
 | LM1 | 引擎 | LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd | `legacy/patches/90-lcd-module.js` | — |
 | LM2 | 引擎 | LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊） | `legacy/patches/91-lcd-drivers.js` | — |
 | LM3 | 引擎 | LCD 模組：合併一條 FPC（電源共用、LVDS 依 IC 編號）、LVDS 2 Port（Odd／Even）、Cascade SYNC 連線 | `legacy/patches/92-lcd-fpc-lvds.js` | — |

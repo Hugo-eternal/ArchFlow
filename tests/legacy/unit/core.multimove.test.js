@@ -47,4 +47,34 @@ describe('moving several blocks together (N9b)', () => {
     expect(await app.eval(() => [window.afMulti.ids().length, selection?.id])).toEqual([0, ids[1]]);
     expect(app.errors).toEqual([]);
   });
+  it('FB7: Alt + drag copies the block (or the selected blocks) and leaves the original; one undo step; Alt + click changes nothing', async () => {
+    await app.createProject('function');
+    const ids = await app.eval(() => model.nodes.map(n => n.id));
+    const p0 = await pos(), n0 = ids.length, steps = await app.eval(() => past.length), z = await app.eval(() => camera.z);
+    const drag = async (id, dy) => { const box = await app.page.locator('#' + id + ' .head').boundingBox(); await app.page.keyboard.down('Alt'); await app.page.mouse.move(box.x + 20, box.y + 10); await app.page.mouse.down(); if (dy) await app.page.mouse.move(box.x + 20, box.y + 10 - dy * z, { steps: 8 }); await app.page.mouse.up(); await app.page.keyboard.up('Alt'); };
+    await drag(ids[0], 0);
+    expect(await app.eval(() => [model.nodes.length, past.length])).toEqual([n0, steps]);
+    await drag(ids[0], 200);
+    const r = await app.eval(id => { const o = model.nodes.find(n => n.id === id), c = model.nodes[model.nodes.length - 1]; return { count: model.nodes.length, steps: past.length, orig: [o.x, o.y], copy: [c.x, c.y], name: [o.partNumber, c.partNumber], sel: selection?.id === c.id }; }, ids[0]);
+    expect(r.count).toBe(n0 + 1);
+    expect(r.steps).toBe(steps + 1);
+    expect(r.orig).toEqual(p0[ids[0]]);
+    expect(r.copy[0]).toBe(p0[ids[0]][0]);
+    expect(r.copy[1]).toBeLessThan(p0[ids[0]][1] - 150);
+    if (r.name[0]) expect(r.name[1]).toBe(r.name[0] + ' 2');
+    expect(r.sel).toBe(true);
+    await app.eval(() => undo());
+    expect(await app.eval(() => model.nodes.length)).toBe(n0);
+    expect(await pos()).toEqual(p0);
+    // two selected blocks: both are copied with the wires between them
+    const wires = await app.eval(([a, b]) => { window.afMulti.set([a, b], { quiet: true }); return model.edges.filter(e => [a, b].includes(e.a.node) && [a, b].includes(e.b.node)).length; }, ids);
+    const e0 = await app.eval(() => model.edges.length);
+    await drag(ids[0], 200);
+    const m = await app.eval(() => ({ count: model.nodes.length, edges: model.edges.length, multi: window.afMulti.ids(), last: model.nodes.slice(-2).map(n => n.id) }));
+    expect(m.count).toBe(n0 + 2);
+    expect(m.edges).toBe(e0 + wires);
+    expect(m.multi.sort()).toEqual(m.last.sort());
+    expect(await pos().then(p => ids.map(id => p[id]))).toEqual(ids.map(id => p0[id]));
+    expect(app.errors).toEqual([]);
+  });
 });

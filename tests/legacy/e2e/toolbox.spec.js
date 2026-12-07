@@ -10,8 +10,8 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await expect(tile).toBeVisible();
   await expect(app.locator('.af2-start-top .af2-tool-entry.is-toolbox')).toHaveCount(1);
   await tile.click();
-  await expect(tile.locator('strong')).toHaveText('Toolbox');
-  const dlg = app.getByRole('dialog', { name: 'Toolbox' });
+  await expect(tile.locator('strong')).toHaveText('Tool Box');
+  const dlg = app.getByRole('dialog', { name: 'Tool Box' });
   await expect(dlg).toBeVisible();
   await expect(dlg.getByRole('tab', { selected: true })).toHaveText('PCB 線寬計算');
   await expect(dlg.getByRole('tab', { selected: true })).toBeFocused();

@@ -42,4 +42,32 @@ describe('view emphasis (AD2)', () => {
     expect(await app.eval(state)).toMatchObject({ power: ['1'], bands: 0 });
     expect(app.errors).toEqual([]);
   });
+
+  it('VB1: "show power and function together" fades nothing and shows the values in both views; saved, undoable', async () => {
+    await app.createProject('power');
+    await app.eval(() => { const [a, , , b] = model.nodes; const pa = a.ports[0], pb = b.ports[0]; model.edges.push({ id: 'sigY', a: { node: a.id, port: pa.id }, b: { node: b.id, port: pb.id }, name: 'I2C', kind: 'signal', arrow: false, manual: null, voltage: '', current: '' }); render(); commit(); });
+    // the switch is in the panel's view row when nothing is selected
+    const sw = await app.eval(async () => { selection = null; inspector(); await new Promise(r => setTimeout(r, 30)); const c = document.querySelector('#v2fViewRow .v2f-both input'); return c && { checked: c.checked, role: c.getAttribute('role'), label: c.parentElement.textContent }; });
+    expect(sw).toEqual({ checked: false, role: 'switch', label: '同時顯示電源與功能' });
+    await app.eval(() => { document.querySelector('#v2fViewRow .v2f-both input').click(); });
+    const pw = await app.eval(state);
+    expect(pw).toMatchObject({ view: 'power', power: ['1'], other: ['1'], exportFaded: 0, exportValues: true });
+    await app.eval(() => window.afView.switchTo('function'));
+    const fn = await app.eval(state);
+    expect(fn).toMatchObject({ view: 'function', power: ['1'], other: ['1'], exportFaded: 0, exportValues: true });
+    expect(fn.bands).toBeGreaterThan(0);
+    expect(await app.eval(async () => { selection = null; inspector(); await new Promise(r => setTimeout(r, 30)); return document.querySelector('#v2fViewRow .v2f-both input').checked; })).toBe(true);
+    // saved with the diagram
+    const saved = await app.eval(() => projectData());
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await app.page.waitForTimeout(900);
+    expect(await app.eval(() => !!model.afViewBoth)).toBe(true);
+    expect(await app.eval(state)).toMatchObject({ power: ['1'], other: ['1'] });
+    // off again: the function view emphasis comes back; undo turns it on again
+    await app.eval(() => window.afView.setBoth(false));
+    expect(await app.eval(state)).toMatchObject({ view: 'function', power: ['0.3'], other: ['1'], bands: 0 });
+    await app.eval(() => undo());
+    expect(await app.eval(state)).toMatchObject({ power: ['1'], other: ['1'] });
+    expect(app.errors).toEqual([]);
+  });
 });

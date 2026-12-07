@@ -321,6 +321,21 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **2026-12-07 TB1 工具箱完成並推送 `v2-fix`**（未發版）。快速檢查：patches、locales、pack；E2E toolbox（新增）、gamma-tool（卡片數 6）、patch-anchors、tools、start-screen、start-tools、narrow-window。完整驗證未跑（殼層補丁，未動共用核心；下一批推送或發版前跑）。下一步仍是 FB4。
 - **2026-12-07 TB2 電阻分壓／回授計算加入 Toolbox 並推送 `v2-fix`**（未發版）。快速檢查：patches、locales、pack；E2E toolbox-divider（新增）、toolbox、gamma-tool、patch-anchors。完整驗證未跑（殼層補丁＋工具頁；下一批推送或發版前跑）。下一步仍是 FB4。
 - **2026-12-07 發佈 V2.16.4**（使用者要求；`AF_VERSION`；TB1、TB2、TB1 Esc 修正）。**完整驗證通過**（unit＋golden 377、E2E 75）。第一次 v2:check 失敗於 `svg-fonts.spec.js`：Toolbox 從未開啟時 `!getElementById(...)?.hidden` 為真，攔截了所有 Esc，匯出對話框關不掉；改成先確認 scrim 存在（2eb146d，新增回歸測試）。PR [Hugo-eternal/ArchFlow#8](https://github.com/Hugo-eternal/ArchFlow/pull/8) 合併進 `release`（待使用者合併）。下一步仍是 FB4。
+- **2026-12-07 TB3 名稱改為 Tool Box**（未發版；V2.16.4 已合併進 `release`）。快速檢查：patches、locales、pack；E2E toolbox、toolbox-divider、gamma-tool、patch-anchors。下一步仍是 FB4。
+- **2026-12-07 發佈 V2.16.5**（使用者要求，並指示不跑完整驗證；`AF_VERSION`；TB3）。**完整驗證未跑**（上次通過是 V2.16.4）；快速檢查＋E2E toolbox、smoke、start-screen。PR [Hugo-eternal/ArchFlow#9](https://github.com/Hugo-eternal/ArchFlow/pull/9) 合併進 `release`（待使用者合併）。下一步仍是 FB4。
+- **2026-12-07 FB4 完成**（使用者：工具評估先不做，接續待辦）。雙擊接腳名稱／線路改為就地改名（依幾何找接腳名稱與線段，因為接腳名稱不接收指標事件、線路第一下就重畫）；F2／Enter 改名選取的方塊名稱、接腳或線路（焦點在輸入框、清單、選單、對話框時不觸發；忽略程式送出的按鍵）。接腳改名共用 `afRenamePin`（面板欄位同一路徑）。行數不變。快速檢查：patches、locales、pack；E2E rename-inplace（新增，未修正時 3 項都失敗）、text-box、selbar、frames-panel、smoke、patch-anchors；unit 與接腳相關 121 項。**完整驗證之後通過**（unit＋golden 377、E2E 78；涵蓋 TB3 與 FB4）。下一步：FB2 或 FB7 其餘（使用者決定）。
+- **2026-12-07 VB1 同時顯示電源與功能**（使用者要求）。`model.afViewBoth`；改 AD2 的實際生效層 `viewEmphasis`（不加包覆層）。快速檢查：patches、locales、pack；unit view-emphasis（新增 VB1）、core.view、export.fnview、core.multiselect；E2E start-screen、terms、patch-anchors。**完整驗證通過**（unit＋golden 378、E2E 78）。
+- **2026-12-07 FB2 完成**。匯出頁面是「投影片框」、框為實際大小且框外有方塊時，按「匯出檔案」先在對話框內詢問：改匯出整張圖（預設焦點）／仍只匯出框內／取消；貼合內容的框不檢查。16:9 投影片框與「PPT 投影片 2560×1440」同值，改頁面時依選項元素選取。快速檢查：patches、locales、pack；E2E slide-export-guard（新增）、slide-frame、svg-fonts、toolbox、patch-anchors、smoke；unit slide.*、export.* 46 項。完整驗證未跑（下一批推送前）。下一步：FB7 其餘。
+- **2026-12-07 R1–R3 程式移除**（使用者：用不到）：還原 `40-autosave.js`、`85-slide-frame.js` 與兩份 HTML 的 R2／R3 改動，刪除 `41-flow-images.js` 與三個測試檔；程式回到 FB5／FB8 完整驗證通過時的狀態，只差版本號 V2.16.6。V2.16.6 檔案重新產生。
+- **2026-12-07 V2.16.6 建置（不發佈）**：使用者要求出 V2.16.6 檔案、不合併到 `release`，並刪除非必要的檢查項目（AU10、R4–R18、R17a–h、ED1–ED6、PF1–PF8 劃掉）；剩 SF2（待使用者決定）、SF8（先不做）。R1–R3 後的完整驗證被使用者中斷，**完整驗證未跑**；版本 commit 跑快速檢查＋unit io.*、flow.images、core.autosave、golden；E2E autosave、autosave-tabs、patch-anchors。PR Hugo-eternal/ArchFlow#9 仍開著，會跟著 `v2-fix` 更新，合併前要先確認。
+- **2026-12-07 R3 完成（已複驗：圖片只存在記憶體的 `afFlowHost.images`，專案檔只有 id）**：`projectData`（L555）加上 `afFlowImages`（只含流程圖用到的圖片）；開檔外層（L2332）在載入設計前把圖片放回對應表；只接受 png／jpeg／gif／webp／bmp 的 data URL，最多 200 張、6 MB；殼層存檔時「圖片只在本次開啟期間保留」的提醒改為隱藏（殼層補丁，anchor `editor .af2-toasts`）。自動暫存同樣帶著圖片（受 4.5 MB 上限）。快速檢查＋unit `flow.images`（新）、`io.roundtrip`、`io.open-transaction`、golden；E2E `patch-anchors`、`autosave`。
+- **2026-12-07 R2 完成**：開檔外層（L2332）的快照加上線路樣式（記憶體與 localStorage 原值），開檔失敗時一併還原；L1009 只接受 `bindings.nodes`／`designs` 與 `catalog` 都是物件的在地化資料，否則不翻譯（以前 `nodes:null` 會讓之後的「新專案＋範例」TypeError）；`afSlide.x／y` 絕對值須 < 1e6（與設計鏡頭相同）；驗證器的內部代碼改成無空白（`pin-ref` 等），開檔對話框改顯示通用句子。名稱綁定（afBindings）在 IIFE 內、只在成功後改寫，不放進快照。快速檢查＋unit `io.open-transaction`（新）、`io.validate`、`io.roundtrip`、slide 系列、`locale.tidy`、golden。
+- **2026-12-07 R1 完成**：每個分頁自己的暫存 key（`archflow-v2-autosave:<分頁>`，分頁 id 存在 sessionStorage，重新整理仍找得到）；分頁以心跳（`archflow-v2-alive:`，7 秒）表示仍開著；啟動時先提供本分頁的暫存，否則提供已關閉分頁中最新的一份（含舊的共用 key），恢復後搬到本分頁並刪除原 key；寫入失敗時刪掉本分頁的舊副本並提示一次。快速檢查＋E2E `autosave-tabs`、`autosave`；unit `core.autosave`。
+- **2026-12-07 FB6、FB10、FB12 刪除**（使用者：編輯區待辦不要了，接續其他項目）。ED1–ED4 未刪，仍等使用者決定順序。下一步：R1（自動暫存）起依序做 R 項。
+- **2026-12-07 FB8 完成**：屬性面板接腳的 IN／OUT 標籤循環加上電源、GND（原本只有輸入／輸出／雙向；隱藏的 V1 方向選單也沒有這兩個選項，所以無法設定）。從電源／GND 接腳拉出的新線是電源線（既有的 `afWireKind`）。既有的線不改種類。快速檢查＋unit `pins.power-type`、`pins.order`、`block.pins`；E2E `patch-anchors`。FB5 的重心法其實已在 `afArrangeIO`（分數＝相連接腳位置平均）；多輪排列在樹狀圖一輪就收斂，先不做。**完整驗證通過**（FB5 接腳排序、FB8、黃金檔更新後；unit＋golden 391、E2E 80）並推送 `v2-fix`。第一次完整驗證失敗在 `golden/power`：面板接腳說明文字是 FB5／FB8 有意改的，更新黃金檔並記在 CHANGELOG。下一步：FB6（屬性面板縮成一屏）或 FB10（線名避開，併 R5）。
+- **2026-12-07 FB5 接腳排序（Alt＋↑↓、面板拖曳）完成**：接腳與同一邊的鄰居換位置，該邊原有的位置（t、網格 afGridOffset）不變；鎖定的接腳與鎖定的方塊不動；移動的接腳上的線清掉手動路徑重新走線；一次復原。焦點在面板接腳列或在畫布選取接腳時 Alt＋↑↓；拖曳接腳列（名稱、所在邊、刪除鈕以外，含 IN／OUT 標籤；拖曳後不會切換方向）。快速檢查＋unit `pins.order`、`pins.arrange`、`pins.delete`、`core.multimove`；E2E `rename-inplace`、`patch-anchors`。FB5 剩重心法與多輪排列。
+- **2026-12-07 FB7 全部完成**：名稱加序號、數值欄單位、熱區 ≥ 16 px、Alt＋拖曳複製（各一個 commit）。Alt＋拖曳：按住 Alt（Mac Option）拖曳方塊，拖出複本、原方塊不動；多選時整組（含之間的線）一起複製；複製＋移動一次復原；只點不拖或放到其他方塊上則還原；`pasteSet` 拆出 `placeSet`（不 render／commit）。快速檢查＋unit `core.multimove`、`core.clipboard`。**完整驗證通過**（9f25bcb；unit＋golden 388、E2E 80），已推送 `v2-fix`。下一步： FB5 其餘、FB6、FB10、FB12。
+- **2026-12-07 FB7 部分完成（Ctrl＋A、Ctrl＋D、多選加區域框、刪除接腳不確認）**，各一個 commit。**完整驗證通過**（unit＋golden 381、E2E 80；涵蓋 FB2 與這四項）。FB7 剩下：Alt 拖曳複製、~~接點與縮放把手熱區 ≥ 16 px~~（2026-12-07 完成，`67-hit-areas.js`，`hit-areas.test.js`）、~~複製的方塊名稱加序號~~（2026-12-07 完成，`core.clipboard.test.js`）、~~數值欄接受「3.3V」~~（2026-12-07 完成，`66-metric-units.js`，`metric-units.test.js`）。
 - **2026-12-07 發佈 V2.16.3**（使用者要求；`AF_VERSION`；FB1、FB3、FB5 基本、FB7 搜尋、R17i）。完整驗證在 f4a72e2 前通過（unit＋golden 377、E2E 72）；發佈 commit 只改版本與文件：快速檢查＋unit io.roundtrip、golden layout、E2E smoke、start-screen、credit-help。PR [Hugo-eternal/ArchFlow#7](https://github.com/Hugo-eternal/ArchFlow/pull/7) 合併進 `release`（待使用者合併）。
 - **2026-12-07 FB1、FB3、FB7（側欄搜尋）、FB5（基本）完成並推送 `v2-fix`**（使用者：開始修正、一項一 commit）。**完整驗證通過**（FB5 後，E2E 72 項）。下一步：FB4（雙擊接腳名稱／線路就地改名、F2／Enter），修法見 `docs/fb-review/editor-code-directions.md` 第二節；之後 FB7 其餘、效能 PF1＋PF2。
 - **2026-12-07 R17i 完成並推送 `v2-fix`**（使用者決定：作者姓名移到使用說明；FB9 只保留概念、FB11 不調整）。快速檢查：patches、locales、pack；E2E credit-help（新增）、patch-anchors、narrow-window、shortcut-sheet。完整驗證未跑（只加一個殼層 CSS／說明補丁，未動共用核心；下一批推送前跑）。下一步：等使用者選擇 R／FB／ED／PF 的實作順序（建議見 `docs/fb-review/editor-code-directions.md`）。
@@ -396,7 +411,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] AU7 P2 接腳標籤 IN／I/O／PWR（`.af15-tag`）10 px，低於偵測器 11 px 下限（見「待使用者決定」）
 - [x] AU8 P2 窄於約 768 px 時「儲存／開啟」被擠出畫面、屬性面板寬 0；沒有最小寬度提示
 - [x] AU9 P2 `index.html` 13.8 MB、本機載入約 4.1 s → 字型只留用到的字、woff2、兩語系共用一份（仍是單一離線檔）
-- [ ] AU10 P2 顏色未集中：約 1,150 種不同色值、37 個 `--af` 變數、1,745 個 `!important` → 依 DESIGN.md 逐步換成變數
+- ~~AU10~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：P2 顏色未集中：約 1,150 種不同色值、37 個 `--af` 變數、1,745 個 `!important` → 依 DESIGN.md 逐步換成變數
 - [x] AU11 P2 三個對話框沒有名稱：`designManagerDialog`、`ggCheckDialog`、`scheduleSnapDialog`（補 `aria-labelledby`）
 - [x] AU12 P2 點擊範圍小於 24 px：選取列配色點 18×18、「個別設定」52×17、「還原預設」60×23
 - [x] AU13 P2 起始畫面小工具卡片蓋住示意圖下方說明（1440×900）
@@ -509,7 +524,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] T2 Gamma Tuner 綁點 VLC 輸出（點數可調，預設 20；等間距或自訂灰階）
 - [x] T1 Gamma Tuner 併入小工具（第五個內建工具：VLC 調整、曲線比較、灰階追蹤 CIE 1931／NTSC）
 - [x] E7 常用方塊移除 TCON、TDDI、Source IC／DDI、Gate IC，被動元件移除電解電容（登錄表標 `hidden`，舊檔照常顯示）；元件庫面板加捲軸
-- [x] R1 方塊縮小時字跟著縮小，放大卻沒有跟著放大（使用者回報）
+- ~~R1~~ 刪除（使用者 2026-12-07：R1–R3 用不到，程式已移除）：方塊縮小時字跟著縮小，放大卻沒有跟著放大（使用者回報）
 - [x] G1 調整格線後連接器（元件庫 FPC／板對板／線束、LCD 模組的 CN1）接點、編號與連線錯位（使用者回報）
 - [x] 發佈 V2.11.0（2026-11-29，使用者同意發佈）
 
@@ -666,33 +681,33 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
 建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。
-- [ ] R1 自動暫存：每個 session 自己的 key、寫入失敗提示並刪除舊副本（多分頁互刪、容量滿靜默失敗；已複驗）
-- [ ] R2 交易式開檔：解析 → 驗證 → 一次寫入；bindings／customStyles 驗證後才寫；afSlide 座標範圍；使用者錯誤類別（已複驗）
-- [ ] R3 流程圖圖片存進專案檔或存檔時警告
-- [ ] R4 電源檢視淡化線：線名維持 AA、圖例畫實際樣式、匯出可選是否淡化
-- [ ] R5 線名避開線段與方塊框；修正車用範本；「圖面檢查」加重疊檢查
-- [ ] R6 新增方塊依順序由左到右排列
-- [ ] R7 縮小方塊間距：縮完重排線名並置中；效果 < 5% 時不改圖並說明
-- [ ] R8 鍵盤建立線路（屬性面板接腳列「連接到」、指令面板「連接接腳…」）
-- [ ] R9 焦點管理（起始畫面 inert、殼層 modal 鎖焦點與 Esc、設計選單、線路標註 Tab 停點、刪除／建立後焦點）
-- [ ] R10 非文字對比（輸入框框線、選單與專案名稱焦點）
-- [ ] R11 無障礙語意（aria-current、activedescendant、標題、Gamma Tuner axe critical）
-- [ ] R12 大圖效能（單一方塊移動局部更新、render 熱點、匯出共用 DOM）
-- [ ] R13 設計系統整併（灰／藍 token、輕樣式分段、outline 按鈕、線路色票、起始畫面字級並納入 type-scale E2E）
-- [ ] R14 狀態一致（浮動列與面板、元件代號不重複、清單數量）
-- [ ] R15 匯出流程（複製圖片、對話框內回饋、頁面選項精簡）
-- [ ] R16 1024 px 保留重點按鈕文字、投影片框按鈕可見
-- [ ] R17 小項（見 review 文件），拆成：
-  - [ ] R17a 元件庫按 Esc 關閉
-  - [ ] R17b 空白畫布打字不觸發單鍵快捷（L 開元件庫、Enter 插入元件）
-  - [ ] R17c 從清單選取已在畫面內的線時不平移
-  - [ ] R17d 「搜尋任務或元件」用詞
-  - [ ] R17e 中文介面 LCD 預設名稱用中文
-  - [ ] R17f 復原訊息說明復原了什麼
-  - [ ] R17g 開檔前提示改用自訂對話框並提供「先儲存」
-  - [ ] R17h 選取線路時面板標題顯示線名
+- [x] R1 自動暫存：每個 session 自己的 key、寫入失敗提示並刪除舊副本（多分頁互刪、容量滿靜默失敗；已複驗）（2026-12-07；`40-autosave.js`，`autosave-tabs.spec.js`）
+- ~~R2~~ 刪除（使用者 2026-12-07：R1–R3 用不到，程式已移除）：交易式開檔：解析 → 驗證 → 一次寫入；bindings／customStyles 驗證後才寫；afSlide 座標範圍；使用者錯誤類別（已複驗）（2026-12-07；`io.open-transaction.test.js`）
+- ~~R3~~ 刪除（使用者 2026-12-07：R1–R3 用不到，程式已移除）：流程圖圖片存進專案檔或存檔時警告（2026-12-07：存進專案檔，`41-flow-images.js`，`flow.images.test.js`）
+- ~~R4~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：電源檢視淡化線：線名維持 AA、圖例畫實際樣式、匯出可選是否淡化
+- ~~R5~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：線名避開線段與方塊框；修正車用範本；「圖面檢查」加重疊檢查
+- ~~R6~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：新增方塊依順序由左到右排列
+- ~~R7~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：縮小方塊間距：縮完重排線名並置中；效果 < 5% 時不改圖並說明
+- ~~R8~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：鍵盤建立線路（屬性面板接腳列「連接到」、指令面板「連接接腳…」）
+- ~~R9~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：焦點管理（起始畫面 inert、殼層 modal 鎖焦點與 Esc、設計選單、線路標註 Tab 停點、刪除／建立後焦點）
+- ~~R10~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：非文字對比（輸入框框線、選單與專案名稱焦點）
+- ~~R11~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：無障礙語意（aria-current、activedescendant、標題、Gamma Tuner axe critical）
+- ~~R12~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：大圖效能（單一方塊移動局部更新、render 熱點、匯出共用 DOM）
+- ~~R13~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：設計系統整併（灰／藍 token、輕樣式分段、outline 按鈕、線路色票、起始畫面字級並納入 type-scale E2E）
+- ~~R14~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：狀態一致（浮動列與面板、元件代號不重複、清單數量）
+- ~~R15~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：匯出流程（複製圖片、對話框內回饋、頁面選項精簡）
+- ~~R16~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：1024 px 保留重點按鈕文字、投影片框按鈕可見
+- ~~R17~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：小項（見 review 文件），拆成：
+  - ~~R17a~~ 刪除： 元件庫按 Esc 關閉
+  - ~~R17b~~ 刪除： 空白畫布打字不觸發單鍵快捷（L 開元件庫、Enter 插入元件）
+  - ~~R17c~~ 刪除： 從清單選取已在畫面內的線時不平移
+  - ~~R17d~~ 刪除： 「搜尋任務或元件」用詞
+  - ~~R17e~~ 刪除： 中文介面 LCD 預設名稱用中文
+  - ~~R17f~~ 刪除： 復原訊息說明復原了什麼
+  - ~~R17g~~ 刪除： 開檔前提示改用自訂對話框並提供「先儲存」
+  - ~~R17h~~ 刪除： 選取線路時面板標題顯示線名
   - [x] R17i 作者姓名從狀態列移到使用說明底部的「關於」（使用者 2026-12-07 決定；`38-credit-help.js`）
-- [ ] R18 可維護性（en 由 zh 產生、惡意輸入與多分頁回歸測試、空 catch）
+- ~~R18~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：可維護性（en 由 zh 產生、惡意輸入與多分頁回歸測試、空 catch）
 
 ### 功能方塊優化（2026-12-05，四個獨立 agent 審查；細節 `docs/fb-review/README.md`；**順序與 FB9–FB11 等使用者決定**）
 **使用者決定（2026-12-07）**：方塊樣式 B 變更太大，只保留概念、不實作（FB9）；功能檢視的電源線不調整（FB11）；作者姓名移到說明（R17i，已完成）。原本待決定的內容：
@@ -702,50 +717,45 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 編輯區程式方向（2026-12-05 完成）：三個外部 agent（互動架構、FB 修法、畫布效能）的結果與綜合順序在 `docs/fb-review/editor-code-directions.md`；FB1、FB3、FB5（L1564）、側欄搜尋 CSS（L127）、方向鍵完整 render、dedupe 三次已在原始碼複驗。尚未改程式；2026-12-07 已全部加入待辦（下方「編輯區程式方向」與 R17a–i），順序等使用者決定。
 第一批：錯誤修正（已複驗）
 - [x] FB1 線數 `afLines` 開檔後保留（78 補驗證步驟）＋存檔再開啟測試
-- [ ] FB2 實際大小投影片框外有方塊時，匯出對話框阻擋式提醒（目前靜默裁掉）
+- [x] FB2 實際大小投影片框外有方塊時，匯出對話框阻擋式提醒（目前靜默裁掉）（2026-12-07；`88-slide-export-guard.js`，`slide-export-guard.spec.js`）
 - [x] FB3 新接腳加在同側最後、依建立順序排列
-- [ ] FB4 雙擊接腳名稱／線路就地改名（不再新增文字框）；F2／Enter 改名
+- [x] FB4 雙擊接腳名稱／線路就地改名（不再新增文字框）；F2／Enter 改名（2026-12-07；L291 `afRenamePin`、L3741–3776；`rename-inplace.spec.js`）
 第二批：編輯
-- [ ] FB5 接腳排序（拖曳、Alt+↑↓）；~~「依連線自動排列」依對側接腳順序~~（基本修正 2026-12-07 完成：網格開啟時也會排序，`pins.arrange.test.js`；重心法、多輪、Alt+↑↓、拖曳排序未做）
-- [ ] FB6 屬性面板縮成一屏（區段順序固定、電氣資料兩種檢視共用一份）
-- [ ] FB7 快捷與一致性：~~側欄搜尋過濾方塊~~（2026-12-07 完成，`nav.search.test.js`）、Ctrl+A 全選方塊、Ctrl+D／Alt 拖曳複製、多選直接加區域框、刪除接腳改可復原通知、接點與縮放把手熱區 ≥ 16 px、複製的方塊名稱加序號、數值欄接受「3.3V」
-- [ ] FB8 一般方塊的接腳可設為電源型
+- [x] FB5 接腳排序（拖曳、Alt+↑↓）；~~「依連線自動排列」依對側接腳順序~~（基本修正 2026-12-07 完成：網格開啟時也會排序，`pins.arrange.test.js`；重心法已在 `afArrangeIO`（相連接腳位置平均）；多輪排列樹狀圖一輪即收斂，不做）；~~Alt+↑↓、面板拖曳排序~~（2026-12-07 完成，`68-pin-order.js`，`pins.order.test.js`）
+- ~~FB6~~ 不做（使用者 2026-12-07：編輯區待辦不要了）：屬性面板縮成一屏（區段順序固定、電氣資料兩種檢視共用一份）
+- [x] FB7 快捷與一致性：~~側欄搜尋過濾方塊~~（2026-12-07 完成，`nav.search.test.js`）、~~Ctrl+A 全選方塊~~（2026-12-07 完成，`select-all.spec.js`）、~~Ctrl+D~~（2026-12-07 完成，`core.clipboard.test.js`）／~~Alt 拖曳複製~~（2026-12-07 完成，`core.multimove.test.js`）、~~多選直接加區域框~~（2026-12-07 完成，`frames.test.js`）、~~刪除接腳改可復原通知~~（2026-12-07 完成，`pins.delete.test.js`；通知寫 Ctrl＋Z，沒有按鈕）、~~接點與縮放把手熱區 ≥ 16 px~~（2026-12-07 完成，`hit-areas.test.js`）、~~複製的方塊名稱加序號~~（2026-12-07 完成，`core.clipboard.test.js`）、數值欄接受「3.3V」
+- [x] FB8 一般方塊的接腳可設為電源型（2026-12-07；L1251 V1 選單加電源／GND、L2898 標籤循環輸入→輸出→雙向→電源→GND；`pins.power-type.test.js`）
 第三批：輸出與外觀（需決定）
 - ~~FB9~~ 不實作（使用者 2026-12-07：變更太大，保留概念）：方塊視覺方向 B（類別頁首、白底、接腳名框內、箭頭、／n、相連圓點、匯出附圖例）——會推翻 BD1 預設、改 DESIGN.md 圖面字級
-- [ ] FB10 線名避開接腳名、線段與方塊框（併 R5）
+- ~~FB10~~ 不做（使用者 2026-12-07：編輯區待辦不要了）：線名避開接腳名、線段與方塊框（併 R5）
 - ~~FB11~~ 不調整（使用者 2026-12-07）：功能檢視的電源線維持 30% 虛線
-- [ ] FB12 依區域框／選取範圍拆成多張投影片匯出（SF2）；「調到投影片可讀」後框外仍有內容時建議拆頁
-第四批：工程語意
-- [ ] FB13 差動對與 lane 數成為正式屬性
-- [ ] FB14 網路名稱：同名線一次改名；多選線批次改名
-- [ ] FB15 多點匯流排：主幹＋分支＋相連圓點
-- [ ] FB16 圖面檢查：電壓不符、輸出接輸出、介面不一致
-- [ ] FB17 介面定義（LVDS／eDP／MIPI DSI／I2C／SPI）
-- [ ] FB18 電源樹：下游負載加總、效率回推輸入與損耗
-- [ ] FB19 存成元件（自訂方塊重用）、接腳表 CSV 匯入匯出
+- ~~FB12~~ 不做（使用者 2026-12-07：編輯區待辦不要了）：依區域框／選取範圍拆成多張投影片匯出（SF2）；「調到投影片可讀」後框外仍有內容時建議拆頁
+- ~~FB13–FB19~~ 刪除（使用者 2026-12-07：不做）：差動對／lane、網路名稱批次改名、多點匯流排、圖面檢查電氣規則、介面定義、電源樹加總、存成元件／接腳表 CSV。
+- [x] VB1 「同時顯示電源與功能」開關（使用者 2026-12-07）：設計檢視列多一個開關，開啟後兩種檢視都不淡化線路、方塊都顯示電源數值，狀態列寫「架構圖 · 電源＋功能」；存在專案、可復原、匯出跟著顯示（`10-view-switch.js`、`71-view-emphasis.js`、`37-status-kind.js`）
 
 ### 編輯區程式方向（2026-12-07 使用者：全部建議加入待辦；細節與行號 `docs/fb-review/editor-code-directions.md`；**順序等使用者決定**，建議順序見該文件「綜合建議順序」）
 FB1、FB3、FB4、FB5、FB7 的具體修法（根因、行號、測試）已寫在該文件第二節，實作時照該節做，不另列項目。
 互動架構（不重寫；每階段可單獨上線）
-- [ ] ED1 單一「游標下是什麼」判斷（afHit）與就地改名元件（afInline）；接點與縮放把手熱區螢幕上 ≥ 16 px（與 FB4、FB7 熱區一起做）
-- [ ] ED2 單一選取狀態（afSel）：浮動工具列與面板都讀它；攤平 `select` 的掛鉤，不重新指定 `select`
-- [ ] ED3 單一命令表（afCmd）供工具列、右鍵選單、快捷鍵清單、Ctrl+K 共用；單一鍵盤處理器（afKeys），統一「是否正在打字」判斷
-- [ ] ED4 屬性面板固定區段順序；電壓改為單一資料模型（併 FB6）
-- [ ] ED5 鍵盤接線：從 L319 `finish()` 抽出 `connectPorts`；選接腳按 W、選目標、Enter（併 R8）；Alt+↑↓ 調整接腳順序（併 FB5）
-- [ ] ED6 測試確認無作用後移除舊的面板層
+- ~~ED1~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：單一「游標下是什麼」判斷（afHit）與就地改名元件（afInline）；接點與縮放把手熱區螢幕上 ≥ 16 px（與 FB4、FB7 熱區一起做）
+- ~~ED2~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：單一選取狀態（afSel）：浮動工具列與面板都讀它；攤平 `select` 的掛鉤，不重新指定 `select`
+- ~~ED3~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：單一命令表（afCmd）供工具列、右鍵選單、快捷鍵清單、Ctrl+K 共用；單一鍵盤處理器（afKeys），統一「是否正在打字」判斷
+- ~~ED4~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：屬性面板固定區段順序；電壓改為單一資料模型（併 FB6）
+- ~~ED5~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：鍵盤接線：從 L319 `finish()` 抽出 `connectPorts`；選接腳按 W、選目標、Enter（併 R8）；Alt+↑↓ 調整接腳順序（併 FB5）
+- ~~ED6~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：測試確認無作用後移除舊的面板層
 畫布效能（300 方塊實測；全部屬共用核心，推送前跑完整 `v2:check`；併 R12）
-- [ ] PF1（A）接腳只在有變動時重新擺放；`afPortBorder` 快取或改從主題 token 計算；`syncPortVisibility` 先建 Set
-- [ ] PF2（C）`dedupeLabels` 每 frame 最多一次（匯出 clone 前同步跑一次）；ResizeObserver 快取 view 大小；`checkRow` 延到 rAF；浮動列只看附近方塊；加 300 方塊 render < 300 ms 回歸測試
-- [ ] PF3（B）`ggAssert` 沿用畫面上的路徑（以 `afGeoVersion` 確認版本一致）
-- [ ] PF4（D）具名清單 `afGeometrySteps`＋`afGeometryRender(ids)`：方向鍵、拖曳放開、`finish` 只動位置時走快速路徑；非格線拖曳的 drawEdges 每 frame 一次；先寫「快速路徑＝完整 render」等價測試
-- [ ] PF5（E）復原／重做只有位置變動時走快速路徑；`past` 格式不變
-- [ ] PF6（G）匯出共用一份 DOM、只跑一次 drawEdges；golden 逐位元組相同
-- [ ] PF7（F）路徑快取依移動方塊失效（效益小，視需要）
-- [ ] PF8（H）render 以 key 重用 DOM、復原存差異（風險高，延後）
+- ~~PF1~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（A）接腳只在有變動時重新擺放；`afPortBorder` 快取或改從主題 token 計算；`syncPortVisibility` 先建 Set
+- ~~PF2~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（C）`dedupeLabels` 每 frame 最多一次（匯出 clone 前同步跑一次）；ResizeObserver 快取 view 大小；`checkRow` 延到 rAF；浮動列只看附近方塊；加 300 方塊 render < 300 ms 回歸測試
+- ~~PF3~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（B）`ggAssert` 沿用畫面上的路徑（以 `afGeoVersion` 確認版本一致）
+- ~~PF4~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（D）具名清單 `afGeometrySteps`＋`afGeometryRender(ids)`：方向鍵、拖曳放開、`finish` 只動位置時走快速路徑；非格線拖曳的 drawEdges 每 frame 一次；先寫「快速路徑＝完整 render」等價測試
+- ~~PF5~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（E）復原／重做只有位置變動時走快速路徑；`past` 格式不變
+- ~~PF6~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（G）匯出共用一份 DOM、只跑一次 drawEdges；golden 逐位元組相同
+- ~~PF7~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（F）路徑快取依移動方塊失效（效益小，視需要）
+- ~~PF8~~ 刪除（使用者 2026-12-07：非必要的檢查項目先刪除）：（H）render 以 key 重用 DOM、復原存差異（風險高，延後）
 
 ### 工具箱（使用者 2026-12-07：新增工具箱收納小應用；PCB 線寬計算改成 ArchFlow 設計語言放進去）
 - [x] TB1 Toolbox 視窗（名稱用英文；標題列分頁切換小應用，小應用占滿視窗；`89-toolbox.js`，`window.afToolbox`）＋PCB 線寬計算（`legacy/tools/pcb-trace-width.html`）。新增小應用：頁面放 `legacy/tools/`，補丁加 `@embed` 與 `TOOLBOX_APPS` 一筆；頁面讀 `parent.afToolboxHost.lang`，可定義 `window.afSetLang(lang)`。
 - [x] TB2 電阻分壓／回授計算（`legacy/tools/resistor-divider.html`，`window.afDivider`）：回授／分壓模式、E12–E96、R2 範圍、公差最壞情況、候選表。
+- [x] TB3 名稱改為「Tool Box」（使用者 2026-12-07）。
 
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。

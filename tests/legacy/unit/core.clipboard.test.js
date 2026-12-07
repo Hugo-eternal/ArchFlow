@@ -125,4 +125,49 @@ describe('copy, cut and paste (N2)', () => {
     expect((await st()).every(x => x[2])).toBe(true);
     expect(app.errors).toEqual([]);
   });
+
+  it('FB7: Ctrl+D duplicates the selection beside it in one undo step and leaves the clipboard alone', async () => {
+    await app.createProject('function');
+    const src = await app.eval(() => { const [a, b] = model.nodes; select({ type: 'node', id: b.id }); return { a: a.id, b: b.id, title: b.title, count: model.nodes.length, steps: past.length }; });
+    await focusCanvas();
+    await key('c'); // clipboard: block b
+    await app.eval(id => select({ type: 'node', id }), src.a);
+    const aTitle = await app.eval(id => model.nodes.find(n => n.id === id).title, src.a);
+    await focusCanvas();
+    await key('d');
+    const r = await app.eval(src => ({ count: model.nodes.length, steps: past.length - src.steps, sel: selection?.id, overlap: (() => { const b = model.nodes.map(n => ({ ...size(n), x: n.x, y: n.y })); return b.some((p, i) => b.some((q, j) => j > i && p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h)); })() }), src);
+    expect(r.count).toBe(src.count + 1);
+    expect(r.steps).toBe(1);
+    expect(r.sel).not.toBe(src.a);
+    expect(await app.eval(id => model.nodes.find(n => n.id === id).title, r.sel)).toBe(aTitle);
+    expect(r.overlap).toBe(false);
+    // the clipboard still holds b: paste gives a copy of b, not of a
+    await key('v');
+    expect(await app.eval(() => model.nodes.find(n => n.id === selection.id).title)).toBe(src.title);
+    // several blocks: Ctrl+A then Ctrl+D doubles them, wires between them too, still one step
+    const before = await app.eval(() => ({ n: model.nodes.length, e: model.edges.length, steps: past.length }));
+    await focusCanvas();
+    await key('a'); await key('d');
+    const after = await app.eval(() => ({ n: model.nodes.length, e: model.edges.length, steps: past.length, multi: window.afMulti.size() }));
+    expect(after.n).toBe(before.n * 2);
+    expect(after.e).toBe(before.e * 2);
+    expect(after.steps - before.steps).toBe(1);
+    expect(after.multi).toBe(before.n);
+    expect(app.errors).toEqual([]);
+  });
+
+  it('FB7: a copy of a named block gets the next free number (MCU → MCU 2, MCU 3); unnamed blocks stay unnamed', async () => {
+    await app.createProject('function');
+    const id = await app.eval(() => { const n = model.nodes[0]; n.partNumber = 'MCU'; model.nodes[1].partNumber = ''; render(); commit(); select({ type: 'node', id: n.id }); return n.id; });
+    await focusCanvas();
+    await key('d');
+    await app.eval(id => select({ type: 'node', id }), id);
+    await focusCanvas();
+    await key('c'); await key('v');
+    const names = await app.eval(() => model.nodes.map(n => n.partNumber).filter(v => /^MCU/.test(v || '')));
+    expect(names).toEqual(['MCU', 'MCU 2', 'MCU 3']);
+    const blank = await app.eval(async () => { const n = model.nodes[1]; select({ type: 'node', id: n.id }); document.activeElement?.blur?.(); window.afClipboard.duplicate(); return model.nodes.find(x => x.id === selection.id).partNumber || ''; });
+    expect(blank).toBe('');
+    expect(app.errors).toEqual([]);
+  });
 });

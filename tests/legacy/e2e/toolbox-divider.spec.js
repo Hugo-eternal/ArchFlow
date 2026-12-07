@@ -8,7 +8,7 @@ const E96 = [100,102,105,107,110,113,115,118,121,124,127,130,133,137,140,143,147
 test('resistor divider: feedback and divider pairs, pick a row, worst case, English', async ({ page }) => {
   const { app, errors } = await openIndex(page);
   await app.locator('.af2-start-top .af2-tool-entry.is-toolbox').click();
-  const dlg = app.getByRole('dialog', { name: 'Toolbox' });
+  const dlg = app.getByRole('dialog', { name: 'Tool Box' });
   await dlg.getByRole('tab', { name: '電阻分壓／回授計算' }).click();
   await expect(dlg.getByRole('tab', { selected: true })).toHaveText('電阻分壓／回授計算');
   const rd = app.frameLocator('#v2fToolboxScrim iframe[data-app="divider"]');
