@@ -102,27 +102,18 @@ describe('copy, cut and paste (N2)', () => {
     } finally { await en.close(); }
   });
 
-  // N2b: cut / copy / paste buttons right after undo / redo in the toolbar
-  it('toolbar buttons next to undo: order, enabled state, click copies and pastes, hidden on a schedule', async () => {
+  // DS3 (was N2b): the toolbar has no cut / copy / paste buttons (keys and the context menu stay); 適合畫面 is in the zoom control
+  it('DS3: no clipboard buttons in the toolbar; fit button in the zoom control runs fit', async () => {
     await app.createProject('function');
-    const st = () => app.eval(() => [...document.querySelectorAll('.v2f-clip')].map(b => [b.dataset.cmd, b.disabled, b.hidden]));
     const order = await app.eval(() => [...document.querySelector('.af2-cmdbar .af2-group[data-group="history"]').children].map(b => b.dataset.cmd));
-    expect(order).toEqual(['undo', 'redo', 'v2fCut', 'v2fCopy', 'v2fPaste']);
-    await app.eval(() => select(null));
-    await app.page.mouse.click(5, 5);
-    expect((await st()).map(x => x[1])).toEqual([true, true, !(await app.eval(() => window.afClipboard.has()))]);
-    const id = await app.eval(() => { const n = model.nodes[0]; select({ type: 'node', id: n.id }); return n.id; });
-    await app.page.locator('[data-cmd="v2fCopy"]').click();
-    const n0 = await app.eval(() => model.nodes.length);
-    expect((await st()).map(x => x[1])).toEqual([false, false, false]);
-    await app.page.locator('[data-cmd="v2fPaste"]').click();
-    expect(await app.eval(() => model.nodes.length)).toBe(n0 + 1);
-    expect(await app.eval(id => selection.id !== id, id)).toBe(true);
-    await app.page.locator('[data-cmd="v2fCut"]').click();
-    expect(await app.eval(() => model.nodes.length)).toBe(n0);
-    expect(await app.eval(() => document.querySelector('[data-cmd="v2fPaste"]').dataset.tip)).toBe('貼上（Ctrl + V）');
-    await app.createProject('schedule');
-    expect((await st()).every(x => x[2])).toBe(true);
+    expect(order).toEqual(['undo', 'redo']);
+    const r = await app.eval(async () => {
+      const shell = document.querySelector('.af2-cmdbar [data-cmd="fit"]'), b = document.querySelector('.zoomtools #v2fZoomFit');
+      camera.z = 3; render(); b.click(); await new Promise(r => setTimeout(r, 400));
+      return { shellHidden: !shell || getComputedStyle(shell).display === 'none', label: b.getAttribute('aria-label'), last: b === b.parentElement.lastElementChild, z: camera.z };
+    });
+    expect(r).toMatchObject({ shellHidden: true, label: '適合畫面', last: true });
+    expect(r.z).toBeLessThan(3);
     expect(app.errors).toEqual([]);
   });
 
