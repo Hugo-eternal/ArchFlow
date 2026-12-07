@@ -326,6 +326,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **2026-12-07 FB4 完成**（使用者：工具評估先不做，接續待辦）。雙擊接腳名稱／線路改為就地改名（依幾何找接腳名稱與線段，因為接腳名稱不接收指標事件、線路第一下就重畫）；F2／Enter 改名選取的方塊名稱、接腳或線路（焦點在輸入框、清單、選單、對話框時不觸發；忽略程式送出的按鍵）。接腳改名共用 `afRenamePin`（面板欄位同一路徑）。行數不變。快速檢查：patches、locales、pack；E2E rename-inplace（新增，未修正時 3 項都失敗）、text-box、selbar、frames-panel、smoke、patch-anchors；unit 與接腳相關 121 項。**完整驗證之後通過**（unit＋golden 377、E2E 78；涵蓋 TB3 與 FB4）。下一步：FB2 或 FB7 其餘（使用者決定）。
 - **2026-12-07 VB1 同時顯示電源與功能**（使用者要求）。`model.afViewBoth`；改 AD2 的實際生效層 `viewEmphasis`（不加包覆層）。快速檢查：patches、locales、pack；unit view-emphasis（新增 VB1）、core.view、export.fnview、core.multiselect；E2E start-screen、terms、patch-anchors。**完整驗證通過**（unit＋golden 378、E2E 78）。
 - **2026-12-07 FB2 完成**。匯出頁面是「投影片框」、框為實際大小且框外有方塊時，按「匯出檔案」先在對話框內詢問：改匯出整張圖（預設焦點）／仍只匯出框內／取消；貼合內容的框不檢查。16:9 投影片框與「PPT 投影片 2560×1440」同值，改頁面時依選項元素選取。快速檢查：patches、locales、pack；E2E slide-export-guard（新增）、slide-frame、svg-fonts、toolbox、patch-anchors、smoke；unit slide.*、export.* 46 項。完整驗證未跑（下一批推送前）。下一步：FB7 其餘。
+- **2026-12-07 FB5 接腳排序（Alt＋↑↓、面板拖曳）完成**：接腳與同一邊的鄰居換位置，該邊原有的位置（t、網格 afGridOffset）不變；鎖定的接腳與鎖定的方塊不動；移動的接腳上的線清掉手動路徑重新走線；一次復原。焦點在面板接腳列或在畫布選取接腳時 Alt＋↑↓；拖曳接腳列（名稱、所在邊、刪除鈕以外，含 IN／OUT 標籤；拖曳後不會切換方向）。快速檢查＋unit `pins.order`、`pins.arrange`、`pins.delete`、`core.multimove`；E2E `rename-inplace`、`patch-anchors`。FB5 剩重心法與多輪排列。
 - **2026-12-07 FB7 全部完成**：名稱加序號、數值欄單位、熱區 ≥ 16 px、Alt＋拖曳複製（各一個 commit）。Alt＋拖曳：按住 Alt（Mac Option）拖曳方塊，拖出複本、原方塊不動；多選時整組（含之間的線）一起複製；複製＋移動一次復原；只點不拖或放到其他方塊上則還原；`pasteSet` 拆出 `placeSet`（不 render／commit）。快速檢查＋unit `core.multimove`、`core.clipboard`。**完整驗證通過**（9f25bcb；unit＋golden 388、E2E 80），已推送 `v2-fix`。下一步： FB5 其餘、FB6、FB10、FB12。
 - **2026-12-07 FB7 部分完成（Ctrl＋A、Ctrl＋D、多選加區域框、刪除接腳不確認）**，各一個 commit。**完整驗證通過**（unit＋golden 381、E2E 80；涵蓋 FB2 與這四項）。FB7 剩下：Alt 拖曳複製、~~接點與縮放把手熱區 ≥ 16 px~~（2026-12-07 完成，`67-hit-areas.js`，`hit-areas.test.js`）、~~複製的方塊名稱加序號~~（2026-12-07 完成，`core.clipboard.test.js`）、~~數值欄接受「3.3V」~~（2026-12-07 完成，`66-metric-units.js`，`metric-units.test.js`）。
 - **2026-12-07 發佈 V2.16.3**（使用者要求；`AF_VERSION`；FB1、FB3、FB5 基本、FB7 搜尋、R17i）。完整驗證在 f4a72e2 前通過（unit＋golden 377、E2E 72）；發佈 commit 只改版本與文件：快速檢查＋unit io.roundtrip、golden layout、E2E smoke、start-screen、credit-help。PR [Hugo-eternal/ArchFlow#7](https://github.com/Hugo-eternal/ArchFlow/pull/7) 合併進 `release`（待使用者合併）。
@@ -713,7 +714,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] FB3 新接腳加在同側最後、依建立順序排列
 - [x] FB4 雙擊接腳名稱／線路就地改名（不再新增文字框）；F2／Enter 改名（2026-12-07；L291 `afRenamePin`、L3741–3776；`rename-inplace.spec.js`）
 第二批：編輯
-- [ ] FB5 接腳排序（拖曳、Alt+↑↓）；~~「依連線自動排列」依對側接腳順序~~（基本修正 2026-12-07 完成：網格開啟時也會排序，`pins.arrange.test.js`；重心法、多輪、Alt+↑↓、拖曳排序未做）
+- [ ] FB5 接腳排序（拖曳、Alt+↑↓）；~~「依連線自動排列」依對側接腳順序~~（基本修正 2026-12-07 完成：網格開啟時也會排序，`pins.arrange.test.js`；重心法、多輪未做）；~~Alt+↑↓、面板拖曳排序~~（2026-12-07 完成，`68-pin-order.js`，`pins.order.test.js`）
 - [ ] FB6 屬性面板縮成一屏（區段順序固定、電氣資料兩種檢視共用一份）
 - [x] FB7 快捷與一致性：~~側欄搜尋過濾方塊~~（2026-12-07 完成，`nav.search.test.js`）、~~Ctrl+A 全選方塊~~（2026-12-07 完成，`select-all.spec.js`）、~~Ctrl+D~~（2026-12-07 完成，`core.clipboard.test.js`）／~~Alt 拖曳複製~~（2026-12-07 完成，`core.multimove.test.js`）、~~多選直接加區域框~~（2026-12-07 完成，`frames.test.js`）、~~刪除接腳改可復原通知~~（2026-12-07 完成，`pins.delete.test.js`；通知寫 Ctrl＋Z，沒有按鈕）、~~接點與縮放把手熱區 ≥ 16 px~~（2026-12-07 完成，`hit-areas.test.js`）、~~複製的方塊名稱加序號~~（2026-12-07 完成，`core.clipboard.test.js`）、數值欄接受「3.3V」
 - [ ] FB8 一般方塊的接腳可設為電源型
