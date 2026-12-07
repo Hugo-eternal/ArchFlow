@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+- **FB7（側欄搜尋）** 搜尋會隱藏不符合的方塊。
+  - **之前**：過濾有設 `hidden`，但 L127 的 `display:flex!important` 規則優先，所有方塊仍顯示。
+  - **之後**：該規則加 `:not([hidden])`（中英兩份）。線路清單原本就會過濾。測試 `nav.search.test.js`。
 - **FB3** 新增的接腳依建立順序排列。
   - **之前**：依序加 IN1–IN6 會變成 IN1、IN4、IN6、IN5、IN3、IN2（新接腳先放在該側中間，同分時依隨機 id 排序）。
   - **之後**：新接腳放在同側最後（`afAddFunctionPort` L1239）；`afArrangeIO` 同分時依原本順序（L1270）。網格開與關都一樣。測試 `pins.order.test.js`。
