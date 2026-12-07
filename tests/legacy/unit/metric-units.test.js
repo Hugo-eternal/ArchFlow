@@ -54,4 +54,14 @@ describe('value fields accept units (FB7)', () => {
     expect((await typeInto(app, 'voltage', '1,2345')).stored).toBe('12');
     expect(app.errors).toEqual([]);
   });
+
+  it('CR11: M (mega) is refused with a hint about the lowercase m (2MA was stored as 2,000,000 A)', async () => {
+    const before = (await typeInto(app, 'current', '0.5')).stored;
+    const r = await typeInto(app, 'current', '2MA');
+    expect(r).toMatchObject({ stored: before, invalid: 'true' });
+    expect(await app.eval(() => document.getElementById('pdValue-current').validationMessage)).toContain('小寫');
+    expect((await typeInto(app, 'voltage', '5MV')).invalid).toBe('true');
+    expect(Number((await typeInto(app, 'current', '2mA')).stored)).toBeCloseTo(0.002, 9);
+    expect(app.errors).toEqual([]);
+  });
 });
