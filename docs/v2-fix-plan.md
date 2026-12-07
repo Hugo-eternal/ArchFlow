@@ -326,6 +326,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **2026-12-07 FB4 完成**（使用者：工具評估先不做，接續待辦）。雙擊接腳名稱／線路改為就地改名（依幾何找接腳名稱與線段，因為接腳名稱不接收指標事件、線路第一下就重畫）；F2／Enter 改名選取的方塊名稱、接腳或線路（焦點在輸入框、清單、選單、對話框時不觸發；忽略程式送出的按鍵）。接腳改名共用 `afRenamePin`（面板欄位同一路徑）。行數不變。快速檢查：patches、locales、pack；E2E rename-inplace（新增，未修正時 3 項都失敗）、text-box、selbar、frames-panel、smoke、patch-anchors；unit 與接腳相關 121 項。**完整驗證之後通過**（unit＋golden 377、E2E 78；涵蓋 TB3 與 FB4）。下一步：FB2 或 FB7 其餘（使用者決定）。
 - **2026-12-07 VB1 同時顯示電源與功能**（使用者要求）。`model.afViewBoth`；改 AD2 的實際生效層 `viewEmphasis`（不加包覆層）。快速檢查：patches、locales、pack；unit view-emphasis（新增 VB1）、core.view、export.fnview、core.multiselect；E2E start-screen、terms、patch-anchors。**完整驗證通過**（unit＋golden 378、E2E 78）。
 - **2026-12-07 FB2 完成**。匯出頁面是「投影片框」、框為實際大小且框外有方塊時，按「匯出檔案」先在對話框內詢問：改匯出整張圖（預設焦點）／仍只匯出框內／取消；貼合內容的框不檢查。16:9 投影片框與「PPT 投影片 2560×1440」同值，改頁面時依選項元素選取。快速檢查：patches、locales、pack；E2E slide-export-guard（新增）、slide-frame、svg-fonts、toolbox、patch-anchors、smoke；unit slide.*、export.* 46 項。完整驗證未跑（下一批推送前）。下一步：FB7 其餘。
+- **2026-12-07 R3 完成（已複驗：圖片只存在記憶體的 `afFlowHost.images`，專案檔只有 id）**：`projectData`（L555）加上 `afFlowImages`（只含流程圖用到的圖片）；開檔外層（L2332）在載入設計前把圖片放回對應表；只接受 png／jpeg／gif／webp／bmp 的 data URL，最多 200 張、6 MB；殼層存檔時「圖片只在本次開啟期間保留」的提醒改為隱藏（殼層補丁，anchor `editor .af2-toasts`）。自動暫存同樣帶著圖片（受 4.5 MB 上限）。快速檢查＋unit `flow.images`（新）、`io.roundtrip`、`io.open-transaction`、golden；E2E `patch-anchors`、`autosave`。
 - **2026-12-07 R2 完成**：開檔外層（L2332）的快照加上線路樣式（記憶體與 localStorage 原值），開檔失敗時一併還原；L1009 只接受 `bindings.nodes`／`designs` 與 `catalog` 都是物件的在地化資料，否則不翻譯（以前 `nodes:null` 會讓之後的「新專案＋範例」TypeError）；`afSlide.x／y` 絕對值須 < 1e6（與設計鏡頭相同）；驗證器的內部代碼改成無空白（`pin-ref` 等），開檔對話框改顯示通用句子。名稱綁定（afBindings）在 IIFE 內、只在成功後改寫，不放進快照。快速檢查＋unit `io.open-transaction`（新）、`io.validate`、`io.roundtrip`、slide 系列、`locale.tidy`、golden。
 - **2026-12-07 R1 完成**：每個分頁自己的暫存 key（`archflow-v2-autosave:<分頁>`，分頁 id 存在 sessionStorage，重新整理仍找得到）；分頁以心跳（`archflow-v2-alive:`，7 秒）表示仍開著；啟動時先提供本分頁的暫存，否則提供已關閉分頁中最新的一份（含舊的共用 key），恢復後搬到本分頁並刪除原 key；寫入失敗時刪掉本分頁的舊副本並提示一次。快速檢查＋E2E `autosave-tabs`、`autosave`；unit `core.autosave`。
 - **2026-12-07 FB6、FB10、FB12 刪除**（使用者：編輯區待辦不要了，接續其他項目）。ED1–ED4 未刪，仍等使用者決定順序。下一步：R1（自動暫存）起依序做 R 項。
@@ -680,7 +681,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。
 - [x] R1 自動暫存：每個 session 自己的 key、寫入失敗提示並刪除舊副本（多分頁互刪、容量滿靜默失敗；已複驗）（2026-12-07；`40-autosave.js`，`autosave-tabs.spec.js`）
 - [x] R2 交易式開檔：解析 → 驗證 → 一次寫入；bindings／customStyles 驗證後才寫；afSlide 座標範圍；使用者錯誤類別（已複驗）（2026-12-07；`io.open-transaction.test.js`）
-- [ ] R3 流程圖圖片存進專案檔或存檔時警告
+- [x] R3 流程圖圖片存進專案檔或存檔時警告（2026-12-07：存進專案檔，`41-flow-images.js`，`flow.images.test.js`）
 - [ ] R4 電源檢視淡化線：線名維持 AA、圖例畫實際樣式、匯出可選是否淡化
 - [ ] R5 線名避開線段與方塊框；修正車用範本；「圖面檢查」加重疊檢查
 - [ ] R6 新增方塊依順序由左到右排列
