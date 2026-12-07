@@ -1,6 +1,6 @@
 /**
  * @patch N2
- * @title 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿）
+ * @title 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿）；同名方塊加序號（FB7）
  * @layer engine
  */
 /* N2: copy, cut and paste blocks, parts, text boxes and area frames (Ctrl/Cmd + C, X, V). A frame is copied with the blocks, branch points and text boxes inside it and the wires between them. Pasted items get new ids, land in free space beside the original and are selected; reference designators are renumbered when they would clash. */
@@ -24,14 +24,16 @@ function box(n){const s=size(n);return{x:n.x,y:n.y,w:s.w,h:s.h}}
 function freeOffset(s,from=pasteCount){const g=Number(model.afGrid?.size)||10,step=g*Math.ceil(40/g),rect=r=>({x:r.x,y:r.y,w:r.w,h:r.h}),boxes=[...s.nodes.map(box),...(s.frame?[rect(s.frame)]:[])],others=[...model.nodes.map(box),...(s.frame?(model.afFrames||[]).map(rect):[])],hit=(dx,dy)=>boxes.some(a=>others.some(b=>a.x+dx<b.x+b.w+g&&b.x<a.x+dx+a.w+g&&a.y+dy<b.y+b.h+g&&b.y<a.y+dy+a.h+g));
  for(let k=from+1;k<from+80;k++){const d=k*step;if(!hit(d,d))return{dx:d,dy:d,k}}
  const right=Math.max(0,...others.map(b=>b.x+b.w)),left=Math.min(...boxes.map(b=>b.x),...s.texts.map(t=>t.x),s.frame?s.frame.x:Infinity);return{dx:Math.ceil((right+4*step-left)/g)*g,dy:0,k:from+1}}
+// FB7: a pasted or duplicated block whose name is already on the diagram gets the next free number (MCU → MCU 2, MCU 3)
+function nameFor(name,used){const v=String(name||'').trim();if(!v||!used.has(v))return name;const base=v.replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i}
 function refFor(ref,used){const m=/^([A-Za-z]+)(\d+)$/.exec(ref||'');if(!m||!used.has(ref))return ref;let i=Number(m[2]);while(used.has(m[1]+i))i++;return m[1]+i}
 function pasteClipboard(){if(!clip)return notify(tr('剪貼簿是空的：先選取方塊、文字框或區域框，按 Ctrl＋C 複製。','Nothing to paste: select a block, text box or area frame and press Ctrl+C.'));
  pasteCount=pasteSet(clone(clip),pasteCount,[tr('已貼上 ','Pasted '),tr('；可按復原取消。','; undo removes it.')])}
 // FB7: Ctrl/Cmd + D duplicates the selection beside itself without touching the clipboard (same set and placement as copy + paste)
 function duplicateSelection(){const s=copySet();if(!s){notify(tr('請先選取方塊、文字框或區域框，再按 Ctrl＋D 複製一份。','Select a block, text box or area frame, then press Ctrl+D to duplicate it.'));return false}pasteSet(s,0,[tr('已複製一份 ','Duplicated '),tr('；可按復原取消。','; undo removes it.')]);return true}
 function pasteSet(s,from,[pre,post]){
- const {dx,dy,k}=freeOffset(s,from),nodeMap=new Map(),portMap=new Map(),jMap=new Map(),used=new Set(model.nodes.map(n=>n.ref).filter(Boolean));
- for(const n of s.nodes){const id=uid();nodeMap.set(n.id,id);n.id=id;n.x+=dx;n.y+=dy;delete n.afLocked;const pm=new Map();for(const p of n.ports||[]){const pid=uid();pm.set(p.id,pid);p.id=pid;delete p.afLocked}portMap.set(id,pm);if(n.ref){n.ref=refFor(n.ref,used);used.add(n.ref)}}
+ const {dx,dy,k}=freeOffset(s,from),nodeMap=new Map(),portMap=new Map(),jMap=new Map(),used=new Set(model.nodes.map(n=>n.ref).filter(Boolean)),names=new Set(model.nodes.map(n=>String(n.partNumber||'').trim()).filter(Boolean));
+ for(const n of s.nodes){const id=uid();nodeMap.set(n.id,id);n.id=id;n.x+=dx;n.y+=dy;delete n.afLocked;const pm=new Map();for(const p of n.ports||[]){const pid=uid();pm.set(p.id,pid);p.id=pid;delete p.afLocked}portMap.set(id,pm);if(n.ref){n.ref=refFor(n.ref,used);used.add(n.ref)}if(n.partNumber){n.partNumber=nameFor(n.partNumber,names);names.add(String(n.partNumber).trim())}}
  for(const j of s.junctions){const id=uid();jMap.set(j.id,id);j.id=id;j.x+=dx;j.y+=dy}
  const end=r=>r.junction?{junction:jMap.get(r.junction)}:{node:nodeMap.get(r.node),port:portMap.get(nodeMap.get(r.node))?.get(r.port)};
  for(const e of s.edges){e.id=uid();e.a=end(e.a);e.b=end(e.b);e.manual=Array.isArray(e.manual)?e.manual.map(p=>({x:p.x+dx,y:p.y+dy})):null;for(const key of ['afRouteOnly','afLabelMark','afUnifiedLabel','afGridLocked'])delete e[key]}

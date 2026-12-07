@@ -155,4 +155,19 @@ describe('copy, cut and paste (N2)', () => {
     expect(after.multi).toBe(before.n);
     expect(app.errors).toEqual([]);
   });
+
+  it('FB7: a copy of a named block gets the next free number (MCU → MCU 2, MCU 3); unnamed blocks stay unnamed', async () => {
+    await app.createProject('function');
+    const id = await app.eval(() => { const n = model.nodes[0]; n.partNumber = 'MCU'; model.nodes[1].partNumber = ''; render(); commit(); select({ type: 'node', id: n.id }); return n.id; });
+    await focusCanvas();
+    await key('d');
+    await app.eval(id => select({ type: 'node', id }), id);
+    await focusCanvas();
+    await key('c'); await key('v');
+    const names = await app.eval(() => model.nodes.map(n => n.partNumber).filter(v => /^MCU/.test(v || '')));
+    expect(names).toEqual(['MCU', 'MCU 2', 'MCU 3']);
+    const blank = await app.eval(async () => { const n = model.nodes[1]; select({ type: 'node', id: n.id }); document.activeElement?.blur?.(); window.afClipboard.duplicate(); return model.nodes.find(x => x.id === selection.id).partNumber || ''; });
+    expect(blank).toBe('');
+    expect(app.errors).toEqual([]);
+  });
 });
