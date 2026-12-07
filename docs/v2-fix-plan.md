@@ -325,6 +325,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **2026-12-07 發佈 V2.16.5**（使用者要求，並指示不跑完整驗證；`AF_VERSION`；TB3）。**完整驗證未跑**（上次通過是 V2.16.4）；快速檢查＋E2E toolbox、smoke、start-screen。PR [Hugo-eternal/ArchFlow#9](https://github.com/Hugo-eternal/ArchFlow/pull/9) 合併進 `release`（待使用者合併）。下一步仍是 FB4。
 - **2026-12-07 FB4 完成**（使用者：工具評估先不做，接續待辦）。雙擊接腳名稱／線路改為就地改名（依幾何找接腳名稱與線段，因為接腳名稱不接收指標事件、線路第一下就重畫）；F2／Enter 改名選取的方塊名稱、接腳或線路（焦點在輸入框、清單、選單、對話框時不觸發；忽略程式送出的按鍵）。接腳改名共用 `afRenamePin`（面板欄位同一路徑）。行數不變。快速檢查：patches、locales、pack；E2E rename-inplace（新增，未修正時 3 項都失敗）、text-box、selbar、frames-panel、smoke、patch-anchors；unit 與接腳相關 121 項。**完整驗證之後通過**（unit＋golden 377、E2E 78；涵蓋 TB3 與 FB4）。下一步：FB2 或 FB7 其餘（使用者決定）。
 - **2026-12-07 VB1 同時顯示電源與功能**（使用者要求）。`model.afViewBoth`；改 AD2 的實際生效層 `viewEmphasis`（不加包覆層）。快速檢查：patches、locales、pack；unit view-emphasis（新增 VB1）、core.view、export.fnview、core.multiselect；E2E start-screen、terms、patch-anchors。**完整驗證通過**（unit＋golden 378、E2E 78）。
+- **2026-12-07 FB2 完成**。匯出頁面是「投影片框」、框為實際大小且框外有方塊時，按「匯出檔案」先在對話框內詢問：改匯出整張圖（預設焦點）／仍只匯出框內／取消；貼合內容的框不檢查。16:9 投影片框與「PPT 投影片 2560×1440」同值，改頁面時依選項元素選取。快速檢查：patches、locales、pack；E2E slide-export-guard（新增）、slide-frame、svg-fonts、toolbox、patch-anchors、smoke；unit slide.*、export.* 46 項。完整驗證未跑（下一批推送前）。下一步：FB7 其餘。
 - **2026-12-07 發佈 V2.16.3**（使用者要求；`AF_VERSION`；FB1、FB3、FB5 基本、FB7 搜尋、R17i）。完整驗證在 f4a72e2 前通過（unit＋golden 377、E2E 72）；發佈 commit 只改版本與文件：快速檢查＋unit io.roundtrip、golden layout、E2E smoke、start-screen、credit-help。PR [Hugo-eternal/ArchFlow#7](https://github.com/Hugo-eternal/ArchFlow/pull/7) 合併進 `release`（待使用者合併）。
 - **2026-12-07 FB1、FB3、FB7（側欄搜尋）、FB5（基本）完成並推送 `v2-fix`**（使用者：開始修正、一項一 commit）。**完整驗證通過**（FB5 後，E2E 72 項）。下一步：FB4（雙擊接腳名稱／線路就地改名、F2／Enter），修法見 `docs/fb-review/editor-code-directions.md` 第二節；之後 FB7 其餘、效能 PF1＋PF2。
 - **2026-12-07 R17i 完成並推送 `v2-fix`**（使用者決定：作者姓名移到使用說明；FB9 只保留概念、FB11 不調整）。快速檢查：patches、locales、pack；E2E credit-help（新增）、patch-anchors、narrow-window、shortcut-sheet。完整驗證未跑（只加一個殼層 CSS／說明補丁，未動共用核心；下一批推送前跑）。下一步：等使用者選擇 R／FB／ED／PF 的實作順序（建議見 `docs/fb-review/editor-code-directions.md`）。
@@ -706,7 +707,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 編輯區程式方向（2026-12-05 完成）：三個外部 agent（互動架構、FB 修法、畫布效能）的結果與綜合順序在 `docs/fb-review/editor-code-directions.md`；FB1、FB3、FB5（L1564）、側欄搜尋 CSS（L127）、方向鍵完整 render、dedupe 三次已在原始碼複驗。尚未改程式；2026-12-07 已全部加入待辦（下方「編輯區程式方向」與 R17a–i），順序等使用者決定。
 第一批：錯誤修正（已複驗）
 - [x] FB1 線數 `afLines` 開檔後保留（78 補驗證步驟）＋存檔再開啟測試
-- [ ] FB2 實際大小投影片框外有方塊時，匯出對話框阻擋式提醒（目前靜默裁掉）
+- [x] FB2 實際大小投影片框外有方塊時，匯出對話框阻擋式提醒（目前靜默裁掉）（2026-12-07；`88-slide-export-guard.js`，`slide-export-guard.spec.js`）
 - [x] FB3 新接腳加在同側最後、依建立順序排列
 - [x] FB4 雙擊接腳名稱／線路就地改名（不再新增文字框）；F2／Enter 改名（2026-12-07；L291 `afRenamePin`、L3741–3776；`rename-inplace.spec.js`）
 第二批：編輯
