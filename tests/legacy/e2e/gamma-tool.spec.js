@@ -9,13 +9,13 @@ const FRAME = 'iframe.af2-tool-frame[title="Gamma Tuner"]';
 
 test('Gamma Tuner: listed with the other tools, works inside, closes and keeps its data', async ({ page }) => {
   const { app, errors } = await openIndex(page);
-  // listed: five tiles in each 小工具 section (the start form and the board both have one), Gamma Tuner after
+  // listed: six tiles (five tools + 工具箱) in each 小工具 section (the start form and the board both have one), Gamma Tuner after
   // Pattern Generator; a button in the top bar
   const homes = app.locator('.af2-tools-home'), n = await homes.count();
   expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < n; i++) await expect(homes.nth(i).locator('.af2-tool-tile')).toHaveCount(5);
+  for (let i = 0; i < n; i++) await expect(homes.nth(i).locator('.af2-tool-tile')).toHaveCount(6); // TB1 adds 工具箱 as the sixth card
   const home = app.locator('.af2-tools-home:visible').first();
-  expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner']);
+  expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner', '工具箱']);
   await expect(app.locator('.af2-start-top .af2-tool-entry.is-gamma')).toBeVisible();
 
   // open from the tile; the tool is in ArchFlow mode (close button, no language switch of its own)
