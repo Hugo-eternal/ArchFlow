@@ -1,4 +1,4 @@
-// module: layout — golden for the auto-arrange port (3.37, docs/v3-layout-callgraph.md): V2.10.1's
+// module: layout — golden for the auto-arrange port (3.37, docs/v3-layout-callgraph.md on the v3-refactor branch): V2.10.1's
 // organize engine (RC4) on the golden function / power diagrams and on the starter diagram with
 // scrambled blocks, read from the organize dialog through window.ArchFlowRC4.plan() (the engine is
 // closed over). For each: the V2 project, and for routes mode and layout mode the original (base:

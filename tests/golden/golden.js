@@ -4,8 +4,8 @@
 //
 // The project file is created once from the built-in example (bootstrap) and never
 // regenerated automatically; delete it on purpose to re-bootstrap.
-// Snapshots use Vitest file snapshots: `npx vitest run tests/golden -u` updates them
-// (only for deliberate behaviour changes — record them in CHANGELOG.md).
+// Snapshots use Vitest file snapshots: `npx vitest run -c vitest.legacy.config.js tests/legacy/golden -u` updates them
+// (only for deliberate behaviour changes — record them in CHANGELOG-V2.md).
 import fs from 'node:fs';
 import path from 'node:path';
 
