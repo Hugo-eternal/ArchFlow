@@ -1,6 +1,6 @@
 /**
  * @patch N9b
- * @title 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）
+ * @title 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10）
  * @layer engine
  */
 /* N9b: move the selected blocks together: drag one of them, or use the arrow keys (one grid cell; Shift: five). Wires between them keep their manual paths (shifted); wires to other blocks are re-routed. A move that would overlap another block is undone. */
@@ -28,4 +28,8 @@ function nudgeIds(){if(multi.size>=2)return multiIds();return selection?.type===
 function nudgeGroup(dx,dy){const ids=nudgeIds();if(!ids.length)return false;if(lockedIn(ids)){notify(ids.length>1?tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'):tr('這個方塊已鎖定，無法移動。','This block is locked and cannot move.'));return true}if(!moveCheck(ids,dx,dy)){notify(tr('前方有其他方塊，無法移動。','Another block is in the way.'));return true}applyMove(ids,moveBase(ids),dx,dy);render();commit();paintMulti();if(ids.length===1&&typeof announce==='function'){const n=model.nodes.find(n=>n.id===ids[0]);announce(tr('已移動到 X '+n.x+'，Y '+n.y,'Moved to X '+n.x+', Y '+n.y))}return true}
 window.addEventListener('pointermove',ev=>{if(groupDrag){ev.stopImmediatePropagation();moveGroupDrag(ev)}},true);
 window.addEventListener('pointerup',ev=>{if(groupDrag){ev.stopImmediatePropagation();endGroupDrag(ev)}},true);
+/* CR10: a drag the system interrupts (pointercancel, or the view losing the pointer capture) puts everything back: an Alt-drag copy does not stay on top of the original, and the blocks no longer follow the mouse until the next click */
+function cancelGroupDrag(){const d=groupDrag;if(!d)return;groupDrag=null;try{view.releasePointerCapture(d.pointer)}catch(e){}if(!d.moved&&!d.dup)return;model=d.before;render();paintMulti();notify(d.dup?tr('拖曳中斷，沒有複製。','The drag was interrupted; nothing was copied.'):tr('拖曳中斷，方塊已放回原位。','The drag was interrupted; the blocks are back in place.'))}
+window.addEventListener('pointercancel',ev=>{if(groupDrag&&ev.pointerId===groupDrag.pointer)cancelGroupDrag()},true);
+view.addEventListener('lostpointercapture',ev=>{if(groupDrag&&ev.pointerId===groupDrag.pointer)cancelGroupDrag()});
 window.addEventListener('keydown',ev=>{if(!nudgeIds().length||editingText(ev)||document.querySelector('dialog[open]')||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!k)return;const s=gridStep()*(ev.shiftKey?5:1);if(nudgeGroup(k[0]*s,k[1]*s)){ev.preventDefault();ev.stopImmediatePropagation()}},true);

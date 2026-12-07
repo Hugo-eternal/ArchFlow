@@ -315,7 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-07 程式審查修正 CR8–CR10**（使用者：修 code review 第 1–3 項；清單在「程式審查修正（2026-12-07）」）。CR8 完成：快速檢查 patches、locales、pack；unit metric-units（新增逗號案例）。CR9 完成：快速檢查 patches、locales、pack；unit core.clipboard（新增 CR9，未修正時失敗）。
+- **2026-12-07 程式審查修正 CR8–CR10**（使用者：修 code review 第 1–3 項；清單在「程式審查修正（2026-12-07）」）。CR8 完成：快速檢查 patches、locales、pack；unit metric-units（新增逗號案例）。CR9 完成：快速檢查 patches、locales、pack；unit core.clipboard（新增 CR9，未修正時失敗）。CR10 完成：快速檢查 patches、locales、pack；unit core.multimove（新增 CR10，未修正時失敗；pointercancel 用真的滑鼠拖曳＋送出事件，失去捕捉用送出的 lostpointercapture，因為無頭 Chromium 的 CDP 滑鼠拿不到實際的指標捕捉）、core.clipboard；E2E smoke、select-all。
 - **2026-12-05 功能方塊審查完成**（實務驗證、視覺 mockup、編輯互動、同類工具對標）：彙整與 mockup 在 `docs/fb-review/`，清單 FB1–FB19 在「功能方塊優化」，等使用者決定。已複驗：FB1 線數開檔遺失、FB3 接腳順序、FB4 雙擊誤建文字框、車用範本匯出無接腳名與方向。
 - **2026-12-04 外部稽核完成**（UX、視覺、程式、無障礙與效能四個 agent）：彙整在 `docs/review-2026-12-04.md`，清單 R1–R18 在「外部稽核建議」，等使用者決定順序。V2.16.2 已合併進 `release`（Hugo-eternal/ArchFlow#6）。
 - **2026-12-03 已發佈 V2.16.2**（CR1–CR7）；發佈 PR Hugo-eternal/ArchFlow#6（`v2-fix` → `release`）待使用者合併。
@@ -684,7 +684,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### 程式審查修正（使用者 2026-12-07：修正 code review 第 1–3 項；依編號逐項）
 - [x] CR8 數值欄的逗號是千分位，不當小數點（`1,500mA` 之前存成 1.5 mA）；其他逗號拒絕並提示
 - [x] CR9 貼上／複製的方塊名稱：名稱本身結尾的數字不當序號換掉（`USB 3` 之前變 `USB 2`）
-- [ ] CR10 拖曳方塊被系統中斷（pointercancel／失去指標捕捉）時還原：Alt＋拖曳的複本不留在原位、不再跟著滑鼠
+- [x] CR10 拖曳方塊被系統中斷（pointercancel／失去指標捕捉）時還原：Alt＋拖曳的複本不留在原位、不再跟著滑鼠
 
 ### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
 建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。
