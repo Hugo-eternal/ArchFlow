@@ -31,8 +31,9 @@ function pasteClipboard(){if(!clip)return notify(tr('剪貼簿是空的：先選
  pasteCount=pasteSet(clone(clip),pasteCount,[tr('已貼上 ','Pasted '),tr('；可按復原取消。','; undo removes it.')])}
 // FB7: Ctrl/Cmd + D duplicates the selection beside itself without touching the clipboard (same set and placement as copy + paste)
 function duplicateSelection(){const s=copySet();if(!s){notify(tr('請先選取方塊、文字框或區域框，再按 Ctrl＋D 複製一份。','Select a block, text box or area frame, then press Ctrl+D to duplicate it.'));return false}pasteSet(s,0,[tr('已複製一份 ','Duplicated '),tr('；可按復原取消。','; undo removes it.')]);return true}
-function pasteSet(s,from,[pre,post]){
- const {dx,dy,k}=freeOffset(s,from),nodeMap=new Map(),portMap=new Map(),jMap=new Map(),used=new Set(model.nodes.map(n=>n.ref).filter(Boolean)),names=new Set(model.nodes.map(n=>String(n.partNumber||'').trim()).filter(Boolean));
+// the copies get new ids, move by dx,dy and join the diagram (no render or undo step: the caller does that; FB7 Alt-drag places them at 0,0)
+function placeSet(s,dx,dy){
+ const nodeMap=new Map(),portMap=new Map(),jMap=new Map(),used=new Set(model.nodes.map(n=>n.ref).filter(Boolean)),names=new Set(model.nodes.map(n=>String(n.partNumber||'').trim()).filter(Boolean));
  for(const n of s.nodes){const id=uid();nodeMap.set(n.id,id);n.id=id;n.x+=dx;n.y+=dy;delete n.afLocked;const pm=new Map();for(const p of n.ports||[]){const pid=uid();pm.set(p.id,pid);p.id=pid;delete p.afLocked}portMap.set(id,pm);if(n.ref){n.ref=refFor(n.ref,used);used.add(n.ref)}if(n.partNumber){n.partNumber=nameFor(n.partNumber,names);names.add(String(n.partNumber).trim())}}
  for(const j of s.junctions){const id=uid();jMap.set(j.id,id);j.id=id;j.x+=dx;j.y+=dy}
  const end=r=>r.junction?{junction:jMap.get(r.junction)}:{node:nodeMap.get(r.node),port:portMap.get(nodeMap.get(r.node))?.get(r.port)};
@@ -40,6 +41,9 @@ function pasteSet(s,from,[pre,post]){
  for(const t of s.texts){t.id=uid();t.x+=dx;t.y+=dy}
  if(s.frame){s.frame.id=uid();s.frame.x+=dx;s.frame.y+=dy}
  model.nodes.push(...s.nodes);model.junctions=[...(model.junctions||[]),...s.junctions];model.edges.push(...s.edges);model.texts=[...(model.texts||[]),...s.texts];if(s.frame)model.afFrames=[...(model.afFrames||[]),s.frame];
+}
+function pasteSet(s,from,[pre,post]){
+ const {dx,dy,k}=freeOffset(s,from);placeSet(s,dx,dy);
  render();commit();
  if(s.frame)window.afFrames.select(s.frame.id);else if(s.nodes.length>1)setMulti(s.nodes.map(n=>n.id),{quiet:true});else if(s.nodes.length)select({type:'node',id:s.nodes[0].id});else if(s.texts.length)select({type:'text',id:s.texts[0].id});
  const b=s.nodes[0]?box(s.nodes[0]):s.texts[0]?{x:s.texts[0].x,y:s.texts[0].y,w:s.texts[0].w||0,h:0}:null;if(b&&typeof focusPoint==='function')focusPoint({x:b.x+b.w/2,y:b.y+b.h/2});

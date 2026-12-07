@@ -1,6 +1,6 @@
 /**
  * @patch N9b
- * @title 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）
+ * @title 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）
  * @layer engine
  */
 /* N9b: move the selected blocks together: drag one of them, or use the arrow keys (one grid cell; Shift: five). Wires between them keep their manual paths (shifted); wires to other blocks are re-routed. A move that would overlap another block is undone. */
@@ -11,12 +11,18 @@ function applyMove(ids,base,dx,dy){const set=new Set(ids);for(const n of model.n
  for(const e of model.edges){const inA=set.has(e.a.node),inB=set.has(e.b.node);if(!inA&&!inB)continue;const m=base.manual.get(e.id);if(inA&&inB)e.manual=m?m.map(p=>({x:p.x+dx,y:p.y+dy})):null;else e.manual=null;delete e.afRouteOnly;delete e.afLabelMark}}
 function moveBase(ids){const set=new Set(ids);return{nodes:new Map(model.nodes.filter(n=>set.has(n.id)).map(n=>[n.id,{x:n.x,y:n.y}])),manual:new Map(model.edges.map(e=>[e.id,e.manual?clone(e.manual):null]))}}
 function lockedIn(ids){const set=new Set(ids);return model.nodes.some(n=>set.has(n.id)&&n.afLocked)}
-function startGroupDrag(ev,block){const ids=multiIds();if(lockedIn(ids)){notify(tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'));return}groupDrag={ids,block:block.id,start:point(ev),base:moveBase(ids),before:clone(model),dx:0,dy:0,moved:false,pointer:ev.pointerId};view.setPointerCapture(ev.pointerId)}
+function startGroupDrag(ev,block,ids=multiIds(),extra){if(lockedIn(ids)){notify(tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'));return}groupDrag={ids,block:block.id,start:point(ev),base:moveBase(ids),before:clone(model),dx:0,dy:0,moved:false,pointer:ev.pointerId,...extra};view.setPointerCapture(ev.pointerId)}
+/* FB7: Alt (Option) + drag a block makes a copy and drags the copy; the original stays. With several blocks selected, the whole selection is copied (with the wires between them). Copy and move are one undo step; a click without moving, or a drop on another block, leaves the diagram as it was. */
+function altDuplicateDrag(ev,block){const ids=multi.size>1&&multi.has(block.id)?multiIds():[block.id],set=new Set(ids),before=clone(model),
+ s={frame:null,nodes:clone(model.nodes.filter(n=>set.has(n.id))),junctions:[],texts:[],edges:clone(model.edges.filter(e=>set.has(e.a.node)&&set.has(e.b.node)))},grab=ids.indexOf(block.id);
+ placeSet(s,0,0);render();const copies=s.nodes.map(n=>n.id);if(copies.length>1)setMulti(copies,{quiet:true});
+ startGroupDrag(ev,{id:copies[grab]},copies,{before,dup:true})}
 function moveGroupDrag(ev){const d=groupDrag,p=point(ev),g=gridStep(),dx=Math.round((p.x-d.start.x)/g)*g,dy=Math.round((p.y-d.start.y)/g)*g;if(dx===d.dx&&dy===d.dy)return;d.dx=dx;d.dy=dy;d.moved=d.moved||dx!==0||dy!==0;applyMove(d.ids,d.base,dx,dy);drawEdges()}
 function endGroupDrag(ev){const d=groupDrag;groupDrag=null;try{view.releasePointerCapture(d.pointer)}catch(e){}
+ if(d.dup&&!d.moved){model=d.before;render();paintMulti();notify(tr('按住 Alt 拖曳方塊可複製一份。','Hold Alt and drag a block to copy it.'));return}
  if(!d.moved){clearMulti();select({type:'node',id:d.block});return}
  if(!moveCheck(d.ids,0,0)){model=d.before;render();paintMulti();notify(tr('不能疊在其他方塊上，已放回原位。','Blocks cannot overlap other blocks; the move was undone.'));return}
- render();commit();paintMulti();inspector()}
+ render();commit();if(d.dup){if(d.ids.length>1)setMulti(d.ids,{quiet:true});else{clearMulti();select({type:'node',id:d.block})}notify(tr('已複製 ','Copied ')+tr(d.ids.length+' 個方塊',d.ids.length+' block'+(d.ids.length>1?'s':''))+tr('；可按復原取消。','; undo removes the copy.'))}paintMulti();inspector()}
 /* AU4: the arrow keys also move a single selected block (the keyboard path from the contents list) */
 function nudgeIds(){if(multi.size>=2)return multiIds();return selection?.type==='node'&&model.nodes.some(n=>n.id===selection.id)?[selection.id]:[]}
 function nudgeGroup(dx,dy){const ids=nudgeIds();if(!ids.length)return false;if(lockedIn(ids)){notify(ids.length>1?tr('選取的方塊中有已鎖定的方塊，無法一起移動。','A selected block is locked, so the group cannot move.'):tr('這個方塊已鎖定，無法移動。','This block is locked and cannot move.'));return true}if(!moveCheck(ids,dx,dy)){notify(tr('前方有其他方塊，無法移動。','Another block is in the way.'));return true}applyMove(ids,moveBase(ids),dx,dy);render();commit();paintMulti();if(ids.length===1&&typeof announce==='function'){const n=model.nodes.find(n=>n.id===ids[0]);announce(tr('已移動到 X '+n.x+'，Y '+n.y,'Moved to X '+n.x+', Y '+n.y))}return true}
