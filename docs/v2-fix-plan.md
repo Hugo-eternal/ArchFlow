@@ -315,11 +315,12 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-07 CR11–CR14 全部完成，完整驗證通過**（unit＋golden 396、E2E 81）並推送 `v2-fix`（未發版）。待辦只剩 SF2（待決定）、SF8（先不做）。
 - **2026-12-07 CR14 完成**：快速檢查 patches、locales、pack；E2E slide-export-guard（新增 16:9 尺寸與 4:3 原始大小；刪掉測試裡寫到舊 session 暫存目錄的截圖）、slide-frame、export-dialog、svg-fonts。
 - **2026-12-07 CR13 完成**：Tool Box 開著時 `document.body` 其他子元素設 `inert`（只還原自己設的）。快速檢查 patches、locales、pack；E2E toolbox（新增 CR13，未修正時焦點跑到起始畫面的卡片）、toolbox-divider、gamma-tool、tools、start-screen、patch-anchors。
 - **2026-12-07 CR12 完成**：快速檢查 patches、locales、pack；unit metric-units（新增 CR12：μ、µ、u）。
 - **2026-12-07 CR11 完成**（使用者：也修 code review 第 4–7 項，CR11–CR14）：快速檢查 patches、locales、pack；unit metric-units（新增 CR11，未修正時存成 2000000）。
-- **2026-12-07 程式審查修正 CR8–CR10**（使用者：修 code review 第 1–3 項；清單在「程式審查修正（2026-12-07）」）。CR8 完成：快速檢查 patches、locales、pack；unit metric-units（新增逗號案例）。CR9 完成：快速檢查 patches、locales、pack；unit core.clipboard（新增 CR9，未修正時失敗）。CR10 完成：快速檢查 patches、locales、pack；unit core.multimove（新增 CR10，未修正時失敗；pointercancel 用真的滑鼠拖曳＋送出事件，失去捕捉用送出的 lostpointercapture，因為無頭 Chromium 的 CDP 滑鼠拿不到實際的指標捕捉）、core.clipboard；E2E smoke、select-all。**完整驗證通過**（CR10 後；unit＋golden 394、E2E 80）並推送 `v2-fix`（未發版）。待辦只剩 SF2（待決定）、SF8（先不做）；code review 第 4–7 項（2MA、希臘 μ、Tool Box 焦點、FB2 改匯出整張圖的尺寸）未做，等使用者決定。
+- **2026-12-07 程式審查修正 CR8–CR10**（使用者：修 code review 第 1–3 項；清單在「程式審查修正（2026-12-07）」）。CR8 完成：快速檢查 patches、locales、pack；unit metric-units（新增逗號案例）。CR9 完成：快速檢查 patches、locales、pack；unit core.clipboard（新增 CR9，未修正時失敗）。CR10 完成：快速檢查 patches、locales、pack；unit core.multimove（新增 CR10，未修正時失敗；pointercancel 用真的滑鼠拖曳＋送出事件，失去捕捉用送出的 lostpointercapture，因為無頭 Chromium 的 CDP 滑鼠拿不到實際的指標捕捉）、core.clipboard；E2E smoke、select-all。**完整驗證通過**（CR10 後；unit＋golden 394、E2E 80）並推送 `v2-fix`（未發版）。之後使用者要求再修第 4–7 項（CR11–CR14，見上方）。
 - **2026-12-05 功能方塊審查完成**（實務驗證、視覺 mockup、編輯互動、同類工具對標）：彙整與 mockup 在 `docs/fb-review/`，清單 FB1–FB19 在「功能方塊優化」，等使用者決定。已複驗：FB1 線數開檔遺失、FB3 接腳順序、FB4 雙擊誤建文字框、車用範本匯出無接腳名與方向。
 - **2026-12-04 外部稽核完成**（UX、視覺、程式、無障礙與效能四個 agent）：彙整在 `docs/review-2026-12-04.md`，清單 R1–R18 在「外部稽核建議」，等使用者決定順序。V2.16.2 已合併進 `release`（Hugo-eternal/ArchFlow#6）。
 - **2026-12-03 已發佈 V2.16.2**（CR1–CR7）；發佈 PR Hugo-eternal/ArchFlow#6（`v2-fix` → `release`）待使用者合併。
