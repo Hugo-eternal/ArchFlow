@@ -318,6 +318,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **2026-12-05 功能方塊審查完成**（實務驗證、視覺 mockup、編輯互動、同類工具對標）：彙整與 mockup 在 `docs/fb-review/`，清單 FB1–FB19 在「功能方塊優化」，等使用者決定。已複驗：FB1 線數開檔遺失、FB3 接腳順序、FB4 雙擊誤建文字框、車用範本匯出無接腳名與方向。
 - **2026-12-04 外部稽核完成**（UX、視覺、程式、無障礙與效能四個 agent）：彙整在 `docs/review-2026-12-04.md`，清單 R1–R18 在「外部稽核建議」，等使用者決定順序。V2.16.2 已合併進 `release`（Hugo-eternal/ArchFlow#6）。
 - **2026-12-03 已發佈 V2.16.2**（CR1–CR7）；發佈 PR Hugo-eternal/ArchFlow#6（`v2-fix` → `release`）待使用者合併。
+- **2026-12-07 R17i 完成並推送 `v2-fix`**（使用者決定：作者姓名移到使用說明；FB9 只保留概念、FB11 不調整）。快速檢查：patches、locales、pack；E2E credit-help（新增）、patch-anchors、narrow-window、shortcut-sheet。完整驗證未跑（只加一個殼層 CSS／說明補丁，未動共用核心；下一批推送前跑）。下一步：等使用者選擇 R／FB／ED／PF 的實作順序（建議見 `docs/fb-review/editor-code-directions.md`）。
 - **2026-12-03 程式審查修正 CR1–CR7 完成並推送 `v2-fix`**（清單在「程式審查修正」；未發版）。完整驗證通過（見「最後通過的驗證」）。CR1 完成，快速檢查：patches、locales、pack；unit slide.fix（新增滿紀錄案例）、slide.frame、block.pins、arrange.compact。CR2 完成，快速檢查：patches、locales、pack；E2E gamma-vlc-order（新增雙向）、gamma-tool、patch-anchors。CR3 完成，快速檢查：patches、locales、pack；unit slide.fix（新增無文字案例）、slide.frame。CR4 完成（`slideKeepPlace`），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、io.roundtrip；E2E slide-frame。CR5 完成（`slideMemo`／`slideSig`；100 方塊重畫 224 → 0.4 ms），快速檢查：patches、locales、pack；unit slide.frame（新增）、slide.fix、templates.slide、lcd.module、export.legend；E2E slide-frame、export-dialog。CR6 完成，快速檢查：patches、locales、pack；unit arrange.compact（新增）、slide.fix、templates.slide；E2E slide-frame。CR7 完成，快速檢查：patches、locales、pack；unit block.pins、slide.fix、templates.slide。下一步：完整驗證後推送（未發版）。完整驗證未跑（全部完成後推送前跑）。
 - **完整驗證第一次失敗（SF3–SF9 後）**：`frames` F1（框住全部方塊的區域框，名稱標籤被說明文字蓋住，拖不動）與 `lcd.module`（插入位置因標題改變，40 吋放大撞到電源方塊被拒，後續兩項連鎖失敗）。都由 SF6 造成：標題改放最上緣 −126／−90（標籤讓開）；`lcd.module` 面板測試先把模組移到空處再放大（預期值不變）。
 - **2026-12-03 分支規則**（使用者）：建立 `V2-fix_test`；以後不再新增分支，直接在 `v2-fix` 提交推送（見 CLAUDE.md「分支」）。PR #5（`claude/tender-hawking-pphfsj` → `release`）已合併，該分支已刪除。
@@ -685,11 +686,11 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
   - [ ] R17f 復原訊息說明復原了什麼
   - [ ] R17g 開檔前提示改用自訂對話框並提供「先儲存」
   - [ ] R17h 選取線路時面板標題顯示線名
-  - [ ] R17i 狀態列右下的作者姓名（「貢獻者 GuoWei Chiu」，`afCredit` L1044）：保留或移到說明（待使用者決定）
+  - [x] R17i 作者姓名從狀態列移到使用說明底部的「關於」（使用者 2026-12-07 決定；`38-credit-help.js`）
 - [ ] R18 可維護性（en 由 zh 產生、惡意輸入與多分頁回歸測試、空 catch）
 
 ### 功能方塊優化（2026-12-05，四個獨立 agent 審查；細節 `docs/fb-review/README.md`；**順序與 FB9–FB11 等使用者決定**）
-**待使用者決定（2026-12-05 使用者：先記錄，尚未回覆）**：
+**使用者決定（2026-12-07）**：方塊樣式 B 變更太大，只保留概念、不實作（FB9）；功能檢視的電源線不調整（FB11）；作者姓名移到說明（R17i，已完成）。原本待決定的內容：
 1. 方塊視覺是否採用 B（`docs/fb-review/mock-B.png`：類別頁首、白底、接腳名框內、箭頭、／n、匯出附圖例）；採用會推翻 BD1 預設並修改 DESIGN.md 圖面字級。
 2. 功能檢視的電源線：完全隱藏或完整顯示（取代 30% 透明虛線）。
 3. 順序建議：先 FB1–FB4（已複驗的錯誤），再 FB5–FB7，最後依 1、2 做外觀。
@@ -705,9 +706,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [ ] FB7 快捷與一致性：側欄搜尋過濾方塊、Ctrl+A 全選方塊、Ctrl+D／Alt 拖曳複製、多選直接加區域框、刪除接腳改可復原通知、接點與縮放把手熱區 ≥ 16 px、複製的方塊名稱加序號、數值欄接受「3.3V」
 - [ ] FB8 一般方塊的接腳可設為電源型
 第三批：輸出與外觀（需決定）
-- [ ] FB9 方塊視覺方向 B（類別頁首、白底、接腳名框內、箭頭、／n、相連圓點、匯出附圖例）——會推翻 BD1 預設、改 DESIGN.md 圖面字級
+- ~~FB9~~ 不實作（使用者 2026-12-07：變更太大，保留概念）：方塊視覺方向 B（類別頁首、白底、接腳名框內、箭頭、／n、相連圓點、匯出附圖例）——會推翻 BD1 預設、改 DESIGN.md 圖面字級
 - [ ] FB10 線名避開接腳名、線段與方塊框（併 R5）
-- [ ] FB11 功能檢視的電源線：全隱藏或全強度（取代 30% 虛線，併 R4）
+- ~~FB11~~ 不調整（使用者 2026-12-07）：功能檢視的電源線維持 30% 虛線
 - [ ] FB12 依區域框／選取範圍拆成多張投影片匯出（SF2）；「調到投影片可讀」後框外仍有內容時建議拆頁
 第四批：工程語意
 - [ ] FB13 差動對與 lane 數成為正式屬性
