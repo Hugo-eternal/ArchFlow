@@ -10726,7 +10726,8 @@ function freeOffset(s,from=pasteCount){const g=Number(model.afGrid?.size)||10,st
  for(let k=from+1;k<from+80;k++){const d=k*step;if(!hit(d,d))return{dx:d,dy:d,k}}
  const right=Math.max(0,...others.map(b=>b.x+b.w)),left=Math.min(...boxes.map(b=>b.x),...s.texts.map(t=>t.x),s.frame?s.frame.x:Infinity);return{dx:Math.ceil((right+4*step-left)/g)*g,dy:0,k:from+1}}
 // FB7: a pasted or duplicated block whose name is already on the diagram gets the next free number (MCU → MCU 2, MCU 3)
-function nameFor(name,used){const v=String(name||'').trim();if(!v||!used.has(v))return name;const base=v.replace(/\s+\d+$/,'');let i=2;while(used.has(base+' '+i))i++;return base+' '+i}
+// CR9: a number at the end counts as such a copy number only when the name without it, or another numbered copy, is on the diagram; otherwise it belongs to the name (USB 3 → USB 3 2, not USB 2)
+function nameFor(name,used){const v=String(name||'').trim();if(!v||!used.has(v))return name;const m=/^(.*\S)\s+\d+$/.exec(v),copyOf=b=>u=>u!==v&&u.startsWith(b+' ')&&/^\d+$/.test(u.slice(b.length+1)),base=m&&(used.has(m[1])||[...used].some(copyOf(m[1])))?m[1]:v;let i=2;while(used.has(base+' '+i))i++;return base+' '+i}
 function refFor(ref,used){const m=/^([A-Za-z]+)(\d+)$/.exec(ref||'');if(!m||!used.has(ref))return ref;let i=Number(m[2]);while(used.has(m[1]+i))i++;return m[1]+i}
 function pasteClipboard(){if(!clip)return notify(tr('剪貼簿是空的：先選取方塊、文字框或區域框，按 Ctrl＋C 複製。','Nothing to paste: select a block, text box or area frame and press Ctrl+C.'));
  pasteCount=pasteSet(clone(clip),pasteCount,[tr('已貼上 ','Pasted '),tr('；可按復原取消。','; undo removes it.')])}
