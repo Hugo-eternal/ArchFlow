@@ -1,13 +1,14 @@
 /**
  * @patch TB1
- * @title 工具箱：收納小應用（第一個是 PCB 線寬計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕
+ * @title Toolbox（工具箱）：收納小應用（第一個是 PCB 線寬計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕
  * @layer shell
  * @anchor start .af2-tools-home .af2-tool-tile
  * @anchor start .af2-start-top .af2-tool-entry
  * @embed PCB_TRACE_HTML legacy/tools/pcb-trace-width.html
  */
-// The toolbox is one tool window (the shell's .af2-tool-scrim / .af2-tooldlg classes) with its own title bar, a list
-// of small apps on the left and the chosen app on the right. Each app is a page in legacy/tools/ embedded with @embed
+// The toolbox is one tool window (the shell's .af2-tool-scrim / .af2-tooldlg classes). Its title bar holds the name
+// "Toolbox" (English in both languages, like the other tools), one tab per app (icon + name, ←/→ to move) and ×;
+// the chosen app gets the whole window below. Each app is a page in legacy/tools/ embedded with @embed
 // and shown in its own iframe (loaded on first use, kept while ArchFlow is open, so its inputs stay).
 // To add an app: put its page in legacy/tools/, add an @embed line above and one entry to TOOLBOX_APPS.
 // Apps read window.parent.afToolboxHost.lang and may define window.afSetLang(lang) to follow language changes.
@@ -16,7 +17,7 @@ const TOOLBOX_APPS = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1"/><path d="M8 12h8"/><path d="M12 5v3M12 16v3"/></svg>',
     html: () => PCB_TRACE_HTML },
 ];
-const TOOLBOX = { name: ['工具箱', 'Toolbox'], desc: ['小應用合集：PCB 線寬計算等', 'Small apps: PCB trace width and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬計算。', 'Small calculators and helpers in one place, such as PCB trace width.'] };
+const TOOLBOX = { name: ['Toolbox', 'Toolbox'], desc: ['小應用合集：PCB 線寬計算等', 'Small apps: PCB trace width and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬計算。', 'Small calculators and helpers in one place, such as PCB trace width.'] };
 const TOOLBOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/><path d="M10 12v2h4v-2"/></svg>';
 const TB_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 let toolboxOpener = null, toolboxApp = TOOLBOX_APPS[0].id;
@@ -25,7 +26,7 @@ window.afToolboxHost = { get lang() { return EN() ? 'en' : 'zh'; }, close: () =>
 function toolboxScrim() {
   let s = document.getElementById('v2fToolboxScrim'); if (s) return s;
   s = document.createElement('div'); s.id = 'v2fToolboxScrim'; s.className = 'af2-tool-scrim'; s.hidden = true;
-  s.innerHTML = '<div class="af2-tooldlg is-toolbox" role="dialog" aria-modal="true"><div class="v2f-tb-top"><span class="v2f-tb-icon">' + TOOLBOX_ICON + '</span><span class="v2f-tb-title"></span><span class="v2f-tb-count"></span><span class="v2f-tb-grow"></span><button type="button" class="v2f-tb-close">' + TB_CLOSE + '</button></div><div class="v2f-tb-body"><nav class="v2f-tb-nav"></nav><div class="v2f-tb-stage"></div></div></div>';
+  s.innerHTML = '<div class="af2-tooldlg is-toolbox" role="dialog" aria-modal="true"><div class="v2f-tb-top"><span class="v2f-tb-icon">' + TOOLBOX_ICON + '</span><span class="v2f-tb-title"></span><div class="v2f-tb-tabs" role="tablist"></div><span class="v2f-tb-grow"></span><button type="button" class="v2f-tb-close">' + TB_CLOSE + '</button></div><div class="v2f-tb-stage" role="tabpanel"></div></div>';
   s.addEventListener('pointerdown', e => { if (e.target === s) closeToolbox(); });
   s.querySelector('.v2f-tb-close').addEventListener('click', closeToolbox);
   s.addEventListener('keydown', toolboxEsc);
@@ -34,22 +35,28 @@ function toolboxScrim() {
 function toolboxTexts() {
   const s = toolboxScrim(), d = s.querySelector('[role=dialog]');
   d.setAttribute('aria-label', tr(...TOOLBOX.name)); s.querySelector('.v2f-tb-title').textContent = tr(...TOOLBOX.name);
-  s.querySelector('.v2f-tb-count').textContent = tr(TOOLBOX_APPS.length + ' 個小應用', TOOLBOX_APPS.length + (TOOLBOX_APPS.length > 1 ? ' apps' : ' app'));
   s.querySelector('.v2f-tb-close').setAttribute('aria-label', tr('關閉工具箱', 'Close the toolbox'));
-  const nav = s.querySelector('.v2f-tb-nav'); nav.setAttribute('aria-label', tr('小應用', 'Apps'));
-  if (!nav.children.length) for (const a of TOOLBOX_APPS) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'v2f-tb-app'; b.dataset.app = a.id;
-    b.innerHTML = '<span class="v2f-tb-app-icon">' + a.icon + '</span><span class="v2f-tb-app-text"><strong></strong><small></small></span>';
-    b.addEventListener('click', () => showToolboxApp(a.id)); nav.append(b);
+  const tabs = s.querySelector('.v2f-tb-tabs'); tabs.setAttribute('aria-label', tr('小應用', 'Apps'));
+  if (!tabs.children.length) {
+    for (const a of TOOLBOX_APPS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'v2f-tb-app'; b.setAttribute('role', 'tab'); b.dataset.app = a.id;
+      b.innerHTML = '<span class="v2f-tb-app-icon">' + a.icon + '</span><span class="v2f-tb-app-name"></span>';
+      b.addEventListener('click', () => showToolboxApp(a.id)); tabs.append(b);
+    }
+    tabs.addEventListener('keydown', ev => { // ←/→/Home/End move between apps (tab pattern)
+      const list = [...tabs.children], i = list.indexOf(document.activeElement); if (i < 0) return;
+      const j = ev.key === 'ArrowRight' ? (i + 1) % list.length : ev.key === 'ArrowLeft' ? (i - 1 + list.length) % list.length : ev.key === 'Home' ? 0 : ev.key === 'End' ? list.length - 1 : -1;
+      if (j < 0) return; ev.preventDefault(); list[j].focus(); showToolboxApp(list[j].dataset.app);
+    });
   }
-  for (const b of nav.children) { const a = TOOLBOX_APPS.find(x => x.id === b.dataset.app); b.querySelector('strong').textContent = tr(...a.name); b.querySelector('small').textContent = tr(...a.desc); }
+  for (const b of tabs.children) { const a = TOOLBOX_APPS.find(x => x.id === b.dataset.app); b.querySelector('.v2f-tb-app-name').textContent = tr(...a.name); b.title = tr(...a.desc); }
 }
 function showToolboxApp(id) {
   const s = toolboxScrim(), a = TOOLBOX_APPS.find(x => x.id === id) || TOOLBOX_APPS[0]; toolboxApp = a.id;
-  for (const b of s.querySelectorAll('.v2f-tb-app')) { if (b.dataset.app === a.id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  for (const b of s.querySelectorAll('.v2f-tb-app')) { const on = b.dataset.app === a.id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
   const stage = s.querySelector('.v2f-tb-stage'); let f = stage.querySelector(`iframe[data-app="${a.id}"]`);
   if (!f) { f = document.createElement('iframe'); f.className = 'af2-tool-frame'; f.dataset.app = a.id; f.srcdoc = a.html(); f.addEventListener('load', () => { try { f.contentWindow.addEventListener('keydown', toolboxEsc); } catch (e) { /* ignore */ } }); stage.append(f); }
-  f.title = tr(...a.name);
+  f.title = tr(...a.name); stage.setAttribute('aria-label', tr(...a.name));
   for (const x of stage.querySelectorAll('iframe')) x.hidden = x !== f;
   try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ }
   return f;
@@ -57,7 +64,7 @@ function showToolboxApp(id) {
 function openToolbox(id) {
   const s = toolboxScrim(); toolboxOpener = document.activeElement; toolboxTexts();
   const f = showToolboxApp(id || toolboxApp); s.hidden = false;
-  requestAnimationFrame(() => { try { s.querySelector('.v2f-tb-app[aria-current]')?.focus(); } catch (e) { /* ignore */ } });
+  requestAnimationFrame(() => { try { s.querySelector('.v2f-tb-app[aria-selected=true]')?.focus(); } catch (e) { /* ignore */ } });
   return f;
 }
 function closeToolbox() { const s = document.getElementById('v2fToolboxScrim'); if (!s || s.hidden) return; s.hidden = true; try { toolboxOpener?.focus?.({ preventScroll: true }); } catch (e) { /* ignore */ } }
@@ -94,16 +101,15 @@ toolboxEntries();
   '.af2-tooldlg.is-toolbox{display:flex;flex-direction:column;background:#F3F5F8}' +
   '.v2f-tb-top{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 18px;background:#fff;border-bottom:1px solid #E1E7EE}' +
   '.v2f-tb-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#EEEBF8;color:#5E4FA8;flex:none}.v2f-tb-icon svg{width:16px;height:16px}' +
-  '.v2f-tb-title{font-size:18px;font-weight:700;letter-spacing:-.2px;color:#14202C}.v2f-tb-count{font-size:12px;color:#5B6B7C;font-variant-numeric:tabular-nums}.v2f-tb-grow{flex:1}' +
-  '.v2f-tb-close{width:32px!important;height:32px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border:0!important;border-radius:6px!important;background:transparent!important;cursor:pointer;color:#5B6B7C!important}.v2f-tb-close:hover{background:#EEF2F6!important;color:#14202C!important}.v2f-tb-close svg{width:18px!important;height:18px!important}' +
-  '.v2f-tb-body{flex:1;min-height:0;display:grid;grid-template-columns:240px minmax(0,1fr)}' +
-  '.v2f-tb-nav{background:#fff;border-right:1px solid #E1E7EE;padding:12px 10px;display:flex;flex-direction:column;gap:4px;overflow:auto}' +
-  '.v2f-tb-app{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:8px;background:none;cursor:pointer;color:#14202C;font:inherit}' +
-  '.v2f-tb-app:hover{background:#F1F4F8}.v2f-tb-app[aria-current]{background:#E7EFF7;border-color:#C9DAEA}' +
+  '.v2f-tb-title{font-size:16px;font-weight:700;letter-spacing:-.2px;color:#14202C;white-space:nowrap;padding-right:14px;margin-right:4px;border-right:1px solid #E1E7EE;line-height:28px}.v2f-tb-grow{flex:1}' +
+  '.v2f-tb-close{width:32px!important;height:32px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border:0!important;border-radius:6px!important;background:transparent!important;cursor:pointer;color:#5B6B7C!important;flex:none}.v2f-tb-close:hover{background:#EEF2F6!important;color:#14202C!important}.v2f-tb-close svg{width:18px!important;height:18px!important}' +
+  // app tabs: the segmented look of the tools' own tabs (Gamma Tuner), each with its icon; they scroll when there are many
+  '.v2f-tb-tabs{display:flex;gap:2px;background:#EEF2F6;border-radius:9px;padding:3px;min-width:0;overflow-x:auto;scrollbar-width:none}.v2f-tb-tabs::-webkit-scrollbar{display:none}' +
+  '.v2f-tb-app{display:inline-flex!important;align-items:center;gap:7px;height:30px!important;min-height:0!important;padding:0 12px 0 8px!important;border:0!important;border-radius:7px!important;background:none!important;cursor:pointer;color:#4A5B6C!important;font:500 13px/1 inherit!important;white-space:nowrap;flex:none;box-shadow:none!important}' +
+  '.v2f-tb-app:hover{color:#14202C!important;background:rgba(255,255,255,.55)!important}.v2f-tb-app[aria-selected=true]{background:#fff!important;color:#14202C!important;font-weight:600!important;box-shadow:0 1px 2px rgba(15,24,33,.12)!important}' +
   '.v2f-tb-app:focus-visible,.v2f-tb-close:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}' +
-  '.v2f-tb-app-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#F4EADC;color:#7A4A12;flex:none}.v2f-tb-app-icon svg{width:16px;height:16px}' +
-  '.v2f-tb-app-text{display:flex;flex-direction:column;gap:2px;min-width:0}.v2f-tb-app-text strong{font-size:13px;font-weight:600}.v2f-tb-app-text small{font-size:12px;color:#5B6B7C;line-height:1.4}' +
-  '.v2f-tb-stage{min-width:0;min-height:0;position:relative}.v2f-tb-stage iframe{position:absolute;inset:0}' +
-  '@media (max-width:760px){.v2f-tb-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.v2f-tb-nav{flex-direction:row;border-right:0;border-bottom:1px solid #E1E7EE;padding:8px}.v2f-tb-app small{display:none}}';
+  '.v2f-tb-app-icon{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:#F4EADC;color:#7A4A12;flex:none}.v2f-tb-app-icon svg{width:13px;height:13px}' +
+  '.v2f-tb-stage{flex:1;min-width:0;min-height:0;position:relative}.v2f-tb-stage iframe{position:absolute;inset:0}' +
+  '@media (max-width:640px){.v2f-tb-top{padding:0 8px 0 12px;gap:8px}.v2f-tb-icon{display:none}.v2f-tb-title{padding-right:10px}}';
   document.head.append(css); }
 window.afToolbox = { open: openToolbox, close: closeToolbox, isOpen: () => !document.getElementById('v2fToolboxScrim')?.hidden, apps: () => TOOLBOX_APPS.map(a => a.id), frame: id => document.querySelector(`#v2fToolboxScrim iframe[data-app="${id || toolboxApp}"]`) };
