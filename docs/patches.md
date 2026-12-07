@@ -10,7 +10,7 @@
 | CORE | 引擎 | 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字 | `legacy/patches/00-core.js` | — |
 | M6 | 引擎 | 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）；「同時顯示電源與功能」開關（VB1） | `legacy/patches/10-view-switch.js` | — |
 | B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
-| N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框 | `legacy/patches/30-clipboard.js` | — |
+| N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿） | `legacy/patches/30-clipboard.js` | — |
 | N2b | 殼層 | 工具列「復原、重做」旁的剪下、複製、貼上按鈕 | `legacy/patches/31-clipboard-buttons.js` | editor: `.af2-cmdbar .af2-group[data-group="history"]` |
 | S2 | 殼層 | 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置 | `legacy/patches/32-selbar-placement.js` | selected: `.af2-selbar`<br>selected: `.zoomtools` |
 | S3 | 殼層 | 右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布） | `legacy/patches/33-context-menu.js` | menu: `[role=menu].af2-ctx`<br>menu: `[role=menu].af2-ctx .af2-menu-item .af2-menu-label` |
