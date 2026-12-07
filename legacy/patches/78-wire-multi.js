@@ -44,3 +44,11 @@ afDrawPost.push(function wireMultiStep(r) { drawWireMulti(); return r; });
 { const css = document.createElement('style'); css.textContent = '#inspector .v2f-lines{display:flex;align-items:center;gap:8px;min-width:0}#inspector .v2f-lines-input{width:56px!important;flex:none}.v2f-lines-hint{font-size:11px;color:var(--af-muted,#6b7c8c);line-height:1.3}'; document.head.append(css); }
 window.afSetWireLines = setWireLines;
 window.afWireLines = { get: id => wireLines(model.edges.find(x => x.id === id)), set: setWireLines };
+// FB1: validateDiagram rebuilds each edge, so the count was dropped when a project was opened or an autosave restored.
+afValidatePost[afValidatePost.length] = function wireLinesStep(__r, raw) {
+  if (raw && !raw.schedule && Array.isArray(raw.edges) && Array.isArray(__r?.edges)) {
+    const byId = new Map(raw.edges.filter(x => x && x.id != null).map(x => [x.id, x]));
+    for (const e of __r.edges) { const n = wireLines(byId.get(e.id)); if (n >= 2) e.afLines = n; }
+  }
+  return __r;
+};

@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+- **FB1** 線數（`afLines`）開檔後保留。
+  - **之前**：存檔有線數，重新開檔或還原自動暫存後全部變回 1、斜線記號消失（驗證時重建線路物件丟掉了欄位）。
+  - **之後**：`78-wire-multi.js` 新增驗證步驟 `wireLinesStep`，2–99 的線數會保留。測試 `wire-multi.test.js`（存檔再開啟）。
 - **R17i** 作者姓名從狀態列移到使用說明（使用者 2026-12-07 決定）。
   - **之前**：編輯畫面狀態列右下（以及流程圖設計的狀態列）一直顯示「GuoWei Chiu」。
   - **之後**：狀態列不再顯示；「?」→「開啟完整使用說明」底部新增「關於」：`ArchFlow 版本 · 作者 GuoWei Chiu`（英文介面為 About／Author）。起始畫面的署名不變。補丁 `legacy/patches/38-credit-help.js`；測試 `tests/legacy/e2e/credit-help.spec.js`。
