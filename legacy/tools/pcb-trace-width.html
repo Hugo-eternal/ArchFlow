@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCB 線寬計算</title>
+<style>
+/* ArchFlow toolbox app (工具箱): same tokens, cards, fields and segmented buttons as Gamma Tuner / EDID Generator.
+   The toolbox window draws the title bar and close button; this page is the content only.
+   Left: inputs. Right: three numbers, a to-scale drawing of the trace (IPC minimum dashed), the current table. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--line2:#DCE3EA;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
+  --pri:#2B5C8A;--pri-soft:#E7EFF7;--cu:#B86A12;--cu-soft:#F4EADC;--ok:#1D6B43;--ok-soft:#E6F4EC;--bad:#A3321F;--bad-soft:#FDECEA}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.num,table,.val{font-variant-numeric:tabular-nums}
+main{min-height:100%;display:grid;grid-template-columns:clamp(280px,28vw,340px) minmax(0,1fr)}
+aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 16px 28px;display:flex;flex-direction:column;gap:22px}
+.sec>h3{font-size:13px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld>label{font-size:12.5px;color:var(--muted)}
+.inrow{display:flex;align-items:center;gap:8px}
+.inrow .unit{color:var(--muted);font-size:13px;white-space:nowrap}
+input.txt{height:32px;border:1px solid var(--field);border-radius:7px;padding:0 9px;background:#fff;width:110px;text-align:right}
+input.txt:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
+input.txt[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+input[type=range]{width:100%;accent-color:var(--pri);margin:2px 0 0}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;height:28px;padding:0 8px;border-radius:6px;cursor:pointer;color:#4A5B6C;font-size:13px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.hint{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+details .stack{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.content{padding:18px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card-h h2{font-size:14px;font-weight:600;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{padding:14px 16px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .val{font-size:24px;font-weight:700;line-height:1.25;margin-top:4px;white-space:nowrap}
+.stat .val small{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px}
+.stat.main .val{font-size:30px;color:var(--pri)}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.fig{position:relative;height:230px;background:#fff;border-radius:0 0 10px 10px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:8px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.legend .cu{background:var(--cu)}.legend .ipc{border:1.5px dashed var(--pri);height:10px}
+.sum{margin:0;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.sum b{color:var(--ink)}.sum .warn{color:var(--bad);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:right;padding:7px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;font-weight:600;color:var(--muted);background:#F7F9FB}
+tbody tr:last-child td{border-bottom:0}
+tr.on td{background:var(--pri-soft);font-weight:600}
+td.low{color:var(--bad)}
+.note{font-size:12px;color:var(--muted);margin:0;line-height:1.6;max-width:80ch}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.stats{grid-template-columns:minmax(0,1fr)}.content{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+  <aside class="side">
+    <section class="sec">
+      <h3 data-t="輸入|Inputs"></h3>
+      <div class="fld">
+        <label for="cur" data-t="電流|Current"></label>
+        <div class="inrow"><input class="txt num" type="number" id="cur" min="0.01" step="0.1" value="2" inputmode="decimal"><span class="unit">A</span></div>
+        <input type="range" id="curR" min="0.1" max="10" step="0.1" value="2" data-a="電流滑桿|Current slider">
+      </div>
+    </section>
+    <section class="sec">
+      <div class="fld">
+        <label for="oz" data-t="銅厚|Copper weight"></label>
+        <div class="inrow"><input class="txt num" type="number" id="oz" min="0.25" step="0.5" value="1" inputmode="decimal"><span class="unit">oz <span id="um"></span></span></div>
+        <div class="seg" id="ozc" role="group" data-a="常用銅厚|Common copper weights"></div>
+      </div>
+    </section>
+    <section class="sec">
+      <div class="fld">
+        <label for="base" data-t="安全規則：1 oz、1 A 的線寬|Rule: width for 1 A at 1 oz"></label>
+        <div class="inrow"><input class="txt num" type="number" id="base" min="0.1" step="0.1" value="1" inputmode="decimal"><span class="unit">mm</span></div>
+        <p class="hint" data-t="線寬 = 電流 × 規則線寬 ÷ 銅厚，維持相同的銅截面積。|Width = current × rule width ÷ copper weight, keeping the same copper cross-section."></p>
+      </div>
+    </section>
+    <details>
+      <summary data-t="IPC-2221 參考設定|IPC-2221 reference"></summary>
+      <div class="stack">
+        <div class="fld"><label for="dt" data-t="允許溫升|Allowed temperature rise"></label>
+          <div class="inrow"><input class="txt num" type="number" id="dt" min="1" step="1" value="10"><span class="unit">°C</span></div></div>
+        <div class="fld"><span class="fld-l" style="font-size:12.5px;color:var(--muted)" data-t="層別|Layer"></span>
+          <div class="seg" id="layer" role="group"><button type="button" data-v="ext" aria-pressed="true" data-t="外層|External"></button><button type="button" data-v="int" aria-pressed="false" data-t="內層|Internal"></button></div></div>
+      </div>
+    </details>
+  </aside>
+
+  <div class="content">
+    <div class="stats" aria-live="polite">
+      <div class="card stat main"><div class="k" data-t="建議線寬（安全規則）|Suggested width (your rule)"></div><div class="val" id="w"></div></div>
+      <div class="card stat"><div class="k" data-t="換算|In mil"></div><div class="val" id="wmil"></div></div>
+      <div class="card stat"><div class="k" data-t="IPC-2221 最小值|IPC-2221 minimum"></div><div class="val" id="ipc"></div></div>
+    </div>
+
+    <section class="card">
+      <div class="card-h"><h2 data-t="線寬示意（等比例）|Trace to scale"></h2>
+        <div class="legend"><span><i class="cu"></i><span data-t="規則線寬|Rule width"></span></span><span><i class="ipc"></i><span data-t="IPC 最小|IPC minimum"></span></span></div></div>
+      <div class="fig" id="fig" role="img"><svg id="svg"></svg></div>
+      <p class="sum" id="sum"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h2 id="th"></h2></div>
+      <div class="scroll"><table id="tbl"><thead><tr><th data-t="電流|Current"></th><th data-t="規則線寬 mm|Rule width mm"></th><th>mil</th><th data-t="IPC 最小 mm|IPC min mm"></th><th data-t="餘裕倍數|Margin"></th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <p class="note" data-t="IPC-2221：I = k·ΔT^0.44·A^0.725（A 為截面積 mil²；外層 k = 0.048、內層 k = 0.024）；1 oz ≈ 35 µm ≈ 1.378 mil。IPC 值是溫升的下限參考；大電流、長走線或高溫環境仍建議加寬或加銅。|IPC-2221: I = k·ΔT^0.44·A^0.725 (A is the cross-section in mil²; k = 0.048 external, 0.024 internal); 1 oz ≈ 35 µm ≈ 1.378 mil. The IPC value is a lower bound for the temperature rise; for high current, long traces or hot environments, widen the trace or add copper."></p>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
+let lang = HOST?.lang === 'en' ? 'en' : 'zh';
+const T = (zh, en) => lang === 'en' ? en : zh;
+const S = { I: 2, oz: 1, base: 1, dt: 10, layer: 'ext' };
+const OZ = [0.5, 1, 2, 3];
+const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
+
+function ruleW(I, oz, base) { return I * base / oz; }
+function ipcW(I, oz, dt, layer) {
+  const k = layer === 'int' ? 0.024 : 0.048;
+  const A = Math.pow(I / (k * Math.pow(dt, 0.44)), 1 / 0.725); // mil²
+  return A / (1.378 * oz) * 0.0254;                            // mm
+}
+function texts() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+  document.title = T('PCB 線寬計算', 'PCB trace width');
+  for (const el of document.querySelectorAll('[data-t]')) { const [z, e] = el.dataset.t.split('|'); el.textContent = T(z, e); }
+  for (const el of document.querySelectorAll('[data-a]')) { const [z, e] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(z, e)); }
+}
+function chips() {
+  if (!$('ozc').children.length) $('ozc').innerHTML = OZ.map(o => `<button type="button" data-v="${o}">${o} oz</button>`).join('');
+  for (const b of $('ozc').children) b.setAttribute('aria-pressed', String(+b.dataset.v === S.oz));
+}
+function draw(w, m) {
+  const s = $('svg'), box = $('fig'), W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  // the pads are 1.6 × the trace width: keep them clear of the two text lines (24 px top, 14 px bottom)
+  const sc = Math.min((H - 96) / (1.6 * Math.max(w, m)), 40);   // px per mm, at most 40
+  const tw = Math.max(w * sc, 2), mw = Math.max(m * sc, 1), cy = H / 2, pad = Math.max(tw * 1.6, 28);
+  const x0 = Math.max(56, W * .1, pad / 2 + 16), x1 = W - Math.max(110, W * .14, pad / 2 + 96), dimX = x1 + pad / 2 + 26;
+  const grid = '#EEF2F6', ink = '#33414F', cu = 'var(--cu)', pri = 'var(--pri)';
+  s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  s.innerHTML = `
+  <defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="${grid}"/></pattern></defs>
+  <rect width="${W}" height="${H}" fill="url(#g)"/>
+  <rect x="${x0 - pad / 2}" y="${cy - pad / 2}" width="${pad}" height="${pad}" rx="${pad * .18}" fill="${cu}"/>
+  <rect x="${x1 - pad / 2}" y="${cy - pad / 2}" width="${pad}" height="${pad}" rx="${pad * .18}" fill="${cu}"/>
+  <rect x="${x0}" y="${cy - tw / 2}" width="${x1 - x0}" height="${tw}" fill="${cu}" fill-opacity=".85"/>
+  <circle cx="${x0}" cy="${cy}" r="${pad * .22}" fill="#fff"/><circle cx="${x1}" cy="${cy}" r="${pad * .22}" fill="#fff"/>
+  <rect x="${x0 + pad}" y="${cy - mw / 2}" width="${Math.max(x1 - x0 - pad * 2, 0)}" height="${mw}" fill="none" stroke="${pri}" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <g stroke="${ink}" stroke-width="1"><line x1="${x1 + pad / 2 + 4}" x2="${dimX + 6}" y1="${cy - tw / 2}" y2="${cy - tw / 2}" stroke-opacity=".4"/><line x1="${x1 + pad / 2 + 4}" x2="${dimX + 6}" y1="${cy + tw / 2}" y2="${cy + tw / 2}" stroke-opacity=".4"/><line x1="${dimX}" x2="${dimX}" y1="${cy - tw / 2}" y2="${cy + tw / 2}"/></g>
+  <text x="${dimX + 10}" y="${cy + 4}" fill="${ink}" font-size="12" font-weight="600">${fmt(w)} mm</text>
+  <text x="16" y="24" fill="${ink}" font-size="12" font-weight="600">${fmt(S.I, 1)} A · ${S.oz} oz</text>
+  <text x="16" y="${H - 14}" fill="#5B6B7C" font-size="12">${T('虛線 = IPC 最小 ', 'Dashed = IPC minimum ')}${fmt(m)} mm（ΔT ${S.dt} °C）</text>`;
+  $('fig').setAttribute('aria-label', T(`線寬 ${fmt(w)} mm，IPC 最小 ${fmt(m)} mm`, `Width ${fmt(w)} mm, IPC minimum ${fmt(m)} mm`));
+}
+function table() {
+  const rows = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
+  if (!rows.includes(S.I)) { rows.push(S.I); rows.sort((a, b) => a - b); }
+  $('th').textContent = T(`常用電流對照（${S.oz} oz）`, `Common currents (${S.oz} oz)`);
+  $('tbl').tBodies[0].innerHTML = rows.map(I => {
+    const w = ruleW(I, S.oz, S.base), m = ipcW(I, S.oz, S.dt, S.layer), r = w / m;
+    return `<tr class="${I === S.I ? 'on' : ''}"><td>${I} A</td><td>${fmt(w)}</td><td>${fmt(w / 0.0254, 1)}</td><td>${fmt(m)}</td><td class="${r < 1 ? 'low' : ''}">${fmt(r, 1)}×</td></tr>`;
+  }).join('');
+}
+function update() {
+  const ok = S.I > 0 && S.oz > 0 && S.base > 0 && S.dt > 0;
+  for (const [id, v] of [['cur', S.I], ['oz', S.oz], ['base', S.base], ['dt', S.dt]]) $(id).setAttribute('aria-invalid', String(!(v > 0)));
+  const w = ok ? ruleW(S.I, S.oz, S.base) : NaN, m = ok ? ipcW(S.I, S.oz, S.dt, S.layer) : NaN, r = w / m;
+  $('w').innerHTML = `${fmt(w)}<small>mm</small>`;
+  $('wmil').innerHTML = `${fmt(w / 0.0254, 1)}<small>mil</small>`;
+  $('ipc').innerHTML = `${fmt(m)}<small>mm</small>`;
+  $('um').textContent = S.oz > 0 ? `(${Math.round(S.oz * 35)} µm)` : '';
+  $('sum').innerHTML = !ok ? `<span class="warn">${T('請輸入大於 0 的數值。', 'Enter values above 0.')}</span>`
+    : T(`計算：${S.I} A × ${S.base} mm ÷ ${S.oz} oz = <b>${fmt(w)} mm</b>，是 IPC 最小值的 <b>${fmt(r, 1)} 倍</b>。`, `${S.I} A × ${S.base} mm ÷ ${S.oz} oz = <b>${fmt(w)} mm</b>, <b>${fmt(r, 1)}×</b> the IPC minimum.`)
+      + ' ' + (r < 1 ? `<span class="badge bad">${T('比 IPC 最小值窄，請加寬', 'Narrower than the IPC minimum: widen it')}</span>` : `<span class="badge ok">${T('符合 IPC 最小值', 'Meets the IPC minimum')}</span>`);
+  chips();
+  if (ok) { draw(w, m); table(); }
+}
+function setLang(l) { lang = l === 'en' ? 'en' : 'zh'; texts(); update(); }
+window.afSetLang = setLang;
+
+const num = (id, key, after) => $(id).addEventListener('input', e => { S[key] = +e.target.value; after?.(); update(); });
+num('cur', 'I', () => { $('curR').value = S.I; });
+$('curR').addEventListener('input', e => { S.I = +e.target.value; $('cur').value = S.I; update(); });
+num('oz', 'oz'); num('base', 'base'); num('dt', 'dt');
+$('ozc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.oz = +b.dataset.v; $('oz').value = S.oz; update(); });
+$('layer').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.layer = b.dataset.v;
+  for (const x of $('layer').children) x.setAttribute('aria-pressed', String(x === b)); update(); });
+new ResizeObserver(() => { if (S.I > 0 && S.oz > 0 && S.base > 0 && S.dt > 0) draw(ruleW(S.I, S.oz, S.base), ipcW(S.I, S.oz, S.dt, S.layer)); }).observe($('fig'));
+texts(); update();
+window.afPcbTrace = { state: S, ruleW, ipcW };
+}
+</script>
+</body>
+</html>
