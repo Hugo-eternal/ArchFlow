@@ -5,7 +5,7 @@
 
 ## 未發佈
 
-（無）
+- **倉庫整理（不影響程式行為）** 移除暫停中的 V3 重構程式、測試、設定與文件（保留在 `v3-refactor` 分支），以及已完成的一次性稽核資料（`scripts/audit/`、`docs/fb-review/`、`docs/review-2026-12-04.md`、`docs/lcd-module-mock.html`）。`package.json` 只保留 V2 用的指令與套件。
 
 ## V2.16.7（2026-12-07）
 
