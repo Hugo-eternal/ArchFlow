@@ -315,7 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-07 ZM1 完成**（使用者回報）：L562 開檔改 `closeStart(true)`（`fitReadable`，與範本相同；中英兩份）。起始畫面的「開啟 JSON 專案」按鈕本身在 780–1700 px 寬都沒有被擠壓（139×32，文字完整），問題在開檔後的縮放。快速檢查 patches、locales、pack；E2E open-json-zoom（新增，未修正時 45%）、designs-save-reopen、autosave。**完整驗證失敗（待使用者決定）**：golden `layout`（power 圖開檔後存的視角 z 0.7066 → 0.75）與 golden `power` 的 SVG 匯出（上緣少 1 px：高 620 → 619、viewBox −112 → −111），都是 ZM1 直接造成；已問使用者是否同意更新這兩個快照（`npx vitest run -c vitest.legacy.config.js tests/legacy/golden/layout.test.js tests/legacy/golden/power.test.js -u`），同意後記入 CHANGELOG、重跑完整驗證。因 Stop hook 要求先推送，此狀態下推送 `v2-fix`。
+- **2026-12-07 ZM1 退回**（使用者：不用更新黃金檔，退回）。ZM1（L562 `closeStart(true)`，開檔至少 75%）造成 golden `layout` 視角與 golden `power` SVG 上緣 1 px 的差異，使用者決定不更新，程式回到 8ab5e0c（整理後完整驗證通過的狀態）。已知行為：瀏覽器放大 150% 時從起始畫面開 JSON，入門方塊圖只顯示 45%（畫布只剩約 530 px，開檔用整張圖塞進畫布、最小 20%）。待辦只剩 SF2（待決定）、SF8（先不做）。
 - **2026-12-07 整理倉庫（使用者確認清單 A、B）**：A 移除 V3（`src/`、`tests/unit`、`tests/e2e`、`tests/tools`、`tests/golden` 的 V3 測試與 `project.v3.json`、`i18n/`、6 個 V3 檢查腳本、vite／tsconfig／V3 的 vitest、playwright 設定、`CHANGELOG.md`、`docs/v3-plan|progress|prompts|port-checklist|layout-callgraph`；`package.json` 只留 V2 指令與 `@playwright/test`、`vitest`，重產 lock；`tests/README.md` 改寫成 V2 版；CLAUDE.md 改為 V3 只在 `v3-refactor`）。B 移除 `scripts/audit/`、`docs/fb-review/`、`docs/review-2026-12-04.md`、`docs/lcd-module-mock.html`（本文件中指向它們的連結是歷史紀錄）。C 類（vendor、ui-ux-pro-max、v2-screens、PRODUCT／DESIGN）保留。在 `v2-fix` 刪除；V2.16.7（Hugo-eternal/ArchFlow#11）已先合併進 `release`，整理另開 PR [Hugo-eternal/ArchFlow#12](https://github.com/Hugo-eternal/ArchFlow/pull/12) 進 `release`（待使用者合併）。**完整驗證通過**（整理後；unit＋golden 396、E2E 81）。
 - **2026-12-07 發佈 V2.16.7**（使用者要求；`AF_VERSION`；CR8–CR14）。完整驗證通過於 CR14 後（unit＋golden 396、E2E 81）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。發佈 PR [Hugo-eternal/ArchFlow#11](https://github.com/Hugo-eternal/ArchFlow/pull/11)（`v2-fix` → `release`）已合併。
 - **2026-12-07 CR11–CR14 全部完成，完整驗證通過**（unit＋golden 396、E2E 81）並推送 `v2-fix`（未發版）。待辦只剩 SF2（待決定）、SF8（先不做）。
@@ -699,7 +699,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CR14 FB2「改匯出整張圖」用和投影片同尺寸的頁面，沒有時用原始圖面大小，按鈕寫出尺寸（之前固定選第一個選項）
 
 ### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
-- [x] ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%，從圖的左邊開始；之前整張圖塞進畫布，150% 瀏覽器縮放時只剩 45%）
+- [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
 
 ### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
 建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。
