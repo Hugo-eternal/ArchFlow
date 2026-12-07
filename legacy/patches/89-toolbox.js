@@ -1,6 +1,6 @@
 /**
  * @patch TB1
- * @title Toolbox（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕
+ * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕
  * @layer shell
  * @anchor start .af2-tools-home .af2-tool-tile
  * @anchor start .af2-start-top .af2-tool-entry
@@ -8,7 +8,7 @@
  * @embed DIVIDER_HTML legacy/tools/resistor-divider.html
  */
 // The toolbox is one tool window (the shell's .af2-tool-scrim / .af2-tooldlg classes). Its title bar holds the name
-// "Toolbox" (English in both languages, like the other tools), one tab per app (icon + name, ←/→ to move) and ×;
+// "Tool Box" (English in both languages, like the other tools), one tab per app (icon + name, ←/→ to move) and ×;
 // the chosen app gets the whole window below. Each app is a page in legacy/tools/ embedded with @embed
 // and shown in its own iframe (loaded on first use, kept while ArchFlow is open, so its inputs stay).
 // To add an app: put its page in legacy/tools/, add an @embed line above and one entry to TOOLBOX_APPS.
@@ -21,7 +21,7 @@ const TOOLBOX_APPS = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3"/><rect x="9" y="5" width="6" height="5" rx="1"/><path d="M12 10v4h6"/><rect x="9" y="14" width="6" height="5" rx="1"/><path d="M12 19v3"/></svg>',
     html: () => DIVIDER_HTML },
 ];
-const TOOLBOX = { name: ['Toolbox', 'Toolbox'], desc: ['小應用合集：PCB 線寬、電阻分壓等', 'Small apps: PCB trace width, resistor divider and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬、電阻分壓與回授計算。', 'Small calculators and helpers in one place, such as PCB trace width and resistor dividers.'] };
+const TOOLBOX = { name: ['Tool Box', 'Tool Box'], desc: ['小應用合集：PCB 線寬、電阻分壓等', 'Small apps: PCB trace width, resistor divider and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬、電阻分壓與回授計算。', 'Small calculators and helpers in one place, such as PCB trace width and resistor dividers.'] };
 const TOOLBOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/><path d="M10 12v2h4v-2"/></svg>';
 const TB_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 let toolboxOpener = null, toolboxApp = TOOLBOX_APPS[0].id;

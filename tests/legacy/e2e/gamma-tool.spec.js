@@ -15,7 +15,7 @@ test('Gamma Tuner: listed with the other tools, works inside, closes and keeps i
   expect(n).toBeGreaterThan(0);
   for (let i = 0; i < n; i++) await expect(homes.nth(i).locator('.af2-tool-tile')).toHaveCount(6); // TB1 adds Toolbox as the sixth card
   const home = app.locator('.af2-tools-home:visible').first();
-  expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner', 'Toolbox']);
+  expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner', 'Tool Box']);
   await expect(app.locator('.af2-start-top .af2-tool-entry.is-gamma')).toBeVisible();
 
   // open from the tile; the tool is in ArchFlow mode (close button, no language switch of its own)

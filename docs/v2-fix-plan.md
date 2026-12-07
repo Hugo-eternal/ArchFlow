@@ -321,6 +321,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **2026-12-07 TB1 工具箱完成並推送 `v2-fix`**（未發版）。快速檢查：patches、locales、pack；E2E toolbox（新增）、gamma-tool（卡片數 6）、patch-anchors、tools、start-screen、start-tools、narrow-window。完整驗證未跑（殼層補丁，未動共用核心；下一批推送或發版前跑）。下一步仍是 FB4。
 - **2026-12-07 TB2 電阻分壓／回授計算加入 Toolbox 並推送 `v2-fix`**（未發版）。快速檢查：patches、locales、pack；E2E toolbox-divider（新增）、toolbox、gamma-tool、patch-anchors。完整驗證未跑（殼層補丁＋工具頁；下一批推送或發版前跑）。下一步仍是 FB4。
 - **2026-12-07 發佈 V2.16.4**（使用者要求；`AF_VERSION`；TB1、TB2、TB1 Esc 修正）。**完整驗證通過**（unit＋golden 377、E2E 75）。第一次 v2:check 失敗於 `svg-fonts.spec.js`：Toolbox 從未開啟時 `!getElementById(...)?.hidden` 為真，攔截了所有 Esc，匯出對話框關不掉；改成先確認 scrim 存在（2eb146d，新增回歸測試）。PR [Hugo-eternal/ArchFlow#8](https://github.com/Hugo-eternal/ArchFlow/pull/8) 合併進 `release`（待使用者合併）。下一步仍是 FB4。
+- **2026-12-07 TB3 名稱改為 Tool Box**（未發版；V2.16.4 已合併進 `release`）。快速檢查：patches、locales、pack；E2E toolbox、toolbox-divider、gamma-tool、patch-anchors。下一步仍是 FB4。
 - **2026-12-07 發佈 V2.16.3**（使用者要求；`AF_VERSION`；FB1、FB3、FB5 基本、FB7 搜尋、R17i）。完整驗證在 f4a72e2 前通過（unit＋golden 377、E2E 72）；發佈 commit 只改版本與文件：快速檢查＋unit io.roundtrip、golden layout、E2E smoke、start-screen、credit-help。PR [Hugo-eternal/ArchFlow#7](https://github.com/Hugo-eternal/ArchFlow/pull/7) 合併進 `release`（待使用者合併）。
 - **2026-12-07 FB1、FB3、FB7（側欄搜尋）、FB5（基本）完成並推送 `v2-fix`**（使用者：開始修正、一項一 commit）。**完整驗證通過**（FB5 後，E2E 72 項）。下一步：FB4（雙擊接腳名稱／線路就地改名、F2／Enter），修法見 `docs/fb-review/editor-code-directions.md` 第二節；之後 FB7 其餘、效能 PF1＋PF2。
 - **2026-12-07 R17i 完成並推送 `v2-fix`**（使用者決定：作者姓名移到使用說明；FB9 只保留概念、FB11 不調整）。快速檢查：patches、locales、pack；E2E credit-help（新增）、patch-anchors、narrow-window、shortcut-sheet。完整驗證未跑（只加一個殼層 CSS／說明補丁，未動共用核心；下一批推送前跑）。下一步：等使用者選擇 R／FB／ED／PF 的實作順序（建議見 `docs/fb-review/editor-code-directions.md`）。
@@ -746,6 +747,7 @@ FB1、FB3、FB4、FB5、FB7 的具體修法（根因、行號、測試）已寫�
 ### 工具箱（使用者 2026-12-07：新增工具箱收納小應用；PCB 線寬計算改成 ArchFlow 設計語言放進去）
 - [x] TB1 Toolbox 視窗（名稱用英文；標題列分頁切換小應用，小應用占滿視窗；`89-toolbox.js`，`window.afToolbox`）＋PCB 線寬計算（`legacy/tools/pcb-trace-width.html`）。新增小應用：頁面放 `legacy/tools/`，補丁加 `@embed` 與 `TOOLBOX_APPS` 一筆；頁面讀 `parent.afToolboxHost.lang`，可定義 `window.afSetLang(lang)`。
 - [x] TB2 電阻分壓／回授計算（`legacy/tools/resistor-divider.html`，`window.afDivider`）：回授／分壓模式、E12–E96、R2 範圍、公差最壞情況、候選表。
+- [x] TB3 名稱改為「Tool Box」（使用者 2026-12-07）。
 
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。
