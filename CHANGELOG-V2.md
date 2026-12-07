@@ -3,7 +3,9 @@
 以 V2.10.1 為基礎的修正。每一項註明 V2.10.1 的行為、修正後的行為與對應測試。清單與順序見 `docs/v2-fix-plan.md`。
 （`CHANGELOG.md` 是暫停中的 V3 重構的紀錄。）
 
-## 未發佈
+## V2.16.4（2026-12-07）
+
+新增 Toolbox（工具箱）收納小應用：PCB 線寬計算、電阻分壓／回授計算（TB1、TB2）；修正 Toolbox 未開啟時攔截 Esc。編輯區行為沒有改變。
 
 - **TB1** 新增「Toolbox」（工具箱），收納小應用；第一個是「PCB 線寬計算」（使用者 2026-12-07 要求，原始頁面改成 ArchFlow 的設計語言）。
 - **TB1 修正** Toolbox 從未開啟時，它的 Esc 處理會吃掉所有 Esc，匯出等對話框無法用 Esc 關閉（v2:check 的 `svg-fonts.spec.js` 抓到）；改成只在 Toolbox 開著時處理。測試 `toolbox.spec.js`「Esc still closes the export dialog…」。
