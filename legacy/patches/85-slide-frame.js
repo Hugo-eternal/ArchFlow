@@ -156,7 +156,7 @@ function setSlide(patch) {
 }
 afRenderLayers[afRenderLayers.length] = function slideFrameLayer(next, ...a) { const r = next(...a); queueSlide(); slideRow(); slideFocus(); return r; };
 afValidatePost[afValidatePost.length] = function slideFrameStep(__r, raw) { const c = __r, s = raw && raw.afSlide;
-  if (s && typeof s === 'object' && SLIDE_RATIOS.some(r => r[0] === s.ratio)) { const o = { on: s.on === true, ratio: s.ratio }; if (s.ratio === 'custom') { o.w = slideCm(s.w) || 33.87; o.h = slideCm(s.h) || 19.05; } if (s.fit === true) o.fit = true; else if (Number.isFinite(s.x) && Number.isFinite(s.y)) { o.x = Math.round(s.x); o.y = Math.round(s.y); } c.afSlide = o; }
+  if (s && typeof s === 'object' && SLIDE_RATIOS.some(r => r[0] === s.ratio)) { const o = { on: s.on === true, ratio: s.ratio }; if (s.ratio === 'custom') { o.w = slideCm(s.w) || 33.87; o.h = slideCm(s.h) || 19.05; } if (s.fit === true) o.fit = true; else if (Number.isFinite(s.x) && Number.isFinite(s.y) && Math.abs(s.x) < 1e6 && Math.abs(s.y) < 1e6) { /* R2: a far-off frame (1e15) sent the camera away; same range as the design camera */ o.x = Math.round(s.x); o.y = Math.round(s.y); } c.afSlide = o; }
   return c; };
 { const w = document.getElementById('world'); if (w) new MutationObserver(scaleSlideTag).observe(w, { attributes: true, attributeFilter: ['style'] }); }
 
