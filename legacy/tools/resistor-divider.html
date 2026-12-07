@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resistor divider</title>
+<style>
+/* ArchFlow toolbox app (Toolbox → 電阻分壓／回授計算): find standard-value resistor pairs for a DC-DC / LDO feedback divider or a plain divider.
+   Same tokens, cards, fields and segmented buttons as PCB trace width. The toolbox window draws the title bar. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--line2:#DCE3EA;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
+  --pri:#2B5C8A;--pri-soft:#E7EFF7;--cu:#A86F12;--ok:#1D6B43;--ok-soft:#E6F4EC;--warn:#7A5400;--warn-soft:#FFF4DC;--bad:#A3321F;--bad-soft:#FDECEA}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.val,table,input.num{font-variant-numeric:tabular-nums}
+main{min-height:100%;display:grid;grid-template-columns:clamp(290px,28vw,350px) minmax(0,1fr)}
+aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 16px 28px;display:flex;flex-direction:column;gap:20px}
+.sec>h3{font-size:13px;font-weight:600;margin:0 0 10px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld+.fld{margin-top:14px}
+.fld>label,.fld>.l{font-size:12.5px;color:var(--muted)}
+.inrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inrow .unit{color:var(--muted);font-size:13px;white-space:nowrap}
+input.txt{height:32px;border:1px solid var(--field);border-radius:7px;padding:0 9px;background:#fff;width:96px;text-align:right}
+input.txt:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
+input.txt[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;height:28px;padding:0 8px;border-radius:6px;cursor:pointer;color:#4A5B6C;font-size:13px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.seg.big button{height:34px;font-size:13.5px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chips button{height:26px;padding:0 9px;border:1px solid var(--line2);border-radius:999px;background:#fff;cursor:pointer;font-size:12.5px;color:var(--ink2)}
+.chips button:hover{border-color:#B9C6D3}
+.chips button[aria-pressed=true]{background:var(--pri-soft);border-color:#C9DAEA;color:var(--pri);font-weight:600}
+.hint{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+details .body{margin-top:12px}
+.content{padding:18px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card-h h2{font-size:14px;font-weight:600;margin:0}
+.card-h .sub{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{padding:14px 16px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .val{font-size:24px;font-weight:700;line-height:1.25;margin-top:4px;white-space:nowrap}
+.stat .val small{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px}
+.stat.r .val{color:var(--pri)}
+.stat .s{font-size:12px;color:var(--muted);margin-top:2px}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.two{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(0,1.1fr);gap:16px}
+.sch{padding:8px 12px 12px;display:flex;justify-content:center}
+.sch svg{width:100%;max-width:360px;height:auto}
+.wc{padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+.wc .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;border-bottom:1px dashed var(--line);padding-bottom:7px}
+.wc .row:last-of-type{border-bottom:0}
+.wc .row span:first-child{color:var(--muted)}
+.wc .row b{font-weight:600}
+.bar{position:relative;height:28px;margin:4px 4px 0}
+.bar .track{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--soft)}
+.bar .rng{position:absolute;top:9px;height:10px;border-radius:5px;background:#C9DAEA}
+.bar .tgt{position:absolute;top:4px;width:2px;height:20px;background:var(--ink)}
+.bar .act{position:absolute;top:7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--pri);border:2px solid #fff;box-shadow:0 0 0 1px var(--pri)}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:4px;vertical-align:middle;margin-right:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:right;padding:7px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:center;width:36px}
+th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:right}
+thead th{font-size:12px;font-weight:600;color:var(--muted);background:#F7F9FB}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#F7F9FB}
+tbody tr.on td{background:var(--pri-soft);font-weight:600}
+tbody tr:last-child td{border-bottom:0}
+td.e-ok{color:var(--ok)}td.e-warn{color:var(--warn)}td.e-bad{color:var(--bad)}
+.empty{padding:18px 16px;color:var(--muted);font-size:13px}
+.note{font-size:12px;color:var(--muted);margin:0;line-height:1.6;max-width:85ch}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.content{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+  <aside class="side">
+    <section class="sec">
+      <div class="seg big" id="mode" role="group" data-a="用途|Use">
+        <button type="button" data-v="fb" aria-pressed="true" data-t="回授電壓|Feedback"></button>
+        <button type="button" data-v="div" aria-pressed="false" data-t="分壓|Divider"></button>
+      </div>
+      <p class="hint" id="modeHint" style="margin-top:8px"></p>
+    </section>
+
+    <section class="sec">
+      <h3 data-t="目標|Target"></h3>
+      <div class="fld" id="fVin" hidden>
+        <label for="vin" data-t="輸入電壓 Vin|Input voltage Vin"></label>
+        <div class="inrow"><input class="txt num" type="number" id="vin" step="0.1" value="12" inputmode="decimal"><span class="unit">V</span></div>
+      </div>
+      <div class="fld">
+        <label for="vout" id="voutL"></label>
+        <div class="inrow"><input class="txt num" type="number" id="vout" step="0.01" value="3.3" inputmode="decimal"><span class="unit">V</span></div>
+      </div>
+      <div class="fld" id="fVref">
+        <label for="vref" data-t="回授參考電壓 Vref（規格書的 VFB）|Reference voltage Vref (VFB in the datasheet)"></label>
+        <div class="inrow"><input class="txt num" type="number" id="vref" step="0.01" value="0.8" inputmode="decimal"><span class="unit">V</span></div>
+        <div class="chips" id="vrefc"></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h3 data-t="電阻|Resistors"></h3>
+      <div class="fld">
+        <span class="l" data-t="標準值系列|Standard series"></span>
+        <div class="seg" id="series" role="group" data-a="標準值系列|Standard series">
+          <button type="button" data-v="E12" aria-pressed="false">E12</button>
+          <button type="button" data-v="E24" aria-pressed="false">E24</button>
+          <button type="button" data-v="E48" aria-pressed="false">E48</button>
+          <button type="button" data-v="E96" aria-pressed="true">E96</button>
+        </div>
+      </div>
+      <div class="fld">
+        <span class="l" id="r2L" data-t="下電阻 R2 範圍|Bottom resistor R2 range"></span>
+        <div class="inrow"><input class="txt num" type="number" id="r2min" value="1" min="0.01" step="any" data-a="最小值|Minimum" style="width:76px"><span class="unit">–</span><input class="txt num" type="number" id="r2max" value="100" step="any" data-a="最大值|Maximum" style="width:76px"><span class="unit">kΩ</span></div>
+        <p class="hint" data-t="範圍越大電流越小、越省電，但越容易受雜訊與 FB 漏電流影響；常用 10–100 kΩ。|Larger values draw less current but pick up more noise and FB leakage error; 10–100 kΩ is typical."></p>
+      </div>
+    </section>
+
+    <details>
+      <summary data-t="誤差設定|Tolerances"></summary>
+      <div class="body">
+        <div class="fld">
+          <span class="l" data-t="電阻誤差|Resistor tolerance"></span>
+          <div class="seg" id="tol" role="group" data-a="電阻誤差|Resistor tolerance">
+            <button type="button" data-v="0.1" aria-pressed="false">0.1%</button>
+            <button type="button" data-v="0.5" aria-pressed="false">0.5%</button>
+            <button type="button" data-v="1" aria-pressed="true">1%</button>
+            <button type="button" data-v="5" aria-pressed="false">5%</button>
+          </div>
+        </div>
+        <div class="fld" id="fVrefTol">
+          <label for="vreftol" data-t="Vref 誤差|Vref tolerance"></label>
+          <div class="inrow"><span class="unit">±</span><input class="txt num" type="number" id="vreftol" value="1" step="0.1" min="0" style="width:76px"><span class="unit">%</span></div>
+        </div>
+        <div class="fld" id="fVinTol" hidden>
+          <label for="vintol" data-t="Vin 誤差|Vin tolerance"></label>
+          <div class="inrow"><span class="unit">±</span><input class="txt num" type="number" id="vintol" value="0" step="0.5" min="0" style="width:76px"><span class="unit">%</span></div>
+        </div>
+      </div>
+    </details>
+  </aside>
+
+  <div class="content">
+    <div class="stats" aria-live="polite">
+      <div class="card stat r"><div class="k" data-t="R1（上）|R1 (top)"></div><div class="val" id="sR1">—</div></div>
+      <div class="card stat r"><div class="k" data-t="R2（下）|R2 (bottom)"></div><div class="val" id="sR2">—</div></div>
+      <div class="card stat"><div class="k" id="sVoutK" data-t="實際 Vout|Actual Vout"></div><div class="val" id="sVout">—</div><div class="s" id="sErr"></div></div>
+      <div class="card stat"><div class="k" data-t="分壓電流|Divider current"></div><div class="val" id="sI">—</div><div class="s" id="sP"></div></div>
+    </div>
+
+    <div class="two">
+      <section class="card">
+        <div class="card-h"><h2 data-t="電路|Circuit"></h2><span class="sub" id="formula"></span></div>
+        <div class="sch" id="sch"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2 data-t="最壞情況|Worst case"></h2><span class="sub" id="wcSub"></span></div>
+        <div class="wc">
+          <div class="bar" id="bar" aria-hidden="true"><div class="track"></div><div class="rng"></div><div class="tgt"></div><div class="act"></div></div>
+          <div class="legend"><span><i style="background:#C9DAEA"></i><span data-t="誤差範圍|Tolerance range"></span></span><span><i style="background:var(--ink);width:2px;height:12px;border-radius:0"></i><span data-t="目標|Target"></span></span><span><i style="background:var(--pri)"></i><span data-t="標稱值|Nominal"></span></span></div>
+          <div class="row"><span data-t="最低|Minimum"></span><b id="wMin">—</b></div>
+          <div class="row"><span data-t="標稱|Nominal"></span><b id="wNom">—</b></div>
+          <div class="row"><span data-t="最高|Maximum"></span><b id="wMax">—</b></div>
+          <div class="row" id="wZrow" hidden><span data-t="輸出阻抗（R1 ∥ R2）|Output impedance (R1 ∥ R2)"></span><b id="wZ">—</b></div>
+          <div id="wNote"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-h"><h2 data-t="標準值組合|Standard-value pairs"></h2><span class="sub" id="candSub"></span></div>
+      <div class="scroll"><table id="tbl"><thead><tr><th>#</th><th>R1</th><th>R2</th><th id="thV">Vout</th><th data-t="誤差|Error"></th><th data-t="電流|Current"></th><th data-t="最壞範圍|Worst-case range"></th></tr></thead><tbody></tbody></table></div>
+      <div class="empty" id="empty" hidden data-t="這個範圍內找不到組合，請放寬 R2 範圍或換成 E96。|No pair in this range; widen the R2 range or use E96."></div>
+    </section>
+
+    <p class="note" id="note"></p>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
+let lang = HOST?.lang === 'en' ? 'en' : 'zh';
+const T = (zh, en) => lang === 'en' ? en : zh;
+function texts() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+  document.title = T('電阻分壓／回授計算', 'Resistor divider');
+  for (const el of document.querySelectorAll('[data-t]')) { const [z, e] = el.dataset.t.split('|'); el.textContent = T(z, e); }
+  for (const el of document.querySelectorAll('[data-a]')) { const [z, e] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(z, e)); }
+}
+const E12 = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+const E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+const eN = n => Array.from({ length: n }, (_, i) => Math.round(Math.pow(10, i / n) * 100) / 100); // E48 / E96 (3 significant digits)
+const SERIES = { E12, E24, E48: eN(48), E96: eN(96) };
+const VREFS = [0.5, 0.6, 0.765, 0.8, 1.0, 1.2, 1.25];
+const S = { mode: 'fb', vin: 12, vout: 3.3, vref: 0.8, series: 'E96', r2min: 1e3, r2max: 100e3, tol: 1, vreftol: 1, vintol: 0, pick: 0 };
+
+const fmtR = r => r >= 1e6 ? +(r / 1e6).toPrecision(3) + ' MΩ' : r >= 1e3 ? +(r / 1e3).toPrecision(3) + ' kΩ' : +r.toPrecision(3) + ' Ω';
+const fmtV = v => Number.isFinite(v) ? (Math.abs(v) < 10 ? v.toFixed(3) : v.toFixed(2)) : '—';
+const fmtI = a => !Number.isFinite(a) ? '—' : a >= 1e-3 ? +(a * 1e3).toPrecision(3) + ' mA' : +(a * 1e6).toPrecision(3) + ' µA';
+const fmtP = w => w >= 1e-3 ? +(w * 1e3).toPrecision(3) + ' mW' : +(w * 1e6).toPrecision(3) + ' µW';
+const pct = (a, b) => (a / b - 1) * 100;
+
+/* Vout from R1 (top) and R2 (bottom). Feedback: Vout = Vref·(1 + R1/R2). Divider: Vout = Vin·R2/(R1 + R2). */
+const vOf = (r1, r2, src = S.mode === 'fb' ? S.vref : S.vin) => S.mode === 'fb' ? src * (1 + r1 / r2) : src * r2 / (r1 + r2);
+function worst(r1, r2) {
+  const t = S.tol / 100, st = (S.mode === 'fb' ? S.vreftol : S.vintol) / 100, src = S.mode === 'fb' ? S.vref : S.vin;
+  // Vout rises with R1 in feedback mode and falls with it in divider mode
+  const up = S.mode === 'fb' ? [r1 * (1 + t), r2 * (1 - t)] : [r1 * (1 - t), r2 * (1 + t)];
+  const dn = S.mode === 'fb' ? [r1 * (1 - t), r2 * (1 + t)] : [r1 * (1 + t), r2 * (1 - t)];
+  return { min: vOf(dn[0], dn[1], src * (1 - st)), max: vOf(up[0], up[1], src * (1 + st)) };
+}
+function values(lo, hi) { // every standard value in [lo, hi]
+  const out = [], base = SERIES[S.series];
+  for (let d = Math.floor(Math.log10(lo)) - 1; d <= Math.ceil(Math.log10(hi)); d++) for (const m of base) { const v = +(m * Math.pow(10, d)).toPrecision(3); if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v); }
+  return [...new Set(out)].sort((a, b) => a - b);
+}
+function search() {
+  const ok = S.vout > 0 && (S.mode === 'fb' ? S.vref > 0 && S.vout > S.vref : S.vin > 0 && S.vout < S.vin) && S.r2min > 0 && S.r2max >= S.r2min;
+  if (!ok) return [];
+  const all = values(1, 10e6), res = [];
+  for (const r2 of values(S.r2min, S.r2max)) {
+    const ideal = S.mode === 'fb' ? r2 * (S.vout / S.vref - 1) : r2 * (S.vin / S.vout - 1);
+    let i = all.findIndex(v => v >= ideal); if (i < 0) i = all.length - 1;
+    for (const r1 of [all[i - 1], all[i]].filter(Boolean)) {
+      const v = vOf(r1, r2), w = worst(r1, r2), cur = S.mode === 'fb' ? v / (r1 + r2) : S.vin / (r1 + r2);
+      res.push({ r1, r2, v, err: pct(v, S.vout), cur, w });
+    }
+  }
+  // closest first; among equally close pairs, the one whose current is nearest 10-100 µA's middle (log scale)
+  const pen = c => Math.abs(Math.log10(c) - Math.log10(30e-6));
+  res.sort((a, b) => Math.abs(a.err) - Math.abs(b.err) || pen(a.cur) - pen(b.cur));
+  const seen = new Set(); return res.filter(x => { const k = x.r1 / x.r2; const key = k.toPrecision(5); if (seen.has(key)) return false; seen.add(key); return true; }).slice(0, 12);
+}
+const eCls = e => Math.abs(e) <= 0.5 ? 'e-ok' : Math.abs(e) <= 2 ? 'e-warn' : 'e-bad';
+
+function schematic(c) {
+  const fb = S.mode === 'fb', col = '#33414F', acc = '#2B5C8A', top = fb ? 'VOUT' : 'VIN', topV = fb ? fmtV(S.vout) + ' V' : fmtV(S.vin) + ' V';
+  const mid = fb ? 'FB' : 'VOUT', midV = fb ? fmtV(S.vref) + ' V' : fmtV(c ? c.v : S.vout) + ' V';
+  const r = (y, name, val) => `<rect x="92" y="${y}" width="22" height="58" rx="3" fill="#fff" stroke="${col}" stroke-width="1.8"/>
+    <text x="126" y="${y + 24}" font-size="13" font-weight="700" fill="${col}">${name}</text><text x="126" y="${y + 42}" font-size="13" fill="${acc}" font-weight="600">${c ? val : '—'}</text>`;
+  return `<svg viewBox="0 0 320 330" role="img" aria-label="${fb ? T('回授分壓電路', 'Feedback divider') : T('分壓電路', 'Divider')}" font-family='"Source Han Sans TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif'>
+    <defs><pattern id="g" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#EEF2F6"/></pattern></defs>
+    <rect width="320" height="330" fill="url(#g)"/>
+    <g stroke="${col}" stroke-width="1.8" fill="none"><path d="M103 34V70M103 128V160M103 160V196M103 254V290"/><path d="M103 160H196"/>
+      <path d="M89 290H117M94 297H112M99 304H107"/></g>
+    <circle cx="103" cy="34" r="4" fill="${col}"/><circle cx="103" cy="160" r="4" fill="${acc}"/>
+    <text x="114" y="28" font-size="13" font-weight="700" fill="${col}">${top}</text><text x="114" y="46" font-size="12" fill="#5B6B7C">${topV}</text>
+    ${r(70, 'R1', c ? fmtR(c.r1) : '')}${r(196, 'R2', c ? fmtR(c.r2) : '')}
+    ${fb ? `<rect x="196" y="140" width="96" height="40" rx="5" fill="#E7EFF7" stroke="${acc}" stroke-width="1.5"/><text x="244" y="157" text-anchor="middle" font-size="12" font-weight="700" fill="${acc}">FB</text><text x="244" y="172" text-anchor="middle" font-size="11" fill="#5B6B7C">DC-DC / LDO</text>`
+         : `<path d="M196 160h20" stroke="${col}" stroke-width="1.8"/><path d="M216 152l12 8-12 8z" fill="${col}"/><text x="236" y="157" font-size="12" font-weight="700" fill="${acc}">ADC</text><text x="236" y="172" font-size="11" fill="#5B6B7C">${T('或偵測腳', 'or sense pin')}</text>`}
+    <text x="20" y="156" font-size="13" font-weight="700" fill="${acc}">${mid}</text><text x="20" y="173" font-size="12" fill="#5B6B7C">${midV}</text>
+    ${c ? `<path d="M76 96v26" stroke="#8193A6" stroke-width="1.2"/><path d="M72 116l4 8 4-8z" fill="#8193A6"/><text x="70" y="113" text-anchor="end" font-size="11" fill="#5B6B7C">${fmtI(c.cur)}</text>` : ''}
+  </svg>`;
+}
+
+let cands = [];
+function update() {
+  const fb = S.mode === 'fb';
+  for (const [id, v] of [['vout', S.vout], ['vref', fb ? S.vref : 1], ['vin', fb ? 1 : S.vin], ['r2min', S.r2min], ['r2max', S.r2max]]) $(id).setAttribute('aria-invalid', String(!(v > 0)));
+  cands = search(); if (S.pick >= cands.length) S.pick = 0;
+  const c = cands[S.pick];
+  $('sR1').textContent = c ? fmtR(c.r1) : '—'; $('sR2').textContent = c ? fmtR(c.r2) : '—';
+  $('sVout').innerHTML = c ? `${fmtV(c.v)}<small>V</small>` : '—';
+  $('sErr').innerHTML = c ? `<span class="badge ${Math.abs(c.err) <= 0.5 ? 'ok' : Math.abs(c.err) <= 2 ? 'warn' : 'bad'}">${c.err >= 0 ? '+' : ''}${c.err.toFixed(2)}%</span>` : '';
+  $('sI').textContent = c ? fmtI(c.cur) : '—';
+  $('sP').textContent = c ? `R1 ${fmtP(c.cur * c.cur * c.r1)} · R2 ${fmtP(c.cur * c.cur * c.r2)}` : '';
+  $('sch').innerHTML = schematic(c);
+  $('formula').textContent = fb ? 'Vout = Vref × (1 + R1 ÷ R2)' : 'Vout = Vin × R2 ÷ (R1 + R2)';
+  // worst case
+  $('wcSub').textContent = T(`電阻 ±${S.tol}%、`, `Resistors ±${S.tol}%, `) + `${fb ? 'Vref' : 'Vin'} ±${fb ? S.vreftol : S.vintol}%`;
+  if (c) {
+    $('wMin').textContent = `${fmtV(c.w.min)} V（${pct(c.w.min, S.vout).toFixed(2)}%）`; $('wNom').textContent = `${fmtV(c.v)} V`; $('wMax').textContent = `${fmtV(c.w.max)} V（+${pct(c.w.max, S.vout).toFixed(2)}%）`;
+    const lo = Math.min(c.w.min, S.vout), hi = Math.max(c.w.max, S.vout), pad = (hi - lo) * .25 || .01, a = lo - pad, b = hi + pad, x = v => ((v - a) / (b - a) * 100) + '%';
+    const bar = $('bar'); bar.querySelector('.rng').style.left = x(c.w.min); bar.querySelector('.rng').style.width = `calc(${x(c.w.max)} - ${x(c.w.min)})`; bar.querySelector('.tgt').style.left = x(S.vout); bar.querySelector('.act').style.left = x(c.v);
+    const z = c.r1 * c.r2 / (c.r1 + c.r2); $('wZrow').hidden = fb; $('wZ').textContent = fmtR(z);
+    const spread = Math.max(Math.abs(pct(c.w.min, S.vout)), Math.abs(pct(c.w.max, S.vout)));
+    $('wNote').innerHTML = (c.cur < 5e-6 ? `<span class="badge warn">${T('分壓電流小於 5 µA，容易受 FB 漏電流與雜訊影響', 'Under 5 µA: FB leakage and noise can shift the output')}</span> ` : '')
+      + (!fb && z > 10e3 ? `<span class="badge warn">${T('輸出阻抗偏高；接 ADC 時建議在 VOUT 加 0.1 µF 電容', 'High output impedance: add 0.1 µF at VOUT when it feeds an ADC')}</span> ` : '')
+      + `<span class="hint">${T(`最壞情況偏差 ±${spread.toFixed(2)}%${S.tol >= 1 && spread > 2 ? '，要更準可改用 0.5% 或 0.1% 電阻' : ''}。`, `Worst-case deviation ±${spread.toFixed(2)}%${S.tol >= 1 && spread > 2 ? '; use 0.5% or 0.1% resistors for a tighter output' : ''}.`)}</span>`;
+  } else { for (const id of ['wMin', 'wNom', 'wMax', 'wZ']) $(id).textContent = '—'; $('wNote').innerHTML = `<span class="badge bad">${fb ? T('Vout 必須大於 Vref，且數值都要大於 0', 'Vout must be above Vref, and every value above 0') : T('Vout 必須小於 Vin，且數值都要大於 0', 'Vout must be below Vin, and every value above 0')}</span>`; }
+  // candidates
+  $('candSub').textContent = cands.length ? T(`${S.series}、R2 ${fmtR(S.r2min)}–${fmtR(S.r2max)}；點一列改用該組`, `${S.series}, R2 ${fmtR(S.r2min)}–${fmtR(S.r2max)}; click a row to use it`) : '';
+  $('empty').hidden = !!cands.length || !(S.vout > 0);
+  $('tbl').tBodies[0].innerHTML = cands.map((x, i) => `<tr class="${i === S.pick ? 'on' : ''}" data-i="${i}" tabindex="0"><td>${i + 1}</td><td>${fmtR(x.r1)}</td><td>${fmtR(x.r2)}</td><td>${fmtV(x.v)} V</td><td class="${eCls(x.err)}">${x.err >= 0 ? '+' : ''}${x.err.toFixed(2)}%</td><td>${fmtI(x.cur)}</td><td>${fmtV(x.w.min)}–${fmtV(x.w.max)} V</td></tr>`).join('');
+  $('note').textContent = fb ? T('回授電壓：Vout = Vref × (1 + R1 ÷ R2)，R1 接在 Vout 與 FB 之間、R2 接在 FB 與地之間。Vref 請以控制 IC 規格書的 VFB 為準；FB 腳若有偏壓電流，R2 不宜過大。結果依誤差最小排序，同樣接近時偏好分壓電流約 30 µA 的組合。', 'Feedback: Vout = Vref × (1 + R1 ÷ R2), with R1 from Vout to FB and R2 from FB to ground. Take Vref from the controller datasheet (VFB); if the FB pin has bias current, keep R2 moderate. Pairs are sorted by error; among equally close pairs, a divider current near 30 µA comes first.')
+    : T('分壓：Vout = Vin × R2 ÷ (R1 + R2)。接 ADC 時，輸出阻抗（R1 ∥ R2）要低於 ADC 建議的來源阻抗，或在輸出端加電容。結果依誤差最小排序。', 'Divider: Vout = Vin × R2 ÷ (R1 + R2). When it feeds an ADC, keep the output impedance (R1 ∥ R2) below the ADC\'s recommended source impedance, or add a capacitor at the output. Pairs are sorted by error.');
+}
+
+function seg(id, key, conv = v => v) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = conv(b.dataset.v); for (const x of $(id).children) x.setAttribute('aria-pressed', String(x === b)); S.pick = 0; key === 'mode' ? modeUi() : update(); }); }
+seg('mode', 'mode'); seg('series', 'series'); seg('tol', 'tol', Number);
+function modeUi() {
+  const fb = S.mode === 'fb';
+  $('fVin').hidden = fb; $('fVref').hidden = !fb; $('fVrefTol').hidden = !fb; $('fVinTol').hidden = fb;
+  $('voutL').textContent = fb ? T('輸出電壓 Vout', 'Output voltage Vout') : T('分壓後電壓 Vout', 'Divided voltage Vout');
+  $('modeHint').textContent = fb ? T('設定 DC-DC／LDO 的輸出電壓：由 Vout 與 Vref 找出 R1、R2。', 'Set a DC-DC / LDO output: find R1 and R2 from Vout and Vref.') : T('把電壓分低給 ADC 或偵測腳：由 Vin 與想要的 Vout 找出 R1、R2。', 'Scale a voltage down for an ADC or sense pin: find R1 and R2 from Vin and the Vout you want.');
+  if (!fb && S.vout >= S.vin) { S.vout = +(S.vin / 4).toFixed(2); $('vout').value = S.vout; }
+  update();
+}
+const num = (id, key, mul = 1) => $(id).addEventListener('input', e => { S[key] = (+e.target.value) * mul; S.pick = 0; vrefChips(); update(); });
+num('vin', 'vin'); num('vout', 'vout'); num('vref', 'vref'); num('r2min', 'r2min', 1e3); num('r2max', 'r2max', 1e3); num('vreftol', 'vreftol'); num('vintol', 'vintol');
+function vrefChips() { $('vrefc').innerHTML = VREFS.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === S.vref}">${v} V</button>`).join(''); }
+$('vrefc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.vref = +b.dataset.v; $('vref').value = S.vref; S.pick = 0; vrefChips(); update(); });
+$('tbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; S.pick = +tr.dataset.i; update(); });
+$('tbl').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-i]'); if (!tr || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); S.pick = +tr.dataset.i; update(); $('tbl').querySelector(`tr[data-i="${S.pick}"]`)?.focus(); });
+window.afSetLang = l => { lang = l === 'en' ? 'en' : 'zh'; texts(); modeUi(); };
+texts(); vrefChips(); modeUi();
+window.afDivider = { state: S, search, vOf, worst, values, SERIES };
+}
+</script>
+</body>
+</html>
