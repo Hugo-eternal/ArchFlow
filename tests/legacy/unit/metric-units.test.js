@@ -64,4 +64,9 @@ describe('value fields accept units (FB7)', () => {
     expect(Number((await typeInto(app, 'current', '2mA')).stored)).toBeCloseTo(0.002, 9);
     expect(app.errors).toEqual([]);
   });
+
+  it('CR12: micro as the Greek mu (U+03BC), the micro sign (U+00B5) or u', async () => {
+    for (const t of ['10\u03bcA', '10\u00b5A', '10uA']) { const r = await typeInto(app, 'current', t); expect(r.invalid).toBe(null); expect(Number(r.stored)).toBeCloseTo(1e-5, 12); }
+    expect(app.errors).toEqual([]);
+  });
 });

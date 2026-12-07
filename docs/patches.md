@@ -26,7 +26,7 @@
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
 | S1 | 殼層 | 多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」 | `legacy/patches/63-multi-head.js` | editor: `.af2-insp-head .af2-insp-title` |
 | AU4 | 引擎 | 不用滑鼠也能操作圖面：左側清單列出線路、清單重建後焦點留在同一項、選取與移動用螢幕報讀唸出 | `legacy/patches/64-keyboard-canvas.js` | — |
-| FB7u | 引擎 | 方塊標註數值欄接受單位：3.3V、500mA、1.2W、90%、-5 V（原本是數字欄，打單位會被清空）；逗號是千分位（CR8）；不收 M（CR11） | `legacy/patches/66-metric-units.js` | — |
+| FB7u | 引擎 | 方塊標註數值欄接受單位：3.3V、500mA、1.2W、90%、-5 V（原本是數字欄，打單位會被清空）；逗號是千分位（CR8）；不收 M（CR11）；收希臘字母 μ（CR12） | `legacy/patches/66-metric-units.js` | — |
 | FB7h | 引擎 | 接點與方塊縮放把手的點擊範圍在螢幕上至少 16 px（縮小畫面時不再難點） | `legacy/patches/67-hit-areas.js` | — |
 | FB5o | 引擎 | 接腳排序：屬性面板拖曳接腳列，或 Alt＋↑↓ 移動選取的接腳（同一邊內換位置；鎖定的接腳不動；一次復原） | `legacy/patches/68-pin-order.js` | — |
 | AD1c | 引擎 | 畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈） | `legacy/patches/70-wire-legend.js` | — |

@@ -1,6 +1,6 @@
 /**
  * @patch FB7u
- * @title 方塊標註數值欄接受單位：3.3V、500mA、1.2W、90%、-5 V（原本是數字欄，打單位會被清空）；逗號是千分位（CR8）；不收 M（CR11）
+ * @title 方塊標註數值欄接受單位：3.3V、500mA、1.2W、90%、-5 V（原本是數字欄，打單位會被清空）；逗號是千分位（CR8）；不收 M（CR11）；收希臘字母 μ（CR12）
  * @layer engine
  */
 // The value fields (voltage, current, power, efficiency) were number inputs: "3.3V" could not be typed and a pasted
@@ -9,7 +9,7 @@
 // a prefix converts (500mA → 0.5 in an A field, 0.5A → 500 in an mA field), and anything else is refused in place.
 const METRIC_BASE = { voltage: 'V', current: 'A', power: 'W', efficiency: '%' };
 // CR11: no M (mega): 2MA, 5MV or 1MW are never meant on a block diagram, and 2MA was stored as 2,000,000 A when mA was meant
-const METRIC_PREFIX = { '': 1, p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, m: 1e-3, k: 1e3, K: 1e3 };
+const METRIC_PREFIX = { '': 1, p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, 'μ': 1e-6 /* CR12: the Greek mu most keyboards type, beside the micro sign */, m: 1e-3, k: 1e3, K: 1e3 };
 /** Number for a value field, in the field's own unit (fieldUnit: 'V', 'A', 'mA', 'W' or '%'); '' when empty, null when unreadable. */
 function metricNumber(key, raw, fieldUnit) {
   const base = METRIC_BASE[key]; if (!base) return null;
