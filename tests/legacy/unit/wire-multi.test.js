@@ -42,4 +42,14 @@ describe('multi-line wire symbol (W2)', () => {
     expect(r.undone).toEqual([undefined, 1]);
     expect(r.cleared).toEqual([false, 0]);
   });
+  it('FB1: the count survives save and reopen (open file path)', async () => {
+    const ids = await app.eval(() => { const es = model.edges.slice(0, 3); window.afSetWireLines(es[0].id, 4); window.afSetWireLines(es[1].id, 2); return es.map(e => e.id); });
+    const saved = await app.eval(() => projectData());
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await app.page.waitForTimeout(900);
+    const r = await app.eval(ids => ({ lines: ids.map(id => model.edges.find(e => e.id === id)?.afLines), marks: [...document.querySelectorAll('#edges .v2f-multi text')].map(t => t.textContent).sort() }), ids);
+    expect(r.lines).toEqual([4, 2, undefined]);
+    expect(r.marks).toEqual(['2', '4']);
+    expect(app.errors).toEqual([]);
+  });
 });
