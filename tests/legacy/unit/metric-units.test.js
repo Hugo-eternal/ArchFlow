@@ -44,4 +44,29 @@ describe('value fields accept units (FB7)', () => {
     expect((await typeInto(app, 'efficiency', '120%')).stored).toBe('90');
     expect(app.errors).toEqual([]);
   });
+
+  it('a comma is a thousands separator, never a decimal point (1,500mA was stored as 1.5 mA)', async () => {
+    expect((await typeInto(app, 'voltage', '1,000')).stored).toBe('1000');
+    expect((await typeInto(app, 'power', '12,000.5mW')).stored).toBe('12.0005');
+    expect(Number((await typeInto(app, 'current', '1,500mA')).stored)).toBeCloseTo(1.5, 9);
+    await typeInto(app, 'voltage', '12');
+    expect(await typeInto(app, 'voltage', '3,3')).toMatchObject({ stored: '12', invalid: 'true' });
+    expect((await typeInto(app, 'voltage', '1,2345')).stored).toBe('12');
+    expect(app.errors).toEqual([]);
+  });
+
+  it('CR11: M (mega) is refused with a hint about the lowercase m (2MA was stored as 2,000,000 A)', async () => {
+    const before = (await typeInto(app, 'current', '0.5')).stored;
+    const r = await typeInto(app, 'current', '2MA');
+    expect(r).toMatchObject({ stored: before, invalid: 'true' });
+    expect(await app.eval(() => document.getElementById('pdValue-current').validationMessage)).toContain('小寫');
+    expect((await typeInto(app, 'voltage', '5MV')).invalid).toBe('true');
+    expect(Number((await typeInto(app, 'current', '2mA')).stored)).toBeCloseTo(0.002, 9);
+    expect(app.errors).toEqual([]);
+  });
+
+  it('CR12: micro as the Greek mu (U+03BC), the micro sign (U+00B5) or u', async () => {
+    for (const t of ['10\u03bcA', '10\u00b5A', '10uA']) { const r = await typeInto(app, 'current', t); expect(r.invalid).toBe(null); expect(Number(r.stored)).toBeCloseTo(1e-5, 12); }
+    expect(app.errors).toEqual([]);
+  });
 });

@@ -77,4 +77,26 @@ describe('moving several blocks together (N9b)', () => {
     expect(await pos().then(p => ids.map(id => p[id]))).toEqual(ids.map(id => p0[id]));
     expect(app.errors).toEqual([]);
   });
+
+  it('CR10: an interrupted drag (pointercancel or lost capture) puts everything back; an Alt-drag copy does not stay, and nothing follows the mouse afterwards', async () => {
+    await app.createProject('function');
+    const ids = await app.eval(() => model.nodes.map(n => n.id));
+    const p0 = await pos(), n0 = ids.length, steps = await app.eval(() => past.length), z = await app.eval(() => camera.z);
+    const interrupted = async (alt, how) => {
+      await app.eval(() => window.afMulti.clear());
+      const box = await app.page.locator('#' + ids[0] + ' .head').boundingBox(), x = box.x + 20, y = box.y + 10;
+      if (alt) await app.page.keyboard.down('Alt');
+      else await app.eval(([a, b]) => window.afMulti.set([a, b], { quiet: true }), ids);
+      await app.page.mouse.move(x, y); await app.page.mouse.down(); await app.page.mouse.move(x, y - 200 * z, { steps: 8 });
+      await app.eval(how => { const v = document.getElementById('view'); if (how === 'cancel') v.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })); else v.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 })); }, how);
+      await app.page.mouse.move(x + 150, y - 300 * z, { steps: 6 });
+      await app.page.mouse.up(); if (alt) await app.page.keyboard.up('Alt');
+      return app.eval(() => ({ count: model.nodes.length, steps: past.length }));
+    };
+    for (const [alt, how] of [[true, 'cancel'], [true, 'capture'], [false, 'cancel']]) {
+      expect(await interrupted(alt, how)).toEqual({ count: n0, steps });
+      expect(await pos()).toEqual(p0);
+    }
+    expect(app.errors).toEqual([]);
+  });
 });

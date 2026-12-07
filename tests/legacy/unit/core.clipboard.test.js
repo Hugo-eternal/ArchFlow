@@ -170,4 +170,17 @@ describe('copy, cut and paste (N2)', () => {
     expect(blank).toBe('');
     expect(app.errors).toEqual([]);
   });
+
+  it('CR9: a number that is part of the name stays (USB 3 → USB 3 2, not USB 2); copies of a copy keep counting (MCU 2 → MCU 3)', async () => {
+    await app.createProject('function');
+    const dup = name => app.eval(async name => { const n = model.nodes[0]; n.partNumber = name; for (const x of model.nodes.slice(1)) x.partNumber = ''; render(); commit();
+      const out = []; for (let i = 0; i < 2; i++) { select({ type: 'node', id: n.id }); document.activeElement?.blur?.(); window.afClipboard.duplicate(); out.push(model.nodes.find(x => x.id === selection.id).partNumber); }
+      select(null); model.nodes = model.nodes.filter(x => !out.includes(x.partNumber)); render(); commit(); return out; }, name);
+    expect(await dup('USB 3')).toEqual(['USB 3 2', 'USB 3 3']);
+    expect(await dup('Rail 12')).toEqual(['Rail 12 2', 'Rail 12 3']);
+    const series = await app.eval(async () => { const [a, b] = model.nodes; a.partNumber = 'MCU'; b.partNumber = 'MCU 2'; render(); commit();
+      select({ type: 'node', id: b.id }); document.activeElement?.blur?.(); window.afClipboard.duplicate(); return model.nodes.find(x => x.id === selection.id).partNumber; });
+    expect(series).toBe('MCU 3');
+    expect(app.errors).toEqual([]);
+  });
 });

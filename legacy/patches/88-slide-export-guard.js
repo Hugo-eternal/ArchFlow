@@ -1,6 +1,6 @@
 /**
  * @patch FB2
- * @title 實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉）
+ * @title 實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉）；整張圖用同尺寸頁面或原始大小（CR14）
  * @layer engine
  */
 // The export dialog's "Slide frame" page exports only what is inside a fixed (actual-size) frame. Blocks left outside
@@ -13,9 +13,17 @@ function slideGuardCount() {
 }
 let slideGuardPass = false;
 function slideGuardClose() { document.getElementById('v2fSlideGuard')?.remove(); }
+/* CR14: "export the whole drawing" keeps the slide's page size when the dialog has a page of that size (16:9 = 2560 x 1440),
+   otherwise the drawing's own size; it used to take the first other page whatever the slide was. Chosen by element:
+   the slide option can have the same value as that page. */
+function slideGuardWhole() {
+  const page = document.getElementById('exportPage'), slide = document.getElementById('v2fSlideOpt'), opts = [...(page?.options || [])].filter(o => o !== slide);
+  return opts.find(o => slide && o.value === slide.value) || opts.find(o => o.value === 'native') || opts[0] || null;
+}
+function slideGuardWholeName(o) { const m = /^(\d+)x(\d+)$/.exec(o?.value || ''); return m ? m[1] + ' × ' + m[2] : tr('原始圖面大小', 'drawing size'); }
 function slideGuardGo(wholeDrawing) {
   slideGuardClose();
-  if (wholeDrawing) { const page = document.getElementById('exportPage'), other = [...(page?.options || [])].find(o => o.id !== 'v2fSlideOpt'); // by element: the slide option can have the same value (16:9 = 2560x1440)
+  if (wholeDrawing) { const page = document.getElementById('exportPage'), other = slideGuardWhole();
     if (other) { other.selected = true; page.dispatchEvent(new Event('change', { bubbles: true })); } }
   slideGuardPass = true; try { document.getElementById('doExport')?.click(); } finally { slideGuardPass = false; }
 }
@@ -27,7 +35,7 @@ function slideGuardAsk(n) {
   box.setAttribute('aria-labelledby', msg.id);
   const acts = document.createElement('div'); acts.className = 'v2f-guard-acts';
   const mk = (text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (cls) b.className = cls; b.onclick = fn; acts.append(b); return b; };
-  const whole = mk(tr('改匯出整張圖', 'Export the whole drawing'), 'primary', () => slideGuardGo(true));
+  const size = slideGuardWholeName(slideGuardWhole()), whole = mk(tr(`改匯出整張圖（${size}）`, `Export the whole drawing (${size})`), 'primary', () => slideGuardGo(true));
   mk(tr('仍只匯出框內', 'Export the frame only'), '', () => slideGuardGo(false));
   mk(tr('取消', 'Cancel'), '', () => { slideGuardClose(); btn.focus(); });
   box.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); slideGuardClose(); btn.focus(); } });
@@ -45,4 +53,4 @@ document.getElementById('exportDialog')?.addEventListener('close', slideGuardClo
   '.v2f-guard{flex-basis:100%;margin:4px 0 8px;padding:10px 12px;border:1px solid #F0DDAE;border-radius:8px;background:#FFF4DC;color:#5C4000;font-size:13px;line-height:1.5}' +
   '.v2f-guard p{margin:0 0 8px}.v2f-guard-acts{display:flex;gap:6px;flex-wrap:wrap}';
   document.head.append(css); }
-window.afSlideGuard = { count: slideGuardCount, ask: slideGuardAsk };
+window.afSlideGuard = { count: slideGuardCount, ask: slideGuardAsk, whole: () => slideGuardWhole()?.value || null };

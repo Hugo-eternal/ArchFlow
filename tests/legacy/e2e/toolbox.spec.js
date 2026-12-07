@@ -56,3 +56,25 @@ test('Esc still closes the export dialog when the toolbox has never been opened'
   await page.keyboard.press('Escape');
   await expect(app.locator('#exportDialog')).toBeHidden();
 });
+
+// CR13: the toolbox window is modal: Tab and Shift+Tab stay inside it (they used to walk into the page underneath);
+// closing gives the page back and focus returns to the button that opened it.
+test('Tab stays in the toolbox window; the page underneath comes back on close', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  const entry = app.locator('.af2-start-top .af2-tool-entry.is-toolbox');
+  await entry.click();
+  await expect(app.getByRole('dialog', { name: 'Tool Box' })).toBeVisible();
+  const f = engine(page);
+  const where = () => f.evaluate(() => { const a = document.activeElement; return !a || a === document.body ? 'body' : a.closest('#v2fToolboxScrim') ? 'toolbox' : 'outside:' + (a.className || a.tagName); });
+  const seen = new Set();
+  for (const k of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) { await page.keyboard.press(k); seen.add(await where()); }
+  expect([...seen].filter(w => w.startsWith('outside'))).toEqual([]);
+  // past the first element focus may leave for the host page (like the browser's own bar); Tab comes back into the window
+  for (let i = 0; i < 3 && await where() !== 'toolbox'; i++) await page.keyboard.press('Tab');
+  expect(await where()).toBe('toolbox');
+  await page.keyboard.press('Escape');
+  await expect(app.locator('#v2fToolboxScrim')).toBeHidden();
+  expect(await f.evaluate(() => document.querySelectorAll('[inert]').length)).toBe(0);
+  await expect(entry).toBeFocused();
+  expect(errors).toEqual([]);
+});
