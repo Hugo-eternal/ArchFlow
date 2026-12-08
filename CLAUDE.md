@@ -25,7 +25,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
    - `node tools/pack.mjs`
    - 與本次改動相關的單元測試與 E2E；在 commit 訊息或交接中列出跑了哪些。
    - 可用 `npm run v2:check -- --changed` 一次跑完上面幾項：依自上次 commit 改動的檔案（補丁檔名或 `@patch` 編號、工具頁名稱、測試檔本身）自動挑出相關的單元／golden／E2E。改到引擎（`legacy/app.*.html`）時它會提示，相關測試要自己補跑。
-3. **完整驗證 `npm run v2:check`**（含全部單元、golden 與 E2E；約 6–7 分鐘：單元 6 個 worker、E2E 4 個 worker 且同檔測試可分開跑；`V2_E2E_WORKERS=1` 可改回逐一；`-- --e2e-only` 只跑 E2E）只在以下時機執行：
+3. **完整驗證 `npm run v2:check`**（含全部單元、golden 與 E2E；約 8 分鐘：單元 6 個 worker、E2E 4 個 worker 且同檔測試可分開跑；`V2_E2E_WORKERS=1` 可改回逐一；`-- --e2e-only` 只跑 E2E）只在以下時機執行：
    - 一批修改準備推送前（累積數項後一起跑一次）；
    - 發佈新版本前（必跑）；
    - 改到共用核心時：`render`、匯出管線（`exportSvgDocument`／`baseSvgExport`／`afExportSteps`）、
