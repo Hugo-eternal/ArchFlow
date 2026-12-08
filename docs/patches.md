@@ -27,6 +27,7 @@
 | FC3 | 殼層 | 流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」 | `legacy/patches/39f-flow-units.js` | editor: `.layout` |
 | FC4 | 殼層 | 流程圖匯出的 PNG／SVG 上方加標題（流程圖名稱）與「流程圖 · 日期」 | `legacy/patches/39g-flow-export-title.js` | editor: `.layout` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
+| UX1 | 殼層 | 起始畫面上方列放不下時，先藏標語、再把小工具改成只顯示圖示；「開啟 JSON 專案」「返回編輯」永遠完整可見 | `legacy/patches/41-start-top-fit.js` | start: `.af2-start-top .af2-tool-entry` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |

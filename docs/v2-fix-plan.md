@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 UX1 完成**（未發版）：起始畫面上方列量測後收合。快速檢查 `v2:check --changed`（start-top-fit、gamma-tool…）＋ narrow-window、start-tools、gamma-tool、start-screen、patch-anchors。
 - **2026-12-08 VS1 驗證加速**（使用者要求）：E2E 開啟 index.html 的副本，字型改指向暫存檔（`tests/legacy/e2e/helpers.js` `e2eIndex()`，與單元測試的 load-app 相同做法；文字度量不變）。原因：Playwright 對 iframe 內元素的每個動作都會經由 DevTools 讀取 iframe 元素（含 9 MB 的 srcdoc），每次點擊約 1.3 s。E2E 419 s → 228 s，完整驗證約 9.5 → 6.4 分鐘。`svg-fonts.spec.js` 與 `V2_E2E_REAL_FONTS=1` 仍用原檔。新增 `npm run v2:check -- --changed`（快速檢查＋自動挑相關測試）。試過單元與 E2E 同時跑：只快 5%，且負載下有測試失敗，未採用。
 - **2026-12-08 V2.16.9 併入 FC1–FC4**（使用者要求；版本號不變）。CHANGELOG-V2 的 V2.16.9 一節改為涵蓋 FC1–FC4，PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 說明已更新，待使用者合併進 `release`。最後一次完整驗證：FC1–FC4 後（unit＋golden 397、E2E 97）。
 - **2026-12-08 FC1–FC4 完整驗證通過**（unit＋golden 397、E2E 97；未發版）並推送 `v2-fix`。FC2–FC4 各自的 commit 未含黃金檔更新（在其後的黃金檔 commit），單獨檢出時 golden flowchart 會失敗。
@@ -735,6 +736,12 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
 - [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
+
+### 全工具評審修正（使用者 2026-12-08：`/impeccable critique` 全工具 25/40；先處理遺失資料與迷路，21 項全做，schedule 黃金檔允許更新）
+- [x] UX1 起始畫面上方列不裁切（S1）
+- [ ] UX2 編輯中「新建」不再誤取代專案（S2）
+- [ ] UX3 編輯畫面可開 Tool Box（T1）
+- [ ] 其餘：A1 連線提示、A2 整理預覽套用鈕、A3 新方塊位置、SC1 時程可讀、SC2 接續任務不衝突、SC3 時程依日期比例、P1 時序表格跟隨選取、P2 新電源軌自動編號、P3 時序入門範本、F1 流程圖附圖存檔、F2 中文輸入命名、F3 流程圖匯出、S3 起始畫面精簡、T2 PCB 計算依據、T3 PCB 錯誤位置、E1 匯出一致、E2 匯出不默默改圖、E3 匯出預覽與完成提示
 
 ### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
 - [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張

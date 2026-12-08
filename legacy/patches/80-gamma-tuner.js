@@ -66,7 +66,7 @@ new MutationObserver(() => { gammaTiles(); watchToolsPanel(); }).observe(documen
   '.af2-board:has(.af2-tools-home.is-board){padding-bottom:calc(var(--v2f-tools-h,190px) + 48px)!important}' +
   '.af2-board:has(.af2-tools-home.is-board) .af2-board-stage{width:min(100%,760px,max(280px,calc((100vh - 64px - 40px - var(--v2f-tools-h,190px) - 48px - 70px) * 530 / 360)))}' +
   '@media (max-height:760px){.af2-board:has(.af2-tools-home.is-board){padding-bottom:40px!important}.af2-board:has(.af2-tools-home.is-board) .af2-board-stage{width:min(100%,760px)}}' +
-  // top bar: one more tool button; the tagline gives way first, then the tool buttons show their icon only (name kept in title/aria-label)
-  '@media (max-width:1600px){.af2-start-tag{display:none!important}}@media (max-width:1400px){.af2-start-top .af2-tool-entry span{display:none!important}.af2-start-top .af2-tool-entry{padding:0 9px!important}}';
+  // top bar: the tagline and the tool names give way when the bar is full (measured, UX1 41-start-top-fit.js)
+  '';
   document.head.append(css); }
 window.afGamma = { open: openGamma, close: closeGamma, isOpen: () => !document.getElementById('v2fGammaScrim')?.hidden };
