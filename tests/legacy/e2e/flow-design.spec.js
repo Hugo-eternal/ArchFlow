@@ -14,7 +14,7 @@ async function openExample(page) {
 test('every flowchart source fix is applied', async ({ page }) => {
   await openExample(page);
   const fixes = await engine(page).evaluate(() => window.afFrameClipboard.fixes());
-  expect(fixes.filter(f => f.frame === 'af2-flow-frame').length).toBeGreaterThanOrEqual(4);
+  expect(fixes.filter(f => f.frame === 'af2-flow-frame').length).toBeGreaterThanOrEqual(8);
   expect(fixes.filter(f => f.state !== 'applied')).toEqual([]);
 });
 
@@ -50,3 +50,16 @@ test('FC3: a number keeps its unit and sign on one line', async ({ page }) => {
   for (const l of lines) for (const s of l) expect(s).not.toMatch(/^(ms|V|A)\b/);   // no line starts with a lone unit
 });
 
+test('FC4: the exported SVG and PNG carry the chart name and date', async ({ page }, info) => {
+  const { app, fl, errors } = await openExample(page);
+  await app.getByRole('button', { name: '匯出', exact: true }).click();
+  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('menuitem', { name: /^SVG/ }).click()]);
+  const file = info.outputPath('flow.svg'); await d.saveAs(file);
+  const svg = fs.readFileSync(file, 'utf8');
+  expect(svg).toContain('<g class="fl-export-title">');
+  expect(svg).toMatch(/>LCD 面板上電流程<\/text>/);
+  expect(svg).toMatch(/流程圖 · \d{4}\/\d\d\/\d\d/);
+  const ok = await engine(page).evaluate(s => !new DOMParser().parseFromString(s, 'image/svg+xml').querySelector('parsererror'), svg);
+  expect(ok).toBe(true);
+  expect(errors).toEqual([]);
+});
