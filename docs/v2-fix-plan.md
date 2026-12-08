@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 TB8 完成**（未發版）：PCB 線寬加「單位換算與線路電阻」卡片（長度、銅厚、截面積＋AWG、溫度、電阻／壓降／功耗），預設收合。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
 - **2026-12-08 TB7 完成，完整驗證通過**（unit＋golden 397、E2E 88；V2.16.8 之後，未發版）並推送 `v2-fix`：PCB 線寬圖表加 IPC-2152／IPC-2221 外層／內層切換（IPC-2221 僅對照）。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
 - **2026-12-08 發佈 V2.16.8**（使用者要求；`AF_VERSION`；DS1–DS4、CQ1–CQ5、TB1、TB4–TB6）。完整驗證通過於 TB6 後（unit＋golden 397、E2E 88）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 合併進 `release`（待使用者合併）。
 - **2026-12-08 TB6 完整驗證通過**（unit＋golden 397、E2E 88）並推送 `v2-fix`（未發版）。
@@ -727,6 +728,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] TB5 IPC 圖表查詢（使用者提供 UltraCAD〈Using the IPC Temperature Charts〉）：電流－截面積溫升曲線＋線寬－截面積銅厚線，畫出 IPC 最小查法與規則線寬反查的溫升、線路溫度
 - [x] TB6 只看環境溫度（使用者 2026-12-08：照建議改，上限 125 °C，圖表收合保留）：建議線寬維持規範溫度（25 °C）時相對 IPC-2152 最小值的倍數；規範溫度與上限放進階設定；降額表；溫升與圖表收進技術細節
 - [x] TB7 圖表切換 IPC-2152（計算用）／IPC-2221 外層／內層（對照，依公式重畫圖 6-4 的 Figure A／C；建議線寬仍依 IPC-2152）
+- [x] TB8 單位換算與線路電阻（使用者 2026-12-08：做 1–5，預設收合；過孔電流先不做）
 
 ### 編輯畫面評審修正（使用者 2026-12-08：`/impeccable critique` 30/40；先做線路選取，五項全做，連續做完）
 - [x] CQ1 線路浮動選取列拿掉讀錯欄位的「線型」與「箭頭」（殼層依位置讀面板分段控制，AD1 加「類型」後錯位：粗細畫成虛線、箭頭顯示相反）

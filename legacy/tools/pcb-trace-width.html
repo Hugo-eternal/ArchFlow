@@ -39,6 +39,13 @@ summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
 .stat .sub{font-size:12px;color:var(--muted);margin-top:2px}
 details.card>summary{padding:12px 16px;font-size:14px;color:var(--ink)}
 details.card[open]>summary{border-bottom:1px solid var(--line)}
+.cbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;padding:14px 16px 16px}
+.cgrp{display:flex;flex-direction:column;gap:8px}.cgrp.wide{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+.cgrp>h3{font-size:13px;font-weight:600;margin:0}
+.cvs{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.cv{display:inline-flex;align-items:center;gap:6px}.cv .txt{width:104px}.cv .unit{color:var(--muted);font-size:13px;min-width:26px}.cv .cl{font-size:12.5px;color:var(--muted)}
+.lnk{border:0;background:none;color:var(--pri);cursor:pointer;padding:4px 2px;font-size:13px;text-decoration:underline;text-underline-offset:2px}
+.rfacts{border:1px solid var(--line);border-radius:8px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line)}
 .facts>div{padding:10px 16px}.facts .k{font-size:12px;color:var(--muted)}.facts .v{font-size:16px;font-weight:600;margin-top:2px}
 td.amb-on,th.amb-on{background:var(--pri-soft)}
@@ -80,7 +87,7 @@ tbody tr:last-child td{border-bottom:0}
 tr.on td{background:var(--pri-soft);font-weight:600}
 td.low{color:var(--bad)}
 .note{font-size:12px;color:var(--muted);margin:0;line-height:1.6;max-width:80ch}
-@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.stats,.facts{grid-template-columns:minmax(0,1fr)}.content{padding:14px}}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.stats,.facts,.cbody{grid-template-columns:minmax(0,1fr)}.content{padding:14px}}
 </style>
 </head>
 <body>
@@ -147,6 +154,29 @@ td.low{color:var(--bad)}
       <div class="card-h"><h2 id="th"></h2></div>
       <div class="scroll"><table id="tbl"><thead><tr></tr></thead><tbody></tbody></table></div>
     </section>
+
+    <details class="card" id="conv">
+      <summary data-t="單位換算與線路電阻|Unit conversion and trace resistance"></summary>
+      <div class="cbody">
+        <div class="cgrp"><h3 data-t="長度|Length"></h3><div class="cvs"><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="len" data-u="mil" aria-label="mil"><span class="unit">mil</span></label><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="len" data-u="mm" aria-label="mm"><span class="unit">mm</span></label><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="len" data-u="in" aria-label="inch"><span class="unit">inch</span></label><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="len" data-u="um" aria-label="µm"><span class="unit">µm</span></label></div><p class="hint" id="lenRef"></p></div>
+        <div class="cgrp"><h3 data-t="銅厚|Copper thickness"></h3><div class="cvs"><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="cu" data-u="oz" aria-label="oz"><span class="unit">oz</span></label><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="cu" data-u="um" aria-label="µm"><span class="unit">µm</span></label><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="cu" data-u="mil" aria-label="mil"><span class="unit">mil</span></label></div><p class="hint" data-t="1 oz ≈ 35 µm ≈ 1.378 mil（每平方英尺 1 盎司銅）；外層電鍍後實際會更厚。|1 oz ≈ 35 µm ≈ 1.378 mil (one ounce per square foot); plated outer layers end up thicker."></p></div>
+        <div class="cgrp"><h3 data-t="截面積|Cross-section"></h3><div class="cvs"><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="area" data-u="mil2" aria-label="mil²"><span class="unit">mil²</span></label><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="area" data-u="mm2" aria-label="mm²"><span class="unit">mm²</span></label></div><p class="hint" id="awg"></p></div>
+        <div class="cgrp"><h3 data-t="溫度|Temperature"></h3><div class="cvs"><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="temp" data-u="c" aria-label="°C"><span class="unit">°C</span></label><label class="cv"><input class="txt num" type="number" step="any" inputmode="decimal" data-g="temp" data-u="f" aria-label="°F"><span class="unit">°F</span></label></div><p class="hint" data-t="例：125 °C = 257 °F，85 °C = 185 °F。|E.g. 125 °C = 257 °F, 85 °C = 185 °F."></p></div>
+        <div class="cgrp wide"><h3 data-t="線路電阻、壓降與功耗|Trace resistance, voltage drop and power"></h3>
+          <div class="cvs">
+            <label class="cv"><span class="cl" data-t="線長|Length"></span><input class="txt num" type="number" id="rLen" min="0" step="1" value="100" inputmode="decimal"><span class="unit">mm</span></label>
+            <label class="cv"><span class="cl" data-t="線寬|Width"></span><input class="txt num" type="number" id="rW" min="0" step="0.01" inputmode="decimal"><span class="unit">mm</span></label>
+            <button type="button" class="lnk" id="rSync" data-t="用建議線寬|Use the suggested width"></button>
+          </div>
+          <div class="facts rfacts">
+            <div><div class="k" id="rK1"></div><div class="v" id="rR"></div></div>
+            <div><div class="k" data-t="壓降|Voltage drop"></div><div class="v" id="rV"></div></div>
+            <div><div class="k" data-t="功耗|Power"></div><div class="v" id="rP"></div></div>
+          </div>
+          <p class="hint" id="rNote"></p>
+        </div>
+      </div>
+    </details>
 
     <details class="card" id="tech">
       <summary data-t="技術細節：IPC-2152 溫升與圖表查詢|Technical details: IPC-2152 rise and chart lookup"></summary>
@@ -282,6 +312,53 @@ function chart() {
     + (far ? ` <span class="warn">${T('（超出適用範圍，外推值）', '(outside the valid range, extrapolated)')}</span>` : '');
   box.setAttribute('aria-label', T(`${nm[0]} 圖表：最小 ${fmt(wm)} mm；建議線寬 ${fmt(wr)} mm 約升溫 ${fr(rr)} °C，線路約 ${fr(tt)} °C`, `${nm[1]} chart: minimum ${fmt(wm)} mm; the suggested width ${fmt(wr)} mm rises about ${fr(rr)} °C, trace about ${fr(tt)} °C`));
 }
+// unit conversion: each group converts through one base unit; typing in one field fills the others
+const CONV = {
+  len: { mil: 0.0254, mm: 1, in: 25.4, um: 0.001 },          // → mm
+  cu: { oz: 35, um: 1, mil: 25.4 },                           // → µm (1 oz ≈ 35 µm ≈ 1.378 mil)
+  area: { mil2: 0.00064516, mm2: 1 },                         // → mm²
+  temp: { c: [1, 0], f: [5 / 9, -32] },                       // → °C: (v + b) × a
+};
+const nz = v => Number.isFinite(v) ? String(+v.toPrecision(6)) : '';
+function convert(g, from, v, to) {
+  if (g === 'temp') { const [a, b] = CONV.temp[from], c = (v + b) * a; const [a2, b2] = CONV.temp[to]; return c / a2 - b2; }
+  return v * CONV[g][from] / CONV[g][to];
+}
+// AWG wire whose cross-section is closest: d = 0.127 mm × 92^((36 − n) / 39)
+function awgNear(mm2) {
+  let best = null;
+  for (let n = 0; n <= 40; n++) { const d = 0.127 * Math.pow(92, (36 - n) / 39), a = Math.PI / 4 * d * d; if (!best || Math.abs(Math.log(a / mm2)) < Math.abs(Math.log(best[1] / mm2))) best = [n, a]; }
+  return best;
+}
+function convFill(g, from) {
+  const src = document.querySelector(`[data-g="${g}"][data-u="${from}"]`), v = parseFloat(src.value);
+  for (const el of document.querySelectorAll(`[data-g="${g}"]`)) if (el !== src) el.value = Number.isFinite(v) ? nz(convert(g, from, v, el.dataset.u)) : '';
+  if (g === 'area') { const mm2 = Number.isFinite(v) ? convert('area', from, v, 'mm2') : NaN, w = mm2 > 0 ? awgNear(mm2) : null;
+    $('awg').textContent = w ? T(`約等於 AWG ${w[0]} 導線（${+w[1].toPrecision(3)} mm²）。`, `About an AWG ${w[0]} wire (${+w[1].toPrecision(3)} mm²).`) : ''; }
+}
+// copper resistance: ρ = 1.72e-8 Ω·m at 20 °C, +0.393 %/°C
+const RHO20 = 1.72e-8, ALPHA = 0.00393;
+function traceR(lenMm, wMm, oz, t = 20) { return RHO20 * (1 + ALPHA * (t - 20)) * (lenMm / 1000) / ((wMm / 1000) * (oz * 35e-6)); }   // Ω
+let rwManual = false;
+function resist() {
+  const ok = valid(), sw = ok ? suggestW(S.I, S.oz, S.base, S.amb) : NaN;
+  if (!rwManual && document.activeElement !== $('rW')) $('rW').value = Number.isFinite(sw) ? sw.toFixed(2) : '';
+  const L = +$('rLen').value, w = +$('rW').value, good = L > 0 && w > 0 && S.oz > 0 && S.I > 0;
+  $('rSync').hidden = !rwManual;
+  // the trace sits at ambient + its own IPC-2152 rise at this current
+  const t = good ? S.amb + riseFor(S.I, w / 0.0254 * 1.378 * S.oz) : NaN, R = good ? traceR(L, w, S.oz, t) : NaN, R20 = good ? traceR(L, w, S.oz, 20) : NaN;
+  $('rK1').textContent = T(`電阻（${Number.isFinite(t) ? fmt(t, 0) : '—'} °C）`, `Resistance (${Number.isFinite(t) ? fmt(t, 0) : '—'} °C)`);
+  $('rR').textContent = `${fmt(R * 1000)} mΩ`;
+  $('rV').textContent = `${fmt(R * S.I * 1000, 1)} mV`;
+  $('rP').textContent = `${fmt(R * S.I * S.I * 1000, 1)} mW`;
+  $('rNote').textContent = !good ? T('請輸入大於 0 的線長與線寬。', 'Enter a length and width above 0.')
+    : T(`${fmt(S.I, 1)} A、${S.oz} oz（${Math.round(S.oz * 35)} µm）；線路溫度 = 環境 ${S.amb} °C + 溫升 ${fmt(t - S.amb, 1)} °C。20 °C 時 ${fmt(R20 * 1000)} mΩ；銅電阻率 1.72×10⁻⁸ Ω·m，溫度係數 0.393 %/°C。`,
+        `${fmt(S.I, 1)} A, ${S.oz} oz (${Math.round(S.oz * 35)} µm); trace temperature = ambient ${S.amb} °C + rise ${fmt(t - S.amb, 1)} °C. ${fmt(R20 * 1000)} mΩ at 20 °C; copper resistivity 1.72×10⁻⁸ Ω·m, temperature coefficient 0.393 %/°C.`);
+}
+function convText() {
+  $('lenRef').textContent = T('常用：4 mil = 0.102 mm、5 mil = 0.127 mm、6 mil = 0.152 mm、8 mil = 0.203 mm、10 mil = 0.254 mm；1 mm = 39.37 mil。', 'Common: 4 mil = 0.102 mm, 5 mil = 0.127 mm, 6 mil = 0.152 mm, 8 mil = 0.203 mm, 10 mil = 0.254 mm; 1 mm = 39.37 mil.');
+  convFill('area', 'mil2');
+}
 function texts() {
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
   document.title = T('PCB 線寬計算', 'PCB trace width');
@@ -359,10 +436,11 @@ function update() {
   $('ipc').textContent = `${fmt(m)} mm`;
   $('fTemp').textContent = ok ? `${fmt(tt, 1)} °C` : '—';
   chips();
+  resist();
   if (ok) { draw(w, r); chart(); table(); }
   else { $('csvg').innerHTML = ''; $('csum').textContent = ''; $('tbl').tBodies[0].innerHTML = ''; }
 }
-function setLang(l) { lang = l === 'en' ? 'en' : 'zh'; texts(); update(); }
+function setLang(l) { lang = l === 'en' ? 'en' : 'zh'; texts(); convText(); update(); }
 window.afSetLang = setLang;
 
 const num = (id, key, after) => $(id).addEventListener('input', e => { S[key] = +e.target.value; after?.(); update(); });
@@ -374,8 +452,13 @@ $('ambc').addEventListener('click', e => { const b = e.target.closest('button');
 $('ozc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.oz = +b.dataset.v; $('oz').value = S.oz; update(); });
 new ResizeObserver(() => { if (valid()) draw(suggestW(S.I, S.oz, S.base, S.amb), ruleW(S.I, S.oz, S.base)); }).observe($('fig'));
 new ResizeObserver(() => { if (valid()) chart(); }).observe($('cfig'));
-texts(); update();
-window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, area2221, areaStd, riseFor, suggestW };
+for (const el of document.querySelectorAll('[data-g]')) el.addEventListener('input', () => convFill(el.dataset.g, el.dataset.u));
+for (const [g, u, v] of [['len', 'mil', 10], ['cu', 'oz', 1], ['area', 'mil2', 100], ['temp', 'c', 125]]) { document.querySelector(`[data-g="${g}"][data-u="${u}"]`).value = v; convFill(g, u); }
+$('rLen').addEventListener('input', resist);
+$('rW').addEventListener('input', () => { rwManual = true; resist(); });
+$('rSync').addEventListener('click', () => { rwManual = false; resist(); $('rW').focus(); });
+texts(); convText(); update();
+window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, area2221, areaStd, riseFor, suggestW, convert, awgNear, traceR };
 }
 </script>
 </body>
