@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject } from './helpers.js';
 
 test('toolbox opens the PCB trace width app; numbers, language and closing', async ({ page }) => {
+  test.slow();                                                           // many steps (TB1–TB8); near 60 s under the full run's load
   const { app, errors } = await openIndex(page);
   const tile = app.locator('.af2-tools-home.is-board .af2-tool-tile.is-toolbox');
   await expect(tile).toBeVisible();

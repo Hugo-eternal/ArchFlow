@@ -315,7 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-08 TB8 完成**（未發版）：PCB 線寬加「單位換算與線路電阻」卡片（長度、銅厚、截面積＋AWG、溫度、電阻／壓降／功耗），預設收合。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
+- **2026-12-08 TB8 完成，完整驗證通過**（unit＋golden 397、E2E 88；未發版）並推送 `v2-fix`。第一次 E2E 失敗於 toolbox.spec.js 主測試在負載下超過 60 秒（步驟變多），加 `test.slow()` 後重跑 E2E 全過：PCB 線寬加「單位換算與線路電阻」卡片（長度、銅厚、截面積＋AWG、溫度、電阻／壓降／功耗），預設收合。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
 - **2026-12-08 TB7 完成，完整驗證通過**（unit＋golden 397、E2E 88；V2.16.8 之後，未發版）並推送 `v2-fix`：PCB 線寬圖表加 IPC-2152／IPC-2221 外層／內層切換（IPC-2221 僅對照）。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
 - **2026-12-08 發佈 V2.16.8**（使用者要求；`AF_VERSION`；DS1–DS4、CQ1–CQ5、TB1、TB4–TB6）。完整驗證通過於 TB6 後（unit＋golden 397、E2E 88）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 合併進 `release`（待使用者合併）。
 - **2026-12-08 TB6 完整驗證通過**（unit＋golden 397、E2E 88）並推送 `v2-fix`（未發版）。
