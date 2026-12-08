@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 V2.16.9 併入 FC1–FC4**（使用者要求；版本號不變）。CHANGELOG-V2 的 V2.16.9 一節改為涵蓋 FC1–FC4，PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 說明已更新，待使用者合併進 `release`。最後一次完整驗證：FC1–FC4 後（unit＋golden 397、E2E 97）。
 - **2026-12-08 FC1–FC4 完整驗證通過**（unit＋golden 397、E2E 97；未發版）並推送 `v2-fix`。FC2–FC4 各自的 commit 未含黃金檔更新（在其後的黃金檔 commit），單獨檢出時 golden flowchart 會失敗。
 - **2026-12-08 FC1–FC4 黃金檔更新**（有意的行為修正，已記錄於 CHANGELOG-V2）：流程圖 golden 的 canvas、SVG、.flow.json 快照；vendor 測試比對 vendor＋原始碼修正。
 - **2026-12-08 FC4 完成**（未發版）：流程圖匯出加標題與日期。快速檢查 patches、locales、pack；E2E flow-design。
