@@ -1,11 +1,16 @@
 // UX12 (critique 2026-12-08 P1): the timing table opened 3 rows tall and did not follow a selection made on the chart.
 import { test, expect } from '@playwright/test';
-import { openIndex, createProject } from './helpers.js';
+import { openIndex } from './helpers.js';
 
 test('power sequence: taller table with a grip; a row picked on the chart scrolls into view', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const { app, errors } = await openIndex(page);
-  await createProject(page, app, { type: '上電時序設計', start: '範本' });
+  // the 12-row example (車用顯示控制器); since UX13 the start screen preselects 入門 MCU 系統 (6 rows)
+  await app.getByRole('textbox', { name: '專案名稱' }).last().fill('E2E 時序表');
+  await app.getByRole('radio', { name: /^上電時序設計/ }).click();
+  await app.getByRole('radio', { name: '範本' }).first().click();
+  await app.locator('.af2-choices .af2-choice', { hasText: '車用顯示控制器' }).click();
+  await app.getByRole('button', { name: '建立專案' }).click();
   await expect.poll(() => page.frame({ name: 'af2-seq-frame' })?.evaluate(() => !!document.querySelector('.tbl-wrap tbody tr')).catch(() => false)).toBe(true);
   const sq = page.frame({ name: 'af2-seq-frame' });
   const h = await sq.evaluate(() => document.querySelector('.table-pane').getBoundingClientRect().height);
