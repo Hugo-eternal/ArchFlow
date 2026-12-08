@@ -36,7 +36,7 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   // TB6: only the ambient is asked; a hotter ambient keeps the rule's margin with a wider trace
   await pcb.locator('#ambc button', { hasText: '50 °C' }).click();
   await expect(pcb.locator('#w')).toHaveText('1.80mm');               // 1.50 mm × 1.20
-  await expect(pcb.locator('#wSub')).toHaveText('規範線寬 × 1.20');
+  await expect(pcb.locator('#wSub')).toHaveText('規範線寬 × 1.20 · 依 IPC-2152 換算環境溫度');   // UX10: the basis next to the result
   await expect(pcb.locator('#rw')).toHaveText('1.50mm');
   await expect(pcb.locator('#tbl thead th.amb-on')).toHaveText('50 °C');
   await expect(pcb.locator('#tbl tbody tr.on td.amb-on')).toHaveText('1.80');
@@ -86,6 +86,14 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await expect(pcb.locator('#w')).toHaveText('—mm');
   await expect(pcb.locator('#amb')).toHaveAttribute('aria-invalid', 'true');
   await pcb.locator('#amb').fill('50');
+  // UX10/T3: a bad current is flagged under 電流, not under 環境溫度, and the drawing is cleared
+  await pcb.locator('#cur').fill('-3');
+  await expect(pcb.locator('#curErr')).toHaveText('電流要大於 0 A。');
+  await expect(pcb.locator('#ambWarn')).toBeHidden();
+  expect(await pcb.locator('#svg').evaluate(e => e.childElementCount)).toBe(0);
+  await pcb.locator('#cur').fill('3');
+  await expect(pcb.locator('#curErr')).toBeHidden();
+  await expect(pcb.locator('#svg rect').first()).toBeAttached();
   // Esc closes, the inputs are kept on the next opening
   await pcb.locator('#cur').press('Escape');
   await expect(dlg).toBeHidden();

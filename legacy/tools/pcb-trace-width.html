@@ -97,21 +97,24 @@ td.low{color:var(--bad)}
       <h3 data-t="輸入|Inputs"></h3>
       <div class="fld">
         <label for="cur" data-t="電流|Current"></label>
-        <div class="inrow"><input class="txt num" type="number" id="cur" min="0.01" step="0.1" value="2" inputmode="decimal"><span class="unit">A</span></div>
+        <div class="inrow"><input class="txt num" type="number" id="cur" min="0.01" step="0.1" value="2" inputmode="decimal" aria-describedby="curErr"><span class="unit">A</span></div>
+        <p class="hint warn" id="curErr" hidden></p>
         <input type="range" id="curR" min="0.1" max="10" step="0.1" value="2" data-a="電流滑桿|Current slider">
       </div>
     </section>
     <section class="sec">
       <div class="fld">
         <label for="oz" data-t="銅厚|Copper weight"></label>
-        <div class="inrow"><input class="txt num" type="number" id="oz" min="0.25" step="0.5" value="1" inputmode="decimal"><span class="unit">oz <span id="um"></span></span></div>
+        <div class="inrow"><input class="txt num" type="number" id="oz" min="0.25" step="0.5" value="1" inputmode="decimal" aria-describedby="ozErr"><span class="unit">oz <span id="um"></span></span></div>
+        <p class="hint warn" id="ozErr" hidden></p>
         <div class="seg" id="ozc" role="group" data-a="常用銅厚|Common copper weights"></div>
       </div>
     </section>
     <section class="sec">
       <div class="fld">
         <label for="base" data-t="你的規範：1 oz、1 A 的線寬|Your rule: width for 1 A at 1 oz"></label>
-        <div class="inrow"><input class="txt num" type="number" id="base" min="0.1" step="0.1" value="1" inputmode="decimal"><span class="unit">mm</span></div>
+        <div class="inrow"><input class="txt num" type="number" id="base" min="0.1" step="0.1" value="1" inputmode="decimal" aria-describedby="baseErr ruleHint"><span class="unit">mm</span></div>
+        <p class="hint warn" id="baseErr" hidden></p>
         <p class="hint" id="ruleHint"></p>
       </div>
     </section>
@@ -401,28 +404,32 @@ function table() {
 const valid = () => S.I > 0 && S.oz > 0 && S.base > 0 && S.tmax > S.amb && S.tmax > S.ref;
 function update() {
   const ok = valid(), tOk = S.tmax > S.amb && S.tmax > S.ref;
-  for (const [id, v] of [['cur', S.I], ['oz', S.oz], ['base', S.base]]) $(id).setAttribute('aria-invalid', String(!(v > 0)));
+  // UX10/T3: a bad number is flagged under its own field (it used to show under 環境溫度)
+  for (const [id, v, zh, en] of [['cur', S.I, '電流要大於 0 A。', 'The current must be above 0 A.'], ['oz', S.oz, '銅厚要大於 0 oz。', 'The copper weight must be above 0 oz.'], ['base', S.base, '規範線寬要大於 0 mm。', 'The rule width must be above 0 mm.']]) {
+    const bad = !(v > 0); $(id).setAttribute('aria-invalid', String(bad)); $(id + 'Err').hidden = !bad; $(id + 'Err').textContent = bad ? T(zh, en) : '';
+  }
   $('amb').setAttribute('aria-invalid', String(!(S.tmax > S.amb)));
   $('ref').setAttribute('aria-invalid', String(!(S.tmax > S.ref)));
   $('tmax').setAttribute('aria-invalid', String(!tOk));
   const r = S.I > 0 && S.oz > 0 && S.base > 0 ? ruleW(S.I, S.oz, S.base) : NaN, w = ok ? suggestW(S.I, S.oz, S.base, S.amb) : NaN, f = w / r;
   $('wK').textContent = T(`建議線寬（環境 ${S.amb} °C）`, `Suggested width (ambient ${S.amb} °C)`);
   $('w').innerHTML = `${fmt(w)}<small>mm</small>`;
-  $('wSub').textContent = ok ? T(`規範線寬 × ${fmt(f)}`, `Rule width × ${fmt(f)}`) : '';
+  // UX10/T2: the basis is named next to the result (it was only in the collapsed technical details)
+  $('wSub').textContent = ok ? T(`規範線寬 × ${fmt(f)} · 依 IPC-2152 換算環境溫度`, `Rule width × ${fmt(f)} · ambient by IPC-2152`) : '';
   $('wmil').innerHTML = `${fmt(w / 0.0254, 1)}<small>mil</small>`;
   $('rK').textContent = T(`規範線寬（${S.ref} °C）`, `Rule width (${S.ref} °C)`);
   $('rw').innerHTML = `${fmt(r)}<small>mm</small>`;
   $('um').textContent = S.oz > 0 ? `(${Math.round(S.oz * 35)} µm)` : '';
   $('ruleHint').textContent = T(`線寬 = 電流 × 規範線寬 ÷ 銅厚；這是 ${S.ref} °C 環境的規範（進階設定可改）。`, `Width = current × rule width ÷ copper weight; the rule is for a ${S.ref} °C ambient (change it in Advanced settings).`);
   $('ambHint').textContent = T(`環境越熱，建議線寬越寬：維持 ${S.ref} °C 規範的安全餘裕（線路溫度上限 ${S.tmax} °C）。`, `A hotter ambient gives a wider trace: it keeps the safety margin of the ${S.ref} °C rule (trace limit ${S.tmax} °C).`);
-  const msg = !tOk ? T(`環境溫度與規範溫度都要低於線路溫度上限（${S.tmax} °C）。`, `The ambient and the rule ambient must be below the trace limit (${S.tmax} °C).`) : T('請輸入大於 0 的數值。', 'Enter values above 0.');
+  const msg = !tOk ? T(`環境溫度與規範溫度都要低於線路溫度上限（${S.tmax} °C）。`, `The ambient and the rule ambient must be below the trace limit (${S.tmax} °C).`) : T('請修正左側標紅的數值。', 'Fix the value marked in red on the left.');
   const far = ok && (S.dt < 2 || S.dt > 100 || S.tmax - S.ref > 100), steep = ok && f > 2;
-  $('ambWarn').hidden = ok && !far && !steep;
-  $('ambWarn').textContent = !ok ? msg
+  $('ambWarn').hidden = (ok || tOk) && !far && !steep;
+  $('ambWarn').textContent = !tOk ? msg
     : steep ? T(`環境溫度接近上限，線寬要 ${fmt(f, 1)} 倍：建議改用較厚的銅，或提高板材／線路溫度上限。`, `The ambient is close to the limit and needs ${fmt(f, 1)}× the width: use thicker copper or a higher laminate / trace limit.`)
     : far ? T('溫升超出 IPC-2152 擬合範圍（2–100 °C），結果是外推值，僅供參考。', 'The rise is outside the IPC-2152 fit range (2–100 °C): the result is extrapolated, for reference only.') : '';
   $('sum').innerHTML = !ok ? `<span class="warn">${msg}</span>`
-    : T(`環境 ${S.amb} °C：規範 ${fmt(r)} mm × ${fmt(f)} = <b>${fmt(w)} mm</b>（維持 ${S.ref} °C 規範的安全餘裕）。`, `At ${S.amb} °C: rule ${fmt(r)} mm × ${fmt(f)} = <b>${fmt(w)} mm</b> (keeps the margin of the ${S.ref} °C rule).`)
+    : T(`環境 ${S.amb} °C：規範 ${fmt(r)} mm × ${fmt(f)} = <b>${fmt(w)} mm</b>（依 IPC-2152 換算，維持 ${S.ref} °C 規範的安全餘裕）。`, `At ${S.amb} °C: rule ${fmt(r)} mm × ${fmt(f)} = <b>${fmt(w)} mm</b> (converted by IPC-2152, keeping the margin of the ${S.ref} °C rule).`)
       + (steep ? ` <span class="badge bad">${T('接近上限', 'Close to the limit')}</span>` : '');
   // technical details: the rise left below the limit, the IPC minimum and the suggested width's own temperature
   const m = ok ? ipcW(S.I, S.oz, S.dt) : NaN, tt = ok ? S.amb + riseFor(S.I, w / 0.0254 * 1.378 * S.oz) : NaN;
@@ -431,8 +438,9 @@ function update() {
   $('fTemp').textContent = ok ? `${fmt(tt, 1)} °C` : '—';
   chips();
   resist();
+  $('fig').classList.toggle('is-stale', !ok);   // no stale drawing next to a bad input
   if (ok) { draw(w, r); chart(); table(); }
-  else { $('csvg').innerHTML = ''; $('csum').textContent = ''; $('tbl').tBodies[0].innerHTML = ''; }
+  else { $('svg').innerHTML = ''; $('csvg').innerHTML = ''; $('csum').textContent = ''; $('tbl').tBodies[0].innerHTML = ''; }
 }
 function setLang(l) { lang = l === 'en' ? 'en' : 'zh'; texts(); update(); }
 window.afSetLang = setLang;
