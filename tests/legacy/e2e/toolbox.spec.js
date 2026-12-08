@@ -18,41 +18,42 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   const box = await dlg.locator('.v2f-tb-stage').boundingBox(), whole = await dlg.boundingBox();
   expect(box.width).toBeGreaterThan(whole.width - 2);                 // the app gets the full width (no side list)
   const pcb = app.frameLocator('#v2fToolboxScrim iframe[data-app="pcb-trace"]');
-  await expect(pcb.locator('#w')).toHaveText('2.00mm');               // 2 A × 1 mm ÷ 1 oz
+  await expect(pcb.locator('#w')).toHaveText('2.00mm');               // 2 A × 1 mm ÷ 1 oz, at the rule's own 25 °C
   await pcb.locator('#cur').fill('3');
   await pcb.locator('#ozc button', { hasText: '2 oz' }).click();
   await expect(pcb.locator('#w')).toHaveText('1.50mm');               // 3 A × 1 mm ÷ 2 oz
   await expect(pcb.locator('#ozc button[aria-pressed="true"]')).toHaveText('2 oz');
   await expect(pcb.locator('#tbl tbody tr.on td').first()).toHaveText('3 A');
-  // TB4: IPC-2152 baseline fit, ambient 85 °C, maximum 105 °C → rise 20 °C; 3 A, 2 oz ≈ 0.56 mm (61.1 mil² ÷ 2.756 mil)
-  const fit = await engine(page).evaluate(() => { const t = document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace;
-    return [t.ipcArea(10, 20), t.ipcW(2, 1, 10), t.ipcW(3, 2, 20)]; });
-  expect(fit[0]).toBeCloseTo(513.1, 0);                                 // SMPS.us: 10 A, 20 °C → 513.1 mil² (chart 500)
-  expect(fit[1]).toBeCloseTo(1.005, 2);                                 // 2 A, 10 °C, 1 oz → 1.005 mm
-  expect(fit[2]).toBeCloseTo(0.564, 2);
-  await expect(pcb.locator('#ipc')).toHaveText('0.56mm');
+  // IPC-2152 baseline fit (SMPS.us: 10 A, 20 °C → 513.1 mil², chart 500; 2 A, 10 °C, 1 oz → 1.005 mm)
+  const t = await engine(page).evaluate(() => { const p = document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace;
+    return [p.ipcArea(10, 20), p.ipcW(2, 1, 10), p.riseFor(3, p.ipcArea(3, 20)), p.suggestW(3, 1, 1, 50), p.suggestW(1, 1, 1, 35)]; });
+  expect(t[0]).toBeCloseTo(513.1, 0);
+  expect(t[1]).toBeCloseTo(1.005, 2);
+  expect(t[2]).toBeCloseTo(20, 3);
+  expect(t[3]).toBeCloseTo(3.61, 2);                                  // TB6: 25 °C rule kept at 50 °C, limit 125 °C
+  expect(t[4]).toBeCloseTo(1.06, 2);
+  // TB6: only the ambient is asked; a hotter ambient keeps the rule's margin with a wider trace
+  await pcb.locator('#ambc button', { hasText: '50 °C' }).click();
+  await expect(pcb.locator('#w')).toHaveText('1.80mm');               // 1.50 mm × 1.20
+  await expect(pcb.locator('#wSub')).toHaveText('規範線寬 × 1.20');
+  await expect(pcb.locator('#rw')).toHaveText('1.50mm');
+  await expect(pcb.locator('#tbl thead th.amb-on')).toHaveText('50 °C');
+  await expect(pcb.locator('#tbl tbody tr.on td.amb-on')).toHaveText('1.80');
   await expect(pcb.locator('#svg rect').nth(3)).toBeAttached();
-  // a hotter ambient leaves less rise and needs a wider trace (85 °C → 0.56 mm, 95 °C → 1.05 mm)
-  await expect(pcb.locator('#dtHint')).toHaveText('允許溫升 = 105 − 85 = 20 °C。環境越熱，允許溫升越小，IPC 最小線寬越寬。');
-  await expect(pcb.locator('#dtCmp')).toHaveText('例：環境 85 °C → 最小 0.56 mm；環境 95 °C（更熱）→ 最小 1.05 mm（更寬）。');
-  // TB5: the chart lookup (like IPC-2221 Fig. 6-4): IPC minimum path, and the rule width's own rise → trace temperature
-  expect(await engine(page).evaluate(() => { const t = document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace; return t.riseFor(3, t.ipcArea(3, 20)); })).toBeCloseTo(20, 3);
+  await expect(pcb.locator('#ambWarn')).toBeHidden();
+  // the rise and the chart lookup stay in the collapsed technical details
+  await expect(pcb.locator('#tech')).not.toHaveAttribute('open', '');
+  await pcb.locator('#tech summary').click();
+  await expect(pcb.locator('#fRise')).toHaveText('75 °C');
   await expect(pcb.locator('#csvg polyline').first()).toBeAttached();
-  await expect(pcb.locator('#csum')).toContainText('3.0 A 與 20 °C 曲線交於 61 mil² → 2 oz 線寬 0.56 mm');
-  await expect(pcb.locator('#csum')).toContainText('約升溫 6.8 °C → 線路約 91.8 °C');
-  await pcb.locator('#amb').fill('95');
-  await expect(pcb.locator('#ipc')).toHaveText('1.05mm');
-  await expect(pcb.locator('#csum')).toContainText('線路約 101.8 °C');            // same trace, 10 °C hotter ambient
-  await expect(pcb.locator('#dtWarn')).toBeHidden();
-  await pcb.locator('#amb').fill('104');                                 // 1 °C rise: outside the fit, flagged
-  await expect(pcb.locator('#dtWarn')).toBeVisible();
-  await pcb.locator('#amb').fill('110');                                 // above the maximum: no result
-  await expect(pcb.locator('#ipc')).toHaveText('—mm');
+  await expect(pcb.locator('#csum')).toContainText('建議線寬 1.80 mm');
+  // close to the limit: flagged; at or above it: no result
+  await pcb.locator('#amb').fill('110');
+  await expect(pcb.locator('#ambWarn')).toContainText('建議改用較厚的銅');
+  await pcb.locator('#amb').fill('130');
+  await expect(pcb.locator('#w')).toHaveText('—mm');
   await expect(pcb.locator('#amb')).toHaveAttribute('aria-invalid', 'true');
-  await pcb.locator('#amb').fill('85');
-  // a rule narrower than IPC is flagged
-  await pcb.locator('#base').fill('0.2');
-  await expect(pcb.locator('#sum .badge.bad')).toBeVisible();
+  await pcb.locator('#amb').fill('50');
   // Esc closes, the inputs are kept on the next opening
   await pcb.locator('#cur').press('Escape');
   await expect(dlg).toBeHidden();
@@ -61,7 +62,7 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   // English: the window and the app follow the language
   await engine(page).evaluate(() => { document.documentElement.lang = 'en'; });
   await expect(dlg.getByRole('tab', { selected: true })).toHaveText('PCB trace width');
-  await expect(pcb.locator('#th')).toHaveText('Common currents (2 oz)');
+  await expect(pcb.locator('#th')).toHaveText('Derating: suggested width by ambient (mm, 2 oz, limit 125 °C)');
   await engine(page).evaluate(() => { document.documentElement.lang = 'zh-Hant'; });
   await app.locator('.v2f-tb-close').click();
   await expect(app.locator('#v2fToolboxScrim')).toBeHidden();

@@ -32,7 +32,17 @@ input[type=range]{width:100%;accent-color:var(--pri);margin:2px 0 0}
 .seg button{flex:1;border:0;background:none;height:28px;padding:0 8px;border-radius:6px;cursor:pointer;color:#4A5B6C;font-size:13px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
 .hint{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
-.sec .stack{display:flex;flex-direction:column;gap:12px}
+.sec .stack,details .stack{display:flex;flex-direction:column;gap:12px}
+details#adv{border-top:1px solid var(--line);padding-top:14px}
+details#adv .stack{margin-top:12px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+.stat .sub{font-size:12px;color:var(--muted);margin-top:2px}
+details.card>summary{padding:12px 16px;font-size:14px;color:var(--ink)}
+details.card[open]>summary{border-bottom:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-bottom:1px solid var(--line)}
+.facts>div{padding:10px 16px}.facts .k{font-size:12px;color:var(--muted)}.facts .v{font-size:16px;font-weight:600;margin-top:2px}
+td.amb-on,th.amb-on{background:var(--pri-soft)}
+tr.on td.amb-on{background:#D3E2F1}
 .hint.warn{color:var(--bad)}
 .hint b{color:var(--ink);font-weight:600}
 .content{padding:18px 20px 28px;display:flex;flex-direction:column;gap:16px}
@@ -67,7 +77,7 @@ tbody tr:last-child td{border-bottom:0}
 tr.on td{background:var(--pri-soft);font-weight:600}
 td.low{color:var(--bad)}
 .note{font-size:12px;color:var(--muted);margin:0;line-height:1.6;max-width:80ch}
-@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.stats{grid-template-columns:minmax(0,1fr)}.content{padding:14px}}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.stats,.facts{grid-template-columns:minmax(0,1fr)}.content{padding:14px}}
 </style>
 </head>
 <body>
@@ -90,53 +100,67 @@ td.low{color:var(--bad)}
     </section>
     <section class="sec">
       <div class="fld">
-        <label for="base" data-t="安全規則：1 oz、1 A 的線寬|Rule: width for 1 A at 1 oz"></label>
+        <label for="base" data-t="你的規範：1 oz、1 A 的線寬|Your rule: width for 1 A at 1 oz"></label>
         <div class="inrow"><input class="txt num" type="number" id="base" min="0.1" step="0.1" value="1" inputmode="decimal"><span class="unit">mm</span></div>
-        <p class="hint" data-t="線寬 = 電流 × 規則線寬 ÷ 銅厚，維持相同的銅截面積。|Width = current × rule width ÷ copper weight, keeping the same copper cross-section."></p>
+        <p class="hint" id="ruleHint"></p>
       </div>
     </section>
     <section class="sec">
-      <h3 data-t="溫度（IPC-2152）|Temperature (IPC-2152)"></h3>
-      <div class="stack">
-        <div class="fld"><label for="amb" data-t="環境溫度|Ambient temperature"></label>
-          <div class="inrow"><input class="txt num" type="number" id="amb" step="1" value="85" inputmode="decimal" aria-describedby="dtHint dtCmp"><span class="unit">°C</span></div></div>
-        <div class="fld"><label for="tmax" data-t="線路最高溫度|Maximum trace temperature"></label>
-          <div class="inrow"><input class="txt num" type="number" id="tmax" step="1" value="105" inputmode="decimal" aria-describedby="dtHint dtCmp"><span class="unit">°C</span></div></div>
-        <p class="hint" id="dtHint"></p>
-        <p class="hint" id="dtCmp" aria-live="polite"></p>
-        <p class="hint warn" id="dtWarn" hidden></p>
+      <div class="fld">
+        <label for="amb" data-t="環境溫度|Ambient temperature"></label>
+        <div class="inrow"><input class="txt num" type="number" id="amb" step="1" value="25" inputmode="decimal" aria-describedby="ambHint"><span class="unit">°C</span></div>
+        <div class="seg" id="ambc" role="group" data-a="常用環境溫度|Common ambient temperatures"></div>
+        <p class="hint" id="ambHint"></p>
+        <p class="hint warn" id="ambWarn" hidden></p>
       </div>
     </section>
+    <details id="adv">
+      <summary data-t="進階設定|Advanced settings"></summary>
+      <div class="stack">
+        <div class="fld"><label for="ref" data-t="規範制定時的環境溫度|Ambient the rule was set at"></label>
+          <div class="inrow"><input class="txt num" type="number" id="ref" step="1" value="25" inputmode="decimal"><span class="unit">°C</span></div></div>
+        <div class="fld"><label for="tmax" data-t="線路溫度上限|Trace temperature limit"></label>
+          <div class="inrow"><input class="txt num" type="number" id="tmax" step="1" value="125" inputmode="decimal"><span class="unit">°C</span></div>
+          <p class="hint" data-t="依板材耐溫（MOT／RTI）或車規等級設定一次即可，例如 105、125 °C。|Set once from the laminate rating (MOT / RTI) or the automotive grade, e.g. 105 or 125 °C."></p></div>
+      </div>
+    </details>
   </aside>
 
   <div class="content">
     <div class="stats" aria-live="polite">
-      <div class="card stat main"><div class="k" data-t="建議線寬（安全規則）|Suggested width (your rule)"></div><div class="val" id="w"></div></div>
+      <div class="card stat main"><div class="k" id="wK"></div><div class="val" id="w"></div><div class="sub" id="wSub"></div></div>
       <div class="card stat"><div class="k" data-t="換算|In mil"></div><div class="val" id="wmil"></div></div>
-      <div class="card stat"><div class="k" data-t="IPC-2152 最小值|IPC-2152 minimum"></div><div class="val" id="ipc"></div></div>
+      <div class="card stat"><div class="k" id="rK"></div><div class="val" id="rw"></div></div>
     </div>
 
     <section class="card">
       <div class="card-h"><h2 data-t="線寬示意（等比例）|Trace to scale"></h2>
-        <div class="legend"><span><i class="cu"></i><span data-t="規則線寬|Rule width"></span></span><span><i class="ipc"></i><span data-t="IPC 最小|IPC minimum"></span></span></div></div>
+        <div class="legend"><span><i class="cu"></i><span data-t="建議線寬|Suggested width"></span></span><span><i class="ipc"></i><span data-t="規範線寬|Rule width"></span></span></div></div>
       <div class="fig" id="fig" role="img"><svg id="svg"></svg></div>
       <p class="sum" id="sum"></p>
     </section>
 
     <section class="card">
-      <div class="card-h"><h2 data-t="IPC-2152 圖表查詢|IPC-2152 chart lookup"></h2>
-        <div class="legend"><span><i class="ipc"></i><span data-t="IPC 最小|IPC minimum"></span></span><span><i class="cu"></i><span data-t="規則線寬|Rule width"></span></span></div></div>
-      <p class="hint chint" data-t="與 IPC-2221 圖 6-4 相同的查法：上圖由電流與溫升曲線找截面積，往下到銅厚線找線寬；反過來由規則線寬往上找它在此電流下的溫升。曲線是 IPC-2152 擬合式，不是 IPC-2221 的圖。|Read like IPC-2221 Figure 6-4: in the top chart the current meets the rise curve at a cross-section; drop to the copper line below for the width. In reverse, the rule width goes up to its rise at this current. The curves are the IPC-2152 fit, not the IPC-2221 chart."></p>
+      <div class="card-h"><h2 id="th"></h2></div>
+      <div class="scroll"><table id="tbl"><thead><tr></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <details class="card" id="tech">
+      <summary data-t="技術細節：IPC-2152 溫升與圖表查詢|Technical details: IPC-2152 rise and chart lookup"></summary>
+      <div class="facts">
+        <div><div class="k" data-t="允許溫升（上限 − 環境）|Allowed rise (limit − ambient)"></div><div class="v" id="fRise"></div></div>
+        <div><div class="k" data-t="IPC-2152 最小值|IPC-2152 minimum"></div><div class="v" id="ipc"></div></div>
+        <div><div class="k" data-t="建議線寬的線路溫度|Trace temperature at the suggested width"></div><div class="v" id="fTemp"></div></div>
+      </div>
+      <div class="card-h" style="border-bottom:0"><h2 data-t="IPC-2152 圖表查詢|IPC-2152 chart lookup"></h2>
+        <div class="legend"><span><i class="ipc"></i><span data-t="IPC 最小|IPC minimum"></span></span><span><i class="cu"></i><span data-t="建議線寬|Suggested width"></span></span></div></div>
+      <p class="hint chint" data-t="與 IPC-2221 圖 6-4 相同的查法：上圖由電流與溫升曲線找截面積，往下到銅厚線找線寬；反過來由建議線寬往上找它在此電流下的溫升。曲線是 IPC-2152 擬合式，不是 IPC-2221 的圖。|Read like IPC-2221 Figure 6-4: in the top chart the current meets the rise curve at a cross-section; drop to the copper line below for the width. In reverse, the suggested width goes up to its rise at this current. The curves are the IPC-2152 fit, not the IPC-2221 chart."></p>
       <div class="cfig" id="cfig" role="img"><svg id="csvg"></svg></div>
       <p class="sum" id="csum"></p>
-    </section>
+    </details>
 
-    <section class="card">
-      <div class="card-h"><h2 id="th"></h2></div>
-      <div class="scroll"><table id="tbl"><thead><tr><th data-t="電流|Current"></th><th data-t="規則線寬 mm|Rule width mm"></th><th>mil</th><th data-t="IPC 最小 mm|IPC min mm"></th><th data-t="餘裕倍數|Margin"></th></tr></thead><tbody></tbody></table></div>
-    </section>
 
-    <p class="note" data-t="IPC-2152 基準曲線的擬合式（J. Olson 由標準圖表讀出的係數，L. Rozenblat／SMPS.us 迴歸）：A = (117.555·ΔT^−0.913 + 1.15) · I^(0.84·ΔT^−0.108 + 1.159)，A 為截面積 mil²，ΔT = 線路最高溫度 − 環境溫度；適用 ΔT 2–100 °C、A 5–700 mil²，與圖表相差約 3%。線寬 = A ÷ 銅厚（1 oz ≈ 35 µm ≈ 1.378 mil）。基準條件：板厚 1.78 mm（70 mil）、靜止空氣、附近沒有銅平面；內層與外層用同一條曲線（偏保守）；未套用板厚、銅平面與銅厚的修正係數（附近有銅平面時線路會更涼）。車用產品請另留餘裕，並以熱模擬或實測確認。|Curve fit of the IPC-2152 baseline chart (coefficients read from the standard by J. Olson, regression by L. Rozenblat / SMPS.us): A = (117.555·ΔT^−0.913 + 1.15) · I^(0.84·ΔT^−0.108 + 1.159), A is the cross-section in mil², ΔT = maximum trace temperature − ambient; valid for ΔT 2–100 °C and A 5–700 mil², within about 3% of the chart. Width = A ÷ copper thickness (1 oz ≈ 35 µm ≈ 1.378 mil). Baseline: 1.78 mm (70 mil) board, still air, no copper plane nearby; internal and external layers use the same curve (conservative); no modifiers for board thickness, planes or copper weight (a nearby plane keeps the trace cooler). For automotive products keep extra margin and confirm with thermal simulation or measurement."></p>
+    <p class="note" data-t="算法：你的規範（1 oz、1 A 的線寬）是在規範溫度（預設 25 °C）定的。先算它在該溫度是 IPC-2152 最小線寬的幾倍（安全餘裕），再在目前的環境溫度維持同樣倍數；IPC-2152 最小線寬由允許溫升 = 線路溫度上限 − 環境溫度決定，所以環境越熱，建議線寬越寬。IPC-2152 用基準曲線的擬合式（J. Olson 由標準圖表讀出的係數，L. Rozenblat／SMPS.us 迴歸）：A = (117.555·ΔT^−0.913 + 1.15) · I^(0.84·ΔT^−0.108 + 1.159)，A 為截面積 mil²；適用 ΔT 2–100 °C、A 5–700 mil²，與圖表相差約 3%。1 oz ≈ 35 µm ≈ 1.378 mil。基準條件：板厚 1.78 mm、靜止空氣、附近沒有銅平面；內外層同一條曲線（偏保守）；未套用板厚、銅平面與銅厚的修正係數。車用產品請另留餘裕，並以熱模擬或實測確認。|Method: your rule (width for 1 A at 1 oz) was set at the rule ambient (25 °C by default). The tool finds how many times the IPC-2152 minimum it is there (its safety margin) and keeps the same multiple at the current ambient. The IPC-2152 minimum follows from the allowed rise = trace temperature limit − ambient, so a hotter ambient gives a wider suggested width. IPC-2152 uses the baseline-chart curve fit (coefficients read from the standard by J. Olson, regression by L. Rozenblat / SMPS.us): A = (117.555·ΔT^−0.913 + 1.15) · I^(0.84·ΔT^−0.108 + 1.159), A is the cross-section in mil²; valid for ΔT 2–100 °C and A 5–700 mil², within about 3% of the chart. 1 oz ≈ 35 µm ≈ 1.378 mil. Baseline: 1.78 mm board, still air, no copper plane nearby; internal and external layers use the same curve (conservative); no modifiers for board thickness, planes or copper weight. For automotive products keep extra margin and confirm with thermal simulation or measurement."></p>
   </div>
 </main>
 <script>
@@ -145,7 +169,8 @@ const $ = id => document.getElementById(id);
 const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
 let lang = HOST?.lang === 'en' ? 'en' : 'zh';
 const T = (zh, en) => lang === 'en' ? en : zh;
-const S = { I: 2, oz: 1, base: 1, amb: 85, tmax: 105, get dt() { return this.tmax - this.amb; } };
+const S = { I: 2, oz: 1, base: 1, amb: 25, ref: 25, tmax: 125, get dt() { return this.tmax - this.amb; } };
+const AMBS = [25, 35, 50, 70, 85];
 const OZ = [0.5, 1, 2, 3];
 const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
 
@@ -153,6 +178,11 @@ function ruleW(I, oz, base) { return I * base / oz; }
 // IPC-2152 baseline chart, curve fit (Olson coefficients, SMPS.us regression): cross-section in mil² for a rise of dt °C
 function ipcArea(I, dt) { return (117.555 * Math.pow(dt, -0.913) + 1.15) * Math.pow(I, 0.84 * Math.pow(dt, -0.108) + 1.159); }
 function ipcW(I, oz, dt) { return ipcArea(I, dt) / (1.378 * oz) * 0.0254; }   // mm
+// the rule keeps, at any ambient, the multiple of the IPC-2152 minimum it had at the ambient it was set at
+function suggestW(I, oz, base, amb, ref = S.ref, tmax = S.tmax) {
+  if (!(tmax > amb) || !(tmax > ref)) return NaN;
+  return ruleW(I, oz, base) * ipcW(I, oz, tmax - amb) / ipcW(I, oz, tmax - ref);
+}
 // the rise a trace of cross-section A (mil²) takes at current I: ipcArea falls as the rise grows, so bisect on log ΔT
 function riseFor(I, A) {
   let lo = Math.log(0.05), hi = Math.log(1000);
@@ -165,7 +195,7 @@ const nice = (v, steps) => steps.find(x => x >= v) ?? Math.ceil(v / steps.at(-1)
 // cross-section with one line per copper weight, width growing downwards. Both axes are square-root scaled like the chart.
 function chart() {
   const box = $('cfig'), W = box.clientWidth, H = box.clientHeight, svg = $('csvg'); if (!W || !H) return;
-  const I = S.I, dt = S.dt, oz = S.oz, Am = ipcArea(I, dt), Ar = ruleW(I, oz, S.base) / 0.0254 * 1.378 * oz;
+  const I = S.I, dt = S.dt, oz = S.oz, Am = ipcArea(I, dt), Ar = suggestW(I, oz, S.base, S.amb) / 0.0254 * 1.378 * oz;
   const AMAX = nice(Math.max(Am, Ar) * 1.08, [700, 1000, 1500, 2000, 3000, 5000]), IMAX = nice(I * 1.08, [35, 50, 75, 100]);
   const wmm = a => a / (1.378 * oz) * 0.0254, WMAX = nice(Math.max(wmm(Am), wmm(Ar)) * 1.08, [10, 15, 20, 30, 50, 80]);
   const L = 52, R = W - 74, aT = 20, aB = Math.round(H * .56), bT = aB + 46, bB = H - 30;
@@ -223,12 +253,12 @@ function chart() {
   g += tag(sx(Ar) + 6, sy(I) - 6, `≈ ${fr(rr)} °C`, cu);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
   $('csum').innerHTML = T(`IPC 最小：${fmt(I, 1)} A 與 ${dt} °C 曲線交於 <b>${fmt(Am, 0)} mil²</b> → ${oz} oz 線寬 <b>${fmt(wm)} mm</b>。`
-      + `規則線寬 ${fmt(wr)} mm（${fmt(Ar, 0)} mil²）在 ${fmt(I, 1)} A 約升溫 <b>${fr(rr)} °C</b> → 線路約 <b>${fr(tt)} °C</b>（環境 ${S.amb} °C，上限 ${S.tmax} °C）。`,
+      + `建議線寬 ${fmt(wr)} mm（${fmt(Ar, 0)} mil²）在 ${fmt(I, 1)} A 約升溫 <b>${fr(rr)} °C</b> → 線路約 <b>${fr(tt)} °C</b>（環境 ${S.amb} °C，上限 ${S.tmax} °C）。`,
       `IPC minimum: ${fmt(I, 1)} A meets the ${dt} °C curve at <b>${fmt(Am, 0)} mil²</b> → <b>${fmt(wm)} mm</b> at ${oz} oz. `
-      + `The rule width ${fmt(wr)} mm (${fmt(Ar, 0)} mil²) rises about <b>${fr(rr)} °C</b> at ${fmt(I, 1)} A → trace about <b>${fr(tt)} °C</b> (ambient ${S.amb} °C, maximum ${S.tmax} °C).`)
-    + ' ' + (hot ? `<span class="badge bad">${T('超過線路最高溫度', 'Above the maximum trace temperature')}</span>` : `<span class="badge ok">${T('低於線路最高溫度', 'Below the maximum trace temperature')}</span>`)
+      + `The suggested width ${fmt(wr)} mm (${fmt(Ar, 0)} mil²) rises about <b>${fr(rr)} °C</b> at ${fmt(I, 1)} A → trace about <b>${fr(tt)} °C</b> (ambient ${S.amb} °C, maximum ${S.tmax} °C).`)
+    + ' ' + (hot ? `<span class="badge bad">${T('超過線路溫度上限', 'Above the trace temperature limit')}</span>` : `<span class="badge ok">${T('低於線路溫度上限', 'Below the trace temperature limit')}</span>`)
     + (far ? ` <span class="warn">${T('（超出擬合範圍，外推值）', '(outside the fit range, extrapolated)')}</span>` : '');
-  box.setAttribute('aria-label', T(`IPC-2152 圖表：最小 ${fmt(wm)} mm；規則線寬 ${fmt(wr)} mm 約升溫 ${fr(rr)} °C，線路約 ${fr(tt)} °C`, `IPC-2152 chart: minimum ${fmt(wm)} mm; the rule width ${fmt(wr)} mm rises about ${fr(rr)} °C, trace about ${fr(tt)} °C`));
+  box.setAttribute('aria-label', T(`IPC-2152 圖表：最小 ${fmt(wm)} mm；建議線寬 ${fmt(wr)} mm 約升溫 ${fr(rr)} °C，線路約 ${fr(tt)} °C`, `IPC-2152 chart: minimum ${fmt(wm)} mm; the suggested width ${fmt(wr)} mm rises about ${fr(rr)} °C, trace about ${fr(tt)} °C`));
 }
 function texts() {
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
@@ -239,6 +269,8 @@ function texts() {
 function chips() {
   if (!$('ozc').children.length) $('ozc').innerHTML = OZ.map(o => `<button type="button" data-v="${o}">${o} oz</button>`).join('');
   for (const b of $('ozc').children) b.setAttribute('aria-pressed', String(+b.dataset.v === S.oz));
+  if (!$('ambc').children.length) $('ambc').innerHTML = AMBS.map(t => `<button type="button" data-v="${t}">${t} °C</button>`).join('');
+  for (const b of $('ambc').children) b.setAttribute('aria-pressed', String(+b.dataset.v === S.amb));
 }
 function draw(w, m) {
   const s = $('svg'), box = $('fig'), W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
@@ -259,43 +291,54 @@ function draw(w, m) {
   <g stroke="${ink}" stroke-width="1"><line x1="${x1 + pad / 2 + 4}" x2="${dimX + 6}" y1="${cy - tw / 2}" y2="${cy - tw / 2}" stroke-opacity=".4"/><line x1="${x1 + pad / 2 + 4}" x2="${dimX + 6}" y1="${cy + tw / 2}" y2="${cy + tw / 2}" stroke-opacity=".4"/><line x1="${dimX}" x2="${dimX}" y1="${cy - tw / 2}" y2="${cy + tw / 2}"/></g>
   <text x="${dimX + 10}" y="${cy + 4}" fill="${ink}" font-size="12" font-weight="600">${fmt(w)} mm</text>
   <text x="16" y="24" fill="${ink}" font-size="12" font-weight="600">${fmt(S.I, 1)} A · ${S.oz} oz</text>
-  <text x="16" y="${H - 14}" fill="#5B6B7C" font-size="12">${T('虛線 = IPC 最小 ', 'Dashed = IPC minimum ')}${fmt(m)} mm（${T('環境', 'ambient')} ${S.amb} °C，${T('溫升', 'rise')} ${S.dt} °C）</text>`;
-  $('fig').setAttribute('aria-label', T(`線寬 ${fmt(w)} mm，IPC 最小 ${fmt(m)} mm`, `Width ${fmt(w)} mm, IPC minimum ${fmt(m)} mm`));
+  <text x="16" y="${H - 14}" fill="#5B6B7C" font-size="12">${T('虛線 = 規範線寬 ', 'Dashed = rule width ')}${fmt(m)} mm（${S.ref} °C）　${T('實心 = 環境', 'Solid = ambient')} ${S.amb} °C</text>`;
+  $('fig').setAttribute('aria-label', T(`建議線寬 ${fmt(w)} mm，規範線寬 ${fmt(m)} mm`, `Suggested width ${fmt(w)} mm, rule width ${fmt(m)} mm`));
 }
 function table() {
-  const rows = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
+  const rows = [0.5, 1, 2, 3, 5, 10];
   if (!rows.includes(S.I)) { rows.push(S.I); rows.sort((a, b) => a - b); }
-  $('th').textContent = T(`常用電流對照（${S.oz} oz）`, `Common currents (${S.oz} oz)`);
-  $('tbl').tBodies[0].innerHTML = rows.map(I => {
-    const w = ruleW(I, S.oz, S.base), m = ipcW(I, S.oz, S.dt), r = w / m;
-    return `<tr class="${I === S.I ? 'on' : ''}"><td>${I} A</td><td>${fmt(w)}</td><td>${fmt(w / 0.0254, 1)}</td><td>${fmt(m)}</td><td class="${r < 1 ? 'low' : ''}">${fmt(r, 1)}×</td></tr>`;
-  }).join('');
+  const cols = AMBS.filter(t => t < S.tmax);
+  if (!cols.includes(S.amb)) { cols.push(S.amb); cols.sort((a, b) => a - b); }
+  $('th').textContent = T(`降額表：各環境溫度的建議線寬（mm，${S.oz} oz，上限 ${S.tmax} °C）`, `Derating: suggested width by ambient (mm, ${S.oz} oz, limit ${S.tmax} °C)`);
+  const on = t => t === S.amb ? ' class="amb-on"' : '';
+  $('tbl').tHead.rows[0].innerHTML = `<th>${T('電流', 'Current')}</th>` + cols.map(t => `<th${on(t)}>${t} °C</th>`).join('');
+  $('tbl').tBodies[0].innerHTML = rows.map(I => `<tr class="${I === S.I ? 'on' : ''}"><td>${I} A</td>`
+    + cols.map(t => `<td${on(t)}>${fmt(suggestW(I, S.oz, S.base, t))}</td>`).join('') + '</tr>').join('');
 }
-const valid = () => S.I > 0 && S.oz > 0 && S.base > 0 && S.dt > 0;
+const valid = () => S.I > 0 && S.oz > 0 && S.base > 0 && S.tmax > S.amb && S.tmax > S.ref;
 function update() {
-  const ok = valid();
+  const ok = valid(), tOk = S.tmax > S.amb && S.tmax > S.ref;
   for (const [id, v] of [['cur', S.I], ['oz', S.oz], ['base', S.base]]) $(id).setAttribute('aria-invalid', String(!(v > 0)));
-  for (const id of ['amb', 'tmax']) $(id).setAttribute('aria-invalid', String(!(S.dt > 0) || !Number.isFinite(S[id])));
-  const w = ok ? ruleW(S.I, S.oz, S.base) : NaN, m = ok ? ipcW(S.I, S.oz, S.dt) : NaN, r = w / m;
+  $('amb').setAttribute('aria-invalid', String(!(S.tmax > S.amb)));
+  $('ref').setAttribute('aria-invalid', String(!(S.tmax > S.ref)));
+  $('tmax').setAttribute('aria-invalid', String(!tOk));
+  const r = S.I > 0 && S.oz > 0 && S.base > 0 ? ruleW(S.I, S.oz, S.base) : NaN, w = ok ? suggestW(S.I, S.oz, S.base, S.amb) : NaN, f = w / r;
+  $('wK').textContent = T(`建議線寬（環境 ${S.amb} °C）`, `Suggested width (ambient ${S.amb} °C)`);
   $('w').innerHTML = `${fmt(w)}<small>mm</small>`;
+  $('wSub').textContent = ok ? T(`規範線寬 × ${fmt(f)}`, `Rule width × ${fmt(f)}`) : '';
   $('wmil').innerHTML = `${fmt(w / 0.0254, 1)}<small>mil</small>`;
-  $('ipc').innerHTML = `${fmt(m)}<small>mm</small>`;
+  $('rK').textContent = T(`規範線寬（${S.ref} °C）`, `Rule width (${S.ref} °C)`);
+  $('rw').innerHTML = `${fmt(r)}<small>mm</small>`;
   $('um').textContent = S.oz > 0 ? `(${Math.round(S.oz * 35)} µm)` : '';
-  $('sum').innerHTML = !ok ? `<span class="warn">${S.dt > 0 ? T('請輸入大於 0 的數值。', 'Enter values above 0.') : T('線路最高溫度要高於環境溫度。', 'The maximum trace temperature must be above the ambient.')}</span>`
-    : T(`計算：${S.I} A × ${S.base} mm ÷ ${S.oz} oz = <b>${fmt(w)} mm</b>，是 IPC-2152 最小值的 <b>${fmt(r, 1)} 倍</b>。`, `${S.I} A × ${S.base} mm ÷ ${S.oz} oz = <b>${fmt(w)} mm</b>, <b>${fmt(r, 1)}×</b> the IPC-2152 minimum.`)
-      + ' ' + (r < 1 ? `<span class="badge bad">${T('比 IPC 最小值窄，請加寬', 'Narrower than the IPC minimum: widen it')}</span>` : `<span class="badge ok">${T('符合 IPC 最小值', 'Meets the IPC minimum')}</span>`);
-  // the rise the trace may take is what the ambient leaves below the maximum: a hotter ambient needs a wider trace
-  $('dtHint').innerHTML = S.dt > 0
-    ? T(`允許溫升 = ${S.tmax} − ${S.amb} = <b>${S.dt} °C</b>。環境越熱，允許溫升越小，IPC 最小線寬越寬。`, `Allowed rise = ${S.tmax} − ${S.amb} = <b>${S.dt} °C</b>. A hotter ambient leaves less rise and needs a wider IPC minimum.`)
-    : T('線路最高溫度要高於環境溫度。', 'The maximum trace temperature must be above the ambient.');
-  const hot = S.amb + Math.max(1, Math.round(S.dt / 2)), mh = ok && hot < S.tmax ? ipcW(S.I, S.oz, S.tmax - hot) : NaN;
-  $('dtCmp').textContent = !Number.isFinite(mh) ? '' : T(`例：環境 ${S.amb} °C → 最小 ${fmt(m)} mm；環境 ${hot} °C（更熱）→ 最小 ${fmt(mh)} mm（更寬）。`, `E.g. ambient ${S.amb} °C → minimum ${fmt(m)} mm; at ${hot} °C (hotter) → minimum ${fmt(mh)} mm (wider).`);
-  const A = ok ? ipcArea(S.I, S.dt) : NaN, out = ok && (S.dt < 2 || S.dt > 100 || A < 5 || A > 700);
-  $('dtWarn').hidden = !out;
-  $('dtWarn').textContent = out ? T(`超出 IPC-2152 擬合範圍（溫升 2–100 °C、截面積 5–700 mil²；目前 ${S.dt} °C、${fmt(A, 0)} mil²），結果是外推值，僅供參考。`, `Outside the IPC-2152 fit range (rise 2–100 °C, cross-section 5–700 mil²; now ${S.dt} °C, ${fmt(A, 0)} mil²): the result is extrapolated, for reference only.`) : '';
+  $('ruleHint').textContent = T(`線寬 = 電流 × 規範線寬 ÷ 銅厚；這是 ${S.ref} °C 環境的規範（進階設定可改）。`, `Width = current × rule width ÷ copper weight; the rule is for a ${S.ref} °C ambient (change it in Advanced settings).`);
+  $('ambHint').textContent = T(`環境越熱，建議線寬越寬：維持 ${S.ref} °C 規範的安全餘裕（線路溫度上限 ${S.tmax} °C）。`, `A hotter ambient gives a wider trace: it keeps the safety margin of the ${S.ref} °C rule (trace limit ${S.tmax} °C).`);
+  const msg = !tOk ? T(`環境溫度與規範溫度都要低於線路溫度上限（${S.tmax} °C）。`, `The ambient and the rule ambient must be below the trace limit (${S.tmax} °C).`) : T('請輸入大於 0 的數值。', 'Enter values above 0.');
+  const far = ok && (S.dt < 2 || S.dt > 100 || S.tmax - S.ref > 100), steep = ok && f > 2;
+  $('ambWarn').hidden = ok && !far && !steep;
+  $('ambWarn').textContent = !ok ? msg
+    : steep ? T(`環境溫度接近上限，線寬要 ${fmt(f, 1)} 倍：建議改用較厚的銅，或提高板材／線路溫度上限。`, `The ambient is close to the limit and needs ${fmt(f, 1)}× the width: use thicker copper or a higher laminate / trace limit.`)
+    : far ? T('溫升超出 IPC-2152 擬合範圍（2–100 °C），結果是外推值，僅供參考。', 'The rise is outside the IPC-2152 fit range (2–100 °C): the result is extrapolated, for reference only.') : '';
+  $('sum').innerHTML = !ok ? `<span class="warn">${msg}</span>`
+    : T(`環境 ${S.amb} °C：規範 ${fmt(r)} mm × ${fmt(f)} = <b>${fmt(w)} mm</b>（維持 ${S.ref} °C 規範的安全餘裕）。`, `At ${S.amb} °C: rule ${fmt(r)} mm × ${fmt(f)} = <b>${fmt(w)} mm</b> (keeps the margin of the ${S.ref} °C rule).`)
+      + (steep ? ` <span class="badge bad">${T('接近上限', 'Close to the limit')}</span>` : '');
+  // technical details: the rise left below the limit, the IPC minimum and the suggested width's own temperature
+  const m = ok ? ipcW(S.I, S.oz, S.dt) : NaN, tt = ok ? S.amb + riseFor(S.I, w / 0.0254 * 1.378 * S.oz) : NaN;
+  $('fRise').textContent = ok ? `${S.dt} °C` : '—';
+  $('ipc').textContent = `${fmt(m)} mm`;
+  $('fTemp').textContent = ok ? `${fmt(tt, 1)} °C` : '—';
   chips();
-  if (ok) { draw(w, m); chart(); table(); }
-  else { $('csvg').innerHTML = ''; $('csum').textContent = ''; }
+  if (ok) { draw(w, r); chart(); table(); }
+  else { $('csvg').innerHTML = ''; $('csum').textContent = ''; $('tbl').tBodies[0].innerHTML = ''; }
 }
 function setLang(l) { lang = l === 'en' ? 'en' : 'zh'; texts(); update(); }
 window.afSetLang = setLang;
@@ -303,12 +346,13 @@ window.afSetLang = setLang;
 const num = (id, key, after) => $(id).addEventListener('input', e => { S[key] = +e.target.value; after?.(); update(); });
 num('cur', 'I', () => { $('curR').value = S.I; });
 $('curR').addEventListener('input', e => { S.I = +e.target.value; $('cur').value = S.I; update(); });
-num('oz', 'oz'); num('base', 'base'); num('amb', 'amb'); num('tmax', 'tmax');
+num('oz', 'oz'); num('base', 'base'); num('amb', 'amb'); num('ref', 'ref'); num('tmax', 'tmax');
+$('ambc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.amb = +b.dataset.v; $('amb').value = S.amb; update(); });
 $('ozc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.oz = +b.dataset.v; $('oz').value = S.oz; update(); });
-new ResizeObserver(() => { if (valid()) { draw(ruleW(S.I, S.oz, S.base), ipcW(S.I, S.oz, S.dt)); chart(); } }).observe($('fig'));
+new ResizeObserver(() => { if (valid()) draw(suggestW(S.I, S.oz, S.base, S.amb), ruleW(S.I, S.oz, S.base)); }).observe($('fig'));
 new ResizeObserver(() => { if (valid()) chart(); }).observe($('cfig'));
 texts(); update();
-window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, riseFor };
+window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, riseFor, suggestW };
 }
 </script>
 </body>

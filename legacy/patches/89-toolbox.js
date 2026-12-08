@@ -14,7 +14,7 @@
 // To add an app: put its page in legacy/tools/, add an @embed line above and one entry to TOOLBOX_APPS.
 // Apps read window.parent.afToolboxHost.lang and may define window.afSetLang(lang) to follow language changes.
 const TOOLBOX_APPS = [
-  { id: 'pcb-trace', name: ['PCB 線寬計算', 'PCB trace width'], desc: ['依電流與銅厚算線寬，對照 IPC-2152（含環境溫度）', 'Trace width from current and copper weight, checked against IPC-2152 (with ambient temperature)'],
+  { id: 'pcb-trace', name: ['PCB 線寬計算', 'PCB trace width'], desc: ['依電流、銅厚與環境溫度算線寬（IPC-2152）', 'Trace width from current, copper weight and ambient temperature (IPC-2152)'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1"/><path d="M8 12h8"/><path d="M12 5v3M12 16v3"/></svg>',
     html: () => PCB_TRACE_HTML },
   { id: 'divider', name: ['電阻分壓／回授計算', 'Resistor divider'], desc: ['DC-DC／LDO 回授與分壓的標準值電阻組合', 'Standard-value resistor pairs for DC-DC / LDO feedback and dividers'],
