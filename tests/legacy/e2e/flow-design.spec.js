@@ -15,7 +15,7 @@ test('every flowchart source fix is applied', async ({ page }) => {
   await openExample(page);
   const fixes = await engine(page).evaluate(() => window.afFrameClipboard.fixes());
   expect(fixes.filter(f => f.frame === 'af2-flow-frame').length).toBeGreaterThanOrEqual(8);
-  expect(fixes.filter(f => f.state !== 'applied')).toEqual([]);
+  expect(fixes.filter(f => f.frame === 'af2-flow-frame' && f.state !== 'applied')).toEqual([]);   // the power-sequence fixes wait for its editor
 });
 
 test('FC1: the example opens readable from the top; 適合畫面 still fits the whole chart', async ({ page }) => {

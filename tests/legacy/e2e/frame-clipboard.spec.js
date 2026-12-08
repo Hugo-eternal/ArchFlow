@@ -19,7 +19,7 @@ test('power sequence: copy image and copy table reach the clipboard', async ({ p
   await sq.getByRole('button', { name: /複製圖片/ }).click();
   await expect.poll(() => sq.evaluate(async () => (await navigator.clipboard.read()).flatMap(i => i.types)), { timeout: 10000 }).toContain('image/png');
   await sq.getByRole('button', { name: /複製時序表/ }).click();
-  await expect.poll(() => sq.evaluate(() => navigator.clipboard.readText()), { timeout: 10000 }).toContain('VBAT');
+  await expect.poll(() => sq.evaluate(() => navigator.clipboard.readText()), { timeout: 10000 }).toContain('5V0');   // 入門 MCU 系統, preselected since UX13
   expect(blocked).toEqual([]);
   expect(errors).toEqual([]);
 });
