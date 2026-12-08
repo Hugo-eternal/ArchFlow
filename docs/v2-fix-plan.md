@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 UX3 完成**（未發版）：編輯畫面「小工具」選單與 Ctrl+K 小工具結果。另 VS2：patches.mjs 編譯補丁區塊，語法錯誤直接報檔名。快速檢查 `--changed`（editor-tools 新增）＋ toolbox、gamma-tool、tools、patch-anchors、narrow-window。
 - **2026-12-08 UX2 完成**（未發版）：有專案時建立專案改為選擇對話框；設計名稱旁「＋」。快速檢查 `--changed`（project-choice 新增）＋ designs-save-reopen、start-screen、autosave、status-notice、patch-anchors、create-and-wire。
 - **2026-12-08 UX1 完成**（未發版）：起始畫面上方列量測後收合。快速檢查 `v2:check --changed`（start-top-fit、gamma-tool…）＋ narrow-window、start-tools、gamma-tool、start-screen、patch-anchors。
 - **2026-12-08 VS1 驗證加速**（使用者要求）：E2E 開啟 index.html 的副本，字型改指向暫存檔（`tests/legacy/e2e/helpers.js` `e2eIndex()`，與單元測試的 load-app 相同做法；文字度量不變）。原因：Playwright 對 iframe 內元素的每個動作都會經由 DevTools 讀取 iframe 元素（含 9 MB 的 srcdoc），每次點擊約 1.3 s。E2E 419 s → 228 s，完整驗證約 9.5 → 6.4 分鐘。`svg-fonts.spec.js` 與 `V2_E2E_REAL_FONTS=1` 仍用原檔。新增 `npm run v2:check -- --changed`（快速檢查＋自動挑相關測試）。試過單元與 E2E 同時跑：只快 5%，且負載下有測試失敗，未採用。
@@ -741,7 +742,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### 全工具評審修正（使用者 2026-12-08：`/impeccable critique` 全工具 25/40；先處理遺失資料與迷路，21 項全做，schedule 黃金檔允許更新）
 - [x] UX1 起始畫面上方列不裁切（S1）
 - [x] UX2 編輯中「新建」不再誤取代專案（S2）
-- [ ] UX3 編輯畫面可開 Tool Box（T1）
+- [x] UX3 編輯畫面可開 Tool Box（T1）
 - [ ] 其餘：A1 連線提示、A2 整理預覽套用鈕、A3 新方塊位置、SC1 時程可讀、SC2 接續任務不衝突、SC3 時程依日期比例、P1 時序表格跟隨選取、P2 新電源軌自動編號、P3 時序入門範本、F1 流程圖附圖存檔、F2 中文輸入命名、F3 流程圖匯出、S3 起始畫面精簡、T2 PCB 計算依據、T3 PCB 錯誤位置、E1 匯出一致、E2 匯出不默默改圖、E3 匯出預覽與完成提示
 
 ### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
