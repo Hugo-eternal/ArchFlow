@@ -24,6 +24,7 @@
 | EX1 | 殼層 | 上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下 | `legacy/patches/39c-frame-clipboard.js` | editor: `.layout` |
 | FC1 | 殼層 | 流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見 | `legacy/patches/39d-flow-zoom.js` | editor: `.layout` |
 | FC2 | 殼層 | 流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180） | `legacy/patches/39e-flow-tidy.js` | editor: `.layout` |
+| FC3 | 殼層 | 流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」 | `legacy/patches/39f-flow-units.js` | editor: `.layout` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |

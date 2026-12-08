@@ -42,3 +42,11 @@ test('FC2: the example is compact, its main column has one width', async ({ page
   expect(by('n12').y + by('n12').h).toBeLessThan(1200);                // was 1460
 });
 
+test('FC3: a number keeps its unit and sign on one line', async ({ page }) => {
+  const { fl } = await openExample(page);
+  const lines = await fl.evaluate(() => [...document.querySelectorAll('[data-node] text')].map(t => [...t.querySelectorAll('tspan')].map(s => s.textContent)));
+  const wait = lines.find(l => l.join('').includes('VDD 穩定'));
+  expect(wait.some(l => l.includes('≥ 10 ms'))).toBe(true);
+  for (const l of lines) for (const s of l) expect(s).not.toMatch(/^(ms|V|A)\b/);   // no line starts with a lone unit
+});
+

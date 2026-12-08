@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 FC3 完成**（未發版）：流程圖數值與單位不拆行。快速檢查 patches、locales、pack；E2E flow-design。
 - **2026-12-08 FC2 完成**（未發版）：流程圖排版層距 32 px、主幹等寬 180 px；起始畫面範例重新排版。快速檢查 patches、locales、pack；E2E flow-design、flow-json-open。
 - **2026-12-08 FC1 完成**（未發版）：流程圖開啟時可讀的縮放；新增殼層 srcdoc 原始碼修正清單 `FRAME_SRC_FIXES`。快速檢查 patches、locales、pack；E2E flow-design（新增）、frame-clipboard。
 - **2026-12-08 發佈 V2.16.9**（使用者要求：V2.16.8 未合併，併入本版；`AF_VERSION`；DS1–DS4、CQ1–CQ5、EX1–EX2、TB1、TB4–TB9）。完整驗證通過於 TB9 後（unit＋golden 397、E2E 92）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 改名為 V2.16.9，待使用者合併進 `release`。
@@ -733,7 +734,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
 - [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張
 - [x] FC2 整理版面與 LCD 範例：層距收緊、主幹等寬（回頭線改走左側：路由器不避開方塊，未做）
-- [ ] FC3 數值與單位不拆行
+- [x] FC3 數值與單位不拆行
 - [ ] FC4 匯出加標題與日期
 
 ### 流程圖與上電時序匯出稽核（使用者 2026-12-08：`/impeccable audit`，使用者無法正確匯出）
