@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 TB9 完整驗證通過**（unit＋golden 397、E2E 92；未發版）並推送 `v2-fix`。
 - **2026-12-08 TB9 完成**（未發版）：Tool Box「單位換算」小工具；PCB 線寬「壓降與功耗」常駐並加允許壓降反算。快速檢查 patches、locales、pack；E2E toolbox-units（新增）、toolbox、toolbox-divider、patch-anchors。
 - **2026-12-08 EX1、EX2 完整驗證通過**（unit＋golden 397、E2E 91；未發版）並推送 `v2-fix`。
 - **2026-12-08 EX2 完成**（未發版）：流程圖 `.flow.json` 可用「開啟 JSON 專案」開啟（引擎 L558）。快速檢查 patches、locales、pack；unit io；E2E flow-json-open（新增）、designs-save-reopen、frame-clipboard。測試名稱保持 ASCII：本環境下 setFiles 從非 ASCII 的輸出資料夾讀檔失敗。
