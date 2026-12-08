@@ -94,8 +94,10 @@ td.low{color:var(--bad)}
     <details>
       <summary data-t="IPC-2221 參考設定|IPC-2221 reference"></summary>
       <div class="stack">
-        <div class="fld"><label for="dt" data-t="允許溫升|Allowed temperature rise"></label>
-          <div class="inrow"><input class="txt num" type="number" id="dt" min="1" step="1" value="10"><span class="unit">°C</span></div></div>
+        <div class="fld"><label for="dt" data-t="溫升上限|Temperature rise limit"></label>
+          <div class="inrow"><input class="txt num" type="number" id="dt" min="1" step="1" value="10" aria-describedby="dtHint dtCmp"><span class="unit">°C</span></div>
+          <p class="hint" id="dtHint" data-t="線比周圍環境最多熱幾度。上限越低，線越涼、越安全，但 IPC 最小線寬越寬；常用 10 °C。|How much hotter than its surroundings the trace may get. A lower limit keeps it cooler and safer but needs a wider IPC minimum; 10 °C is common."></p>
+          <p class="hint" id="dtCmp" aria-live="polite"></p></div>
         <div class="fld"><span class="fld-l" style="font-size:12.5px;color:var(--muted)" data-t="層別|Layer"></span>
           <div class="seg" id="layer" role="group"><button type="button" data-v="ext" aria-pressed="true" data-t="外層|External"></button><button type="button" data-v="int" aria-pressed="false" data-t="內層|Internal"></button></div></div>
       </div>
@@ -169,7 +171,7 @@ function draw(w, m) {
   <g stroke="${ink}" stroke-width="1"><line x1="${x1 + pad / 2 + 4}" x2="${dimX + 6}" y1="${cy - tw / 2}" y2="${cy - tw / 2}" stroke-opacity=".4"/><line x1="${x1 + pad / 2 + 4}" x2="${dimX + 6}" y1="${cy + tw / 2}" y2="${cy + tw / 2}" stroke-opacity=".4"/><line x1="${dimX}" x2="${dimX}" y1="${cy - tw / 2}" y2="${cy + tw / 2}"/></g>
   <text x="${dimX + 10}" y="${cy + 4}" fill="${ink}" font-size="12" font-weight="600">${fmt(w)} mm</text>
   <text x="16" y="24" fill="${ink}" font-size="12" font-weight="600">${fmt(S.I, 1)} A · ${S.oz} oz</text>
-  <text x="16" y="${H - 14}" fill="#5B6B7C" font-size="12">${T('虛線 = IPC 最小 ', 'Dashed = IPC minimum ')}${fmt(m)} mm（ΔT ${S.dt} °C）</text>`;
+  <text x="16" y="${H - 14}" fill="#5B6B7C" font-size="12">${T('虛線 = IPC 最小 ', 'Dashed = IPC minimum ')}${fmt(m)} mm（${T('溫升上限', 'rise limit')} ${S.dt} °C）</text>`;
   $('fig').setAttribute('aria-label', T(`線寬 ${fmt(w)} mm，IPC 最小 ${fmt(m)} mm`, `Width ${fmt(w)} mm, IPC minimum ${fmt(m)} mm`));
 }
 function table() {
@@ -192,6 +194,9 @@ function update() {
   $('sum').innerHTML = !ok ? `<span class="warn">${T('請輸入大於 0 的數值。', 'Enter values above 0.')}</span>`
     : T(`計算：${S.I} A × ${S.base} mm ÷ ${S.oz} oz = <b>${fmt(w)} mm</b>，是 IPC 最小值的 <b>${fmt(r, 1)} 倍</b>。`, `${S.I} A × ${S.base} mm ÷ ${S.oz} oz = <b>${fmt(w)} mm</b>, <b>${fmt(r, 1)}×</b> the IPC minimum.`)
       + ' ' + (r < 1 ? `<span class="badge bad">${T('比 IPC 最小值窄，請加寬', 'Narrower than the IPC minimum: widen it')}</span>` : `<span class="badge ok">${T('符合 IPC 最小值', 'Meets the IPC minimum')}</span>`);
+  // the direction of the rise limit, with this current and copper: a cooler limit needs a wider trace
+  const cool = Math.max(1, Math.round(S.dt / 2)), mc = ok ? ipcW(S.I, S.oz, cool, S.layer) : NaN;
+  $('dtCmp').textContent = !ok || cool === S.dt ? '' : T(`例：上限 ${S.dt} °C → 最小 ${fmt(m)} mm；降到 ${cool} °C（更涼）→ 最小 ${fmt(mc)} mm（更寬）。`, `E.g. limit ${S.dt} °C → minimum ${fmt(m)} mm; at ${cool} °C (cooler) → minimum ${fmt(mc)} mm (wider).`);
   chips();
   if (ok) { draw(w, m); table(); }
 }

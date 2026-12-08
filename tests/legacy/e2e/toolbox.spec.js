@@ -28,6 +28,9 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   const ipc = await engine(page).evaluate(() => document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace.ipcW(3, 2, 10, 'ext'));
   expect(ipc).toBeCloseTo(0.683, 2);
   await expect(pcb.locator('#svg rect').nth(3)).toBeAttached();
+  // the rise limit says its direction: a cooler limit needs a wider trace (3 A, 2 oz: 10 °C → 0.68 mm, 5 °C → 1.04 mm)
+  await expect(pcb.locator('label[for="dt"]')).toHaveText('溫升上限');
+  await expect(pcb.locator('#dtCmp')).toHaveText('例：上限 10 °C → 最小 0.68 mm；降到 5 °C（更涼）→ 最小 1.04 mm（更寬）。');
   // a rule narrower than IPC is flagged
   await pcb.locator('#base').fill('0.2');
   await expect(pcb.locator('#sum .badge.bad')).toBeVisible();

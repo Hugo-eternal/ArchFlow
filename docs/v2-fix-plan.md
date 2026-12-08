@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 TB1 完成**：`legacy/tools/pcb-trace-width.html`（由補丁 89 `@embed`）。計算公式不變（IPC-2221，已確認 2 A／1 oz／外層／10 °C＝30.8 mil）。快速檢查 patches、locales、pack；E2E toolbox（加 TB1 斷言）、toolbox-divider、start-tools、tools、patch-anchors。
 - **2026-12-08 CQ1–CQ5 完成，完整驗證通過**（unit＋golden 397、E2E 88）並推送 `v2-fix`（未發版）。黃金檔沒有變動。
 - **2026-12-08 CQ5 完成**：新補丁 `38b-notice-clear.js`（引擎）在 window 捕捉階段的 pointerdown／keydown 清除較舊的 `#notice`（600 ms 內、或同一事件先寫入、觀察者還沒看到的訊息保留；輸入欄位內打字、狀態列上點按不清除）。引擎 L554 建立專案的訊息改成「要新增或管理圖面，用設計名稱旁的 ▾ 選單」（中英）。快速檢查 patches、locales、pack；unit 所有讀 notice 的 15 個檔案；E2E status-notice（新）、context-menu、terms、shell-ids、text-box。下一步：完整驗證後推送 CQ1–CQ5。
 - **2026-12-08 CQ4 完成**：新補丁 `81b-tips-place.js`（殼層）用 CSS `translate` 把首次提示卡移到左下／右上／右下（縮放控制上方）中不蓋方塊、線名、圖面文字、圖例、縮放控制的位置；都會蓋到時收成 U2 小按鈕（1024 寬的入門範本即是）。補丁 32 的選取列障礙物加入圖面文字（以文字範圍，不用整個文字框）。**未改**：第一次適合畫面的縮放與置中（`fit`／`fitReadable` 會改黃金檔的視角，ZM1 已決定不改）；1440 寬的「偏左」其實是副標題文字框寬度，內容是置中的。快速檢查 patches、locales、pack；E2E tips-place（新）、tips-compact、floating-overlap、selbar、selbar-wire、patch-anchors、narrow-window、context-menu、resize-center。下一項 CQ5。
@@ -711,6 +712,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
 - [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
+
+### 工具箱 PCB 線寬（使用者 2026-12-08：溫升越大 IPC 線寬越小是否正確？改呈現：溫升越低越安全）
+- [x] TB1 「允許溫升」改名「溫升上限」，加說明（上限越低越涼越安全、IPC 最小線寬越寬）與依目前輸入算出的對照（上限減半時的最小線寬）；圖下方註記改「溫升上限」。計算不變（IPC-2221）
 
 ### 編輯畫面評審修正（使用者 2026-12-08：`/impeccable critique` 30/40；先做線路選取，五項全做，連續做完）
 - [x] CQ1 線路浮動選取列拿掉讀錯欄位的「線型」與「箭頭」（殼層依位置讀面板分段控制，AD1 加「類型」後錯位：粗細畫成虛線、箭頭顯示相反）
