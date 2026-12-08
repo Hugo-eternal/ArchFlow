@@ -42,6 +42,7 @@
 | AU5 | 引擎 | SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同；AU14：下載的 SVG 有 <title>（專案 - 設計） | `legacy/patches/79-svg-fonts.js` | — |
 | T1 | 殼層 | 小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC） | `legacy/patches/80-gamma-tuner.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
 | U2 | 殼層 | 首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉 | `legacy/patches/81-tips-compact.js` | tips: `.af2-tips`<br>tips: `.af2-tips-head` |
+| CQ4 | 殼層 | 首次提示卡不蓋住方塊：放在畫布左下、右上或右下（縮放控制上方）中沒有遮到圖的位置；三處都會遮到時直接收成「操作提示」小按鈕 | `legacy/patches/81b-tips-place.js` | tips: `.af2-tips` |
 | U9 | 殼層 | 殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題 | `legacy/patches/82-type-scale.js` | editor: `.af2-ver`<br>editor: `.af2-insp-kind`<br>editor: `.af2-insp-hint`<br>selected: `.af2-insp-name`<br>selected: `.af2-sb-btn.has-label` |
 | U6 | 殼層 | 浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍 24 px（AU12：以置中的 ::after 計，不受外框粗細影響） | `legacy/patches/83-selbar-swatches.js` | selected: `.af2-sb-swatches`<br>selected: `.af2-sb-sw` |
 | CQ1 | 殼層 | 線路的浮動選取列拿掉讀錯欄位的「線型」與「箭頭」按鈕（粗細、樣式、箭頭只在右側面板設定） | `legacy/patches/83b-selbar-wire-trim.js` | selected: `.af2-selbar` |

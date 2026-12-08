@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 CQ4 完成**：新補丁 `81b-tips-place.js`（殼層）用 CSS `translate` 把首次提示卡移到左下／右上／右下（縮放控制上方）中不蓋方塊、線名、圖面文字、圖例、縮放控制的位置；都會蓋到時收成 U2 小按鈕（1024 寬的入門範本即是）。補丁 32 的選取列障礙物加入圖面文字（以文字範圍，不用整個文字框）。**未改**：第一次適合畫面的縮放與置中（`fit`／`fitReadable` 會改黃金檔的視角，ZM1 已決定不改）；1440 寬的「偏左」其實是副標題文字框寬度，內容是置中的。快速檢查 patches、locales、pack；E2E tips-place（新）、tips-compact、floating-overlap、selbar、selbar-wire、patch-anchors、narrow-window、context-menu、resize-center。下一項 CQ5。
 - **2026-12-08 CQ3 完成**：引擎 L2547–2550、L2582 的 `#inspector .af15-seg` 改成 DESIGN.md 的面板內（輕）樣式（#EEF2F6 軌道、白色選中塊、#405366 字、高 28 px）；補丁 10 讓 `.v2f-view` 的設計檢視保留重樣式（1 px 框、35 px、實心墨色）。快速檢查 patches、locales、pack；unit contrast、text.style、inspector.layout、view-emphasis、schedule.ui、core.designmode、readability；E2E type-scale、target-size、text-contrast、focus-ring、inspector-top、text-box、wire-kind、create-and-wire、patch-anchors。下一項 CQ4。
 - **2026-12-08 CQ2 完成**：新補丁 `83c-selbar-wire-colour.js`（殼層）在線路選取列的色點群組前加 `.v2f-sb-colour`（顯示目前顏色、aria-expanded），色點群組沒有 `data-v2f-open` 時隱藏；選色、點列外、Esc、換選取都會收起。`window.afWireColour`。快速檢查 patches、locales、pack；E2E selbar-wire（加 CQ2）、selbar、selbar-swatches（線路先點開色盤）、wire-kind、patch-anchors、floating-overlap、target-size、focus-ring。下一項 CQ3。
 - **2026-12-08 CQ1 完成**（`/impeccable critique` 30/40，使用者選五項全做）：新補丁 `83b-selbar-wire-trim.js`（殼層 CSS）隱藏線路選取列的 `.af2-sb-dashes` 與「箭頭」鈕。根因：殼層 `_g()`／`Mg()` 以 `#inspector .af15-wire .af15-seg` 的第 2、3 個當線型、箭頭，AD1 把「類型」放在第一個後錯位。快速檢查 patches、locales、pack；E2E selbar-wire（新）、selbar、selbar-swatches、wire-kind、patch-anchors、floating-overlap。下一項 CQ2。
@@ -713,7 +714,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CQ1 線路浮動選取列拿掉讀錯欄位的「線型」與「箭頭」（殼層依位置讀面板分段控制，AD1 加「類型」後錯位：粗細畫成虛線、箭頭顯示相反）
 - [x] CQ2 線路浮動選取列的 9 個色塊收成一顆「線路顏色」按鈕，點開才顯示色盤
 - [x] CQ3 右側面板的分段按鈕改淺色（白色選中塊）；實心墨色只留給「功能檢視／電源檢視」
-- [ ] CQ4 浮層不蓋圖：新手提示卡不蓋方塊、第一次適合畫面置中、浮動選取列避開文字
+- [x] CQ4 浮層不蓋圖：新手提示卡不蓋方塊、第一次適合畫面置中、浮動選取列避開文字
 - [ ] CQ5 狀態列訊息在圖變動後清除；「新增設計」改成實際名稱
 
 ### 編輯畫面精簡（使用者 2026-12-07：`/impeccable distill` 架構圖編輯畫面，四組全做，每組一個 commit）
