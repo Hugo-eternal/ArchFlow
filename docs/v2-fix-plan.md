@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 UX17 完成**（未發版）：SC3 依日期比例（選用，預設等距）、空白時程「新增任務」、停用的新增分支有說明。快速檢查 patches、locales、pack；E2E schedule-date-scale（新增）、patch-anchors、schedule-readable、schedule-append；unit schedule.ui、schedule.dates、io.roundtrip、io.validate；golden schedule。
 - **2026-12-08 UX16 完成**（未發版）：SC2 接續任務插入時後續任務順延。快速檢查 patches、locales、pack；E2E schedule-append（新增）；unit schedule.ui、schedule.dates、text.schedule、navigator；golden schedule。
 - **2026-12-08 UX15 完成**（未發版）：A3 新方塊放在選取（或剛加入）方塊的右邊，上緣對齊。快速檢查 patches、locales、pack；E2E add-block-place（新增；未修正時失敗）、create-and-wire、new-block-name、wire-hint、export-and-language；unit core.add、block.vertical、conn.grid、conn.rotate、export.selfcontained、wire-colors、wire-kind。黃金檔不受影響（不經新增方塊）。
 - **2026-12-08 UX14 完成**（未發版）：A2 整理預覽套用鈕固定在底部。快速檢查 patches、locales、pack；E2E arrange-apply（新增；未修正時失敗）及相關整理預覽測試。
@@ -771,7 +772,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] UX14 A2 整理預覽套用鈕
 - [x] UX15 A3 新方塊放在右邊、接點對齊
 - [x] UX16 SC2 接續任務不衝突（後續任務順延）
-- [ ] 其餘：SC3 時程依日期比例、F2 中文輸入命名、F3 流程圖匯出
+- [x] UX17 SC3 時程依日期比例、空白時程按鈕名稱、新增分支停用說明
+- [ ] 其餘：F2 中文輸入命名、F3 流程圖匯出
 
 ### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
 - [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張
