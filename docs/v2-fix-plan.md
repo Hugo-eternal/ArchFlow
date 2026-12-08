@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 UX15 完成**（未發版）：A3 新方塊放在選取（或剛加入）方塊的右邊，上緣對齊。快速檢查 patches、locales、pack；E2E add-block-place（新增；未修正時失敗）、create-and-wire、new-block-name、wire-hint、export-and-language；unit core.add、block.vertical、conn.grid、conn.rotate、export.selfcontained、wire-colors、wire-kind。黃金檔不受影響（不經新增方塊）。
 - **2026-12-08 UX14 完成**（未發版）：A2 整理預覽套用鈕固定在底部。快速檢查 patches、locales、pack；E2E arrange-apply（新增；未修正時失敗）及相關整理預覽測試。
 - **2026-12-08 UX13 完成**（未發版）：S3 起始畫面精簡、P3 入門範本預設。背景裝飾圖示未調整（找不到可單獨調淡的元素，影響小）。快速檢查 patches、locales、pack；E2E start-simplify（新增）、start-top-fit、gamma-tool、gamma-vlc-order、toolbox*、start-tools、start-screen、patch-anchors、editor-tools、narrow-window、tools、shell-ids、audit-p3；unit vendor。
 - **2026-12-08 UX12 完成**（未發版）：P1 時序表格跟隨選取與預設高度。快速檢查 patches、locales、pack；E2E seq-table（新增）、seq-rail-names（改為檢查全部修正都套用）、frame-clipboard、patch-anchors；unit vendor；golden sequence。
@@ -767,7 +768,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] UX12 P1 時序表格跟隨選取
 - [x] UX13 S3 起始畫面精簡、P3 入門範本
 - [x] UX14 A2 整理預覽套用鈕
-- [ ] 其餘：A3 新方塊位置、SC2 接續任務不衝突、SC3 時程依日期比例、F2 中文輸入命名、F3 流程圖匯出
+- [x] UX15 A3 新方塊放在右邊、接點對齊
+- [ ] 其餘：SC2 接續任務不衝突、SC3 時程依日期比例、F2 中文輸入命名、F3 流程圖匯出
 
 ### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
 - [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張

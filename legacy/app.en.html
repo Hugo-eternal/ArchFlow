@@ -1903,7 +1903,7 @@ function m2Remember(snap){for(const p of snap.paths){const e=edge(p.id);if(e&&!r
 function m2Unchanged(snap){return snap.paths.every(p=>{const e=edge(p.id);return e&&JSON.stringify(simplify(fullPath(e).ps))===JSON.stringify(p.ps)})}
 function m2Restore(snap){model=clone(snap.before);selection=snap.selection;Object.assign(camera,snap.camera);past.splice(0,past.length,...snap.past);future.splice(0,future.length,...snap.future);render();applyCamera();notify(mT('\u65b0\u589e\u5df2\u53d6\u6d88\uff0c\u65e2\u6709\u7dda\u8def\u5df2\u4fdd\u7559\u3002\u8acb\u79fb\u52d5\u756b\u5e03\u5f8c\u91cd\u8a66\u3002','Addition cancelled to preserve existing routes. Pan the canvas and retry.'))}
 // Create one complete node before rendering, never create hidden stacked copies.
-const mScheduleAdd=mQ('add').onclick;
+const mScheduleAdd=mQ('add').onclick;let afAddLast=null;/* v2-fix UX15: the block this button added last */
 mQ('add').onclick=function(ev){
  if(isSchedule())return mScheduleAdd.call(this,ev);
  document.activeElement?.blur();
@@ -1913,13 +1913,13 @@ mQ('add').onclick=function(ev){
  if(designMode()==='power'){n.role='converter';n.voltage='';n.current=''}
  if(ggEnabled()){const normalized=ggNormalize({...model,nodes:[n],edges:[],junctions:[],texts:[]},ggSize());Object.assign(n,normalized.nodes[0])}
  const g=ggSize(),ns=size(n);n.x=Math.round(((view.clientWidth/2-camera.x)/camera.z-ns.w/2)/g)*g;n.y=Math.round(((view.clientHeight/2-camera.y)/camera.z-ns.h/2)/g)*g;
- const origin={x:n.x,y:n.y};let found=false;
- /* B11: try the free slot nearest to the centre of the view (rings around it), not only to the right and below */const sx=Math.ceil((ns.w+40)/g)*g,sy=Math.ceil((ns.h+40)/g)*g,cands=[];for(let r=0;r<=25;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.max(Math.abs(i),Math.abs(j))===r)cands.push([i,j]);cands.sort((a,b)=>Math.hypot(a[0]*sx,a[1]*sy)-Math.hypot(b[0]*sx,b[1]*sy));/* v2-fix U5: text boxes (e.g. a template title) are obstacles too */const texts=freeTextBounds(),onText=()=>texts.some(t=>n.x<t.x+t.w+10&&t.x<n.x+ns.w+10&&n.y<t.y+t.h+10&&t.y<n.y+ns.h+10);for(const[i,j]of cands.slice(0,2000)){n.x=origin.x+i*sx;n.y=origin.y+j*sy;if(m2Safe(n,m2Snapshot)&&!onText()){found=true;break}}
+ /* v2-fix UX15 (A3): next to the selected block, or the one this button added last, while it is on screen: to its right, tops aligned so the pin rows line up (blocks used to stack upward, against the pins); B11 (nearest free slot to the view centre) otherwise */const addRef=(()=>{const vis=o=>{if(!o)return false;const s=size(o),px=o.x*camera.z+camera.x,py=o.y*camera.z+camera.y;return px<view.clientWidth&&py<view.clientHeight&&px+s.w*camera.z>0&&py+s.h*camera.z>0};const sel=selection?.type==='node'?model.nodes.find(o=>o.id===selection.id):null;if(vis(sel))return sel;const last=model.nodes.find(o=>o.id===afAddLast);return vis(last)?last:null})();if(addRef){n.x=Math.ceil((addRef.x+size(addRef).w+80)/g)*g;n.y=Math.round(addRef.y/g)*g}const origin={x:n.x,y:n.y};let found=false;
+ /* B11: try the free slot nearest to the centre of the view (rings around it), not only to the right and below */const sx=Math.ceil((ns.w+40)/g)*g,sy=Math.ceil((ns.h+40)/g)*g,cands=[];for(let r=0;r<=25;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(Math.max(Math.abs(i),Math.abs(j))===r)cands.push([i,j]);cands.sort((a,b)=>Math.hypot(a[0]*sx,a[1]*sy)-Math.hypot(b[0]*sx,b[1]*sy));if(addRef)cands.splice(1,0,[0,1],[0,2],[0,3],[1,0]);/* UX15: right of it, then down that column (a branch), then further right *//* v2-fix U5: text boxes (e.g. a template title) are obstacles too */const texts=freeTextBounds(),onText=()=>texts.some(t=>n.x<t.x+t.w+10&&t.x<n.x+ns.w+10&&n.y<t.y+t.h+10&&t.y<n.y+ns.h+10);for(const[i,j]of cands.slice(0,2000)){n.x=origin.x+i*sx;n.y=origin.y+j*sy;if(m2Safe(n,m2Snapshot)&&!onText()){found=true;break}}
  if(!found){notify(mT('目前空間不足，請移動畫布後重試。','No free space. Pan the canvas and retry.'));return}
  if(ggEnabled()){const normalized=ggNormalize({...model,nodes:[n],edges:[],junctions:[],texts:[]},g);Object.assign(n,normalized.nodes[0])}
  m2Remember(m2Snapshot);model.nodes.push(n);selection={type:'node',id:n.id};uxNodes.clear();uxNodes.add(n.id);
  const px=n.x*camera.z+camera.x,py=n.y*camera.z+camera.y;if(px<20||py<20||px+size(n).w*camera.z>view.clientWidth-20||py+size(n).h*camera.z>view.clientHeight-20){camera.x=view.clientWidth/2-(n.x+size(n).w/2)*camera.z;camera.y=view.clientHeight/2-(n.y+size(n).h/2)*camera.z}
- render();if(!m2Unchanged(m2Snapshot)){m2Restore(m2Snapshot);return}commit();if(!model.nodes.some(o=>o.id===n.id)||!m2Unchanged(m2Snapshot)){m2Restore(m2Snapshot);return}notify(mT('已新增 '+n.ref+'，並避開其他方塊。','Added '+n.ref+' without changing existing routes.'));window.afFocusNewName?.(n.id);
+ render();if(!m2Unchanged(m2Snapshot)){m2Restore(m2Snapshot);return}commit();if(!model.nodes.some(o=>o.id===n.id)||!m2Unchanged(m2Snapshot)){m2Restore(m2Snapshot);return}afAddLast=n.id;notify(mT('已新增 '+n.ref+'，並避開其他方塊。','Added '+n.ref+' without changing existing routes.'));window.afFocusNewName?.(n.id);
 };
 rfApply();
 
