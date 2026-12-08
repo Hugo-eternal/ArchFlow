@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 TB9 完成**（未發版）：Tool Box「單位換算」小工具；PCB 線寬「壓降與功耗」常駐並加允許壓降反算。快速檢查 patches、locales、pack；E2E toolbox-units（新增）、toolbox、toolbox-divider、patch-anchors。
 - **2026-12-08 EX1、EX2 完整驗證通過**（unit＋golden 397、E2E 91；未發版）並推送 `v2-fix`。
 - **2026-12-08 EX2 完成**（未發版）：流程圖 `.flow.json` 可用「開啟 JSON 專案」開啟（引擎 L558）。快速檢查 patches、locales、pack；unit io；E2E flow-json-open（新增）、designs-save-reopen、frame-clipboard。測試名稱保持 ASCII：本環境下 setFiles 從非 ASCII 的輸出資料夾讀檔失敗。
 - **2026-12-08 EX1 完成**（未發版）：上電時序／流程圖 iframe 的剪貼簿權限（複製圖片、複製時序表、Mermaid）。快速檢查 patches、locales、pack；E2E frame-clipboard（新增）、patch-anchors、designs-save-reopen。
@@ -736,6 +737,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] TB6 只看環境溫度（使用者 2026-12-08：照建議改，上限 125 °C，圖表收合保留）：建議線寬維持規範溫度（25 °C）時相對 IPC-2152 最小值的倍數；規範溫度與上限放進階設定；降額表；溫升與圖表收進技術細節
 - [x] TB7 圖表切換 IPC-2152（計算用）／IPC-2221 外層／內層（對照，依公式重畫圖 6-4 的 Figure A／C；建議線寬仍依 IPC-2152）
 - [x] TB8 單位換算與線路電阻（使用者 2026-12-08：做 1–5，預設收合；過孔電流先不做）
+- [x] TB9 單位換算改為 Tool Box 獨立小工具（A）；PCB 線寬的壓降與功耗卡片常駐並加允許壓降：最長線長、最小線寬、線寬由溫度或壓降決定（B）
 
 ### 編輯畫面評審修正（使用者 2026-12-08：`/impeccable critique` 30/40；先做線路選取，五項全做，連續做完）
 - [x] CQ1 線路浮動選取列拿掉讀錯欄位的「線型」與「箭頭」（殼層依位置讀面板分段控制，AD1 加「類型」後錯位：粗細畫成虛線、箭頭顯示相反）

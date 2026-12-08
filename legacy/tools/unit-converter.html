@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>單位換算</title>
+<style>
+/* ArchFlow toolbox app (Tool Box → 單位換算): one value in one unit, every other unit of the same kind listed below.
+   Same tokens, cards, fields and segmented buttons as PCB trace width / Resistor divider. The toolbox window draws the title bar. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--line2:#DCE3EA;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
+  --pri:#2B5C8A;--pri-soft:#E7EFF7;--ok:#1D6B43;--ok-soft:#E6F4EC}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.num,.val{font-variant-numeric:tabular-nums}
+main{max-width:880px;margin:0 auto;padding:18px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.tabs{display:flex;background:var(--soft);border-radius:9px;padding:3px;gap:2px;align-self:flex-start;max-width:100%;overflow-x:auto}
+.tabs button{border:0;background:none;height:32px;padding:0 16px;border-radius:7px;cursor:pointer;color:#4A5B6C;font-size:13.5px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.in{padding:16px;display:flex;flex-direction:column;gap:12px}
+.inrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.inrow label{font-size:12.5px;color:var(--muted);width:100%}
+input.big{height:44px;width:220px;max-width:100%;border:1px solid var(--field);border-radius:8px;padding:0 12px;font-size:20px;font-weight:600;text-align:right;background:#fff}
+input.big:focus,select:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
+select{height:44px;border:1px solid var(--field);border-radius:8px;padding:0 10px;background:#fff;font-size:15px;min-width:120px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chips .l{font-size:12px;color:var(--muted);margin-right:2px}
+.chips button{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:999px;background:#fff;cursor:pointer;font-size:12.5px;color:var(--ink2)}
+.chips button:hover{border-color:#B9C6D3}
+.chips button[aria-pressed=true]{background:var(--pri-soft);border-color:#C9DAEA;color:var(--pri);font-weight:600}
+.res{list-style:none;margin:0;padding:0}
+.res li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.res li:first-child{border-top:0}
+.res li.src{background:var(--pri-soft)}
+.res .v{font-size:20px;font-weight:600;line-height:1.3;word-break:break-all}
+.res .v small{font-size:13px;font-weight:500;color:var(--muted);margin-left:6px}
+.res .d{font-size:12px;color:var(--muted)}
+.res li.src .d::after{content:attr(data-src);margin-left:6px;color:var(--pri);font-weight:600}
+.copy{height:30px;padding:0 12px;border:1px solid var(--line2);border-radius:7px;background:#fff;cursor:pointer;font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.copy:hover{border-color:#B9C6D3}
+.copy.done{color:var(--ok);border-color:#BFE0CC;background:var(--ok-soft)}
+.note{font-size:12.5px;color:var(--muted);margin:0;padding:12px 16px;border-top:1px solid var(--line);line-height:1.6}
+.note b{color:var(--ink2)}
+@media (max-width:560px){main{padding:14px}input.big{width:100%}select{flex:1}}
+</style>
+</head>
+<body>
+<main>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <section class="card" id="panel" role="tabpanel">
+    <div class="in">
+      <div class="inrow">
+        <label for="val" id="valL"></label>
+        <input class="big num" type="number" id="val" step="any" inputmode="decimal">
+        <select id="unit"></select>
+      </div>
+      <div class="chips" id="quick"></div>
+    </div>
+    <ul class="res" id="res" aria-live="polite"></ul>
+    <p class="note" id="note"></p>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
+let lang = HOST?.lang === 'en' ? 'en' : 'zh';
+const T = (zh, en) => lang === 'en' ? en : zh;
+// each kind converts through one base unit: v_base = v × f (temperature: (v + b) × a, base °C)
+const KINDS = {
+  len: { name: ['長度', 'Length'], units: [
+      { id: 'mil', f: 0.0254, d: ['千分之一英吋（線寬、間距）', 'thousandth of an inch (width, spacing)'] },
+      { id: 'mm', f: 1, d: ['公釐', 'millimetre'] },
+      { id: 'µm', f: 0.001, d: ['微米', 'micrometre'] },
+      { id: 'inch', f: 25.4, d: ['英吋', 'inch'] }],
+    quick: [['mil', 4], ['mil', 5], ['mil', 6], ['mil', 8], ['mil', 10], ['mil', 20], ['mm', 0.1], ['mm', 0.2], ['mm', 0.5], ['mm', 1]],
+    note: ['1 mil = 0.0254 mm；1 mm ≈ 39.37 mil；1 inch = 1000 mil。', '1 mil = 0.0254 mm; 1 mm ≈ 39.37 mil; 1 inch = 1000 mil.'] },
+  cu: { name: ['銅厚', 'Copper thickness'], units: [
+      { id: 'oz', f: 35, d: ['每平方英尺的銅重（PCB 銅厚）', 'copper weight per square foot (PCB copper)'] },
+      { id: 'µm', f: 1, d: ['微米', 'micrometre'] },
+      { id: 'mil', f: 25.4, d: ['千分之一英吋', 'thousandth of an inch'] },
+      { id: 'mm', f: 1000, d: ['公釐', 'millimetre'] }],
+    quick: [['oz', 0.5], ['oz', 1], ['oz', 2], ['oz', 3], ['µm', 18], ['µm', 70]],
+    note: ['1 oz ≈ 35 µm ≈ 1.378 mil（每平方英尺 1 盎司銅）。外層電鍍後實際會更厚。', '1 oz ≈ 35 µm ≈ 1.378 mil (one ounce of copper per square foot). Plated outer layers end up thicker.'] },
+  area: { name: ['截面積', 'Cross-section'], units: [
+      { id: 'mm²', f: 1, d: ['平方公釐（導線規格）', 'square millimetre (wire sizes)'] },
+      { id: 'mil²', f: 0.00064516, d: ['平方 mil（IPC 線寬圖表）', 'square mil (IPC trace charts)'] },
+      { id: 'cmil', f: 0.00064516 * Math.PI / 4, d: ['圓密耳（AWG 導線表）', 'circular mil (AWG tables)'] }],
+    quick: [['mm²', 0.1], ['mm²', 0.25], ['mm²', 0.5], ['mm²', 1], ['mm²', 2.5], ['mil²', 100], ['mil²', 500]],
+    note: null },
+  temp: { name: ['溫度', 'Temperature'], units: [
+      { id: '°C', a: 1, b: 0, d: ['攝氏', 'Celsius'] },
+      { id: '°F', a: 5 / 9, b: -32, d: ['華氏（美系規格書）', 'Fahrenheit (US datasheets)'] },
+      { id: 'K', a: 1, b: -273.15, d: ['克耳文', 'kelvin'] }],
+    quick: [['°C', 25], ['°C', 85], ['°C', 105], ['°C', 125], ['°C', 150], ['°F', 257]],
+    note: ['車規常見：85 °C = 185 °F、105 °C = 221 °F、125 °C = 257 °F。', 'Common automotive grades: 85 °C = 185 °F, 105 °C = 221 °F, 125 °C = 257 °F.'] },
+};
+const ORDER = ['len', 'cu', 'area', 'temp'];
+const S = { kind: 'len', unit: { len: 'mil', cu: 'oz', area: 'mm²', temp: '°C' }, val: { len: 10, cu: 1, area: 0.5, temp: 125 } };
+try { const s = JSON.parse(localStorage.getItem('archflow.unitConverter') || 'null'); if (s && KINDS[s.kind]) { S.kind = s.kind; Object.assign(S.unit, s.unit); Object.assign(S.val, s.val); } } catch { /* storage off */ }
+const save = () => { try { localStorage.setItem('archflow.unitConverter', JSON.stringify(S)); } catch { /* storage off */ } };
+
+const unitOf = (k, id) => KINDS[k].units.find(u => u.id === id) || KINDS[k].units[0];
+function convert(k, from, v, to) {
+  const a = unitOf(k, from), b = unitOf(k, to);
+  if (k === 'temp') { const c = (v + a.b) * a.a; return c / b.a - b.b; }
+  return v * a.f / b.f;
+}
+// readable numbers: 6 significant digits, no exponent for everyday sizes
+function show(v) {
+  if (!Number.isFinite(v)) return '—';
+  if (v !== 0 && (Math.abs(v) >= 1e7 || Math.abs(v) < 1e-5)) return v.toPrecision(4);
+  return String(+v.toPrecision(6));
+}
+// AWG wire whose cross-section is closest: d = 0.127 mm × 92^((36 − n) / 39)
+function awgNear(mm2) {
+  let best = null;
+  for (let n = 0; n <= 40; n++) { const d = 0.127 * Math.pow(92, (36 - n) / 39), a = Math.PI / 4 * d * d; if (!best || Math.abs(Math.log(a / mm2)) < Math.abs(Math.log(best[1] / mm2))) best = [n, a]; }
+  return best;
+}
+function copyText(text, btn) {
+  const done = () => { btn.classList.add('done'); btn.textContent = T('已複製', 'Copied'); setTimeout(() => { btn.classList.remove('done'); btn.textContent = T('複製', 'Copy'); }, 1200); };
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); try { document.execCommand('copy'); done(); } catch { /* nothing */ } ta.remove(); };
+  try { navigator.clipboard.writeText(text).then(done, fb); } catch { fb(); }
+}
+
+function tabs() {
+  $('tabs').innerHTML = ORDER.map(k => `<button type="button" role="tab" id="tab-${k}" data-k="${k}" aria-controls="panel">${T(...KINDS[k].name)}</button>`).join('');
+}
+function render() {
+  const k = S.kind, K = KINDS[k], from = S.unit[k], v = S.val[k];
+  for (const b of $('tabs').children) { const on = b.dataset.k === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
+  $('panel').setAttribute('aria-labelledby', 'tab-' + k);
+  $('valL').textContent = T(`輸入${T(...K.name)}`, `${T(...K.name)} value`);
+  $('unit').innerHTML = K.units.map(u => `<option value="${u.id}"${u.id === from ? ' selected' : ''}>${u.id}</option>`).join('');
+  $('unit').setAttribute('aria-label', T('單位', 'Unit'));
+  if (document.activeElement !== $('val')) $('val').value = Number.isFinite(v) ? v : '';
+  $('quick').innerHTML = `<span class="l">${T('常用', 'Common')}</span>` + K.quick.map(([u, q]) => `<button type="button" data-u="${u}" data-v="${q}" aria-pressed="${u === from && q === v}">${q} ${u}</button>`).join('');
+  $('res').innerHTML = K.units.map(u => {
+    const r = Number.isFinite(v) ? convert(k, from, v, u.id) : NaN, txt = show(r);
+    return `<li class="${u.id === from ? 'src' : ''}" data-u="${u.id}"><div><div class="v num">${txt}<small>${u.id}</small></div><div class="d" data-src="${T('（輸入）', '(input)')}">${T(...u.d)}</div></div>`
+      + `<button type="button" class="copy" data-copy="${txt === '—' ? '' : txt + ' ' + u.id}" aria-label="${T('複製', 'Copy')} ${txt} ${u.id}">${T('複製', 'Copy')}</button></li>`;
+  }).join('');
+  let note = K.note ? T(...K.note) : '';
+  if (k === 'area') {
+    const mm2 = Number.isFinite(v) ? convert('area', from, v, 'mm²') : NaN, w = mm2 > 0 ? awgNear(mm2) : null;
+    note = (w ? T(`最接近 <b>AWG ${w[0]}</b> 導線（${+w[1].toPrecision(3)} mm²）。`, `Closest wire: <b>AWG ${w[0]}</b> (${+w[1].toPrecision(3)} mm²). `) : '')
+      + T('1 mil² = 0.000645 mm²；1 cmil = π/4 mil²。PCB 線的截面積 = 線寬 × 銅厚。', '1 mil² = 0.000645 mm²; 1 cmil = π/4 mil². A PCB trace cross-section = width × copper thickness.');
+  }
+  $('note').innerHTML = note; $('note').hidden = !note;
+  $('val').setAttribute('aria-invalid', String(!Number.isFinite(v)));
+}
+function texts() { document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant'; document.title = T('單位換算', 'Unit converter'); tabs(); render(); }
+function setKind(k, focus) { S.kind = k; save(); render(); if (focus) $('tab-' + k).focus(); }
+
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) setKind(b.dataset.k); });
+$('tabs').addEventListener('keydown', e => {
+  const i = ORDER.indexOf(S.kind), n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n) return;
+  e.preventDefault(); setKind(ORDER[(i + n + ORDER.length) % ORDER.length], true);
+});
+$('val').addEventListener('input', e => { const v = e.target.value.trim() === '' ? NaN : +e.target.value; S.val[S.kind] = v; save(); render(); });
+// a new unit keeps the quantity: the number is converted into it
+$('unit').addEventListener('change', e => { const k = S.kind, old = S.unit[k], v = S.val[k]; S.unit[k] = e.target.value; if (Number.isFinite(v)) S.val[k] = +show(convert(k, old, v, e.target.value)); $('val').value = Number.isFinite(S.val[k]) ? S.val[k] : ''; save(); render(); });
+$('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.unit[S.kind] = b.dataset.u; S.val[S.kind] = +b.dataset.v; $('val').value = S.val[S.kind]; save(); render(); });
+$('res').addEventListener('click', e => { const b = e.target.closest('.copy'); if (b && b.dataset.copy) copyText(b.dataset.copy, b); });
+window.afSetLang = l => { lang = l === 'en' ? 'en' : 'zh'; texts(); };
+window.afUnitConverter = { state: S, convert, awgNear, show, setKind };
+texts();
+}
+</script>
+</body>
+</html>

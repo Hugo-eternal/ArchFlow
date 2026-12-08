@@ -58,19 +58,8 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await expect(pcb.locator('#csum')).toContainText('最小線寬（IPC-2221 內層）');
   await expect(pcb.locator('#w')).toHaveText('1.80mm');
   await pcb.locator('#std button[data-v="2152"]').click();
-  // TB8: the conversion card is collapsed; each group converts as you type; the trace resistance follows the suggested width
-  await expect(pcb.locator('#conv')).not.toHaveAttribute('open', '');
-  await pcb.locator('#conv summary').click();
-  await pcb.locator('[data-g="len"][data-u="mil"]').fill('8');
-  await expect(pcb.locator('[data-g="len"][data-u="mm"]')).toHaveValue('0.2032');
-  await pcb.locator('[data-g="len"][data-u="mm"]').fill('1');
-  await expect(pcb.locator('[data-g="len"][data-u="mil"]')).toHaveValue('39.3701');
-  await pcb.locator('[data-g="cu"][data-u="oz"]').fill('2');
-  await expect(pcb.locator('[data-g="cu"][data-u="um"]')).toHaveValue('70');
-  await pcb.locator('[data-g="area"][data-u="mm2"]').fill('0.5');
-  await expect(pcb.locator('#awg')).toHaveText('約等於 AWG 20 導線（0.518 mm²）。');
-  await pcb.locator('[data-g="temp"][data-u="f"]').fill('185');
-  await expect(pcb.locator('[data-g="temp"][data-u="c"]')).toHaveValue('85');
+  // TB8/TB9: the voltage-drop card follows the suggested width; the unit conversion moved to its own Tool Box app
+  await expect(pcb.locator('[data-g]')).toHaveCount(0);
   await expect(pcb.locator('#rW')).toHaveValue('1.80');               // 3 A, 2 oz, 100 mm: 13.65 mΩ at 20 °C
   await expect(pcb.locator('#rNote')).toContainText('20 °C 時 13.65 mΩ');
   await expect(pcb.locator('#rR')).toHaveText('15.56 mΩ');            // at 50 °C + 5.6 °C rise
@@ -79,6 +68,17 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await expect(pcb.locator('#rNote')).toContainText('20 °C 時 27.30 mΩ');
   await pcb.locator('#rSync').click();
   await expect(pcb.locator('#rW')).toHaveValue('1.80');
+  // TB9: the allowed drop in reverse (100 mV): longest run at 1.80 mm, narrowest width for 100 mm, and which one sets the width
+  await expect(pcb.locator('#rLmax')).toHaveText('214 mm');
+  await expect(pcb.locator('#rBy')).toHaveText('溫度：1.80 mm');
+  await pcb.locator('#rMax').fill('20');
+  await expect(pcb.locator('#rV')).toHaveClass(/bad/);
+  await expect(pcb.locator('#rBy')).toContainText('壓降：');
+  const wmin = (await pcb.locator('#rWmin').textContent()).replace(' mm', '');
+  await pcb.locator('#rW').fill(wmin);                                   // at that width the drop is the allowed 20 mV
+  await expect(pcb.locator('#rV')).toHaveText(/^(19\.9|20\.0|20\.1) mV$/);
+  await pcb.locator('#rMax').fill('100');
+  await pcb.locator('#rSync').click();
   // close to the limit: flagged; at or above it: no result
   await pcb.locator('#amb').fill('110');
   await expect(pcb.locator('#ambWarn')).toContainText('建議改用較厚的銅');
