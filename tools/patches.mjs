@@ -18,6 +18,7 @@
 // Usage: node tools/patches.mjs           write the block into both HTML files and docs/patches.md
 //        node tools/patches.mjs --check   exit 1 if the HTML blocks or docs/patches.md are out of date
 import fs from 'node:fs';
+import vm from 'node:vm';
 import path from 'node:path';
 
 const root = path.resolve(new URL('..', import.meta.url).pathname);
@@ -73,6 +74,14 @@ function replaceBlock(html, block, file) {
 function main() {
   const check = process.argv.includes('--check');
   const patches = readPatches(), block = buildBlock(patches), docs = buildDocs(patches);
+  // a syntax error in one patch stops every patch (they share one script): compile the block here, so it shows up in
+  // seconds with the file name instead of as an app that never finishes loading in the tests
+  const code = block.slice(OPEN.length, block.length - CLOSE.length);
+  try { new vm.Script(code, { filename: 'v2-fix-block.js' }); } catch (e) {
+    const line = +(/v2-fix-block\.js:(\d+)/.exec(e.stack || '')?.[1] || 0), lines = code.split('\n');
+    let file = '?'; for (let i = Math.min(line, lines.length) - 1; i >= 0; i--) { const m = /^\/\/ ── (.+) ──$/.exec(lines[i]); if (m) { file = m[1]; break; } }
+    console.error(`patches: syntax error in legacy/patches/${file}: ${e.message}`); return 1;
+  }
   let stale = [];
   for (const f of HTML) {
     const p = path.join(root, f), html = fs.readFileSync(p, 'utf8'), next = replaceBlock(html, block, f);
