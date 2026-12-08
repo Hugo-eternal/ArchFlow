@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 UX6–UX10 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 全過 277 s；未發版）。`resize.text` 在完整驗證下又偶發失敗（縮小被拒：「未套用：方塊不重疊…」，代表佈局被稍後的補丁改掉）：測試在 createProject 後多等 1 s、拖曳前等手把可點到；之後完整驗證通過。
 - **2026-12-08 UX10 完成**（未發版）：T2 PCB 計算依據、T3 錯誤位置。快速檢查 patches、locales、pack；E2E toolbox、editor-tools。
 - **2026-12-08 UX9 完成**（未發版）：E1 匯出介面一致（架構圖即時預覽、用詞一致）。快速檢查 patches、locales、pack；E2E export-unify（新增）、export-foot、export-layout、export-dialog、export-adjust-note、flow-design、patch-anchors、svg-fonts；unit vendor、schedule.ui、text.export-schedule；golden flowchart、schedule、function。
 - **2026-12-08 UX8 完成**（未發版）：E3 匯出預覽與結果移到底部。快速檢查 patches、locales、pack；E2E export-foot（新增）、export-layout、export-dialog、export-and-language、svg-fonts、slide-export-guard。

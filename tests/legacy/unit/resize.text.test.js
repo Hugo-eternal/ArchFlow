@@ -10,6 +10,9 @@ describe('text follows a resized block (R1)', () => {
   let app;
   beforeAll(async () => {
     app = await openApp(); await app.createProject('function');
+    // under a loaded full run later patches (placement, routing) can still be settling after createProject's 600 ms and
+    // would undo the layout set below (the shrink was then rejected: 「未套用：方塊不重疊…」): give them time first
+    await new Promise(r => setTimeout(r, 1000));
     // EX1: the starter's blocks are compact now (MCU 200 x 80); these steps were written for a 260 x 160 MCU with the
     // radio module right next to it, so give it that size and move the supply out of the way
     await app.eval(() => { const [, mcu, , psu] = model.nodes; mcu.w = 260; mcu.h = 160; psu.y = 300; for (const e of model.edges) e.manual = null; render(); commit(); camera.z = 1; applyCamera(); }); // the drags below are in screen px at 100 %
@@ -21,6 +24,9 @@ describe('text follows a resized block (R1)', () => {
     const h = await app.eval(() => { const r = document.querySelector('#' + model.nodes[1].id + ' .resize').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     const m = app.page.mouse;
     const before = await info();
+    // under load a floating card (first-run tips, placed a moment later) can still sit over the handle: wait until the
+    // handle is what the pointer would hit
+    for (let t = 0; t < 20; t++) { if (await app.eval(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.resize'), [h.x, h.y])) break; await new Promise(r => setTimeout(r, 100)); }
     await m.move(h.x, h.y); await m.down(); await m.move(h.x + dx / 2, h.y + dy / 2, { steps: 5 }); await m.move(h.x + dx, h.y + dy, { steps: 5 }); await m.up();
     // under a loaded full run the resize can land a little later than 200 ms: wait (up to 2 s) for the size to change;
     // a rejected resize keeps it, so the wait just runs out there
