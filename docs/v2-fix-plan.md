@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 UX11 完成**（未發版）：P2 新電源軌自動編號。快速檢查 patches、locales、pack；E2E seq-rail-names（新增）、frame-clipboard、patch-anchors；unit vendor；golden sequence。
 - **2026-12-08 UX6–UX10 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 全過 277 s；未發版）。`resize.text` 在完整驗證下又偶發失敗（縮小被拒：「未套用：方塊不重疊…」，代表佈局被稍後的補丁改掉）：測試在 createProject 後多等 1 s、拖曳前等手把可點到；之後完整驗證通過。
 - **2026-12-08 UX10 完成**（未發版）：T2 PCB 計算依據、T3 錯誤位置。快速檢查 patches、locales、pack；E2E toolbox、editor-tools。
 - **2026-12-08 UX9 完成**（未發版）：E1 匯出介面一致（架構圖即時預覽、用詞一致）。快速檢查 patches、locales、pack；E2E export-unify（新增）、export-foot、export-layout、export-dialog、export-adjust-note、flow-design、patch-anchors、svg-fonts；unit vendor、schedule.ui、text.export-schedule；golden flowchart、schedule、function。
@@ -759,7 +760,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] UX8 E3 匯出預覽與結果
 - [x] UX9 E1 匯出介面一致
 - [x] UX10 T2 PCB 計算依據、T3 錯誤位置
-- [ ] 其餘：A2 整理預覽套用鈕、A3 新方塊位置、SC2 接續任務不衝突、SC3 時程依日期比例、P1 時序表格跟隨選取、P2 新電源軌自動編號、P3 時序入門範本、F2 中文輸入命名、F3 流程圖匯出、S3 起始畫面精簡
+- [x] UX11 P2 新電源軌自動編號
+- [ ] 其餘：A2 整理預覽套用鈕、A3 新方塊位置、SC2 接續任務不衝突、SC3 時程依日期比例、P1 時序表格跟隨選取、P3 時序入門範本、F2 中文輸入命名、F3 流程圖匯出、S3 起始畫面精簡
 
 ### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
 - [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張
