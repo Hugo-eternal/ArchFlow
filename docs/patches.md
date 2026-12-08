@@ -19,6 +19,7 @@
 | AD1b | 殼層 | 選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排） | `legacy/patches/36-selbar-wire-kind.js` | selected: `.af2-selbar` |
 | AD3b | 殼層 | 狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」） | `legacy/patches/37-status-kind.js` | editor: `.af2-status .af2-status-kind` |
 | R17i | 殼層 | 作者姓名從狀態列移到「使用說明」底部的「關於」（狀態列不再顯示） | `legacy/patches/38-credit-help.js` | editor: `.af2-status .af2-status-who` |
+| CQ5 | 引擎 | 狀態列訊息只說明上一個動作：下一次在畫面上操作（點按、按鍵）時清除，之後的動作再寫自己的訊息 | `legacy/patches/38b-notice-clear.js` | — |
 | DS4 | 殼層 | 架構圖的狀態列不再重複方塊、接腳、線路數量（左側「專案內容」已列出） | `legacy/patches/39-status-quiet.js` | editor: `.af2-status .af2-status-stats` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |

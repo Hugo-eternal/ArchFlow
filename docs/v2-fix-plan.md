@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 CQ5 完成**：新補丁 `38b-notice-clear.js`（引擎）在 window 捕捉階段的 pointerdown／keydown 清除較舊的 `#notice`（600 ms 內、或同一事件先寫入、觀察者還沒看到的訊息保留；輸入欄位內打字、狀態列上點按不清除）。引擎 L554 建立專案的訊息改成「要新增或管理圖面，用設計名稱旁的 ▾ 選單」（中英）。快速檢查 patches、locales、pack；unit 所有讀 notice 的 15 個檔案；E2E status-notice（新）、context-menu、terms、shell-ids、text-box。下一步：完整驗證後推送 CQ1–CQ5。
 - **2026-12-08 CQ4 完成**：新補丁 `81b-tips-place.js`（殼層）用 CSS `translate` 把首次提示卡移到左下／右上／右下（縮放控制上方）中不蓋方塊、線名、圖面文字、圖例、縮放控制的位置；都會蓋到時收成 U2 小按鈕（1024 寬的入門範本即是）。補丁 32 的選取列障礙物加入圖面文字（以文字範圍，不用整個文字框）。**未改**：第一次適合畫面的縮放與置中（`fit`／`fitReadable` 會改黃金檔的視角，ZM1 已決定不改）；1440 寬的「偏左」其實是副標題文字框寬度，內容是置中的。快速檢查 patches、locales、pack；E2E tips-place（新）、tips-compact、floating-overlap、selbar、selbar-wire、patch-anchors、narrow-window、context-menu、resize-center。下一項 CQ5。
 - **2026-12-08 CQ3 完成**：引擎 L2547–2550、L2582 的 `#inspector .af15-seg` 改成 DESIGN.md 的面板內（輕）樣式（#EEF2F6 軌道、白色選中塊、#405366 字、高 28 px）；補丁 10 讓 `.v2f-view` 的設計檢視保留重樣式（1 px 框、35 px、實心墨色）。快速檢查 patches、locales、pack；unit contrast、text.style、inspector.layout、view-emphasis、schedule.ui、core.designmode、readability；E2E type-scale、target-size、text-contrast、focus-ring、inspector-top、text-box、wire-kind、create-and-wire、patch-anchors。下一項 CQ4。
 - **2026-12-08 CQ2 完成**：新補丁 `83c-selbar-wire-colour.js`（殼層）在線路選取列的色點群組前加 `.v2f-sb-colour`（顯示目前顏色、aria-expanded），色點群組沒有 `data-v2f-open` 時隱藏；選色、點列外、Esc、換選取都會收起。`window.afWireColour`。快速檢查 patches、locales、pack；E2E selbar-wire（加 CQ2）、selbar、selbar-swatches（線路先點開色盤）、wire-kind、patch-anchors、floating-overlap、target-size、focus-ring。下一項 CQ3。
@@ -715,7 +716,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CQ2 線路浮動選取列的 9 個色塊收成一顆「線路顏色」按鈕，點開才顯示色盤
 - [x] CQ3 右側面板的分段按鈕改淺色（白色選中塊）；實心墨色只留給「功能檢視／電源檢視」
 - [x] CQ4 浮層不蓋圖：新手提示卡不蓋方塊、第一次適合畫面置中、浮動選取列避開文字
-- [ ] CQ5 狀態列訊息在圖變動後清除；「新增設計」改成實際名稱
+- [x] CQ5 狀態列訊息在圖變動後清除；「新增設計」改成實際名稱
 
 ### 編輯畫面精簡（使用者 2026-12-07：`/impeccable distill` 架構圖編輯畫面，四組全做，每組一個 commit）
 - [x] DS1 右側面板（未選取）：刪除重複的「選取方塊設定型號…」段落；設計檢視、線路顏色、投影片框的說明各縮成一行；投影片框未勾選時隱藏比例與大小選項；線路顏色三張卡片改成一列色塊
