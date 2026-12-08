@@ -9,7 +9,7 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   const { app, errors } = await openIndex(page);
   const tile = app.locator('.af2-tools-home.is-board .af2-tool-tile.is-toolbox');
   await expect(tile).toBeVisible();
-  await expect(app.locator('.af2-start-top .af2-tool-entry.is-toolbox')).toHaveCount(1);
+  await expect(app.locator('.af2-start-top .af2-tool-entry.is-toolbox')).toBeHidden();   // UX13: the tools are listed once, in the 小工具 card
   await tile.click();
   await expect(tile.locator('strong')).toHaveText('Tool Box');
   const dlg = app.getByRole('dialog', { name: 'Tool Box' });
@@ -97,7 +97,7 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   // Esc closes, the inputs are kept on the next opening
   await pcb.locator('#cur').press('Escape');
   await expect(dlg).toBeHidden();
-  await app.locator('.af2-start-top .af2-tool-entry.is-toolbox').click();
+  await app.locator('.af2-tools-home.is-board .af2-tool-tile.is-toolbox').click();
   await expect(pcb.locator('#cur')).toHaveValue('3');
   // English: the window and the app follow the language
   await engine(page).evaluate(() => { document.documentElement.lang = 'en'; });
@@ -124,7 +124,7 @@ test('Esc still closes the export dialog when the toolbox has never been opened'
 // closing gives the page back and focus returns to the button that opened it.
 test('Tab stays in the toolbox window; the page underneath comes back on close', async ({ page }) => {
   const { app, errors } = await openIndex(page);
-  const entry = app.locator('.af2-start-top .af2-tool-entry.is-toolbox');
+  const entry = app.locator('.af2-tools-home.is-board .af2-tool-tile.is-toolbox');
   await entry.click();
   await expect(app.getByRole('dialog', { name: 'Tool Box' })).toBeVisible();
   const f = engine(page);

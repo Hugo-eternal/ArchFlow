@@ -14,9 +14,8 @@ for (const width of [1440, 1536, 1680, 1920]) {
     await app.getByRole('button', { name: '新建', exact: true }).click();
     await expect(app.getByRole('button', { name: '返回編輯' })).toBeInViewport({ ratio: 1 });
     await expect.poll(clipped).toEqual([]);
-    // the tool names only go when they do not fit
-    const icons = await engine(page).evaluate(() => document.querySelector('.af2-start-top').classList.contains('v2f-icons'));
-    expect(icons).toBe(width < 1680);
+    // UX13: the tool buttons are no longer in the bar (they are in the 小工具 card), so nothing needs to shrink
+    expect(await app.locator('.af2-start-top .af2-tool-entry').first().isVisible()).toBe(false);
     expect(errors).toEqual([]);
   });
 }

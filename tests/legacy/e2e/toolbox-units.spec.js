@@ -7,7 +7,7 @@ test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 test('unit converter: kinds, conversions, AWG, copy, language', async ({ page }) => {
   const { app, errors } = await openIndex(page);
-  await app.locator('.af2-start-top .af2-tool-entry.is-toolbox').click();
+  await app.locator('.af2-tools-home.is-board .af2-tool-tile.is-toolbox').click();
   const dlg = app.getByRole('dialog', { name: 'Tool Box' });
   await dlg.getByRole('tab', { name: '單位換算' }).click();
   await expect(dlg.getByRole('tab', { selected: true })).toHaveText('單位換算');

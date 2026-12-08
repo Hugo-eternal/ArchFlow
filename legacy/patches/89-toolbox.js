@@ -107,9 +107,12 @@ new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'
 toolboxEntries();
 { const css = document.createElement('style'); css.textContent =
   '.af2-tool-entry.is-toolbox svg{color:#5E4FA8!important}.af2-tool-tile.is-toolbox .af2-tool-tile-icon{background:#EEEBF8;color:#5E4FA8}.af2-tool-tile.is-toolbox:hover{border-color:#C3BBE6!important;box-shadow:0 4px 14px -6px rgba(94,79,168,.28)!important}' +
-  // six cards on the start board: one row of six, three-and-three on narrower windows (80-gamma-tuner sets five)
+  // six cards on the start board: one row of six; UX13: the board (not the window) decides, since the board is only the
+  // right half of the start screen: three-and-three (names only, the line under them in the tooltip) when it is narrower
+  // than 760 px, two per row below 300 px
+  '.af2-board{container-type:inline-size}' +
   '.af2-tools-home.is-board{grid-template-columns:repeat(6,minmax(0,1fr))!important;width:min(1180px,calc(100% - 48px))!important}' +
-  '@media (max-width:820px){.af2-tools-home.is-board{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media (max-width:560px){.af2-tools-home.is-board{grid-template-columns:minmax(0,1fr)!important}}' +
+  '@container (max-width:760px){.af2-tools-home.is-board{grid-template-columns:repeat(3,minmax(0,1fr))!important}.af2-tools-home.is-board .af2-tool-short{display:none!important}.af2-tools-home.is-board .af2-tool-tile{padding:10px 12px!important}}@container (max-width:300px){.af2-tools-home.is-board{grid-template-columns:repeat(2,minmax(0,1fr))!important}}' +
   // the toolbox window: title bar, app list, app
   '.af2-tooldlg.is-toolbox{display:flex;flex-direction:column;background:#F3F5F8}' +
   '.v2f-tb-top{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 18px;background:#fff;border-bottom:1px solid #E1E7EE}' +
