@@ -66,6 +66,9 @@ tr.on td.amb-on{background:#D3E2F1}
 .sum b{color:var(--ink)}.sum .warn{color:var(--bad);font-weight:600}
 .scroll{overflow-x:auto}
 .chint{padding:10px 16px 0}
+.seg.std{max-width:560px}
+.seg.std button{white-space:normal;height:auto;min-height:28px;padding:4px 8px;line-height:1.3}
+#stdNote.cmp{color:#8A4F0D}
 .cfig{position:relative;height:560px}
 .cfig>svg{position:absolute;inset:0;width:100%;height:100%}
 .cfig text{font-family:inherit}
@@ -152,9 +155,11 @@ td.low{color:var(--bad)}
         <div><div class="k" data-t="IPC-2152 最小值|IPC-2152 minimum"></div><div class="v" id="ipc"></div></div>
         <div><div class="k" data-t="建議線寬的線路溫度|Trace temperature at the suggested width"></div><div class="v" id="fTemp"></div></div>
       </div>
-      <div class="card-h" style="border-bottom:0"><h2 data-t="IPC-2152 圖表查詢|IPC-2152 chart lookup"></h2>
+      <div class="card-h" style="border-bottom:0"><h2 id="cTitle"></h2>
         <div class="legend"><span><i class="ipc"></i><span data-t="IPC 最小|IPC minimum"></span></span><span><i class="cu"></i><span data-t="建議線寬|Suggested width"></span></span></div></div>
-      <p class="hint chint" data-t="與 IPC-2221 圖 6-4 相同的查法：上圖由電流與溫升曲線找截面積，往下到銅厚線找線寬；反過來由建議線寬往上找它在此電流下的溫升。曲線是 IPC-2152 擬合式，不是 IPC-2221 的圖。|Read like IPC-2221 Figure 6-4: in the top chart the current meets the rise curve at a cross-section; drop to the copper line below for the width. In reverse, the suggested width goes up to its rise at this current. The curves are the IPC-2152 fit, not the IPC-2221 chart."></p>
+      <div class="chint"><div class="seg std" id="std" role="group" data-a="圖表依據|Chart basis"><button type="button" data-v="2152" aria-pressed="true" data-t="IPC-2152（計算用）|IPC-2152 (used)"></button><button type="button" data-v="ext" aria-pressed="false" data-t="IPC-2221 外層（對照）|IPC-2221 external (compare)"></button><button type="button" data-v="int" aria-pressed="false" data-t="IPC-2221 內層（對照）|IPC-2221 internal (compare)"></button></div></div>
+      <p class="hint chint" data-t="與 IPC-2221 圖 6-4 相同的查法：上圖由電流與溫升曲線找截面積，往下到銅厚線找線寬；反過來由建議線寬往上找它在此電流下的溫升。|Read like IPC-2221 Figure 6-4: in the top chart the current meets the rise curve at a cross-section; drop to the copper line below for the width. In reverse, the suggested width goes up to its rise at this current."></p>
+      <p class="hint chint" id="stdNote"></p>
       <div class="cfig" id="cfig" role="img"><svg id="csvg"></svg></div>
       <p class="sum" id="csum"></p>
     </details>
@@ -169,7 +174,7 @@ const $ = id => document.getElementById(id);
 const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
 let lang = HOST?.lang === 'en' ? 'en' : 'zh';
 const T = (zh, en) => lang === 'en' ? en : zh;
-const S = { I: 2, oz: 1, base: 1, amb: 25, ref: 25, tmax: 125, get dt() { return this.tmax - this.amb; } };
+const S = { std: '2152', I: 2, oz: 1, base: 1, amb: 25, ref: 25, tmax: 125, get dt() { return this.tmax - this.amb; } };
 const AMBS = [25, 35, 50, 70, 85];
 const OZ = [0.5, 1, 2, 3];
 const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
@@ -183,19 +188,35 @@ function suggestW(I, oz, base, amb, ref = S.ref, tmax = S.tmax) {
   if (!(tmax > amb) || !(tmax > ref)) return NaN;
   return ruleW(I, oz, base) * ipcW(I, oz, tmax - amb) / ipcW(I, oz, tmax - ref);
 }
-// the rise a trace of cross-section A (mil²) takes at current I: ipcArea falls as the rise grows, so bisect on log ΔT
-function riseFor(I, A) {
+// IPC-2221 (Fig. 6-4 as a formula): I = k·ΔT^0.44·A^0.725, k = 0.048 external, 0.024 internal; for comparison only
+function area2221(I, dt, k) { return Math.pow(I / (k * Math.pow(dt, 0.44)), 1 / 0.725); }
+function areaStd(std, I, dt) { return std === 'ext' ? area2221(I, dt, 0.048) : std === 'int' ? area2221(I, dt, 0.024) : ipcArea(I, dt); }
+// the rise a trace of cross-section A (mil²) takes at current I: the area falls as the rise grows, so bisect on log ΔT
+function riseFor(I, A, std = '2152') {
   let lo = Math.log(0.05), hi = Math.log(1000);
-  if (ipcArea(I, Math.exp(hi)) > A) return Infinity;
-  for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (ipcArea(I, Math.exp(mid)) > A) lo = mid; else hi = mid; }
+  if (areaStd(std, I, Math.exp(hi)) > A) return Infinity;
+  for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (areaStd(std, I, Math.exp(mid)) > A) lo = mid; else hi = mid; }
   return Math.exp((lo + hi) / 2);
 }
 const nice = (v, steps) => steps.find(x => x >= v) ?? Math.ceil(v / steps.at(-1)) * steps.at(-1);
+const STD_NAME = { '2152': ['IPC-2152', 'IPC-2152'], ext: ['IPC-2221 外層', 'IPC-2221 external'], int: ['IPC-2221 內層', 'IPC-2221 internal'] };
+// the chart's basis: IPC-2152 is what the tool computes with; IPC-2221 is drawn from its formula for comparison only
+function stdText() {
+  const std = S.std, nm = STD_NAME[std];
+  for (const b of $('std').children) b.setAttribute('aria-pressed', String(b.dataset.v === std));
+  $('cTitle').textContent = std === '2152' ? T('IPC-2152 圖表查詢', 'IPC-2152 chart lookup') : T(`IPC-2221 圖表對照（${std === 'ext' ? '外層' : '內層'}）`, `IPC-2221 chart comparison (${std === 'ext' ? 'external' : 'internal'})`);
+  const note = $('stdNote'); note.classList.toggle('cmp', std !== '2152');
+  if (std === '2152') { note.textContent = T('曲線是 IPC-2152 基準曲線的擬合式，也就是建議線寬的計算依據。', 'The curves are the IPC-2152 baseline-chart fit, the basis of the suggested width.'); return; }
+  const a = ipcW(S.I, S.oz, S.dt), b = areaStd(std, S.I, S.dt) / (1.378 * S.oz) * 0.0254, d = (b / a - 1) * 100;
+  note.textContent = T(`僅供對照，建議線寬仍依 IPC-2152。曲線依 IPC-2221 公式 I = k·ΔT^0.44·A^0.725（k = ${std === 'ext' ? '0.048 外層' : '0.024 內層'}）重畫，即 IPC-2221 圖 6-4 的 ${std === 'ext' ? 'Figure A' : 'Figure C'}（1950 年代的資料，適用溫升 10–100 °C、35 A 以下）。此條件下最小線寬：IPC-2152 ${fmt(a)} mm，${nm[0]} ${fmt(b)} mm（${Math.abs(d) < 0.5 ? '相同' : (d > 0 ? '寬 ' : '窄 ') + fmt(Math.abs(d), 0) + '%'}）。`,
+    `For comparison only: the suggested width still follows IPC-2152. The curves are redrawn from the IPC-2221 formula I = k·ΔT^0.44·A^0.725 (k = ${std === 'ext' ? '0.048 external' : '0.024 internal'}), i.e. ${std === 'ext' ? 'Figure A' : 'Figure C'} of IPC-2221 Fig. 6-4 (1950s data; rise 10–100 °C, up to 35 A). Minimum width here: IPC-2152 ${fmt(a)} mm, ${nm[1]} ${fmt(b)} mm (${Math.abs(d) < 0.5 ? 'the same' : fmt(Math.abs(d), 0) + '% ' + (d > 0 ? 'wider' : 'narrower')}).`);
+}
 // IPC-2221 Fig. 6-4 layout: top, current vs cross-section with one curve per rise; bottom (same x axis), width vs
 // cross-section with one line per copper weight, width growing downwards. Both axes are square-root scaled like the chart.
 function chart() {
+  stdText();
   const box = $('cfig'), W = box.clientWidth, H = box.clientHeight, svg = $('csvg'); if (!W || !H) return;
-  const I = S.I, dt = S.dt, oz = S.oz, Am = ipcArea(I, dt), Ar = suggestW(I, oz, S.base, S.amb) / 0.0254 * 1.378 * oz;
+  const std = S.std, I = S.I, dt = S.dt, oz = S.oz, Am = areaStd(std, I, dt), Ar = suggestW(I, oz, S.base, S.amb) / 0.0254 * 1.378 * oz;
   const AMAX = nice(Math.max(Am, Ar) * 1.08, [700, 1000, 1500, 2000, 3000, 5000]), IMAX = nice(I * 1.08, [35, 50, 75, 100]);
   const wmm = a => a / (1.378 * oz) * 0.0254, WMAX = nice(Math.max(wmm(Am), wmm(Ar)) * 1.08, [10, 15, 20, 30, 50, 80]);
   const L = 52, R = W - 74, aT = 20, aB = Math.round(H * .56), bT = aB + 46, bB = H - 30;
@@ -222,7 +243,7 @@ function chart() {
   const rises = [10, 20, 30, 45, 75, 100]; if (!rises.includes(dt)) rises.push(dt);
   for (const d of rises.sort((a, b) => a - b)) {
     const pts = []; let end = null;
-    for (let k = 0; k <= 160; k++) { const i = IMAX * (k / 160) ** 2, a = ipcArea(i, d); if (a > AMAX) break; pts.push(`${sx(a).toFixed(1)},${sy(i).toFixed(1)}`); end = [sx(a), sy(i)]; }
+    for (let k = 0; k <= 160; k++) { const i = IMAX * (k / 160) ** 2, a = areaStd(std, i, d); if (a > AMAX) break; pts.push(`${sx(a).toFixed(1)},${sy(i).toFixed(1)}`); end = [sx(a), sy(i)]; }
     if (!end) continue; const on = d === dt;
     g += `<polyline points="${pts.join(' ')}" fill="none" stroke="${on ? pri : '#9AA9B8'}" stroke-width="${on ? 2 : 1}"/>`;
     g += `<text x="${Math.min(end[0] + 4, R + 4)}" y="${end[1] + (end[0] >= R - 2 ? 3.5 : -4)}" font-size="10.5" fill="${on ? pri : mut}" font-weight="${on ? 600 : 400}">${d}°C</text>`;
@@ -248,17 +269,18 @@ function chart() {
   g += tag(sx(Ar) + 6, sw(wr) - 6, `${fmt(Ar, 0)} mil²`, cu);
   g += tag(L + 4, sw(wr) + 13, `${fmt(wr)} mm`, cu);
   // the rule width's own rise at this current, and the trace temperature it gives in this ambient
-  const rr = riseFor(I, Ar), tt = S.amb + rr, hot = tt > S.tmax, far = rr < 2 || rr > 100 || Ar < 5 || Ar > 700;
+  const rr = riseFor(I, Ar, std), tt = S.amb + rr, hot = tt > S.tmax, far = std === '2152' ? rr < 2 || rr > 100 || Ar < 5 || Ar > 700 : rr < 10 || rr > 100 || I > 35;
   const fr = v => Number.isFinite(v) ? v.toFixed(1) : '—';
   g += tag(sx(Ar) + 6, sy(I) - 6, `≈ ${fr(rr)} °C`, cu);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g;
-  $('csum').innerHTML = T(`IPC 最小：${fmt(I, 1)} A 與 ${dt} °C 曲線交於 <b>${fmt(Am, 0)} mil²</b> → ${oz} oz 線寬 <b>${fmt(wm)} mm</b>。`
+  const nm = STD_NAME[std];
+  $('csum').innerHTML = T(`最小線寬（${nm[0]}）：${fmt(I, 1)} A 與 ${dt} °C 曲線交於 <b>${fmt(Am, 0)} mil²</b> → ${oz} oz 線寬 <b>${fmt(wm)} mm</b>。`
       + `建議線寬 ${fmt(wr)} mm（${fmt(Ar, 0)} mil²）在 ${fmt(I, 1)} A 約升溫 <b>${fr(rr)} °C</b> → 線路約 <b>${fr(tt)} °C</b>（環境 ${S.amb} °C，上限 ${S.tmax} °C）。`,
-      `IPC minimum: ${fmt(I, 1)} A meets the ${dt} °C curve at <b>${fmt(Am, 0)} mil²</b> → <b>${fmt(wm)} mm</b> at ${oz} oz. `
+      `${nm[1]} minimum: ${fmt(I, 1)} A meets the ${dt} °C curve at <b>${fmt(Am, 0)} mil²</b> → <b>${fmt(wm)} mm</b> at ${oz} oz. `
       + `The suggested width ${fmt(wr)} mm (${fmt(Ar, 0)} mil²) rises about <b>${fr(rr)} °C</b> at ${fmt(I, 1)} A → trace about <b>${fr(tt)} °C</b> (ambient ${S.amb} °C, maximum ${S.tmax} °C).`)
     + ' ' + (hot ? `<span class="badge bad">${T('超過線路溫度上限', 'Above the trace temperature limit')}</span>` : `<span class="badge ok">${T('低於線路溫度上限', 'Below the trace temperature limit')}</span>`)
-    + (far ? ` <span class="warn">${T('（超出擬合範圍，外推值）', '(outside the fit range, extrapolated)')}</span>` : '');
-  box.setAttribute('aria-label', T(`IPC-2152 圖表：最小 ${fmt(wm)} mm；建議線寬 ${fmt(wr)} mm 約升溫 ${fr(rr)} °C，線路約 ${fr(tt)} °C`, `IPC-2152 chart: minimum ${fmt(wm)} mm; the suggested width ${fmt(wr)} mm rises about ${fr(rr)} °C, trace about ${fr(tt)} °C`));
+    + (far ? ` <span class="warn">${T('（超出適用範圍，外推值）', '(outside the valid range, extrapolated)')}</span>` : '');
+  box.setAttribute('aria-label', T(`${nm[0]} 圖表：最小 ${fmt(wm)} mm；建議線寬 ${fmt(wr)} mm 約升溫 ${fr(rr)} °C，線路約 ${fr(tt)} °C`, `${nm[1]} chart: minimum ${fmt(wm)} mm; the suggested width ${fmt(wr)} mm rises about ${fr(rr)} °C, trace about ${fr(tt)} °C`));
 }
 function texts() {
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
@@ -347,12 +369,13 @@ const num = (id, key, after) => $(id).addEventListener('input', e => { S[key] = 
 num('cur', 'I', () => { $('curR').value = S.I; });
 $('curR').addEventListener('input', e => { S.I = +e.target.value; $('cur').value = S.I; update(); });
 num('oz', 'oz'); num('base', 'base'); num('amb', 'amb'); num('ref', 'ref'); num('tmax', 'tmax');
+$('std').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.std = b.dataset.v; if (valid()) chart(); });
 $('ambc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.amb = +b.dataset.v; $('amb').value = S.amb; update(); });
 $('ozc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.oz = +b.dataset.v; $('oz').value = S.oz; update(); });
 new ResizeObserver(() => { if (valid()) draw(suggestW(S.I, S.oz, S.base, S.amb), ruleW(S.I, S.oz, S.base)); }).observe($('fig'));
 new ResizeObserver(() => { if (valid()) chart(); }).observe($('cfig'));
 texts(); update();
-window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, riseFor, suggestW };
+window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, area2221, areaStd, riseFor, suggestW };
 }
 </script>
 </body>

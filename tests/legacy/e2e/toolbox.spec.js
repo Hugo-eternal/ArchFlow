@@ -47,6 +47,16 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await expect(pcb.locator('#fRise')).toHaveText('75 °C');
   await expect(pcb.locator('#csvg polyline').first()).toBeAttached();
   await expect(pcb.locator('#csum')).toContainText('建議線寬 1.80 mm');
+  // TB7: the chart can switch to IPC-2221 (formula of Fig. 6-4, external / internal) for comparison; the result stays IPC-2152
+  expect(await engine(page).evaluate(() => document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace.area2221(3, 10, 0.048))).toBeCloseTo(74.2, 1);
+  await expect(pcb.locator('#cTitle')).toHaveText('IPC-2152 圖表查詢');
+  await pcb.locator('#std button[data-v="int"]').click();
+  await expect(pcb.locator('#cTitle')).toHaveText('IPC-2221 圖表對照（內層）');
+  await expect(pcb.locator('#stdNote')).toContainText('僅供對照，建議線寬仍依 IPC-2152');
+  await expect(pcb.locator('#stdNote')).toContainText('IPC-2152 0.20 mm，IPC-2221 內層 0.52 mm（寬 160%）');
+  await expect(pcb.locator('#csum')).toContainText('最小線寬（IPC-2221 內層）');
+  await expect(pcb.locator('#w')).toHaveText('1.80mm');
+  await pcb.locator('#std button[data-v="2152"]').click();
   // close to the limit: flagged; at or above it: no result
   await pcb.locator('#amb').fill('110');
   await expect(pcb.locator('#ambWarn')).toContainText('建議改用較厚的銅');
