@@ -9,7 +9,7 @@ for (const [w, h] of [[1440, 900], [1366, 768]]) {
     const { app, errors } = await openIndex(page);
     await createProject(page, app, { start: '範本' });
     await app.getByRole('button', { name: '匯出', exact: true }).click();
-    await expect(app.getByRole('button', { name: '預覽輸出' })).toBeInViewport({ ratio: 1 });
+    await expect(app.getByRole('button', { name: '放大預覽' })).toBeInViewport({ ratio: 1 });
     await Promise.all([page.waitForEvent('download'), app.locator('#doExport').click()]);
     const st = app.locator('#exportDialog .export-foot #exportStatus');
     await expect(st).toHaveText(/^已匯出 \d+ × \d+ px。$/);

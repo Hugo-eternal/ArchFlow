@@ -33,6 +33,7 @@
 | UX4 | 引擎 | 架構圖怎麼連線一看就懂：滑過或選取方塊時接點加上外圈；有兩個以上方塊但還沒有線路時，畫布上方提示「從接點拖曳到另一個接點」（可關閉，連出第一條線後不再出現）；接點提示文字寫明連線方式 | `legacy/patches/44-wire-hint.js` | — |
 | UX6 | 殼層 | 流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」 | `legacy/patches/45-flow-images.js` | editor: `.layout` |
 | UX8 | 引擎 | 架構圖匯出對話框：「預覽輸出」與匯出結果移到底部按鈕列，不必捲動就看得到；匯出後顯示「已匯出…」 | `legacy/patches/46-export-foot.js` | — |
+| UX9 | 殼層 | 匯出介面一致：架構圖匯出改為「左邊選項、右邊即時預覽」（與專案時程、上電時序相同）；各設計的匯出用同樣的名稱（匯出格式、輸出版面、1×／2×、JSON 專案（所有設計））；流程圖選單的 JSON 註明只含這張流程圖 | `legacy/patches/47-export-unify.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |

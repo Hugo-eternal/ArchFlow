@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 UX9 完成**（未發版）：E1 匯出介面一致（架構圖即時預覽、用詞一致）。快速檢查 patches、locales、pack；E2E export-unify（新增）、export-foot、export-layout、export-dialog、export-adjust-note、flow-design、patch-anchors、svg-fonts；unit vendor、schedule.ui、text.export-schedule；golden flowchart、schedule、function。
 - **2026-12-08 UX8 完成**（未發版）：E3 匯出預覽與結果移到底部。快速檢查 patches、locales、pack；E2E export-foot（新增）、export-layout、export-dialog、export-and-language、svg-fonts、slide-export-guard。
 - **2026-12-08 UX7 完成**（未發版）：E2 匯出調整按鈕說明與回饋。快速檢查 patches、locales、pack；E2E export-adjust-note（新增）、export-dialog、export-and-language、slide-export-guard；unit arrange.compact、slide.frame、slide.fix。
 - **2026-12-08 UX6 完成**（未發版）：F1 流程圖圖片存進專案。快速檢查 patches、locales、pack；E2E flow-images（新增）、flow-design、flow-json-open、frame-clipboard、autosave；unit io.roundtrip、io.validate、vendor；golden flowchart。
@@ -754,7 +755,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] UX6 F1 流程圖圖片存檔
 - [x] UX7 E2 匯出調整按鈕會改設計的說明
 - [x] UX8 E3 匯出預覽與結果
-- [ ] 其餘：A2 整理預覽套用鈕、A3 新方塊位置、SC2 接續任務不衝突、SC3 時程依日期比例、P1 時序表格跟隨選取、P2 新電源軌自動編號、P3 時序入門範本、F2 中文輸入命名、F3 流程圖匯出、S3 起始畫面精簡、T2 PCB 計算依據、T3 PCB 錯誤位置、E1 匯出一致
+- [x] UX9 E1 匯出介面一致
+- [ ] 其餘：A2 整理預覽套用鈕、A3 新方塊位置、SC2 接續任務不衝突、SC3 時程依日期比例、P1 時序表格跟隨選取、P2 新電源軌自動編號、P3 時序入門範本、F2 中文輸入命名、F3 流程圖匯出、S3 起始畫面精簡、T2 PCB 計算依據、T3 PCB 錯誤位置
 
 ### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
 - [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張
