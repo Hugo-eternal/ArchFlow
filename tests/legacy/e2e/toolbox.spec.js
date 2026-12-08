@@ -35,8 +35,14 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   // a hotter ambient leaves less rise and needs a wider trace (85 °C → 0.56 mm, 95 °C → 1.05 mm)
   await expect(pcb.locator('#dtHint')).toHaveText('允許溫升 = 105 − 85 = 20 °C。環境越熱，允許溫升越小，IPC 最小線寬越寬。');
   await expect(pcb.locator('#dtCmp')).toHaveText('例：環境 85 °C → 最小 0.56 mm；環境 95 °C（更熱）→ 最小 1.05 mm（更寬）。');
+  // TB5: the chart lookup (like IPC-2221 Fig. 6-4): IPC minimum path, and the rule width's own rise → trace temperature
+  expect(await engine(page).evaluate(() => { const t = document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace; return t.riseFor(3, t.ipcArea(3, 20)); })).toBeCloseTo(20, 3);
+  await expect(pcb.locator('#csvg polyline').first()).toBeAttached();
+  await expect(pcb.locator('#csum')).toContainText('3.0 A 與 20 °C 曲線交於 61 mil² → 2 oz 線寬 0.56 mm');
+  await expect(pcb.locator('#csum')).toContainText('約升溫 6.8 °C → 線路約 91.8 °C');
   await pcb.locator('#amb').fill('95');
   await expect(pcb.locator('#ipc')).toHaveText('1.05mm');
+  await expect(pcb.locator('#csum')).toContainText('線路約 101.8 °C');            // same trace, 10 °C hotter ambient
   await expect(pcb.locator('#dtWarn')).toBeHidden();
   await pcb.locator('#amb').fill('104');                                 // 1 °C rise: outside the fit, flagged
   await expect(pcb.locator('#dtWarn')).toBeVisible();
