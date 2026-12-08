@@ -18,7 +18,10 @@ describe('vendor files match the running V2.10.1 app', () => {
       await app.page.waitForTimeout(800);
       const doc = await srcdocOf(app, frame);
       expect(doc).toContain(`<style>${read(`${dir}/style.css`)}</style>`);
-      expect(doc).toContain(`<div id="root"></div><script>${read(`${dir}/bundle.js`)}</script></body></html>`);
+      // v2-fix FC1–FC4 patch the flowchart editor's source as the frame is inserted (FRAME_SRC_FIXES, 39c-frame-clipboard.js):
+      // the frame holds vendor/ with exactly those fixes applied
+      const bundle = await app.eval(([id, src]) => window.afFrameClipboard.apply(id, src), [frame.slice(1), read(`${dir}/bundle.js`)]);
+      expect(doc).toContain(`<div id="root"></div><script>${bundle}</script></body></html>`);
     });
   }
 

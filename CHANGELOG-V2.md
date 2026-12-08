@@ -5,6 +5,7 @@
 
 ## 未發佈
 
+- **FC1–FC4 黃金檔（有意的行為修正）** 流程圖黃金檔 `tests/golden/flowchart/__snapshots__` 更新：fixture 是未改動的 LCD 範例，開啟時依 FC2 重新排版（層距 32 px、主幹 180 px），FC3 改變文字換行，FC4 在 SVG 匯出加標題。`canvas.svg.json`、`export.svg`／`export.svg.json`、`export.flow.json` 隨之改變；Mermaid 匯出與「保留所有存檔值」不變。`tests/legacy/unit/vendor.test.js` 改為比對 vendor 加上 `FRAME_SRC_FIXES` 後的內容（`afFrameClipboard.apply`）。
 - **FC4（流程圖匯出加標題）** 流程圖設計優化。
   - **之前**：PNG／SVG 只有圖本身；上電時序的匯出有標題和日期。
   - **之後**：上方多一條 56 px 的標題列：流程圖名稱（18 px 粗體）與「流程圖 · 2026/12/08」（12 px），字型與圖相同；名稱比圖寬時圖片跟著加寬；沒有名稱時不加。補丁 `39g-flow-export-title.js`。測試 E2E `flow-design.spec.js`。

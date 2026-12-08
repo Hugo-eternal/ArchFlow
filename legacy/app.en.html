@@ -11038,7 +11038,9 @@ function frameClipboard(f) {
 }
 new MutationObserver(() => { for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f); }).observe(document.body, { childList: true, subtree: true });
 for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f);
-window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state })) };
+window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state })),
+  // the vendor test compares the iframe with vendor/ plus these fixes
+  apply: (frameId, src) => applyFrameSrcFixes(frameId, src) };
 // ── 39d-flow-zoom.js ──
 /**
  * @patch FC1
