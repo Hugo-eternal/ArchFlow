@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 TB1＋TB4 完整驗證通過**（unit＋golden 397、E2E 88；第一次 unit 有 1 項偶發失敗，重跑全過）並推送 `v2-fix`（未發版）。
 - **2026-12-08 TB4 完成**：PCB 線寬改用 IPC-2152 基準曲線擬合（SMPS.us／Olson），輸入環境溫度與線路最高溫度（預設 85／105 °C），溫升＝相減；移除內外層選項；超出擬合範圍時提示。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、start-tools、patch-anchors。修正係數（板厚、銅平面）找不到可靠公式，未做。
 - **2026-12-08 TB1 完成**：`legacy/tools/pcb-trace-width.html`（由補丁 89 `@embed`）。計算公式不變（IPC-2221，已確認 2 A／1 oz／外層／10 °C＝30.8 mil）。快速檢查 patches、locales、pack；E2E toolbox（加 TB1 斷言）、toolbox-divider、start-tools、tools、patch-anchors。
 - **2026-12-08 CQ1–CQ5 完成，完整驗證通過**（unit＋golden 397、E2E 88）並推送 `v2-fix`（未發版）。黃金檔沒有變動。
