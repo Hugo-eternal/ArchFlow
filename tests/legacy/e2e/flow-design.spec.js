@@ -1,4 +1,4 @@
-// FC1: flowchart design pass (later items add tests below). The fixes are made to the source of the shell's flowchart editor (a srcdoc page we
+// FC1–FC4: flowchart design pass. The fixes are made to the source of the shell's flowchart editor (a srcdoc page we
 // have no source for), so the first check is that every one of them still finds its text.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
@@ -27,5 +27,18 @@ test('FC1: the example opens readable from the top; 適合畫面 still fits the 
   await fl.getByRole('button', { name: '適合畫面' }).click();
   await expect.poll(() => fl.evaluate(() => window.__flow.cam().z)).toBeLessThan(0.8);
   expect(errors).toEqual([]);
+});
+
+test('FC2: the example is compact, its main column has one width', async ({ page }) => {
+  const { fl } = await openExample(page);
+  const doc = await fl.evaluate(() => window.__flow.doc());
+  const by = id => doc.nodes.find(n => n.id === id);
+  // process / io / delay / subprocess boxes are 180 wide; the main column shares one left edge
+  for (const n of doc.nodes.filter(n => /^(process|io|subprocess|delay)$/.test(n.type))) expect(n.w).toBe(180);
+  const main = ['n2', 'n3', 'n4', 'n5', 'n6', 'n8', 'n9', 'n10', 'n11'].map(by);
+  expect(new Set(main.map(n => n.x)).size).toBe(1);
+  // 30 px between ranks (32 rounded to the 10 px grid), not 60
+  expect(by('n2').y - (by('n1').y + by('n1').h)).toBeLessThanOrEqual(40);
+  expect(by('n12').y + by('n12').h).toBeLessThan(1200);                // was 1460
 });
 
