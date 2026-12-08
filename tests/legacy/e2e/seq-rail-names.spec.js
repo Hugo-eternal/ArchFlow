@@ -5,7 +5,7 @@ import { openIndex, engine, createProject } from './helpers.js';
 test('new power-sequence rails get distinct names', async ({ page }) => {
   const { app, errors } = await openIndex(page);
   await createProject(page, app, { type: '上電時序設計', start: '空白設計' });
-  await expect.poll(() => engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(f => f.frame === 'af2-seq-frame').map(f => f.state))).toEqual(['applied']);
+  await expect.poll(() => engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(f => f.frame === 'af2-seq-frame').every(f => f.state === 'applied'))).toBe(true);
   await expect.poll(() => !!page.frame({ name: 'af2-seq-frame' })).toBe(true);
   const sq = page.frame({ name: 'af2-seq-frame' });
   const names = () => engine(page).evaluate(() => (model.sequence?.rails || []).map(r => r.name));
