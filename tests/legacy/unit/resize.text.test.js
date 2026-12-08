@@ -20,8 +20,11 @@ describe('text follows a resized block (R1)', () => {
   const drag = async (dx, dy) => {
     const h = await app.eval(() => { const r = document.querySelector('#' + model.nodes[1].id + ' .resize').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     const m = app.page.mouse;
+    const before = await info();
     await m.move(h.x, h.y); await m.down(); await m.move(h.x + dx / 2, h.y + dy / 2, { steps: 5 }); await m.move(h.x + dx, h.y + dy, { steps: 5 }); await m.up();
-    await new Promise(r => setTimeout(r, 200));
+    // under a loaded full run the resize can land a little later than 200 ms: wait (up to 2 s) for the size to change;
+    // a rejected resize keeps it, so the wait just runs out there
+    for (let t = 0; t < 10; t++) { await new Promise(r => setTimeout(r, 200)); const now = await info(); if (now.w !== before.w || now.h !== before.h) return now; }
     return info();
   };
 

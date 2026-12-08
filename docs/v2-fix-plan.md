@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 VS1–VS2、UX1–UX5 完整驗證通過並推送 `v2-fix`**（未發版）：unit＋golden 除 `resize.text` 外全過（負載下偶發：拖曳後 200 ms 內尺寸未更新；單跑 2 次都過；測試改為最多等 2 s 讓尺寸更新），E2E 全過（237 s）。
 - **2026-12-08 UX5 完成**（未發版）：SC1 時程開啟 100%、卡片字 12／11 px。快速檢查 patches、locales、pack；E2E schedule-readable（新增）；unit schedule.*、text.schedule、text.export-schedule；golden schedule（未變）。
 - **2026-12-08 UX4 完成**（未發版）：A1 連線提示（接點外圈、提示文字、首次連線提示）。快速檢查 `--changed`（wire-hint 新增）＋ create-and-wire、rename-inplace、tips-place、patch-anchors；golden function、power、layout。
 - **2026-12-08 UX3 完成**（未發版）：編輯畫面「小工具」選單與 Ctrl+K 小工具結果。另 VS2：patches.mjs 編譯補丁區塊，語法錯誤直接報檔名。快速檢查 `--changed`（editor-tools 新增）＋ toolbox、gamma-tool、tools、patch-anchors、narrow-window。
