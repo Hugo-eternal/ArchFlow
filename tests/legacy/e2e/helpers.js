@@ -1,12 +1,47 @@
 // Shared E2E helpers: everything goes through index.html and the V2 shell UI, the way a
 // user works. `engine(page)` gives the app iframe for read-only checks of model state.
 import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import url from 'node:url';
 import { expect } from '@playwright/test';
 
-export async function openIndex(page) {
+// Speed: index.html puts the 5.7 MB embedded font (line 3, AF_FONT_CSS) into the app iframe's srcdoc, and the shell
+// copies it into the flowchart / power-sequence editors' srcdoc as well. Every Playwright action on an element inside
+// an iframe reads that iframe element over the DevTools protocol, srcdoc attribute included, so each click cost about
+// 1.3 s (2+ s inside the nested editors). The tests open a copy of index.html whose font CSS points at the same font
+// bytes in files (as tests/helpers/load-app.js does for unit tests): identical text metrics, an app srcdoc of 3.4 MB
+// instead of 9 MB. The copy is rebuilt whenever index.html changes (keyed by its hash). openIndex(page, { realFonts:
+// true }) or V2_E2E_REAL_FONTS=1 opens the shipped file itself (svg-fonts.spec.js needs the embedded data: fonts).
+let e2eIndexFile = null;
+function e2eIndex() {
+  if (e2eIndexFile) return e2eIndexFile;
+  const src = fs.readFileSync('index.html', 'utf8');
+  const dir = path.join(os.tmpdir(), 'archflow-e2e-' + crypto.createHash('sha1').update(src).digest('hex').slice(0, 12));
+  const file = path.join(dir, 'index.html');
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync(dir, { recursive: true });
+    const lines = src.split('\n'), i = lines.findIndex(l => l.startsWith('const AF_FONT_CSS='));
+    if (i < 0) throw new Error('index.html: const AF_FONT_CSS= not found');
+    const end = lines[i].indexOf('";function afWithFont') + 1;
+    let k = 0;
+    const css = JSON.parse(lines[i].slice('const AF_FONT_CSS='.length, end)).replace(/url\(\s*["']?data:([^;,"')]+)(?:;[^,"')]*)?,([A-Za-z0-9+/=]+)["']?\s*\)/g, (m, mime, b64) => {
+      const f = path.join(dir, `font${k++}.${/woff2/.test(mime) ? 'woff2' : /woff/.test(mime) ? 'woff' : 'ttf'}`);
+      fs.writeFileSync(f, Buffer.from(b64, 'base64'));
+      return `url("${url.pathToFileURL(f).href}")`;
+    });
+    lines[i] = 'const AF_FONT_CSS=' + JSON.stringify(css) + lines[i].slice(end);
+    const tmp = file + '.tmp' + process.pid;   // workers build it at the same time: write, then rename
+    fs.writeFileSync(tmp, lines.join('\n')); fs.renameSync(tmp, file);
+  }
+  return (e2eIndexFile = file);
+}
+
+export async function openIndex(page, { realFonts = !!process.env.V2_E2E_REAL_FONTS } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto('file://' + path.resolve('index.html'));
+  await page.goto(url.pathToFileURL(realFonts ? path.resolve('index.html') : e2eIndex()).href);
   const app = page.frameLocator('#app');
   // Wait for the whole app document: the start heading can show while the 3 MB source is still being parsed (the
   // V1 start screen comes first, the shell CSS and the v2-fix patches at the end), which made tests under load act on
