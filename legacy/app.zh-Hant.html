@@ -3583,13 +3583,13 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  graphAppend=function(...a){
   if(!sched())return baseAppend(...a);
   const sel=selection?.type==='node'?node(selection.id):null;const kidsBefore=sel?children(sel):[];const before=new Set(model.nodes.map(n=>n.id));
-  const realFit=fit;let created=null;
+  const realFit=fit;let created=null,shifted=null;
   oneStep(()=>{fit=function(){};try{baseAppend(...a)}finally{fit=realFit}
    created=model.nodes.find(n=>!before.has(n.id));if(!created)return;const parent=parentOf(created);
    // insert-after: the selected task's previous single successor now follows the new task
-   if(sel&&parent===sel&&kidsBefore.length===1){const old=model.edges.find(e=>e.a.node===sel.id&&e.b.node===kidsBefore[0].id);if(old)old.a={node:created.id}}
+   if(sel&&parent===sel&&kidsBefore.length===1){const old=model.edges.find(e=>e.a.node===sel.id&&e.b.node===kidsBefore[0].id);if(old)old.a={node:created.id};/* v2-fix UX16 (SC2): the tasks after it move later (durations kept) instead of starting a date conflict; one undo step */fillDefaults(created,parent);const k0=kidsBefore[0],at=x=>startOf(x)??endOf(x),s0=at(k0),key=x=>x.startDate+'|'+x.endDate+'|'+x.deadline,was=new Map(model.nodes.map(x=>[x.id,key(x)]));resolveFrom(created);const moved=model.nodes.filter(x=>was.get(x.id)!==key(x)).length;if(moved&&s0!==null)shifted={n:moved,d:at(k0)-s0}}
    fillDefaults(created,parent);selection={type:'node',id:created.id}});
-  if(created){if(sel&&kidsBefore.length===1)notify(T('已插入「'+created.title+'」，後續任務接在它之後。','Inserted "'+created.title+'"; following tasks now come after it.'));inspector();reveal(created);focusName(created)}
+  if(created){if(shifted)notify(T('已插入「'+created.title+'」，後面 '+shifted.n+' 個任務順延 '+shifted.d+' 天（工期不變）；可按復原還原。','Inserted "'+created.title+'"; '+shifted.n+' following task'+(shifted.n>1?'s':'')+' moved '+shifted.d+' day'+(shifted.d>1?'s':'')+' later (durations kept); undo restores them.'));else if(sel&&kidsBefore.length===1)notify(T('已插入「'+created.title+'」，後續任務接在它之後。','Inserted "'+created.title+'"; following tasks now come after it.'));inspector();reveal(created);focusName(created)}
  };
  graphBranch=function(...a){
   if(!sched())return baseBranch(...a);
