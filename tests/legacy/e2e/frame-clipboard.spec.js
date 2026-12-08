@@ -32,7 +32,8 @@ test('flowchart: the Mermaid copy reaches the clipboard', async ({ page }) => {
   const fl = page.frame({ name: 'af2-flow-frame' });
   await expect.poll(() => page.frame({ name: 'app' }).evaluate(() => window.afFrameClipboard.allow('af2-flow-frame'))).toBe('clipboard-read *; clipboard-write *');
   await app.getByRole('button', { name: '匯出', exact: true }).click();
-  await fl.getByRole('menuitem', { name: /^Mermaid/ }).click();
+  await fl.locator('#afFlowExport [name=afxFormat][value=mermaid]').check();         // 匯出與預覽 (UX19)
+  await fl.getByRole('button', { name: '複製 Mermaid' }).click();
   await expect.poll(() => fl.evaluate(() => navigator.clipboard.readText()), { timeout: 10000 }).toContain('flowchart');
   expect(blocked).toEqual([]);
   expect(errors).toEqual([]);

@@ -71,11 +71,14 @@ function flowImeInstall(w) {
   queue();
   w.afFlowIme = { state: () => ({ focused: d.activeElement === p, composing, value: p.value, last }), sync };
 }
-function flowImeFrame(f) {
-  if (!f || f.dataset.v2fIme) return;
-  f.dataset.v2fIme = '1';
-  f.addEventListener('load', () => { try { flowImeInstall(f.contentWindow); } catch { /* not ready */ } });
-  try { if (f.contentDocument?.readyState === 'complete' && f.contentWindow.__flow) flowImeInstall(f.contentWindow); } catch { /* */ }
+// additions that live inside the flowchart editor's page: installed on every load of the frame (later patches add theirs)
+const FLOW_FRAME_INSTALLS = [flowImeInstall];
+function flowFrameHook(f) {
+  if (!f || f.dataset.v2fHook) return;
+  f.dataset.v2fHook = '1';
+  const run = () => { for (const fn of FLOW_FRAME_INSTALLS) try { fn(f.contentWindow); } catch { /* the page is not ready */ } };
+  f.addEventListener('load', run);
+  try { if (f.contentDocument?.readyState === 'complete' && f.contentWindow.__flow) run(); } catch { /* */ }
 }
-new MutationObserver(() => flowImeFrame(document.getElementById('af2-flow-frame'))).observe(document.body, { childList: true, subtree: true });
-flowImeFrame(document.getElementById('af2-flow-frame'));
+new MutationObserver(() => flowFrameHook(document.getElementById('af2-flow-frame'))).observe(document.body, { childList: true, subtree: true });
+flowFrameHook(document.getElementById('af2-flow-frame'));

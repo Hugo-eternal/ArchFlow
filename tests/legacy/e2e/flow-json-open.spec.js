@@ -12,7 +12,8 @@ test('a flowchart exported as JSON opens again as a project', async ({ page }, i
   await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: '儲存', exact: true }).click()]);
   const fl = page.frame({ name: 'af2-flow-frame' });
   await app.getByRole('button', { name: '匯出', exact: true }).click();
-  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('menuitem', { name: /^JSON/ }).click()]);
+  await fl.locator('#afFlowExport [name=afxFormat][value=json]').check();            // 匯出與預覽 (UX19)
+  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('button', { name: '下載 JSON' }).click()]);
   const file = info.outputPath('flow.json');   // the title stays ASCII: setFiles failed from a non-ASCII output folder here
   await d.saveAs(file);
 

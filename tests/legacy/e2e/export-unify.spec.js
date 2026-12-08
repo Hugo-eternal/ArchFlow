@@ -1,6 +1,6 @@
 // UX9 (critique 2026-12-08 E1): the export UIs now share one layout and one vocabulary: the architecture dialog has a
 // live preview pane like the schedule, the schedule uses 輸出版面 / 1× 2× 3× / JSON 專案（所有設計）, and the flowchart
-// menu says its JSON is this flowchart only.
+// export dialog (UX19; a menu before) says its JSON is this flowchart only.
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject } from './helpers.js';
 
@@ -50,6 +50,6 @@ test('schedule and flowchart exports use the same words', async ({ page }) => {
   await expect.poll(() => !!page.frame({ name: 'af2-flow-frame' })).toBe(true);
   await app.getByRole('button', { name: '匯出', exact: true }).click();
   const fl = page.frame({ name: 'af2-flow-frame' });
-  await expect(fl.getByRole('menuitem', { name: /^JSON/ })).toContainText('只含這張流程圖、不含圖片；整個專案請用「儲存」');
+  await expect(fl.locator('#afFlowExport [name=afxFormat][value=json]').locator('xpath=..')).toContainText('JSON（只含這張流程圖）可再開啟編輯，不含圖片；整個專案請用「儲存」');   // 匯出與預覽 (UX19)
   expect(errors).toEqual([]);
 });
