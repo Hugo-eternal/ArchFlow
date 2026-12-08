@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+- **EX1（上電時序與流程圖的複製功能被瀏覽器擋下）** 匯出稽核（使用者 2026-12-08：流程圖與上電時序無法正確匯出）。
+  - **之前**：上電時序的匯出對話框「複製圖片」「複製時序表」、流程圖匯出選單的「Mermaid」按了沒有作用；主控台出現 Permissions policy violation（剪貼簿被擋）。原因：殼層建立這兩個編輯器的 iframe 時寫 `allow="clipboard-read; clipboard-write"`，沒有指定來源時只允許 iframe 的 src 來源，從 file:// 開啟的 srcdoc iframe 永遠不符合。下載 PNG／SVG／JSON 不受影響。
+  - **之後**：補丁 `39c-frame-clipboard.js` 在 iframe 插入時改成 `clipboard-read *; clipboard-write *`（與 App 外框相同）並重新載入 srcdoc（在第一份文件執行前）。測試 E2E `frame-clipboard.spec.js`（未修正時兩項都失敗）。
 - **TB8（PCB 線寬加單位換算與線路電阻）** 新增預設收合的「單位換算與線路電阻」卡片（使用者 2026-12-08：做 1–5，預設收合）。
   - **之前**：只有線寬本身的 mm／mil 換算。
   - **之後**：長度 mil ↔ mm ↔ inch ↔ µm（附常用線寬對照）；銅厚 oz ↔ µm ↔ mil（1 oz ≈ 35 µm）；截面積 mil² ↔ mm²，並列出最接近的 AWG 導線；溫度 °C ↔ °F；線路電阻、壓降與功耗：輸入線長，線寬預設跟著建議線寬（可改，「用建議線寬」還原），用目前的電流、銅厚，在線路溫度（環境＋IPC-2152 溫升）下計算，銅電阻率 1.72×10⁻⁸ Ω·m、溫度係數 0.393 %/°C，並列出 20 °C 的值。例：3 A、2 oz、1.80 mm、100 mm、環境 50 °C → 15.56 mΩ（20 °C 時 13.65 mΩ）、46.7 mV、140.1 mW。`legacy/tools/pcb-trace-width.html`（`convert`、`awgNear`、`traceR`）。測試 E2E `toolbox.spec.js`。
