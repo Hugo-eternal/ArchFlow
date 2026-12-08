@@ -38,6 +38,7 @@
 | UX12 | 殼層 | 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示 | `legacy/patches/49-seq-table.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：小工具只列在右下的「小工具」卡片（上方列不再重複）；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
+| UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
