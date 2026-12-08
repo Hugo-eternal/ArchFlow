@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 EX2 完成**（未發版）：流程圖 `.flow.json` 可用「開啟 JSON 專案」開啟（引擎 L558）。快速檢查 patches、locales、pack；unit io；E2E flow-json-open（新增）、designs-save-reopen、frame-clipboard。測試名稱保持 ASCII：本環境下 setFiles 從非 ASCII 的輸出資料夾讀檔失敗。
 - **2026-12-08 EX1 完成**（未發版）：上電時序／流程圖 iframe 的剪貼簿權限（複製圖片、複製時序表、Mermaid）。快速檢查 patches、locales、pack；E2E frame-clipboard（新增）、patch-anchors、designs-save-reopen。
 - **2026-12-08 TB8 完成，完整驗證通過**（unit＋golden 397、E2E 88；未發版）並推送 `v2-fix`。第一次 E2E 失敗於 toolbox.spec.js 主測試在負載下超過 60 秒（步驟變多），加 `test.slow()` 後重跑 E2E 全過：PCB 線寬加「單位換算與線路電阻」卡片（長度、銅厚、截面積＋AWG、溫度、電阻／壓降／功耗），預設收合。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
 - **2026-12-08 TB7 完成，完整驗證通過**（unit＋golden 397、E2E 88；V2.16.8 之後，未發版）並推送 `v2-fix`：PCB 線寬圖表加 IPC-2152／IPC-2221 外層／內層切換（IPC-2221 僅對照）。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
@@ -725,7 +726,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 流程圖與上電時序匯出稽核（使用者 2026-12-08：`/impeccable audit`，使用者無法正確匯出）
 - [x] EX1 上電時序／流程圖編輯器 iframe 的剪貼簿被權限政策擋下（複製圖片、複製時序表、Mermaid）：補丁改 `allow` 為 `*` 並重新載入
-- [ ] EX2 流程圖「匯出 → JSON」（`.flow.json`，選單寫「可再開啟編輯」）無法用「開啟 JSON 專案」開啟，顯示「請使用本工具匯出的 JSON」
+- [x] EX2 流程圖「匯出 → JSON」（`.flow.json`，選單寫「可再開啟編輯」）無法用「開啟 JSON 專案」開啟，顯示「請使用本工具匯出的 JSON」
 
 ### 工具箱 PCB 線寬（使用者 2026-12-08：溫升越大 IPC 線寬越小是否正確？改呈現：溫升越低越安全）
 - [x] TB1 「允許溫升」改名「溫升上限」，加說明（上限越低越涼越安全、IPC 最小線寬越寬）與依目前輸入算出的對照（上限減半時的最小線寬）；圖下方註記改「溫升上限」。計算不變（IPC-2221）

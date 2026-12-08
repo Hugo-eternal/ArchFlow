@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+- **EX2（流程圖匯出的 JSON 打不開）** 匯出稽核。
+  - **之前**：流程圖「匯出 → JSON」存成 `.flow.json`，選單寫「可再開啟編輯」，但「開啟 JSON 專案」把它當成舊格式架構圖讀取，跳出「載入失敗…請使用本工具匯出的 JSON」；ArchFlow 裡也沒有其他地方能開啟它。
+  - **之後**：「開啟 JSON 專案」認得這種檔案（`app: "archflow-flow"`），開成一個只有這張流程圖的專案，專案與設計名稱用流程圖標題。引擎 L558（兩種語言）。測試 E2E `flow-json-open.spec.js`。
 - **EX1（上電時序與流程圖的複製功能被瀏覽器擋下）** 匯出稽核（使用者 2026-12-08：流程圖與上電時序無法正確匯出）。
   - **之前**：上電時序的匯出對話框「複製圖片」「複製時序表」、流程圖匯出選單的「Mermaid」按了沒有作用；主控台出現 Permissions policy violation（剪貼簿被擋）。原因：殼層建立這兩個編輯器的 iframe 時寫 `allow="clipboard-read; clipboard-write"`，沒有指定來源時只允許 iframe 的 src 來源，從 file:// 開啟的 srcdoc iframe 永遠不符合。下載 PNG／SVG／JSON 不受影響。
   - **之後**：補丁 `39c-frame-clipboard.js` 在 iframe 插入時改成 `clipboard-read *; clipboard-write *`（與 App 外框相同）並重新載入 srcdoc（在第一份文件執行前）。測試 E2E `frame-clipboard.spec.js`（未修正時兩項都失敗）。
