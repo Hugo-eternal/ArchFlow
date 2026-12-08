@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 FC1 完成**（未發版）：流程圖開啟時可讀的縮放；新增殼層 srcdoc 原始碼修正清單 `FRAME_SRC_FIXES`。快速檢查 patches、locales、pack；E2E flow-design（新增）、frame-clipboard。
 - **2026-12-08 發佈 V2.16.9**（使用者要求：V2.16.8 未合併，併入本版；`AF_VERSION`；DS1–DS4、CQ1–CQ5、EX1–EX2、TB1、TB4–TB9）。完整驗證通過於 TB9 後（unit＋golden 397、E2E 92）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 改名為 V2.16.9，待使用者合併進 `release`。
 - **2026-12-08 TB9 完整驗證通過**（unit＋golden 397、E2E 92；未發版）並推送 `v2-fix`。
 - **2026-12-08 TB9 完成**（未發版）：Tool Box「單位換算」小工具；PCB 線寬「壓降與功耗」常駐並加允許壓降反算。快速檢查 patches、locales、pack；E2E toolbox-units（新增）、toolbox、toolbox-divider、patch-anchors。
@@ -727,6 +728,12 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
 - [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
+
+### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
+- [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張
+- [ ] FC2 整理版面與 LCD 範例：層距收緊、主幹等寬（回頭線改走左側：路由器不避開方塊，未做）
+- [ ] FC3 數值與單位不拆行
+- [ ] FC4 匯出加標題與日期
 
 ### 流程圖與上電時序匯出稽核（使用者 2026-12-08：`/impeccable audit`，使用者無法正確匯出）
 - [x] EX1 上電時序／流程圖編輯器 iframe 的剪貼簿被權限政策擋下（複製圖片、複製時序表、Mermaid）：補丁改 `allow` 為 `*` 並重新載入

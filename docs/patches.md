@@ -7,7 +7,7 @@
 
 | 編號 | 類型 | 內容 | 檔案 | 依賴的殼層元素（狀態: 選擇器） |
 |---|---|---|---|---|
-| CORE | 引擎 | 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字 | `legacy/patches/00-core.js` | — |
+| CORE | 引擎 | 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字；殼層內嵌編輯器的原始碼修正清單（FRAME_SRC_FIXES） | `legacy/patches/00-core.js` | — |
 | M6 | 引擎 | 設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）；「同時顯示電源與功能」開關（VB1） | `legacy/patches/10-view-switch.js` | — |
 | B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿）；同名方塊加序號（FB7） | `legacy/patches/30-clipboard.js` | — |
@@ -22,6 +22,7 @@
 | CQ5 | 引擎 | 狀態列訊息只說明上一個動作：下一次在畫面上操作（點按、按鍵）時清除，之後的動作再寫自己的訊息 | `legacy/patches/38b-notice-clear.js` | — |
 | DS4 | 殼層 | 架構圖的狀態列不再重複方塊、接腳、線路數量（左側「專案內容」已列出） | `legacy/patches/39-status-quiet.js` | editor: `.af2-status .af2-status-stats` |
 | EX1 | 殼層 | 上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下 | `legacy/patches/39c-frame-clipboard.js` | editor: `.layout` |
+| FC1 | 殼層 | 流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見 | `legacy/patches/39d-flow-zoom.js` | editor: `.layout` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |

@@ -14,10 +14,12 @@ const CLIP_FRAMES = '#af2-seq-frame,#af2-flow-frame';
 function frameClipboard(f) {
   if (!f || f.dataset.v2fClip) return;
   f.dataset.v2fClip = '1';
-  if (/clipboard-write \*/.test(f.getAttribute('allow') || '')) return;
-  f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
-  if (f.hasAttribute('srcdoc')) f.srcdoc = f.srcdoc;
+  const allowOk = /clipboard-write \*/.test(f.getAttribute('allow') || '');
+  if (!allowOk) f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
+  // the same reload also carries the source fixes later patches registered (FRAME_SRC_FIXES, 00-core.js)
+  const src = f.getAttribute('srcdoc'), fixed = src == null ? src : applyFrameSrcFixes(f.id, src);
+  if (src != null && (!allowOk || fixed !== src)) f.srcdoc = fixed;
 }
 new MutationObserver(() => { for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f); }).observe(document.body, { childList: true, subtree: true });
 for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f);
-window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null };
+window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state })) };
