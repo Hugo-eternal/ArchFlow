@@ -24,13 +24,26 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await expect(pcb.locator('#w')).toHaveText('1.50mm');               // 3 A × 1 mm ÷ 2 oz
   await expect(pcb.locator('#ozc button[aria-pressed="true"]')).toHaveText('2 oz');
   await expect(pcb.locator('#tbl tbody tr.on td').first()).toHaveText('3 A');
-  // IPC-2221 external, ΔT 10 °C, 3 A, 2 oz ≈ 0.68 mm (74.2 mil² ÷ 2.756 mil = 26.9 mil)
-  const ipc = await engine(page).evaluate(() => document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace.ipcW(3, 2, 10, 'ext'));
-  expect(ipc).toBeCloseTo(0.683, 2);
+  // TB4: IPC-2152 baseline fit, ambient 85 °C, maximum 105 °C → rise 20 °C; 3 A, 2 oz ≈ 0.56 mm (61.1 mil² ÷ 2.756 mil)
+  const fit = await engine(page).evaluate(() => { const t = document.querySelector('#v2fToolboxScrim iframe').contentWindow.afPcbTrace;
+    return [t.ipcArea(10, 20), t.ipcW(2, 1, 10), t.ipcW(3, 2, 20)]; });
+  expect(fit[0]).toBeCloseTo(513.1, 0);                                 // SMPS.us: 10 A, 20 °C → 513.1 mil² (chart 500)
+  expect(fit[1]).toBeCloseTo(1.005, 2);                                 // 2 A, 10 °C, 1 oz → 1.005 mm
+  expect(fit[2]).toBeCloseTo(0.564, 2);
+  await expect(pcb.locator('#ipc')).toHaveText('0.56mm');
   await expect(pcb.locator('#svg rect').nth(3)).toBeAttached();
-  // the rise limit says its direction: a cooler limit needs a wider trace (3 A, 2 oz: 10 °C → 0.68 mm, 5 °C → 1.04 mm)
-  await expect(pcb.locator('label[for="dt"]')).toHaveText('溫升上限');
-  await expect(pcb.locator('#dtCmp')).toHaveText('例：上限 10 °C → 最小 0.68 mm；降到 5 °C（更涼）→ 最小 1.04 mm（更寬）。');
+  // a hotter ambient leaves less rise and needs a wider trace (85 °C → 0.56 mm, 95 °C → 1.05 mm)
+  await expect(pcb.locator('#dtHint')).toHaveText('允許溫升 = 105 − 85 = 20 °C。環境越熱，允許溫升越小，IPC 最小線寬越寬。');
+  await expect(pcb.locator('#dtCmp')).toHaveText('例：環境 85 °C → 最小 0.56 mm；環境 95 °C（更熱）→ 最小 1.05 mm（更寬）。');
+  await pcb.locator('#amb').fill('95');
+  await expect(pcb.locator('#ipc')).toHaveText('1.05mm');
+  await expect(pcb.locator('#dtWarn')).toBeHidden();
+  await pcb.locator('#amb').fill('104');                                 // 1 °C rise: outside the fit, flagged
+  await expect(pcb.locator('#dtWarn')).toBeVisible();
+  await pcb.locator('#amb').fill('110');                                 // above the maximum: no result
+  await expect(pcb.locator('#ipc')).toHaveText('—mm');
+  await expect(pcb.locator('#amb')).toHaveAttribute('aria-invalid', 'true');
+  await pcb.locator('#amb').fill('85');
   // a rule narrower than IPC is flagged
   await pcb.locator('#base').fill('0.2');
   await expect(pcb.locator('#sum .badge.bad')).toBeVisible();
