@@ -41,6 +41,10 @@ describe('vendor tool pages match the running V2.10.1 app', () => {
       if (file === 'rsi-bom') {
         expect(doc).toContain(`<style>${read('rsi-bom/style.css')}</style>`);
         expect(doc).toContain(`<script>${read('rsi-bom/bundle.js')}</script>`);
+      } else if (file === 'tools/edid.html') {
+        // v2-fix ED1 patches the Intel HEX importer as the frame is inserted (FRAME_SRC_FIXES 'edid-tool', 55-edid-hex-import.js)
+        expect(doc).toBe(await app.eval(src => window.afFrameClipboard.apply('edid-tool', src), read(file)));
+        expect(doc).not.toBe(read(file));
       } else {
         expect(doc).toBe(read(file));
       }
