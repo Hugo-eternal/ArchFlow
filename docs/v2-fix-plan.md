@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-08 發佈 V2.16.10**（使用者：另發新版；UX18 視為沒有問題；刪除 zz-lcd 除錯測試）。AF_VERSION V2.16.10，CHANGELOG 版本節；PR #13（v2-fix → release）改名為 Release V2.16.10，含 V2.16.9 與 UX1–UX19，等使用者合併。完整驗證通過於 UX19 之後；發佈 commit 只改版本號（快速檢查＋E2E smoke）。
 - **2026-12-08 UX11–UX19 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 127，約 2.8＋4.8 分鐘；未發版）。全工具評審 21 項全部完成。第一次完整驗證時 E2E `seq-table` 失敗：UX13 讓上電時序預設改為 6 列的入門範本，UX12 的測試需要 12 列 → 測試改為明確選「車用顯示控制器」（另一個 commit），之後只重跑 E2E（`--e2e-only`）全過；unit＋golden 那次已全過、之後沒有改 HTML。同樣原因先前修了 frame-clipboard 與 flow-design。**下一步**：版本號——PR #13（V2.16.9）的分支已含 UX1–UX19，請使用者決定併入 V2.16.9 還是另發 V2.16.10；UX18 建議在 Windows 用實際注音／倉頡試一次。未做：起始畫面背景裝飾圖示調淡（S3 的一小部分）、流程圖回頭線改走左側（路由器不避開方塊）。`tests/legacy/e2e/zz-lcd.spec.js` 是 SF5 時誤提交的除錯測試（會截圖到舊 session 的暫存路徑），完整驗證會跑到它；可刪，等使用者決定。
 - **2026-12-08 UX19 完成**（未發版）：F3 流程圖「匯出與預覽」對話框（PNG 1×／2×／3×、白色／透明背景、預覽與尺寸，Mermaid／JSON 先看內容）。全工具評審 21 項全部完成。快速檢查 patches、locales、pack；E2E flow-export（新增）、flow-design、flow-json-open、frame-clipboard、export-unify、flow-ime、flow-images、patch-anchors；unit vendor；golden flowchart（測試的匯出步驟改用對話框，黃金檔不變）。
 - **2026-12-08 UX18 完成**（未發版）：F2 流程圖用中文輸入法直接命名（輸入法以 DevTools 協定模擬；實際注音／倉頡仍建議在 Windows 上手動確認一次）。另修兩個先前項目漏改的測試：frame-clipboard（UX13 起預設入門範本，改找 5V0）、flow-design（只檢查流程圖的修正）。快速檢查 patches、locales、pack；E2E flow-ime（新增，重複 3 次）、export-unify、flow-design、flow-images、flow-json-open、frame-clipboard、patch-anchors；unit vendor。
