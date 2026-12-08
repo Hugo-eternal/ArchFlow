@@ -2544,10 +2544,10 @@ dialog button.primary,dialog .primary{background:var(--af-trace)!important;borde
 #inspector .af15-wire,#inspector .af15-text{display:flex;flex-direction:column;gap:10px;margin:6px 0 16px}#inspector .af15-port.is-focus{background:#eaf2fb;box-shadow:inset 3px 0 #2b5c8a}/* v2-fix U11: the panel header already draws a line, so the first section starts without its own line and top gap */#inspector>:first-child:is(section,div),#inspector>.af2-arranged-mark:first-child+:is(section,div),#inspector>:first-child>.section-title:first-child,#inspector>.section-title:first-child{border-top:0!important;margin-top:0!important;padding-top:0!important}#inspector .af-pos-collapsed .af-port-pos{display:none!important}#inspector .af-block-pins{grid-template-columns:44px minmax(0,1fr) auto!important}#inspector button.af-pos-each.af-pos-each{border:0!important;background:none!important;color:#2b5c8a!important;font-size:12px!important;padding:3px 6px!important;min-height:24px!important;width:auto!important}#inspector .af-pos-each[aria-pressed=true]{text-decoration:underline}#inspector .af-pos-each:disabled{color:#5f6c77!important;text-decoration:none}
 #inspector .af15-row{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px}
 #inspector .af15-row-label{font:500 12px var(--af-ui);color:var(--af-muted)}
-#inspector .af15-seg{display:flex;border:1px solid var(--af-rule);border-radius:7px;overflow:hidden;background:var(--af-sheet)}
-#inspector .af15-seg button{flex:1;height:30px;border:0!important;border-left:1px solid var(--af-rule-2)!important;border-radius:0!important;background:transparent!important;color:var(--af-text)!important;font:500 12px var(--af-ui)!important;padding:0 4px!important;min-width:0}
+#inspector .af15-seg{display:flex;gap:2px;padding:3px;border:0;border-radius:8px;background:#EEF2F6}
+#inspector .af15-seg button{flex:1;height:30px;border:0!important;border-radius:6px!important;background:transparent!important;color:#405366!important;font:500 12px var(--af-ui)!important;padding:0 4px!important;min-width:0}
 #inspector .af15-seg button:first-child{border-left:0!important}
-#inspector .af15-seg button[aria-pressed=true]{background:var(--af-trace)!important;color:#fff!important}
+#inspector .af15-seg button[aria-pressed=true]{background:#fff!important;color:#14202C!important;font-weight:600!important;box-shadow:0 1px 2px rgba(20,32,44,.14)}
 #inspector .af15-seg .af15-b{font-weight:800!important}#inspector .af15-seg .af15-i{font-style:italic!important}
 #inspector .af15-swatches{display:flex;flex-wrap:wrap;gap:6px}
 #inspector .af15-sw{width:24px;height:24px;min-height:0!important;padding:0!important;border-radius:6px!important;border:1px solid rgba(20,32,44,.18)!important;cursor:pointer;position:relative}#inspector .af15-sw::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%)}/* v2-fix AU12: 24 px hit area; the dots sit 24 px apart, so the areas do not overlap */
@@ -2579,7 +2579,7 @@ dialog button.primary,dialog .primary{background:var(--af-trace)!important;borde
 #inspector .af15-port:has(.af15-port-vis){grid-template-columns:40px minmax(84px,1fr) 64px 28px}
 #inspector .af15-port input.af15-port-name,#inspector .af15-port select{width:100%!important;max-width:none}
 #inspector .af15-ports-add button{flex:1 1 0!important}
-#inspector .af15-seg button{flex:1 1 0!important;height:30px!important}
+#inspector .af15-seg button{flex:1 1 0!important;height:28px!important}
 #inspector .af15-stepper button{flex:0 0 32px!important;height:32px!important}
 #inspector .af15-sw{width:22px!important;height:22px!important;flex:0 0 22px}
 /* v2-fix U13: one row for the 8 presets and the custom colour */#inspector .af15-swatches{gap:4px;display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:230px}#inspector .af15-swatches>.af15-sw{display:block;align-self:start;margin:0!important;width:100%!important;max-width:22px;aspect-ratio:1;height:auto!important;flex:none!important}
@@ -10681,7 +10681,7 @@ function viewRow(){
 }
 {const insp=document.getElementById('inspector');if(insp)new MutationObserver(viewRow).observe(insp,{childList:true});}
 window.addEventListener('keydown',ev=>{const t=ev.target;if(t?.closest?.('input,textarea,select,[contenteditable="true"]'))return;if(ev.key==='V'&&ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){const d=typeof currentDesign==='function'?currentDesign():null;if(d&&['function','power'].includes(d.type)){ev.preventDefault();ev.stopImmediatePropagation();switchView(d.type==='power'?'function':'power')}}},true);
-const css=document.createElement('style');css.textContent='.v2f-view{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB)}.v2f-view .af15-seg{display:flex}.v2f-view .af15-seg button{flex:1;justify-content:center;text-align:center}.v2f-both{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer}.v2f-both input{margin:0;width:16px;height:16px;accent-color:var(--af-primary,#2B5C8A)}.v2f-hint{margin:8px 0 0;font-size:12px;color:var(--af-muted,#647080);line-height:1.5}';document.head.append(css);
+const css=document.createElement('style');css.textContent='.v2f-view{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB)}#inspector .v2f-view .af15-seg{display:flex;gap:0;padding:0;border:1px solid var(--af-rule);border-radius:7px;overflow:hidden;background:var(--af-sheet)}#inspector .v2f-view .af15-seg button{height:35px!important;border-left:1px solid var(--af-rule-2)!important;border-radius:0!important;color:var(--af-text)!important;font-weight:500!important}#inspector .v2f-view .af15-seg button:first-child{border-left:0!important}#inspector .v2f-view .af15-seg button[aria-pressed=true]{background:var(--af-trace)!important;color:#fff!important;box-shadow:none}.v2f-view .af15-seg button{flex:1;justify-content:center;text-align:center}.v2f-both{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer}.v2f-both input{margin:0;width:16px;height:16px;accent-color:var(--af-primary,#2B5C8A)}.v2f-hint{margin:8px 0 0;font-size:12px;color:var(--af-muted,#647080);line-height:1.5}';document.head.append(css);
 window.afView={switchTo:switchView,setBoth:setViewBoth,both:()=>!!model.afViewBoth};
 viewRow();
 // ── 20-tool-esc.js ──
