@@ -33,6 +33,8 @@ test('context menu: cut, copy, paste for blocks, text, canvas and a multi-select
   // keyboard: the arrows reach the added items, Enter runs them
   await app.locator('#' + ids[0] + ' .head').click({ button: 'right' });
   await expect(menu).toBeVisible();
+  // the menu takes the focus on the next frame; keys pressed before that go to the canvas
+  await expect.poll(() => f.evaluate(() => !!document.activeElement?.closest('[role=menu]'))).toBe(true);
   const list = await items();
   for (let i = 0; i < list.length; i++) { await page.keyboard.press('ArrowDown'); if (/^複製/.test(await f.evaluate(() => document.activeElement?.textContent || ''))) break; }
   expect(await f.evaluate(() => document.activeElement?.textContent)).toMatch(/^複製/);

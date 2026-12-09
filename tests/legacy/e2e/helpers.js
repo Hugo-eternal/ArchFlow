@@ -14,11 +14,17 @@ import { expect } from '@playwright/test';
 // bytes in files (as tests/helpers/load-app.js does for unit tests): identical text metrics, an app srcdoc of 3.4 MB
 // instead of 9 MB. The copy is rebuilt whenever index.html changes (keyed by its hash). openIndex(page, { realFonts:
 // true }) or V2_E2E_REAL_FONTS=1 opens the shipped file itself (svg-fonts.spec.js needs the embedded data: fonts).
+// Speed 2 (2026-12-09): even at 3.4 MB the srcdoc cost each action in the app frame 200–400 ms (a click about 650 ms).
+// The copy writes the same document into the iframe with document.write instead (same origin as with srcdoc, no
+// attribute to read). A language switch puts in a new iframe element (a fresh window, as a new srcdoc gives; a frame
+// navigated to about:blank would get an opaque origin under file:// and could not be written). The wrapper looks the
+// frame up by id every time; the app never looks at its own URL (no about:srcdoc checks).
+const E2E_COPY = 'write-3';   // bump when the copy is built differently
 let e2eIndexFile = null;
 function e2eIndex() {
   if (e2eIndexFile) return e2eIndexFile;
   const src = fs.readFileSync('index.html', 'utf8');
-  const dir = path.join(os.tmpdir(), 'archflow-e2e-' + crypto.createHash('sha1').update(src).digest('hex').slice(0, 12));
+  const dir = path.join(os.tmpdir(), 'archflow-e2e-' + crypto.createHash('sha1').update(E2E_COPY + src).digest('hex').slice(0, 12));
   const file = path.join(dir, 'index.html');
   if (!fs.existsSync(file)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -32,6 +38,13 @@ function e2eIndex() {
       return `url("${url.pathToFileURL(f).href}")`;
     });
     lines[i] = 'const AF_FONT_CSS=' + JSON.stringify(css) + lines[i].slice(end);
+    // the app document goes in with document.write, not as a srcdoc attribute (Speed 2)
+    const SET = 'if(locale===next)f.srcdoc=afWithFont(html)';
+    const k2 = lines.findIndex(l => l.includes(SET));
+    if (k2 < 0) throw new Error('index.html: the srcdoc assignment was not found');
+    lines[k2] = lines[k2].replace(SET, 'if(locale===next)window.__afE2eWrite(f,afWithFont(html))');
+    lines[k2] = 'window.__afE2eWrite=(f,html)=>{if(f.dataset.e2eWritten){const n=f.cloneNode(false);n.classList.remove("af-ready");f.replaceWith(n);f=n}'
+      + 'f.dataset.e2eWritten="1";const d=f.contentDocument;d.open();d.write(html);d.close();f.classList.add("af-ready")};\n' + lines[k2];
     const tmp = file + '.tmp' + process.pid;   // workers build it at the same time: write, then rename
     fs.writeFileSync(tmp, lines.join('\n')); fs.renameSync(tmp, file);
   }

@@ -31,6 +31,7 @@ test('the editor opens the tools from the top bar and from Ctrl+K', async ({ pag
   await expect(app.locator('iframe.af2-tool-frame[title="EDID Generator"]')).toBeHidden();
   // Ctrl+K: nothing among the commands, the tool is listed and Enter opens it
   await page.keyboard.press('Control+k');
+  await expect(app.locator('.af2-palette input')).toBeFocused();   // typed before the palette has the focus, the letters are lost
   await page.keyboard.type('PCB');
   await expect(app.locator('.af2-palette .af2-pal-empty')).toBeVisible();
   await expect(app.locator('.af2-palette .v2f-pal-tool')).toHaveText(['PCB 線寬計算']);
