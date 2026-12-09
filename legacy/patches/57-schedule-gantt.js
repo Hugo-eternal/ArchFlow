@@ -156,7 +156,8 @@ function gtSeg() {
     seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) gtSetView(b.dataset.view); });
     after.after(seg);
   }
-  const sched = typeof isSchedule === 'function' && isSchedule(), view = sched ? window.afScheduleView?.() : null;
+  // not on the start screen (GT4 has its own 起始檢視 there)
+  const sched = typeof isSchedule === 'function' && isSchedule() && !document.querySelector('#startScreen:not([hidden])'), view = sched ? window.afScheduleView?.() : null;
   if (seg.hidden !== !sched) seg.hidden = !sched;
   const label = tr('檢視', 'View'); if (seg.getAttribute('aria-label') !== label) seg.setAttribute('aria-label', label);
   for (const b of seg.children) {
