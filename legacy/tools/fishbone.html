@@ -156,7 +156,15 @@ function fishSvg(doc, W, ui = null) {
   top.forEach((c, j) => g += bone(c, j + (cols - top.length), true));
   bot.forEach((c, j) => g += bone(c, j + (cols - bot.length), false));
   const problem = doc.problem || T('（尚未填寫問題）', '(no problem stated yet)'), lines = [];
-  let cur = ''; for (const ch of problem) { if (width(cur) + charW(ch) > HW - 36) { lines.push(cur); cur = ''; } cur += ch; } if (cur) lines.push(cur);
+  // wrap Chinese by character and other text by word; a word longer than a line breaks by character
+  let cur = '';
+  for (const tok of problem.match(/[\x21-\x7e]+\s*|\s+|[^\x00-\x7f]/g) || []) {
+    if (cur && width(cur + tok.trimEnd()) > HW - 36) { lines.push(cur.trimEnd()); cur = ''; }
+    if (width(tok.trimEnd()) > HW - 36) { for (const ch of tok) { if (width(cur) + charW(ch) > HW - 36) { lines.push(cur); cur = ''; } cur += ch; } continue; }
+    if (!cur && !tok.trim()) continue;
+    cur += tok;
+  }
+  if (cur.trim()) lines.push(cur.trimEnd());
   const shown = lines.slice(0, 4), hh = Math.max(84, shown.length * 21 + 36), hx = spineEnd + 14, headSel = sel.type === 'head';
   g += `<g class="head" data-head="1"><rect x="${hx}" y="${spineY - hh / 2}" width="${HW - 14}" height="${hh}" rx="10" fill="#fff" stroke="${headSel ? '#1E4A73' : '#B8321F'}" stroke-width="${headSel ? 3 : 2}"/>`
     + `<text x="${hx + 14}" y="${spineY - hh / 2 + 22}" font-size="12" fill="#B8321F" font-weight="700">${T('問題（魚頭）', 'Problem (head)')}</text>`
@@ -286,7 +294,7 @@ function renderSide() {
     <div class="legend">${['root', 'out', 'open'].map(k => `<span><span class="dot" style="background:${STATUS[k][1]}"></span>${STATUS[k][0]} ${cnt[k]}</span>`).join('')}</div>
     <h3>${T('確認根因（8D D4）', 'Root causes (8D D4)')}</h3>${roots.map(([c, x]) => `<div class="root"><b>● ${esc(x.text)}</b><div>${esc(c.name)}${x.subs.length ? ' · ' + x.subs.map(s => esc(s.text)).join(T('；', '; ')) : ''}</div></div>`).join('') || `<div style="color:var(--muted)">${T('尚未確認', 'None yet')}</div>`}
     <h3>${T('待查證', 'To check')}</h3><div style="font-size:13px">${open.map(c => `${esc(c.name)} ${c.causes.filter(x => x.status === 'open').length}`).join('　') || T('無', 'None')}</div>
-    <div class="help">${T('點魚頭改問題、點藍色分類改名稱、點原因編輯內容與判定；分類旁的 ＋ 直接新增原因。', 'Click the head to change the problem, a blue category to rename it, a cause to edit it; ＋ next to a category adds a cause.')}<br><kbd>Ctrl</kbd>+<kbd>Z</kbd> ${T('復原', 'undo')}　<kbd>Ctrl</kbd>+<kbd>Y</kbd> ${T('重做', 'redo')}　<kbd>Ctrl</kbd>+<kbd>S</kbd> ${T('儲存', 'save')}</div>`;
+    <div class="help">${T('點魚頭改問題、點藍色分類改名稱、點原因編輯內容與判定；分類旁的 ＋ 直接新增原因。', 'Click the head to change the problem, a blue category to rename it, a cause to edit it; ＋ next to a category adds a cause.')}<br><kbd>Ctrl</kbd>+<kbd>Z</kbd> ${T('復原', 'undo')}　<kbd>Ctrl</kbd>+<kbd>Y</kbd> ${T('重做', 'redo')}　<kbd>Ctrl</kbd>+<kbd>S</kbd> ${T('儲存', 'save')}　<kbd>?</kbd> ${T('所有快速鍵', 'all shortcuts')}</div>`;
 }
 function render() { if (!S.doc) return; renderBar(); renderCanvas(); renderSide(); }
 
@@ -315,6 +323,7 @@ addEventListener('keydown', e => {
   }
   if (typing) { if (e.key === 'Escape') document.activeElement.blur(); return; }
   if (e.key === 'Escape') { if (S.sel) { S.sel = null; renderCanvas(); renderSide(); } return; }
+  if (e.key === '?') { e.preventDefault(); host?.showKeys?.(); return; }       // the shell's shortcut sheet
   if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel?.type === 'cause') { e.preventDefault(); delCause(); return; }
   if (e.key === 'Enter' && S.sel?.type === 'cause') { e.preventDefault(); addCause(findCause(S.sel.id)[0]); return; }
   if (e.key === 'Enter' && S.sel?.type === 'cat') { e.preventDefault(); addCause(S.doc.cats.find(c => c.id === S.sel.id)); }

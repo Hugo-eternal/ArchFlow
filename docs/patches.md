@@ -50,6 +50,7 @@
 | GT6 | 引擎 | 甘特設定存在設計層（刻度，之後的收折）：存檔、開檔、複製設計、自動暫存都保留，不進復原紀錄；預設值不寫入檔案 | `legacy/patches/56b-schedule-gantt-settings.js` | — |
 | IS1 | 引擎 | 新設計類型「魚骨圖」：資料驗證（afFishDiagram）、空白與 8D 範例、起始畫面卡片與新增設計選項；編輯器（iframe）經 window.afFishHost 讀寫目前的魚骨圖 | `legacy/patches/56c-fishbone-core.js` | — |
 | IS1b | 殼層 | 魚骨圖在殼層的位置：編輯時以 iframe 蓋住編輯區（比照流程圖），起始畫面卡片圖示、預覽與範本說明，狀態列顯示魚骨圖與原因數 | `legacy/patches/56d-fishbone-frame.js` | start: `.af2-types`<br>start: `.af2-board .af2-board-stage`<br>editor: `.layout` |
+| IS4 | 殼層 | 魚骨圖的圖示與說明：應用列設計名稱、設計選單、狀態列用魚骨圖示（選單另註「魚骨圖」）；快速鍵清單多一節「魚骨圖」；在魚骨圖編輯器按 ? 也會開快速鍵清單 | `legacy/patches/56e-fishbone-polish.js` | editor: `.af2-crumbs .af2-design-trigger .af2-kind-dot`<br>keys: `[role=dialog].af2-keys .af2-keys-grid section dl` |
 | GT2 | 殼層 | 專案時程甘特檢視（顯示）：工具列「時間軸｜甘特」切換；甘特依主線／分支分組、週（預設）／日縮放、今天線、里程碑、依賴箭頭、衝突與逾期標示、未設日期的任務一列；點選與時間軸、屬性面板同步 | `legacy/patches/57-schedule-gantt.js` | editor: `.af2-cmdbar`<br>editor: `#view` |
 | GT7 | 殼層 | 甘特收折空白期：工具列「收折空白期」開關與門檻（預設 4 週，可調 1–52）；連續沒有任務進行的期間收成斷軸「⋯ N 週」，點一下展開或收起；今天所在的期間不收；拖曳不會落在收折區；匯出與畫面一致並註明 | `legacy/patches/57b-schedule-gantt-fold.js` | editor: `.af2-cmdbar` |
 | GT8 | 殼層 | 甘特分支收折：分支的分組標題列 ▾／▸ 收起整條分支，只剩一列摘要色條（最早開始到最晚結束、任務數與天數）；連到收起分支的箭頭接在摘要列；選取收起分支內的任務時自動展開；存在甘特設定，匯出一致 | `legacy/patches/57c-schedule-gantt-lanes.js` | editor: `#view` |

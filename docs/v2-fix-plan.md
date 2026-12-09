@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 IS4 完成**（未發版、未推送；魚骨圖 IS1–IS4 全部完成）：圖示用 CSS（`[data-kind="fishbone"]` 的 `.af2-kind-dot`、`.af2-status-kind` 隱藏 svg、以 mask 畫魚骨），設計選單依專案順序換圖示；快速鍵清單加「魚骨圖」一節（從魚骨圖開啟時在最前）；編輯器按 ? 經 `afFishHost.showKeys` 送 ? 給殼層；魚頭英文依單字換行；引擎 L997 英文時程卡片說明（GT4 漏改的英文）。範例（8D 低溫冷啟動閃爍）與空白範本已在 IS1 完成。已知殼層行為：在 iframe 編輯器（流程圖、魚骨圖）裡點擊不會關掉應用列已開的選單（點擊不會傳到外層），未處理。快速檢查 patches、locales、pack；E2E fishbone-polish（新增，跑兩次）＋ shortcut-sheet、start-*、fishbone-*、schedule-start-view、shell-ids、patch-anchors、smoke、export-and-language、gamma-tool、keyboard-canvas、tips-*（42 項）；golden fishbone（不變）。**下一步**：完整驗證後推送；之後等使用者決定發版（甘特 GT1–GT8＋魚骨圖 IS1–IS4）。
 - **2026-12-09 IS3 完整驗證通過並推送 `v2-fix`**（unit＋golden 424、E2E 159，共 326 秒；未發版）。**下一步**：IS4 魚骨圖範例與說明（含應用列麵包屑與設計選單的類型圖示、快捷鍵清單）。
 - **2026-12-09 IS3 完成**（未發版、未推送）：魚骨圖匯出。對話框在 `legacy/tools/fishbone.html`（`openExport`、`exportSvg`、`csvText`、`copyTable`）；`56d` 在魚骨圖時攔下應用列「匯出」（document 捕捉階段，比 React 早）改開編輯器的對話框，iframe 的 allow 改為 `clipboard-read *; clipboard-write *`；`56c` 的 `afFishHost` 加 `download`（引擎 `downloadBlob`）與 `fileName`。注意：headless Chromium 在 file:// 下把 blob 下載回報為「download」（PNG、含中文檔名的 CSV 都會），真實 Chrome／Edge 正常（使用者先前確認），測試照 export-and-language 的做法記錄 `<a download>` 要求的檔名。快速檢查 patches、locales、pack；E2E fishbone-export（新增）、fishbone-edit、fishbone-start（各兩次）、export-*、flow-export、frame-clipboard、patch-anchors、smoke、shell-ids、schedule-gantt-export、designs-save-reopen、autosave；golden fishbone（新增，跑兩次確認穩定）。**下一步**：完整驗證後推送；之後 IS4 魚骨圖範例與說明（含麵包屑與設計選單圖示）。
 - **2026-12-09 IS2 完整驗證通過並推送 `v2-fix`**（unit＋golden 421、E2E 156，共 316 秒，E2E 4 個 worker；未發版）。**下一步**：IS3 魚骨圖匯出。
@@ -811,7 +812,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] IS1 魚骨圖設計類型接線：類型 `fishbone` 加入開檔白名單、類型名稱、新增設計選單；起始畫面卡片與圖示（殼層補丁，anchor `start`／`menu`）；存檔、開檔、自動儲存 roundtrip；編輯器頁面放 `legacy/tools/`，以 `@embed` 嵌入（比照 Tool Box）
 - [x] IS2 魚骨圖編輯器：魚頭（問題）、分類（車用顯示器 6 類／6M 範本可切換、可改名）、原因、子原因／證據、判定（待查證／已排除／確認根因）；自動排版；復原／重做；Enter 新增同類原因、Del 刪除；右側整理「確認根因（8D D4）」
 - [x] IS3 魚骨圖匯出：PNG／SVG（對話框比照 AC3）＋ 8D 表格（分類、原因、子原因／證據、判定；使用者 2026-12-09 決定 CSV 下載與複製表格（貼到 Word／Excel）兩種都做）；golden 快照
-- [ ] IS4 魚骨圖範例與說明：範例「低溫冷啟動時畫面閃爍」與空白範本；中英文案；快捷鍵清單
+- [x] IS4 魚骨圖範例與說明：範例「低溫冷啟動時畫面閃爍」與空白範本；中英文案；快捷鍵清單
 
 ### 全 App 評審第三輪（使用者 2026-12-09：`/impeccable critique` 全 App 29/40；先做電氣規則檢查，車用範本數值錯了要修正）
 - [x] AC4 圖面檢查加入電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符（負載估算只沿電源線、OUT／VOUT 接腳算輸出）

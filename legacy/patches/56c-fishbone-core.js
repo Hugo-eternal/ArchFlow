@@ -87,6 +87,8 @@ window.afFishHost = {
   save() { document.getElementById('saveProject')?.click(); },
   // IS3: exports are downloaded the way every other export is; the name is the project's and the design's
   download(blob, name) { downloadBlob(blob, name); },
+  // IS4: ? in the editor opens the shell's shortcut sheet (keys inside the iframe do not reach the shell)
+  showKeys() { document.body.focus?.(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true })); },
   fileName() {
     const d = currentDesign(), base = [projectMeta?.name, d?.name].filter(Boolean).join(' - ') || tr('魚骨圖', 'Fishbone');
     return base.replace(/[\\/:*?"<>|]/g, '_').slice(0, 100);
