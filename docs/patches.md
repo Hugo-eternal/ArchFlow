@@ -29,6 +29,7 @@
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | UX1 | 殼層 | 起始畫面上方列放不下時，先藏標語、再把小工具改成只顯示圖示；「開啟 JSON 專案」「返回編輯」永遠完整可見 | `legacy/patches/41-start-top-fit.js` | start: `.af2-start-top .af2-tool-entry` |
 | UX2 | 殼層 | 有專案開著時按「建立專案」：對話框選「加入目前專案」（新增一張設計）、先儲存再取代、或直接取代；設計名稱旁多一個「＋ 新增設計」 | `legacy/patches/42-project-choice.js` | editor: `.af2-crumbs .af2-design-trigger` |
+| AC1 | 殼層 | 起始畫面顯示時，被蓋住的編輯器上方列、工具列與狀態列設為 inert：Tab 與螢幕閱讀器不再走進 25 個看不見的按鈕 | `legacy/patches/42-start-inert.js` | start: `#af2-layer .af2-start`<br>start: `#af2-appbar`<br>start: `#af2-cmdbar` |
 | UX3 | 殼層 | 編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的三個小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到 | `legacy/patches/43-editor-tools.js` | editor: `.af2-appbar .af2-actions`<br>start: `.af2-start-top .af2-tool-entry` |
 | UX4 | 引擎 | 架構圖怎麼連線一看就懂：滑過或選取方塊時接點加上外圈；有兩個以上方塊但還沒有線路時，畫布上方提示「從接點拖曳到另一個接點」（可關閉，連出第一條線後不再出現）；接點提示文字寫明連線方式 | `legacy/patches/44-wire-hint.js` | — |
 | UX6 | 殼層 | 流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」 | `legacy/patches/45-flow-images.js` | editor: `.layout` |

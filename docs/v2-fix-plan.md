@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 AC1 完成**（未發版）：全 App 評審第二輪（28/40，報告存在 `.impeccable/critique/`）P1：起始畫面時 `#af2-appbar`、`#af2-cmdbar`、`#af2-status` 等設為 inert（新補丁 `42-start-inert.js`，殼層；只釋放自己設的，與 Tool Box 的 inert 不互相干擾）。Tab 現在只在起始畫面內循環。未做：起始頂列在 DOM 裡仍排在表單之後（React 殼層的節點不搬動）；範本清單第 3 項以後在頁尾下方（P2 起始畫面，未排入）。快速檢查 patches、locales、pack；E2E start-inert（新增）、toolbox（inert 斷言改為排除起始畫面的）及 start-*、toolbox*、gamma-*、editor-tools、narrow-window、patch-anchors、project-choice、shell-ids、smoke、designs-save-reopen、autosave*、keyboard-canvas、focus-ring、shortcut-sheet、create-and-wire、tools、audit-p3、status-notice、tips-*（50 項）。下一項 AC2。
 - **2026-12-09 UX20 之後完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 127，約 2.6＋5.0 分鐘）。第一次失敗於 golden `flowchart` 的 SVG 匯出：FC4 在匯出標題下印「今天」的日期，黃金檔是 12/08 產生的，換日就不符（與 UX20 無關）。修法：測試以 `openApp({ now })` 把頁面時鐘固定在 2026-12-08（同 sequence.test.js），黃金檔不變；之後完整驗證全過。V2.16.10 含 ED1、UX20 都已涵蓋。**下一步**：等使用者合併 PR #13。
 - **2026-12-09 UX20 完成**（使用者要求，併入 V2.16.10，PR #13 未合併）：起始畫面上方列固定顯示六個小工具圖示（名稱在提示與 aria-label），右下卡片保留。快速檢查 patches、locales、pack；E2E start-simplify、start-top-fit、audit-p3、editor-tools、gamma-tool、gamma-vlc-order、narrow-window、patch-anchors、project-choice、shell-ids、start-screen、start-tools、toolbox、toolbox-divider、toolbox-units、tools。toolbox 的 UX13 斷言（上方列圖示應隱藏）改為檢查提示含名稱。完整驗證未跑（只動起始畫面殼層 CSS 與 Tool Box 提示文字）。下一步：等使用者合併 PR #13。
 - **2026-12-08 ED1 完成**：EDID Generator 匯入 Intel HEX 檢查長度、延伸位址與空洞（使用者要求；匯出經 objcopy 與獨立檢查確認無誤）。PR #13 未合併，ED1 列在 V2.16.10。快速檢查 patches、locales、pack；E2E edid-hex-import（新增）、tools、editor-tools、patch-anchors；unit vendor。完整驗證未跑（只動 EDID 工具頁的匯入函式）。
@@ -761,6 +762,11 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
 - [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
+
+### 全 App 評審第二輪（使用者 2026-12-09：`/impeccable critique` 全 App 28/40；先做可及性與實際缺陷，前 3 項；起始畫面上方工具圖示維持現狀）
+- [x] AC1 起始畫面顯示時，被蓋住的編輯器上方列與工具列設為 inert（Tab 不再走進 25 個看不見的按鈕）
+- [ ] AC2 對比與字級：主要工具列按鈕懸停時保持白字；專案時程左欄日期 11 px＋hint-ink；上電時序表提示改用 muted
+- [ ] AC3 四種設計的匯出對話框一致（範圍與做法先給使用者確認：會推翻 UX7／UX9 的部分決定並更新黃金檔）
 
 ### 全工具評審修正（使用者 2026-12-08：`/impeccable critique` 全工具 25/40；先處理遺失資料與迷路，21 項全做，schedule 黃金檔允許更新）
 - [x] UX1 起始畫面上方列不裁切（S1）

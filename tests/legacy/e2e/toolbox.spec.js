@@ -137,7 +137,8 @@ test('Tab stays in the toolbox window; the page underneath comes back on close',
   expect(await where()).toBe('toolbox');
   await page.keyboard.press('Escape');
   await expect(app.locator('#v2fToolboxScrim')).toBeHidden();
-  expect(await f.evaluate(() => document.querySelectorAll('[inert]').length)).toBe(0);
+  // the toolbox releases everything it made inert; on the start screen the editor chrome stays inert (AC1)
+  expect(await f.evaluate(() => [...document.querySelectorAll('[inert]')].filter(e => !window.afStartInert.inert().includes(e.id || e.className || e.tagName)).length)).toBe(0);
   await expect(entry).toBeFocused();
   expect(errors).toEqual([]);
 });
