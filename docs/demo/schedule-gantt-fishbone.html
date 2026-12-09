@@ -1,0 +1,400 @@
+<title>ArchFlow 新圖種試作</title>
+<meta name="claude:search" content="ArchFlow 的兩個可操作試作：專案時程在時間軸與甘特圖兩種檢視之間切換並直接拖曳編輯，以及魚骨圖（石川圖、特性要因圖）編輯器。介面仿照 ArchFlow 的工具列、畫布與右側屬性面板，範例是車用顯示器專案時程與低溫冷啟動畫面閃爍的 8D 根因分析。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering tool prototype shown to the product owner
+   IDEA the real ArchFlow editor: app bar, command bar, canvas, inspector
+   PICTURE the live canvas itself (timeline / Gantt / fishbone), editable
+   COLOUR ArchFlow tokens: #F5F7FB ground, #14202C ink, navy #1E4A73, copper milestone, brick for conflict / root cause
+   TYPE Noto Sans TC throughout, monospace for dates
+   LAYOUT laptop: canvas left, 300px inspector right; phone: canvas then inspector */
+:root{color-scheme:light dark;
+--bg:light-dark(#F5F7FB,#12171E);--surf:light-dark(#FFFFFF,#1A212B);--ink:light-dark(#14202C,#E6ECF3);--muted:light-dark(#5C6E82,#9AABBD);
+--line:light-dark(#DCE3EC,#2C3745);--soft:light-dark(#EEF2F7,#222B37);--pri:light-dark(#1E4A73,#6FA3D6);--on-pri:light-dark(#FFFFFF,#0E1620);
+--done:light-dark(#2E7D5B,#5DBB8F);--doing:light-dark(#1F5FA8,#6FA3E6);--todo:light-dark(#9AA6B4,#66768A);--mile:light-dark(#C7832F,#E0A458);
+--fw:light-dark(#497B78,#6FB3AE);--bad:light-dark(#B8321F,#F0705C);--grid:light-dark(#EDF1F6,#1F2731);--wk:light-dark(#F7F9FC,#161C24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:12px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surf);border-bottom:1px solid var(--line);padding:10px max(3vw,16px,env(safe-area-inset-right,0px)) 10px max(3vw,16px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--ink);display:grid;place-items:center}
+.logo i{width:12px;height:12px;border:3px solid var(--mile);border-radius:2px}
+.tag{font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:5px;padding:1px 7px;color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-left:auto;background:var(--soft);border-radius:9px;padding:3px}
+.tabs a{padding:6px 14px;border-radius:7px;text-decoration:none;color:var(--muted);font-weight:500;white-space:nowrap}
+.tabs a[aria-current=page]{background:var(--surf);color:var(--ink);box-shadow:0 1px 2px #0002}
+.cmd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--surf);border-bottom:1px solid var(--line);padding:8px max(3vw,16px)}
+.btn{border:1px solid transparent;background:none;border-radius:7px;padding:6px 11px;min-height:34px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--soft)}.btn:disabled{opacity:.4;cursor:default;background:none}
+.btn.pri{background:var(--pri);color:var(--on-pri);font-weight:500}.btn.pri:hover{filter:brightness(1.1)}
+.btn.line{border-color:var(--line)}.btn.danger{color:var(--bad);border-color:var(--line)}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px;background:var(--surf)}
+.seg button{border:0;background:none;border-radius:6px;padding:4px 12px;min-height:30px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--pri);color:var(--on-pri)}
+.note{font-size:13px;color:var(--muted);margin-left:auto}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 300px;height:calc(100% - 112px);min-height:560px}
+.canvas{position:relative;overflow:auto;background-color:var(--bg);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px}
+.insp{background:var(--surf);border-left:1px solid var(--line);padding:16px;overflow:auto}
+.insp h3{font-size:13px;color:var(--muted);font-weight:500;margin:18px 0 8px}
+.insp h3:first-child{margin-top:0}
+.big{font-size:28px;font-weight:700;line-height:1.1}
+.fld{display:grid;gap:4px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surf);color:var(--ink);width:100%}
+.fld textarea{resize:vertical;min-height:70px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:1px 7px;border-radius:99px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);margin:10px 0 6px}
+.warn{color:var(--bad);font-size:13px;margin:4px 0}
+.ok{color:var(--done);font-size:13px}
+.list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.list li{display:flex;gap:6px;align-items:center}
+.list input{flex:1;font-size:15px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surf)}
+.x{border:0;background:none;cursor:pointer;color:var(--muted);width:30px;height:30px;border-radius:6px}.x:hover{background:var(--soft);color:var(--bad)}
+.help{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:18px}
+kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+/* timeline */
+.tl{position:relative}
+.card{position:absolute;background:var(--surf);border:1px solid var(--line);border-radius:9px;padding:9px 11px;cursor:pointer;box-shadow:0 1px 2px #0001}
+.card.sel{outline:2px solid var(--pri);outline-offset:1px}
+.card b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:52px}
+.card .chip{position:absolute;right:9px;top:10px}
+.card small{display:block;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lanelab{position:absolute;left:16px;font-size:12px;color:var(--muted);font-weight:500}
+/* gantt */
+.gantt{display:grid;grid-template-columns:168px minmax(0,1fr);min-height:100%;background:var(--surf)}
+.gl{border-right:1px solid var(--line);background:var(--surf);position:relative;z-index:1}
+.gl div{height:34px;display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:1px solid var(--grid);cursor:pointer;white-space:nowrap;overflow:hidden}
+.gl div span{overflow:hidden;text-overflow:ellipsis}
+.gl div.h{height:24px;font-size:12px;color:var(--muted);font-weight:500;cursor:default;background:var(--soft)}
+.gl div.hd{height:44px;cursor:default;color:var(--muted);font-size:12px}
+.gl div.sel{background:color-mix(in srgb,var(--pri) 12%,transparent)}
+.gr{overflow-x:auto}
+.gr svg{display:block}
+.gr text{font-size:12px;fill:var(--muted)}
+.bar-g{cursor:grab}.bar-g:active{cursor:grabbing}
+/* fishbone */
+.fb svg{display:block}
+.fb text{font-size:13px;fill:var(--ink)}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover{fill:color-mix(in srgb,var(--pri) 8%,transparent)}
+@media(max-width:860px){.work{grid-template-columns:1fr;height:auto}.canvas{height:62vh;min-height:420px}.insp{border-left:0;border-top:1px solid var(--line)}.note{margin-left:0;flex-basis:100%}}
+@media(max-width:600px){.tabs{margin-left:0}.gantt{grid-template-columns:118px minmax(0,1fr)}.btn .lb{display:none}}
+</style>
+
+<header class="bar">
+  <div class="brand"><span class="logo"><i></i></span>ArchFlow <span class="tag">試作 demo</span></div>
+  <nav class="tabs" aria-label="試作項目">
+    <a href="#gantt" id="tabGantt">專案時程：甘特檢視切換</a>
+    <a href="#fishbone" id="tabFish">魚骨圖</a>
+  </nav>
+</header>
+
+<section id="pGantt" hidden>
+  <div class="cmd">
+    <div class="seg" role="group" aria-label="檢視">
+      <button id="vTl" type="button">時間軸</button><button id="vGt" type="button">甘特</button>
+    </div>
+    <span class="sep"></span>
+    <button class="btn pri" id="gAdd" type="button">＋ <span class="lb">接續任務</span></button>
+    <button class="btn" id="gUndo" type="button" title="復原 Ctrl+Z">↶ <span class="lb">復原</span></button>
+    <button class="btn" id="gRedo" type="button" title="重做 Ctrl+Y">↷ <span class="lb">重做</span></button>
+    <span id="zoomWrap" class="seg" role="group" aria-label="甘特縮放"><button id="zW" type="button">日</button><button id="zM" type="button">週</button></span>
+    <span class="note">兩種檢視共用同一份資料：在任一邊修改，切換後立即反映。</span>
+  </div>
+  <div class="work">
+    <div class="canvas" id="gCanvas"></div>
+    <aside class="insp" id="gInsp" aria-label="屬性"></aside>
+  </div>
+</section>
+
+<section id="pFish" hidden>
+  <div class="cmd">
+    <button class="btn pri" id="fAdd" type="button">＋ <span class="lb">新增原因</span></button>
+    <button class="btn" id="fUndo" type="button" title="復原 Ctrl+Z">↶ <span class="lb">復原</span></button>
+    <button class="btn" id="fRedo" type="button" title="重做 Ctrl+Y">↷ <span class="lb">重做</span></button>
+    <span class="sep"></span>
+    <label style="display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px">分類
+      <select id="fPreset" style="font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surf)">
+        <option value="ad">車用顯示器（6 類）</option><option value="m6">6M（人機料法環測）</option>
+      </select></label>
+    <span class="note">版面自動排列，不需拖曳；範例為 8D 的 D4 根因分析。</span>
+  </div>
+  <div class="work">
+    <div class="canvas fb" id="fCanvas"></div>
+    <aside class="insp" id="fInsp" aria-label="屬性"></aside>
+  </div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const p2=n=>String(n).padStart(2,'0');
+const D=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return null;const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const S=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+p2(t.getUTCMonth()+1)+'-'+p2(t.getUTCDate())};
+const MD=n=>{const t=new Date(n*864e5);return p2(t.getUTCMonth()+1)+'/'+p2(t.getUTCDate())};
+const now=new Date(),TODAY=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/864e5;
+let uidN=100;const uid=p=>p+(++uidN);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- undo helper ---------- */
+const history=(get,set)=>{const past=[],fut=[];return{
+  push(){past.push(JSON.stringify(get()));if(past.length>80)past.shift();fut.length=0},
+  undo(){if(!past.length)return;fut.push(JSON.stringify(get()));set(JSON.parse(past.pop()))},
+  redo(){if(!fut.length)return;past.push(JSON.stringify(get()));set(JSON.parse(fut.pop()))},
+  can(){return[past.length>0,fut.length>0]}}};
+
+/* ================= 專案時程 ================= */
+const STATUS={done:['已完成','--done'],doing:['進行中','--doing'],todo:['未開始','--todo']};
+const LANES={main:'主線：硬體',fw:'分支：韌體'};
+const G={view:'gantt',zoom:'week',sel:null,drag:null,data:{
+  tasks:[
+    {id:'t1',title:'規劃',owner:'專案經理',lane:'main',type:'range',start:'2026-11-16',end:'2026-11-20',status:'done'},
+    {id:'t2',title:'設計',owner:'設計組',lane:'main',type:'range',start:'2026-11-23',end:'2026-12-04',status:'doing'},
+    {id:'t3',title:'開發',owner:'開發組',lane:'main',type:'range',start:'2026-12-07',end:'2026-12-25',status:'todo'},
+    {id:'t4',title:'測試',owner:'測試組',lane:'main',type:'range',start:'2026-12-28',end:'2027-01-08',status:'todo'},
+    {id:'t5',title:'發行',owner:'專案經理',lane:'main',type:'deadline',deadline:'2027-01-14',status:'todo'},
+    {id:'t6',title:'韌體架構',owner:'韌體組',lane:'fw',type:'range',start:'2026-11-30',end:'2026-12-11',status:'doing'},
+    {id:'t7',title:'驅動開發',owner:'韌體組',lane:'fw',type:'range',start:'2026-12-09',end:'2027-01-01',status:'todo'},
+    {id:'t8',title:'整合測試',owner:'韌體組',lane:'fw',type:'none',status:'todo'}],
+  edges:[['t1','t2'],['t2','t3'],['t3','t4'],['t4','t5'],['t2','t6'],['t6','t7'],['t7','t8'],['t8','t5']]}};
+const gh=history(()=>G.data,v=>{G.data=v;if(!task(G.sel))G.sel=null;renderG()});
+const task=id=>G.data.tasks.find(t=>t.id===id);
+const span=t=>{if(t.type==='range'){const a=D(t.start),b=D(t.end);return a!==null&&b!==null&&a<=b?[a,b]:null}if(t.type==='deadline'){const a=D(t.deadline);return a===null?null:[a,a]}return null};
+const conflicts=()=>G.data.edges.filter(([a,b])=>{const A=span(task(a)),B=span(task(b));return A&&B&&B[0]<=A[1]&&task(b).type==='range'});
+const depth=()=>{const c={};G.data.tasks.forEach(t=>c[t.id]=0);for(let i=0;i<G.data.tasks.length;i++)for(const[a,b]of G.data.edges)if(c[b]<c[a]+1)c[b]=c[a]+1;return c};
+const ordered=()=>{const c=depth();return Object.keys(LANES).flatMap(l=>G.data.tasks.filter(t=>t.lane===l).sort((x,y)=>c[x.id]-c[y.id]))};
+const chip=s=>{const[n,v]=STATUS[s];return`<span class="chip" style="background:color-mix(in srgb,var(${v}) 16%,transparent);color:var(${v})"><span class="dot" style="background:var(${v})"></span>${n}</span>`};
+const dateText=t=>t.type==='range'?(t.start&&t.end?`${MD(D(t.start))} → ${MD(D(t.end))}`:'日期未填完'):t.type==='deadline'?`◆ 截止 ${t.deadline?MD(D(t.deadline)):'未填'}`:'尚未設定時間';
+
+function renderTimeline(){
+  const c=depth(),CW=168,CH=98,GAP=58,X0=24,Y0=44,LH=176,pos={};
+  for(const t of G.data.tasks){const lane=Object.keys(LANES).indexOf(t.lane);pos[t.id]={x:X0+c[t.id]*(CW+GAP),y:Y0+lane*LH}}
+  const W=Math.max(...Object.values(pos).map(p=>p.x))+CW+40,H=Y0+LH*2,bad=new Set(conflicts().map(e=>e.join()));
+  let lines='';
+  for(const[a,b]of G.data.edges){const A=pos[a],B=pos[b],x1=A.x+CW,y1=A.y+CH/2,x2=B.x,y2=B.y+CH/2,xm=x2-GAP/2,isBad=bad.has(a+','+b),col=isBad?'var(--bad)':'var(--muted)';
+    const d=y1===y2?`M${x1} ${y1} H${x2-4}`:y2>y1?`M${A.x+CW-26} ${A.y+CH} V${y2} H${x2-4}`:`M${A.x+CW-26} ${A.y} V${y2} H${x2-4}`;
+    lines+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" marker-end="url(#ah${isBad?'b':''})"/>`;
+    const sa=span(task(a)),sb=span(task(b));
+    if(sa&&sb){const n=sb[0]-sa[0],tx=y1===y2?(x1+x2)/2:x2-24,ty=y2;lines+=`<g><rect x="${tx-21}" y="${ty-10}" width="42" height="20" rx="10" fill="var(--surf)" stroke="${col}"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="11" fill="${isBad?'var(--bad)':'var(--ink)'}">${n} 天</text></g>`}}
+  const cards=G.data.tasks.map(t=>{const p=pos[t.id];return`<div class="card${G.sel===t.id?' sel':''}" data-id="${esc(t.id)}" style="left:${p.x}px;top:${p.y}px;width:${CW}px;height:${CH}px;${t.lane!=='main'?'border-left:4px solid var(--fw)':''}">
+    ${chip(t.status)}<b>${t.type==='deadline'?'<span style="color:var(--mile)">◆</span> ':''}${esc(t.title)}</b><small>${esc(t.owner||'未指定負責')}</small><div class="mono" style="color:${t.type==='none'?'var(--muted)':'var(--ink)'}">${esc(dateText(t))}</div></div>`}).join('');
+  const labs=Object.values(LANES).map((n,i)=>`<div class="lanelab" style="top:${Y0+i*LH-24}px">${n}</div>`).join('');
+  $('#gCanvas').innerHTML=`<div class="tl" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" style="position:absolute;inset:0"><defs>${['','b'].map(k=>`<marker id="ah${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k?'var(--bad)':'var(--muted)'}"/></marker>`).join('')}</defs>${lines}</svg>${labs}${cards}</div>`;
+}
+
+function renderGantt(){
+  const rows=ordered(),spans=rows.map(span).filter(Boolean),dw=G.zoom==='day'?22:9,RH=34,HH=44;
+  let a=Math.min(...spans.map(s=>s[0]),TODAY)-3,b=Math.max(...spans.map(s=>s[1]),TODAY)+10;
+  a-=((new Date(a*864e5).getUTCDay()+6)%7);
+  const layout=[];let y=HH;
+  for(const l of Object.keys(LANES)){layout.push({h:1,lane:l,y});y+=24;for(const t of rows.filter(r=>r.lane===l)){layout.push({t,y});y+=RH}}
+  const W=(b-a+1)*dw,H=y+16,X=d=>(d-a)*dw,rowOf={};layout.forEach(r=>{if(r.t)rowOf[r.t.id]=r});
+  let g='';
+  for(let d=a;d<=b;d++){const wd=new Date(d*864e5).getUTCDay(),x=X(d);
+    if(wd===0||wd===6)g+=`<rect x="${x}" y="${HH}" width="${dw}" height="${H-HH}" fill="var(--wk)"/>`;
+    if(wd===1){g+=`<line x1="${x}" x2="${x}" y1="20" y2="${H}" stroke="var(--line)"/>`;g+=`<text x="${x+4}" y="36">${MD(d)}</text>`}
+    else if(G.zoom==='day')g+=`<line x1="${x}" x2="${x}" y1="${HH}" y2="${H}" stroke="var(--grid)"/>`;
+    const t=new Date(d*864e5);if(t.getUTCDate()===1||d===a)g+=`<text x="${x+4}" y="15" style="font-weight:500;fill:var(--ink)">${t.getUTCFullYear()} 年 ${t.getUTCMonth()+1} 月</text>`}
+  g+=`<line x1="0" x2="${W}" y1="${HH}" y2="${HH}" stroke="var(--line)"/>`;
+  for(const r of layout)g+=r.h?`<rect x="0" y="${r.y}" width="${W}" height="24" fill="var(--soft)"/>`:`<line x1="0" x2="${W}" y1="${r.y+RH}" y2="${r.y+RH}" stroke="var(--grid)"/>`;
+  const bad=new Set(conflicts().map(e=>e.join()));
+  for(const[p,s]of G.data.edges){const A=span(task(p)),B=span(task(s));if(!A||!B)continue;
+    const ya=rowOf[p].y+RH/2,yb=rowOf[s].y+RH/2,xe=X(A[1]+1)+(task(p).type==='deadline'?-dw/2+7:0),xs=X(B[0])+(task(s).type==='deadline'?dw/2-7:0),isBad=bad.has(p+','+s),col=isBad?'var(--bad)':'var(--muted)';
+    const d=xs>=xe+14?`M${xe} ${ya} H${xe+7} V${yb} H${xs-2}`:`M${xe} ${ya} H${xe+7} V${yb-(yb>ya?RH/2:-RH/2)} H${xs-9} V${yb} H${xs-2}`;
+    g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.3" marker-end="url(#gh${isBad?'b':''})"/>`}
+  for(const r of layout){if(!r.t)continue;const t=r.t,sp=span(t),cy=r.y+RH/2,sel=G.sel===t.id,v=STATUS[t.status][1];
+    if(!sp){g+=`<g class="unset" data-id="${esc(t.id)}" style="cursor:copy"><rect x="0" y="${r.y}" width="${W}" height="${RH}" fill="transparent"/><text x="${X(TODAY)+8}" y="${cy+4}" style="font-style:italic">未設日期：點這一列的任一天設定開始日（預設 5 天）</text></g>`;continue}
+    if(t.type==='deadline'){const x=X(sp[0])+dw/2;g+=`<g class="bar-g" data-id="${esc(t.id)}" data-m="move"><rect x="${x-14}" y="${r.y}" width="28" height="${RH}" fill="transparent"/><path d="M${x} ${cy-9}L${x+9} ${cy}L${x} ${cy+9}L${x-9} ${cy}z" fill="var(--mile)" stroke="${sel?'var(--pri)':'none'}" stroke-width="2.5"/><text x="${x+14}" y="${cy+4}" style="fill:var(--ink)">${esc(t.title)} ${MD(sp[0])}</text></g>`;continue}
+    const x=X(sp[0]),w=(sp[1]-sp[0]+1)*dw,n=sp[1]-sp[0]+1,lab=`${n} 天`,inside=w>44;
+    g+=`<g class="bar-g" data-id="${esc(t.id)}" data-m="move"><rect x="${x}" y="${cy-10}" width="${w}" height="20" rx="4" fill="var(${v})" ${t.status==='todo'?'fill-opacity=".38"':''} stroke="${sel?'var(--pri)':'none'}" stroke-width="2.5"/>
+      ${t.lane!=='main'?`<rect x="${x}" y="${cy-10}" width="4" height="20" fill="var(--fw)"/>`:''}
+      <text x="${inside?x+8:x+w+6}" y="${cy+4}" style="fill:${inside&&t.status!=='todo'?'#fff':'var(--ink)'};font-weight:500">${lab}</text></g>
+      <rect class="bar-g" data-id="${esc(t.id)}" data-m="l" x="${x-3}" y="${cy-10}" width="8" height="20" fill="transparent" style="cursor:ew-resize"/>
+      <rect class="bar-g" data-id="${esc(t.id)}" data-m="r" x="${x+w-5}" y="${cy-10}" width="8" height="20" fill="transparent" style="cursor:ew-resize"/>`}
+  const tx=X(TODAY)+dw/2;g+=`<line x1="${tx}" x2="${tx}" y1="${HH-4}" y2="${H}" stroke="var(--bad)" stroke-dasharray="3 3"/><text x="${tx+4}" y="${H-6}" style="fill:var(--bad);font-weight:500">今天 ${MD(TODAY)}</text>`;
+  const left=`<div class="hd">任務</div>`+layout.map(r=>r.h?`<div class="h">${LANES[r.lane]}</div>`:`<div data-id="${esc(r.t.id)}" class="${G.sel===r.t.id?'sel':''}"><span class="dot" style="background:var(${STATUS[r.t.status][1]})"></span><span>${esc(r.t.title)}</span></div>`).join('');
+  const keep=$('#gCanvas .gr')?.scrollLeft;
+  $('#gCanvas').innerHTML=`<div class="gantt"><div class="gl">${left}</div><div class="gr"><svg width="${W}" height="${H}"><defs>${['','b'].map(k=>`<marker id="gh${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k?'var(--bad)':'var(--muted)'}"/></marker>`).join('')}</defs>${g}</svg></div></div>`;
+  const gr=$('#gCanvas .gr');if(keep!==undefined)gr.scrollLeft=keep;else gr.scrollLeft=0;
+  G.geo={a,dw};
+}
+
+function renderGInsp(){
+  const t=task(G.sel),el=$('#gInsp');
+  if(!t){
+    const sp=G.data.tasks.map(span).filter(Boolean),a=Math.min(...sp.map(s=>s[0])),b=Math.max(...sp.map(s=>s[1])),cnt={done:0,doing:0,todo:0};G.data.tasks.forEach(x=>cnt[x.status]++);
+    const cf=conflicts(),undated=G.data.tasks.filter(x=>!span(x)),mile=G.data.tasks.filter(x=>x.type==='deadline'&&span(x));
+    el.innerHTML=`<h3>時程總覽</h3><div class="big">${b-a+1} 天</div><div class="mono" style="color:var(--muted)">${S(a)} → ${S(b)}</div>
+      <div class="stack">${Object.keys(cnt).map(k=>`<i style="width:${cnt[k]/G.data.tasks.length*100}%;background:var(${STATUS[k][1]})"></i>`).join('')}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:13px">${Object.keys(cnt).map(k=>`<span><span class="dot" style="background:var(${STATUS[k][1]})"></span> ${STATUS[k][0]} ${cnt[k]}</span>`).join('')}</div>
+      <h3>里程碑</h3>${mile.map(m=>`<div><span style="color:var(--mile)">◆</span> ${esc(m.title)} <span class="mono">${esc(m.deadline)}</span> · 剩 ${D(m.deadline)-TODAY} 天</div>`).join('')||'<div class="ok">無</div>'}
+      <h3>需注意</h3>${cf.map(([p,s])=>`<div class="warn">✕ 「${esc(task(s).title)}」在「${esc(task(p).title)}」結束前就開始（重疊 ${span(task(p))[1]-span(task(s))[0]+1} 天）</div>`).join('')}
+      ${undated.map(u=>`<div class="warn" style="color:var(--mile)">△ 「${esc(u.title)}」尚未設定日期</div>`).join('')}${!cf.length&&!undated.length?'<div class="ok">✓ 沒有日期衝突或未排任務</div>':''}
+      <div class="help">${G.view==='gantt'?'甘特檢視：拖曳色條移動日期，拖曳左右邊緣調整開始／結束；◆ 可拖曳改截止日。':'時間軸檢視：點選任務卡片在右側編輯；連線上的數字是開始日間隔天數。'}<br><kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原，<kbd>Del</kbd> 刪除選取的任務。</div>`;
+    return}
+  const preds=G.data.edges.filter(e=>e[1]===t.id).map(e=>task(e[0]).title),succ=G.data.edges.filter(e=>e[0]===t.id).map(e=>task(e[1]).title);
+  el.innerHTML=`<h3>任務</h3>
+    <label class="fld">名稱<input id="iTitle" value="${esc(t.title)}"></label>
+    <label class="fld">負責<input id="iOwner" value="${esc(t.owner||'')}"></label>
+    <div class="row2"><label class="fld">狀態<select id="iStatus">${Object.keys(STATUS).map(k=>`<option value="${k}"${t.status===k?' selected':''}>${STATUS[k][0]}</option>`).join('')}</select></label>
+    <label class="fld">時間<select id="iType"><option value="range"${t.type==='range'?' selected':''}>日期區間</option><option value="deadline"${t.type==='deadline'?' selected':''}>截止日（里程碑）</option><option value="none"${t.type==='none'?' selected':''}>未設定</option></select></label></div>
+    ${t.type==='range'?`<div class="row2"><label class="fld">開始<input type="date" id="iStart" value="${esc(t.start||'')}"></label><label class="fld">結束<input type="date" id="iEnd" value="${esc(t.end||'')}"></label></div>`:''}
+    ${t.type==='deadline'?`<label class="fld">截止日<input type="date" id="iDead" value="${esc(t.deadline||'')}"></label>`:''}
+    <h3>連線</h3><div style="font-size:13px">前置：${preds.map(esc).join('、')||'無'}<br>後續：${succ.map(esc).join('、')||'無'}</div>
+    <div style="display:flex;gap:8px;margin-top:16px"><button class="btn line" id="iDesel" type="button">完成</button><button class="btn danger" id="iDel" type="button">刪除任務</button></div>`;
+  const on=(id,ev,fn)=>{const n=$('#'+id);if(n)n.addEventListener(ev,fn)};
+  on('iTitle','focus',()=>gh.push());on('iTitle','input',e=>{t.title=e.target.value;renderGCanvas()});
+  on('iOwner','focus',()=>gh.push());on('iOwner','input',e=>{t.owner=e.target.value;renderGCanvas()});
+  on('iStatus','change',e=>{gh.push();t.status=e.target.value;renderG()});
+  on('iType','change',e=>{gh.push();const ty=e.target.value,sp=span(t);t.type=ty;
+    if(ty==='range'&&!span(t)){const s=sp?sp[0]:TODAY;t.start=S(s);t.end=S(s+4)}
+    if(ty==='deadline'&&!span(t))t.deadline=S(sp?sp[1]:TODAY+7);renderG()});
+  for(const[id,k]of[['iStart','start'],['iEnd','end'],['iDead','deadline']])on(id,'change',e=>{gh.push();t[k]=e.target.value;if(t.type==='range'&&D(t.start)>D(t.end))t.end=t.start;renderG()});
+  on('iDesel','click',()=>{G.sel=null;renderG()});on('iDel','click',delTask);
+}
+function delTask(){if(!G.sel)return;gh.push();const id=G.sel,inn=G.data.edges.filter(e=>e[1]===id).map(e=>e[0]),out=G.data.edges.filter(e=>e[0]===id).map(e=>e[1]);
+  G.data.tasks=G.data.tasks.filter(t=>t.id!==id);G.data.edges=G.data.edges.filter(e=>e[0]!==id&&e[1]!==id);
+  for(const a of inn)for(const b of out)if(!G.data.edges.some(e=>e[0]===a&&e[1]===b))G.data.edges.push([a,b]);G.sel=null;renderG()}
+const renderGCanvas=()=>G.view==='gantt'?renderGantt():renderTimeline();
+function renderG(){
+  renderGCanvas();renderGInsp();
+  $('#vTl').setAttribute('aria-pressed',G.view==='timeline');$('#vGt').setAttribute('aria-pressed',G.view==='gantt');
+  $('#zoomWrap').hidden=G.view!=='gantt';$('#zW').setAttribute('aria-pressed',G.zoom==='day');$('#zM').setAttribute('aria-pressed',G.zoom==='week');
+  const[u,r]=gh.can();$('#gUndo').disabled=!u;$('#gRedo').disabled=!r;
+}
+$('#vTl').onclick=()=>{G.view='timeline';renderG()};$('#vGt').onclick=()=>{G.view='gantt';renderG()};
+$('#zW').onclick=()=>{G.zoom='day';renderG()};$('#zM').onclick=()=>{G.zoom='week';renderG()};
+$('#gUndo').onclick=()=>{gh.undo();renderG()};$('#gRedo').onclick=()=>{gh.redo();renderG()};
+$('#gAdd').onclick=()=>{gh.push();const from=task(G.sel)||ordered().filter(t=>t.lane==='main').at(-1),n={id:uid('t'),title:'新任務',owner:'',lane:from.lane,type:'none',status:'todo'};
+  const sp=span(from);if(sp){n.type='range';n.start=S(sp[1]+3);n.end=S(sp[1]+7)}
+  G.data.tasks.push(n);G.data.edges.push([from.id,n.id]);G.sel=n.id;renderG();$('#iTitle')?.select()};
+$('#gCanvas').addEventListener('click',e=>{if(G.justDragged){G.justDragged=false;return}
+  const un=e.target.closest('.unset');if(un&&G.geo){const svg=un.ownerSVGElement.getBoundingClientRect(),d=G.geo.a+Math.floor((e.clientX-svg.left)/G.geo.dw),t=task(un.dataset.id);gh.push();t.type='range';t.start=S(d);t.end=S(d+4);G.sel=t.id;renderG();return}
+  const c=e.target.closest('[data-id]');G.sel=c?c.dataset.id:null;renderG()});
+$('#gCanvas').addEventListener('pointerdown',e=>{const b=e.target.closest('.bar-g');if(!b||!G.geo)return;const t=task(b.dataset.id);
+  G.drag={t,m:b.dataset.m,x0:e.clientX,orig:JSON.stringify(t),moved:false};e.preventDefault()});
+addEventListener('pointermove',e=>{const d=G.drag;if(!d)return;const k=Math.round((e.clientX-d.x0)/G.geo.dw);if(!k&&!d.moved)return;
+  if(!d.moved){gh.push();d.moved=true}const o=JSON.parse(d.orig),t=d.t;
+  if(t.type==='deadline')t.deadline=S(D(o.deadline)+k);
+  else if(d.m==='move'){t.start=S(D(o.start)+k);t.end=S(D(o.end)+k)}
+  else if(d.m==='l')t.start=S(Math.min(D(o.start)+k,D(o.end)));else t.end=S(Math.max(D(o.end)+k,D(o.start)));
+  G.sel=t.id;renderGantt()});
+addEventListener('pointerup',()=>{if(G.drag){if(G.drag.moved){G.justDragged=true;renderG()}G.drag=null}});
+
+/* ================= 魚骨圖 ================= */
+const PRESETS={ad:['電源','訊號／介面','面板／背光','韌體','機構／環境','製程／供應商'],m6:['人員','機器','材料','方法','環境','量測']};
+const SST={open:['待查證','--muted'],out:['已排除','--todo'],root:['確認根因','--bad']};
+const F={sel:null,data:{problem:'低溫（−30 °C）冷啟動時畫面閃爍',preset:'ad',cats:[
+  ['電源',[['背光 Boost 啟動湧浪使 VDD 跌落','root',['湧浪約 1.8 A、持續 3 ms','VDD 最低 2.9 V（規格 3.0 V）']],['VCOM 電壓隨溫度漂移','open',['LDO 溫度係數']],['PMIC 上電順序不符規格','out',[]]]],
+  ['訊號／介面',[['LVDS 共模電壓超出範圍','open',[]],['解串器 PLL 鎖定時間不足','out',['量測 0.8 ms，規格 < 2 ms']],['FPC 阻抗不連續','open',[]]]],
+  ['面板／背光',[['液晶低溫反應時間變長','open',[]],['PWM 頻率與畫面更新產生拍頻','open',['PWM 200 Hz 對 60 Hz']]]],
+  ['韌體',[['初始化時序延遲不足','root',['RESET 後只等 5 ms']],['Gamma 表未依溫度切換','open',[]]]],
+  ['機構／環境',[['冷凝造成 FPC 接觸不良','open',[]],['背框形變壓迫面板','out',[]]]],
+  ['製程／供應商',[['批次間 TFT 漏電差異','open',[]],['ACF 壓合不良','open',[]]]]
+].map(([name,cs])=>({id:uid('c'),name,causes:cs.map(([text,status,subs])=>({id:uid('x'),text,status,subs:subs.map(s=>({id:uid('s'),text:s}))}))}))}};
+const fh=history(()=>F.data,v=>{F.data=v;F.sel=null;renderF()});
+const findCause=id=>{for(const c of F.data.cats){const x=c.causes.find(x=>x.id===id);if(x)return[c,x]}return[]};
+const fit=(s,n)=>s.length>n?s.slice(0,Math.max(1,n-1))+'…':s;
+const charW=ch=>/[\x00-\x7f]/.test(ch)?7.2:13;
+const clip=(s,px)=>{let w=0,o='';for(const ch of s){w+=charW(ch);if(w>px)return o+'…';o+=ch}return o};
+
+function renderFish(){
+  const wrap=$('#fCanvas'),W=Math.max(wrap.clientWidth,1000),cats=F.data.cats,nTop=Math.ceil(cats.length/2),HW=200,M=24;
+  const rowsOf=c=>c.causes.flatMap(x=>[{x,h:28},...x.subs.map(s=>({x,s,h:22}))]);
+  const len=c=>40+rowsOf(c).reduce((a,r)=>a+r.h,0)+12;
+  const top=cats.slice(0,nTop),bot=cats.slice(nTop),LT=Math.max(120,...top.map(len)),LB=Math.max(120,...bot.map(len));
+  const spineY=M+40+LT,H=spineY+LB+40+M,spineEnd=W-M-HW,cols=Math.max(top.length,bot.length,1),colW=(spineEnd-M)/cols;
+  let g=`<line x1="${M}" y1="${spineY}" x2="${spineEnd}" y2="${spineY}" stroke="var(--ink)" stroke-width="3"/><path d="M${spineEnd-2} ${spineY-9}L${spineEnd+12} ${spineY}L${spineEnd-2} ${spineY+9}z" fill="var(--ink)"/>`;
+  const sel=F.sel||{};
+  const bone=(c,j,up)=>{
+    const L=up?LT:LB,ax=M+(j+1)*colW-16,slant=L*.42,ox=ax-slant,oy=up?spineY-L:spineY+L,sgn=up?1:-1,maxW=colW-slant*.15-54;
+    let s=`<line x1="${ox}" y1="${oy}" x2="${ax}" y2="${spineY}" stroke="var(--ink)" stroke-width="2"/>`;
+    const catSel=sel.type==='cat'&&sel.id===c.id,py=up?oy-34:oy+6,lw=Math.min(maxW,Array.from(c.name).reduce((a,ch)=>a+charW(ch),0)+24);
+    s+=`<g data-cat="${esc(c.id)}" style="cursor:pointer"><rect x="${ox-lw/2}" y="${py}" width="${lw}" height="28" rx="6" fill="var(--pri)" stroke="${catSel?'var(--mile)':'none'}" stroke-width="3"/><text x="${ox}" y="${py+19}" text-anchor="middle" style="fill:var(--on-pri);font-weight:700">${esc(clip(c.name,lw-16))}</text></g>
+      <g data-addcat="${esc(c.id)}" style="cursor:pointer"><circle cx="${ox+lw/2+16}" cy="${py+14}" r="12" fill="var(--surf)" stroke="var(--pri)"/><text x="${ox+lw/2+16}" y="${py+19}" text-anchor="middle" style="fill:var(--pri);font-weight:700;font-size:16px">+</text></g>`;
+    let acc=34;
+    for(const r of rowsOf(c)){acc+=r.h;const y=up?oy+acc-6:oy-acc+12,bx=ox+(Math.abs(y-oy)/L)*slant,on=r.s?false:sel.type==='cause'&&sel.id===r.x.id,st=r.x.status;
+      if(r.s){s+=`<text x="${bx-30}" y="${y+4}" text-anchor="end" style="font-size:12px;fill:var(--muted)">${esc(clip('· '+r.s.text,maxW-30))}</text><rect class="hit" data-cause="${esc(r.x.id)}" x="${bx-maxW}" y="${y-10}" width="${maxW}" height="20"/>`;continue}
+      const col=st==='root'?'var(--bad)':st==='out'?'var(--todo)':'var(--ink)';
+      s+=`<line x1="${bx-16}" y1="${y}" x2="${bx}" y2="${y}" stroke="${col}" stroke-width="${st==='root'?2:1.2}"/>
+        ${on?`<rect x="${bx-maxW-4}" y="${y-13}" width="${maxW-10}" height="25" rx="5" fill="color-mix(in srgb,var(--pri) 14%,transparent)" stroke="var(--pri)"/>`:''}
+        ${st==='root'?`<circle cx="${bx-22}" cy="${y}" r="4" fill="var(--bad)"/>`:''}
+        <text x="${bx-(st==='root'?32:22)}" y="${y+5}" text-anchor="end" style="fill:${col};${st==='root'?'font-weight:700;':''}${st==='out'?'text-decoration:line-through;':''}">${esc(clip(r.x.text,maxW-(st==='root'?36:26)))}</text>
+        <rect class="hit" data-cause="${esc(r.x.id)}" x="${bx-maxW}" y="${y-13}" width="${maxW}" height="26" rx="5"/>`}
+    if(!c.causes.length)s+=`<text x="${ox+(up?1:1)*slant*.35-10}" y="${up?oy+60:oy-48}" text-anchor="end" style="fill:var(--muted);font-style:italic">按 + 新增原因</text>`;
+    return s};
+  top.forEach((c,j)=>g+=bone(c,j+(cols-top.length),true));bot.forEach((c,j)=>g+=bone(c,j+(cols-bot.length),false));
+  const lines=[];let cur='';for(const ch of F.data.problem){if(Array.from(cur).reduce((a,c)=>a+charW(c),0)+charW(ch)>HW-36){lines.push(cur);cur=''}cur+=ch}if(cur)lines.push(cur);
+  const shown=lines.slice(0,4),hh=Math.max(84,shown.length*21+36),hx=spineEnd+14,headSel=sel.type==='head';
+  g+=`<g data-head="1" style="cursor:pointer"><rect x="${hx}" y="${spineY-hh/2}" width="${HW-14}" height="${hh}" rx="10" fill="var(--surf)" stroke="${headSel?'var(--pri)':'var(--bad)'}" stroke-width="${headSel?3:2}"/>
+    <text x="${hx+14}" y="${spineY-hh/2+22}" style="font-size:12px;fill:var(--bad);font-weight:700">問題（魚頭）</text>
+    ${shown.map((l,i)=>`<text x="${hx+14}" y="${spineY-hh/2+44+i*21}" style="font-weight:700;font-size:14px">${esc(i===3&&lines.length>4?l.slice(0,-1)+'…':l)}</text>`).join('')}</g>`;
+  wrap.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="魚骨圖：${esc(F.data.problem)}">${g}</svg>`;
+}
+
+function renderFInsp(){
+  const el=$('#fInsp'),sel=F.sel||{},all=F.data.cats.flatMap(c=>c.causes.map(x=>[c,x]));
+  const on=(id,ev,fn)=>{const n=$('#'+id);if(n)n.addEventListener(ev,fn)};
+  if(sel.type==='cause'){const[c,x]=findCause(sel.id);if(!x){F.sel=null;return renderFInsp()}
+    el.innerHTML=`<h3>原因 · ${esc(c.name)}</h3><label class="fld">內容<textarea id="xText" rows="2">${esc(x.text)}</textarea></label>
+      <div class="fld">判定<div class="seg" role="group" aria-label="判定">${Object.keys(SST).map(k=>`<button type="button" data-st="${k}" aria-pressed="${x.status===k}">${SST[k][0]}</button>`).join('')}</div></div>
+      <h3>子原因／證據</h3><ul class="list">${x.subs.map(s=>`<li><input data-sub="${esc(s.id)}" value="${esc(s.text)}" aria-label="子原因"><button class="x" data-delsub="${esc(s.id)}" type="button" aria-label="刪除子原因">✕</button></li>`).join('')}</ul>
+      <button class="btn line" id="xAddSub" type="button" style="margin-top:8px">＋ 子原因</button>
+      <div style="display:flex;gap:8px;margin-top:18px"><button class="btn line" id="xDone" type="button">完成</button><button class="btn danger" id="xDel" type="button">刪除原因</button></div>
+      <div class="help"><kbd>Enter</kbd>（不在輸入框時）在同類別新增下一個原因，<kbd>Del</kbd> 刪除。</div>`;
+    on('xText','focus',()=>fh.push());on('xText','input',e=>{x.text=e.target.value;renderFish()});
+    el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{fh.push();x.status=b.dataset.st;renderF()});
+    el.querySelectorAll('[data-sub]').forEach(i=>{i.onfocus=()=>fh.push();i.oninput=()=>{x.subs.find(s=>s.id===i.dataset.sub).text=i.value;renderFish()}});
+    el.querySelectorAll('[data-delsub]').forEach(b=>b.onclick=()=>{fh.push();x.subs=x.subs.filter(s=>s.id!==b.dataset.delsub);renderF()});
+    on('xAddSub','click',()=>{fh.push();const s={id:uid('s'),text:'新的子原因'};x.subs.push(s);renderF();const i=el.querySelector(`[data-sub="${s.id}"]`);i?.focus();i?.select()});
+    on('xDone','click',()=>{F.sel=null;renderF()});on('xDel','click',delCause);return}
+  if(sel.type==='cat'){const c=F.data.cats.find(c=>c.id===sel.id);
+    el.innerHTML=`<h3>分類</h3><label class="fld">名稱<input id="cName" value="${esc(c.name)}"></label><div style="font-size:13px;color:var(--muted)">${c.causes.length} 個原因</div>
+      <button class="btn pri" id="cAdd" type="button" style="margin-top:12px">＋ 在此分類新增原因</button><div style="margin-top:12px"><button class="btn line" id="cDone" type="button">完成</button></div>`;
+    on('cName','focus',()=>fh.push());on('cName','input',e=>{c.name=e.target.value;renderFish()});on('cAdd','click',()=>addCause(c));on('cDone','click',()=>{F.sel=null;renderF()});return}
+  if(sel.type==='head'){
+    el.innerHTML=`<h3>問題（魚頭）</h3><label class="fld">要分析的問題<textarea id="hText" rows="3">${esc(F.data.problem)}</textarea></label><div style="font-size:13px;color:var(--muted)">寫成可觀察的現象：條件＋症狀，例如「低溫冷啟動時畫面閃爍」。</div><div style="margin-top:12px"><button class="btn line" id="hDone" type="button">完成</button></div>`;
+    on('hText','focus',()=>fh.push());on('hText','input',e=>{F.data.problem=e.target.value;renderFish()});on('hDone','click',()=>{F.sel=null;renderF()});return}
+  const cnt={open:0,out:0,root:0};all.forEach(([,x])=>cnt[x.status]++);
+  el.innerHTML=`<h3>分析狀態</h3><div class="big">${all.length} 個原因</div>
+    <div class="stack">${['root','out','open'].map(k=>`<i style="width:${cnt[k]/Math.max(1,all.length)*100}%;background:var(${SST[k][1]})"></i>`).join('')}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:13px">${['root','out','open'].map(k=>`<span><span class="dot" style="background:var(${SST[k][1]})"></span> ${SST[k][0]} ${cnt[k]}</span>`).join('')}</div>
+    <h3>確認根因（8D D4）</h3>${all.filter(([,x])=>x.status==='root').map(([c,x])=>`<div style="margin-bottom:8px"><b style="color:var(--bad)">● ${esc(x.text)}</b><div style="font-size:13px;color:var(--muted)">${esc(c.name)}${x.subs.length?' · '+x.subs.map(s=>esc(s.text)).join('；'):''}</div></div>`).join('')||'<div style="color:var(--muted)">尚未確認</div>'}
+    <h3>待查證</h3><div style="font-size:13px">${F.data.cats.filter(c=>c.causes.some(x=>x.status==='open')).map(c=>`${esc(c.name)} ${c.causes.filter(x=>x.status==='open').length}`).join('　')||'無'}</div>
+    <div class="help">點魚頭改問題、點藍色分類改名稱、點原因編輯內容與判定；分類旁的 ＋ 直接新增原因。<br><kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原。</div>`;
+}
+function addCause(c){fh.push();const x={id:uid('x'),text:'新的原因',status:'open',subs:[]};c.causes.push(x);F.sel={type:'cause',id:x.id};renderF();const t=$('#xText');t?.focus();t?.select()}
+function delCause(){const[c,x]=findCause(F.sel?.id);if(!x)return;fh.push();c.causes=c.causes.filter(y=>y!==x);F.sel=null;renderF()}
+function renderF(){renderFish();renderFInsp();$('#fPreset').value=F.data.preset;const[u,r]=fh.can();$('#fUndo').disabled=!u;$('#fRedo').disabled=!r}
+$('#fCanvas').addEventListener('click',e=>{const a=e.target.closest('[data-addcat]');if(a)return addCause(F.data.cats.find(c=>c.id===a.dataset.addcat));
+  const k=e.target.closest('[data-cat]'),x=e.target.closest('[data-cause]'),h=e.target.closest('[data-head]');
+  F.sel=x?{type:'cause',id:x.dataset.cause}:k?{type:'cat',id:k.dataset.cat}:h?{type:'head'}:null;renderF()});
+$('#fAdd').onclick=()=>{const s=F.sel||{};const c=s.type==='cat'?F.data.cats.find(c=>c.id===s.id):s.type==='cause'?findCause(s.id)[0]:F.data.cats[0];addCause(c)};
+$('#fUndo').onclick=()=>{fh.undo();renderF()};$('#fRedo').onclick=()=>{fh.redo();renderF()};
+$('#fPreset').onchange=e=>{fh.push();F.data.preset=e.target.value;PRESETS[F.data.preset].forEach((n,i)=>{if(F.data.cats[i])F.data.cats[i].name=n});renderF()};
+new ResizeObserver(()=>{if(!$('#pFish').hidden)renderFish()}).observe($('#fCanvas'));
+
+/* ---------- keys & routing ---------- */
+addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''),fish=!$('#pFish').hidden,z=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z',y=(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y';
+  if(typing&&!z&&!y)return;
+  if(z||y){if(typing)return;e.preventDefault();const h=fish?fh:gh;(y||e.shiftKey)?h.redo():h.undo();fish?renderF():renderG();return}
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();fish?delCause():delTask()}
+  if(e.key==='Enter'&&fish&&F.sel?.type==='cause'){e.preventDefault();addCause(findCause(F.sel.id)[0])}
+  if(e.key==='Escape'){fish?(F.sel=null,renderF()):(G.sel=null,renderG())}});
+function route(){const fish=location.hash==='#fishbone';$('#pGantt').hidden=fish;$('#pFish').hidden=!fish;
+  $('#tabGantt').toggleAttribute('aria-current',!fish);$('#tabFish').toggleAttribute('aria-current',fish);
+  $('#tabGantt').setAttribute('aria-current',fish?'false':'page');$('#tabFish').setAttribute('aria-current',fish?'page':'false');
+  fish?renderF():renderG()}
+addEventListener('hashchange',route);route();
+}
+</script>
