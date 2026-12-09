@@ -8,10 +8,10 @@
 // The shell builds the context menu when it opens; the items are added to it then, with the shell's own
 // classes, before the delete group. Right-clicking a block outside a multi-selection clears it; inside one,
 // the menu works on all selected blocks and the multi-selection is restored when the menu closes.
-let ctxTarget=null;
+let ctxTarget=null,ctxShown=false; // ctxShown: the menu for ctxTarget has been seen open (IS5 fix, see watchContextMenus)
 const CTX_ICONS={cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',paste:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',del:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'};
 function onContextMenu(ev){if(!blockDesign())return;const block=ev.target.closest?.('#blocks .block'),text=ev.target.closest?.('.free-text');
- ctxTarget=block?{kind:'block',id:block.id}:text?{kind:'text',id:text.dataset.textId}:(ev.target===view||ev.target.id==='world')?{kind:'canvas'}:null;
+ ctxShown=false;ctxTarget=block?{kind:'block',id:block.id}:text?{kind:'text',id:text.dataset.textId}:(ev.target===view||ev.target.id==='world')?{kind:'canvas'}:null;
  if(ctxTarget?.kind==='block'&&multi.size>1){if(!multi.has(ctxTarget.id))clearMulti();else ctxTarget.multi=multiIds()}else if(multi.size&&ctxTarget)clearMulti()}
 // The shell closes its menu on Esc, and Esc also clears the selection: run the action first, then close,
 // then put back the selection (and multi-selection) the action left.
@@ -30,7 +30,9 @@ function fillContextMenu(menu){if(menu.dataset.v2fClip||!ctxTarget||!blockDesign
  if(!items.length)return;const sep=document.createElement('div');sep.className='af2-menu-sep v2f-ctx-item';sep.setAttribute('role','separator');
  const before=menu.querySelector('.af2-menu-sep');if(before)before.before(sep,...items);else menu.append(sep,...items);
  for(const x of menu.querySelectorAll('.af2-menu-sep:not(.v2f-ctx-item)')){let n=x.nextElementSibling;while(n&&n.classList.contains('v2f-ctx-hidden'))n=n.nextElementSibling;if(!n||n.classList.contains('af2-menu-sep'))x.classList.add('v2f-ctx-hidden')}}
-function watchContextMenus(){const m=document.querySelector('[role=menu].af2-ctx');if(m)fillContextMenu(m);else if(ctxTarget){const t=ctxTarget;ctxTarget=null;const act=document.activeElement,typing=!!act&&(act.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName));if(t.multi&&!typing&&t.multi.every(id=>model.nodes.some(n=>n.id===id))&&selection?.type==='node'&&t.multi.includes(selection.id))setMulti(t.multi,{quiet:true})}}
+/* 2026-12-09: a right-click also changes the selection, and that DOM change could come before the shell drew its menu; this
+   took the menu for closed, dropped ctxTarget, and the menu opened without 剪下／複製. It is closed only once it was seen open. */
+function watchContextMenus(){const m=document.querySelector('[role=menu].af2-ctx');if(m){ctxShown=true;fillContextMenu(m)}else if(ctxTarget&&ctxShown){ctxShown=false;const t=ctxTarget;ctxTarget=null;const act=document.activeElement,typing=!!act&&(act.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName));if(t.multi&&!typing&&t.multi.every(id=>model.nodes.some(n=>n.id===id))&&selection?.type==='node'&&t.multi.includes(selection.id))setMulti(t.multi,{quiet:true})}}
 // Keyboard: the shell moves only through its own items, so with added items the arrows are handled here.
 function menuKeys(ev){const m=document.querySelector('[role=menu].af2-ctx');if(!m||!m.querySelector('.v2f-ctx-item'))return;const list=[...m.querySelectorAll('[role=menuitem]')].filter(i=>!i.classList.contains('v2f-ctx-hidden')&&!i.disabled),i=list.indexOf(document.activeElement);
  if(['ArrowDown','ArrowUp','Home','End'].includes(ev.key)){ev.preventDefault();ev.stopImmediatePropagation();const n=ev.key==='Home'?0:ev.key==='End'?list.length-1:ev.key==='ArrowDown'?(i+1)%list.length:(i<=0?list.length-1:i-1);list[n]?.focus();return}

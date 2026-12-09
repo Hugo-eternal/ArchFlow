@@ -46,6 +46,17 @@
 | UX18 | 殼層 | 流程圖「選取步驟後直接打字命名」也能用中文輸入法：選取一個步驟時有一個看不見的輸入框接住輸入法的文字（組字時顯示在步驟上），選好字後開啟命名並帶入 | `legacy/patches/53-flow-ime.js` | editor: `.layout` |
 | UX19 | 殼層 | 流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖 | `legacy/patches/54-flow-export.js` | editor: `.layout` |
 | ED1 | 殼層 | EDID Generator 匯入 Intel HEX 更嚴格：資料長度欄位與實際長度不符、位址有空洞、資料超出 64 KB 時都會報錯；延伸位址記錄（02／04）照規格計算位址，不再忽略 | `legacy/patches/55-edid-hex-import.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
+| GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
+| GT6 | 引擎 | 甘特設定存在設計層（刻度，之後的收折）：存檔、開檔、複製設計、自動暫存都保留，不進復原紀錄；預設值不寫入檔案 | `legacy/patches/56b-schedule-gantt-settings.js` | — |
+| IS1 | 引擎 | 新設計類型「魚骨圖」：資料驗證（afFishDiagram）、空白與 8D 範例、起始畫面卡片與新增設計選項；編輯器（iframe）經 window.afFishHost 讀寫目前的魚骨圖 | `legacy/patches/56c-fishbone-core.js` | — |
+| IS1b | 殼層 | 魚骨圖在殼層的位置：編輯時以 iframe 蓋住編輯區（比照流程圖），起始畫面卡片圖示、預覽與範本說明，狀態列顯示魚骨圖與原因數 | `legacy/patches/56d-fishbone-frame.js` | start: `.af2-types`<br>start: `.af2-board .af2-board-stage`<br>editor: `.layout` |
+| IS4 | 殼層 | 魚骨圖的圖示與說明：應用列設計名稱、設計選單、狀態列用魚骨圖示（選單另註「魚骨圖」）；快速鍵清單多一節「魚骨圖」；在魚骨圖編輯器按 ? 也會開快速鍵清單 | `legacy/patches/56e-fishbone-polish.js` | editor: `.af2-crumbs .af2-design-trigger .af2-kind-dot`<br>keys: `[role=dialog].af2-keys .af2-keys-grid section dl` |
+| GT2 | 殼層 | 專案時程甘特檢視（顯示）：工具列「時間軸｜甘特」切換；甘特依主線／分支分組、週（預設）／日縮放、今天線、里程碑、依賴箭頭、衝突與逾期標示、未設日期的任務一列；點選與時間軸、屬性面板同步 | `legacy/patches/57-schedule-gantt.js` | editor: `.af2-cmdbar`<br>editor: `#view` |
+| GT7 | 殼層 | 甘特收折空白期：工具列「收折空白期」開關與門檻（預設 4 週，可調 1–52）；連續沒有任務進行的期間收成斷軸「⋯ N 週」，點一下展開或收起；今天所在的期間不收；拖曳不會落在收折區；匯出與畫面一致並註明 | `legacy/patches/57b-schedule-gantt-fold.js` | editor: `.af2-cmdbar` |
+| GT8 | 殼層 | 甘特分支收折：分支的分組標題列 ▾／▸ 收起整條分支，只剩一列摘要色條（最早開始到最晚結束、任務數與天數）；連到收起分支的箭頭接在摘要列；選取收起分支內的任務時自動展開；存在甘特設定，匯出一致 | `legacy/patches/57c-schedule-gantt-lanes.js` | editor: `#view` |
+| GT3 | 殼層 | 甘特檢視可直接編輯：拖曳色條移動日期、拖左右邊緣改開始／結束、拖 ◆ 改截止日、在未設日期的列點一下設定日期（5 天）；←／→ 移動一天、Shift＋←／→ 改結束日、↑／↓ 選上下一個任務；每次一個復原步驟、Esc 取消拖曳；不推後後續任務 | `legacy/patches/58-schedule-gantt-edit.js` | editor: `#view` |
+| GT4 | 殼層 | 建立專案時程時選擇起始檢視：起始畫面「範本／空白設計」旁加「起始檢視：時間軸｜甘特」（選甘特時預覽改成甘特圖），新增設計對話框加「起始檢視」；建立後就以該檢視開啟，之後隨時切換 | `legacy/patches/59-schedule-start-view.js` | start: `.af2-start-form .af2-step > .af2-seg`<br>start: `.af2-board .af2-board-stage` |
+| GT5 | 引擎 | 甘特檢視時匯出甘特圖：匯出與預覽（PNG／SVG）、複製圖片都輸出甘特圖（標題、任務名稱欄、月份與週、色條、依賴箭頭、里程碑），刻度依目前的週／日；時間軸檢視照舊 | `legacy/patches/59b-schedule-gantt-export.js` | — |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |

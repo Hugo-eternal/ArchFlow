@@ -20,6 +20,7 @@ test('shortcut sheet lists the new shortcuts once', async ({ page }) => {
     expect(names.indexOf('多選與移動')).toBe(names.indexOf('畫布') + 1);
     expect(r.find(([h]) => h === '多選與移動')[1].map(x => x.split('=')[0])).toEqual(['Shift點選', 'Shift拖曳', '←→↑↓', 'ShiftV']);
     expect(names.filter(n => n === '多選與移動').length).toBe(1);
+    await expect.poll(() => f.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true);   // Esc is the sheet's once it has the focus
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
   }

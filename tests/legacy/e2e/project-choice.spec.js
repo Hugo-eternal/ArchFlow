@@ -32,6 +32,8 @@ test('新建 → 建立專案 with a project open: add the design to it, cancel,
   await expect(app.locator('#notice')).toContainText('已在目前專案加入「專案時程設計」');
   // replace: a new project with only the chosen design
   await app.getByRole('button', { name: '新建', exact: true }).click();
+  // the start screen clears the name when it opens (新專案 is the placeholder); typing before that is lost
+  await expect(app.getByRole('textbox', { name: '專案名稱' }).last()).toHaveValue('');
   await app.getByRole('textbox', { name: '專案名稱' }).last().fill('E2E 新專案');
   await app.getByRole('radio', { name: /^流程圖設計/ }).click();
   await app.getByRole('button', { name: '建立專案' }).click();
