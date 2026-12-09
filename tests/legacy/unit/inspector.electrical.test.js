@@ -24,9 +24,10 @@ describe('electrical rules in the diagram check (AC4)', () => {
   beforeEach(async () => { app = await openApp(); await app.page.evaluate(HELPERS); });
   afterEach(async () => { await app?.close(); });
 
-  it('the starter templates have nothing to fix', async () => {
-    const r = await app.eval(async () => { const out = {}; for (const i of ['starter', 0]) { await acCreate(i); out[i] = acIssues(); } return out; });
-    expect(r).toEqual({ starter: {}, 0: {} });
+  // AC5: the automotive template listed 「HV Buck：≈ 3.28 A / 額定 2.5 A（131%）」 (its 24 V LED driver ran from 3V3)
+  it('the templates have nothing to fix, the automotive one included', async () => {
+    const r = await app.eval(async () => { const out = {}; for (const i of ['starter', 0, 1]) { await acCreate(i); out[i] = acIssues(); } return out; });
+    expect(r).toEqual({ starter: {}, 0: {}, 1: {} });
   });
 
   it('a load above the rating is listed with its figures, and a click selects the block', async () => {

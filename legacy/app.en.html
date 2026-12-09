@@ -3264,20 +3264,20 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
    /* v2-fix B: the architecture-design templates (both views share one list; see TEMPLATES below). mixed: the template keeps each pin's own type (power and signal wires side by side) */
    auto_system:{
     mixed:true,pins:'hidden',
-    title:[T('車用顯示器架構','Automotive display architecture'),T('電源：電池 → HV LDO／HV Buck → PMIC、Buck-Boost；影像：車機 → 解串器 → 面板；MCU 以 I2C、PWM 控制。','Power: battery → HV LDO / HV buck → PMIC, buck-boost. Video: head unit → deserializer → panel. MCU on I2C and PWM.')],
+    /* v2-fix AC5: the buck-boost (24 V LED driver) runs from VBAT, not the 3.3 V rail (it was 131 % of the HV buck's 2.5 A); HV LDO rated 150 mA for the 100 mA MCU; the bottom row is 100 px tall (was 110) so the VBAT wire, routed under the HV buck, keeps the template on a 16:9 slide at 1:1 */title:[T('車用顯示器架構','Automotive display architecture'),T('電源：電池 → HV LDO／HV Buck／Buck-Boost，HV Buck → PMIC；影像：車機 → 解串器 → 面板；MCU 以 I2C、PWM 控制。','Power: battery → HV LDO / HV buck / buck-boost, HV buck → PMIC. Video: head unit → deserializer → panel. MCU on I2C and PWM.')],
     nodes:[
      ['host',0,0,160,80,'ext','車機主機','Head unit','eDP／LVDS','eDP / LVDS',[['VIDEO','r',40/80,'out']]],
      ['bat',0,120,160,110,'ext','車用電池','Car battery','12 V 輸入','12 V input',[['OUT','b',80/160,'power']],{v:'12',i:'3'}],
-     ['hvldo',0,270,160,110,'power','HV LDO','HV LDO','常時電源','Always-on',[['VIN','t',80/160,'power'],['OUT','r',70/110,'power']],{v:'3.3',i:'0.1'}],
-     ['hvbuck',260,270,160,110,'power','HV Buck','HV buck','高壓降壓','HV step-down',[['VIN','t',30/160,'power'],['OUT','r',40/110,'power']],{v:'3.3',i:'2.5',eff:'90'}],
+     ['hvldo',0,270,160,100,'power','HV LDO','HV LDO','常時電源','Always-on',[['VIN','t',80/160,'power'],['OUT','r',70/110,'power']],{v:'3.3',i:'0.15'}],
+     ['hvbuck',260,270,160,100,'power','HV Buck','HV buck','高壓降壓','HV step-down',[['VIN','t',30/160,'power'],['OUT','r',40/110,'power']],{v:'3.3',i:'2.5',eff:'90'}],
      ['deser',260,0,160,80,'io','解串器','Deserializer','eDP → LVDS','eDP to LVDS',[['IN','l',40/80,'in'],['LVDS','r',40/80,'out'],['I2C','b',50/160,'io'],['VDD','b',110/160,'power']],{v:'3.3',i:'0.3',hide:1}],
      ['mcu',260,120,160,80,'compute','MCU','MCU','系統控制','System control',[['I2C','t',50/160,'io'],['VDD','l',40/80,'power'],['PWM','r',60/80,'out']],{v:'3.3',i:'0.1',hide:1}],
      ['pmic',500,120,150,110,'power','PMIC','PMIC','LCD 偏壓','LCD bias',[['VIN','l',60/110,'power'],['AVDD','r',30/110,'power'],['AVEE','r',50/110,'power'],['VGH','r',70/110,'power'],['VGL','r',90/110,'power']]],
-     ['bb',500,270,150,110,'power','Buck-Boost','Buck-boost','LED 驅動','LED driver',[['PWM','t',40/150,'in'],['VIN','l',40/110,'power'],['LED+','r',40/110,'power']],{v:'24',i:'0.36',eff:'88'}],
+     ['bb',500,270,150,100,'power','Buck-Boost','Buck-boost','LED 驅動','LED driver',[['PWM','t',40/150,'in'],['VIN','l',40/110,'power'],['LED+','r',40/110,'power']],{v:'24',i:'0.36',eff:'88'}],
      ['lcd',730,0,170,230,'io','LCD 面板','LCD panel','LVDS 輸入','LVDS input',[['LVDS','l',40/230,'in'],['VDD','l',110/230,'power'],['AVDD','l',150/230,'power'],['AVEE','l',170/230,'power'],['VGH','l',190/230,'power'],['VGL','l',210/230,'power']]],
-     ['led',730,270,170,110,'io','LED 背光','LED backlight','LED 燈條','LED strings',[['LED+','l',40/110,'power']],{v:'24',i:'0.36',hide:1}],
+     ['led',730,270,170,100,'io','LED 背光','LED backlight','LED 燈條','LED strings',[['LED+','l',40/110,'power']],{v:'24',i:'0.36',hide:1}],
     ],
-    edges:[['host','VIDEO','deser','IN','eDP / LVDS','bus'],['deser','LVDS','lcd','LVDS','LVDS','bus'],['mcu','I2C','deser','I2C','I2C','signal'],['mcu','PWM','bb','PWM','PWM','signal'],['bat','OUT','hvldo','VIN','VBAT','power'],['bat','OUT','hvbuck','VIN','VBAT','power'],['hvldo','OUT','mcu','VDD','3V3_AON','power'],['hvbuck','OUT','deser','VDD','3V3','power'],['hvbuck','OUT','lcd','VDD','3V3','power'],['hvbuck','OUT','pmic','VIN','3V3','power'],['hvbuck','OUT','bb','VIN','3V3','power'],['pmic','AVDD','lcd','AVDD','AVDD','power'],['pmic','AVEE','lcd','AVEE','AVEE','power'],['pmic','VGH','lcd','VGH','VGH','power'],['pmic','VGL','lcd','VGL','VGL','power'],['bb','LED+','led','LED+','LED+','power']]
+    edges:[['host','VIDEO','deser','IN','eDP / LVDS','bus'],['deser','LVDS','lcd','LVDS','LVDS','bus'],['mcu','I2C','deser','I2C','I2C','signal'],['mcu','PWM','bb','PWM','PWM','signal'],['bat','OUT','hvldo','VIN','VBAT','power'],['bat','OUT','hvbuck','VIN','VBAT','power'],['hvldo','OUT','mcu','VDD','3V3_AON','power'],['hvbuck','OUT','deser','VDD','3V3','power'],['hvbuck','OUT','lcd','VDD','3V3','power'],['hvbuck','OUT','pmic','VIN','3V3','power'],['bat','OUT','bb','VIN','VBAT','power'],['pmic','AVDD','lcd','AVDD','AVDD','power'],['pmic','AVEE','lcd','AVEE','AVEE','power'],['pmic','VGH','lcd','VGH','VGH','power'],['pmic','VGL','lcd','VGL','VGL','power'],['bb','LED+','led','LED+','LED+','power']]
    },
 
 
