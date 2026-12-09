@@ -1,0 +1,295 @@
+{
+  "version": 5,
+  "project": {
+    "name": "Test"
+  },
+  "activeDesignId": "x1x1lpruqu",
+  "designs": [
+    {
+      "id": "x1x1lpruqu",
+      "name": "魚骨圖設計",
+      "type": "fishbone",
+      "diagram": {
+        "nodes": [],
+        "edges": [],
+        "junctions": [],
+        "theme": {
+          "english": "Source Han Sans TC",
+          "chinese": "Source Han Sans TC",
+          "title": 26.6666666667,
+          "subtitle": 14,
+          "label": 11,
+          "metric": 14
+        },
+        "texts": [],
+        "afLinePresets": [],
+        "afGrid": {
+          "version": 1,
+          "size": 10,
+          "show": true,
+          "enabled": false
+        },
+        "afPinLabels": "outside",
+        "afMetrics": "compact",
+        "fishbone": {
+          "problem": "低溫（−30 °C）冷啟動時畫面閃爍",
+          "preset": "ad",
+          "cats": [
+            {
+              "id": "cx5rojslr7r",
+              "name": "電源",
+              "causes": [
+                {
+                  "id": "xx2a7crkucw",
+                  "text": "背光 Boost 啟動湧浪使 VDD 跌落",
+                  "status": "root",
+                  "subs": [
+                    {
+                      "id": "sx1v6ieb9pf",
+                      "text": "湧浪約 1.8 A、持續 3 ms"
+                    },
+                    {
+                      "id": "sxvvt6xs4oz",
+                      "text": "VDD 最低 2.9 V（規格 3.0 V）"
+                    }
+                  ]
+                },
+                {
+                  "id": "xxvti34x1lj",
+                  "text": "VCOM 電壓隨溫度漂移",
+                  "status": "open",
+                  "subs": [
+                    {
+                      "id": "sxqrgm3jarz",
+                      "text": "LDO 溫度係數"
+                    }
+                  ]
+                },
+                {
+                  "id": "xxq5igy7bov",
+                  "text": "PMIC 上電順序不符規格",
+                  "status": "out",
+                  "subs": []
+                }
+              ]
+            },
+            {
+              "id": "cx2jbklvr4a",
+              "name": "訊號／介面",
+              "causes": [
+                {
+                  "id": "xxnzn3dmlm8",
+                  "text": "LVDS 共模電壓超出範圍",
+                  "status": "open",
+                  "subs": []
+                },
+                {
+                  "id": "xx7ghznkj98",
+                  "text": "解串器 PLL 鎖定時間不足",
+                  "status": "out",
+                  "subs": [
+                    {
+                      "id": "sx8z90l37k7",
+                      "text": "量測 0.8 ms，規格 < 2 ms"
+                    }
+                  ]
+                },
+                {
+                  "id": "xxn009zwbai",
+                  "text": "FPC 阻抗不連續",
+                  "status": "open",
+                  "subs": []
+                }
+              ]
+            },
+            {
+              "id": "cxqczv38pu4",
+              "name": "面板／背光",
+              "causes": [
+                {
+                  "id": "xx7rgj82cw2",
+                  "text": "液晶低溫反應時間變長",
+                  "status": "open",
+                  "subs": []
+                },
+                {
+                  "id": "xxub2hv3zr8",
+                  "text": "PWM 頻率與畫面更新產生拍頻",
+                  "status": "open",
+                  "subs": [
+                    {
+                      "id": "sxwhuy9onav",
+                      "text": "PWM 200 Hz 對 60 Hz"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "cxnu86oy4es",
+              "name": "韌體",
+              "causes": [
+                {
+                  "id": "xx1sbdg9cr6",
+                  "text": "初始化時序延遲不足",
+                  "status": "root",
+                  "subs": [
+                    {
+                      "id": "sxe35is11o0",
+                      "text": "RESET 後只等 5 ms"
+                    }
+                  ]
+                },
+                {
+                  "id": "xxoch1owo9k",
+                  "text": "Gamma 表未依溫度切換",
+                  "status": "open",
+                  "subs": []
+                }
+              ]
+            },
+            {
+              "id": "cx7583bdvd5",
+              "name": "機構／環境",
+              "causes": [
+                {
+                  "id": "xx5z4a10rw5",
+                  "text": "冷凝造成 FPC 接觸不良",
+                  "status": "open",
+                  "subs": []
+                },
+                {
+                  "id": "xxllqj6rtjx",
+                  "text": "背框形變壓迫面板",
+                  "status": "out",
+                  "subs": []
+                }
+              ]
+            },
+            {
+              "id": "cxi6s2flt3e",
+              "name": "製程／供應商",
+              "causes": [
+                {
+                  "id": "xx5oqsigprv",
+                  "text": "批次間 TFT 漏電差異",
+                  "status": "open",
+                  "subs": []
+                },
+                {
+                  "id": "xxa96f7dvid",
+                  "text": "ACF 壓合不良",
+                  "status": "open",
+                  "subs": []
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "camera": {
+        "x": 0,
+        "y": 22,
+        "z": 1
+      }
+    }
+  ],
+  "customStyles": [
+    null
+  ],
+  "archflowLocalization": {
+    "locale": "zh-Hant",
+    "bindings": {
+      "nodes": {},
+      "designs": {}
+    },
+    "catalog": {
+      "new": "建立新專案",
+      "lang": "介面語言",
+      "variant": "內建範本",
+      "variants": [
+        "01 / 入門電源樹",
+        "02 / 車用顯示器架構"
+      ],
+      "power": [
+        "01 / 入門方塊圖",
+        "02 / 車用顯示器架構"
+      ],
+      "schedule": [
+        "01 / 產品開發流程",
+        "02 / 工程變更流程"
+      ],
+      "note": "可編輯的架構參考範本。日期與電氣數值預設留白，不代表電路模擬或元件規格。",
+      "templates": "專業範本",
+      "function": [
+        "系統控制器",
+        "主機介面",
+        "資料擷取",
+        "通訊模組",
+        "系統監測",
+        "參考時脈"
+      ],
+      "function2": [
+        "閘道控制器",
+        "感測前端",
+        "訊號處理",
+        "網路介面",
+        "本機儲存",
+        "參考時脈"
+      ],
+      "powerNodes": [
+        "輸入保護",
+        "主電源轉換",
+        "運算電源區",
+        "介面電源區",
+        "類比電源區",
+        "監控模組"
+      ],
+      "powerNodes2": [
+        "輸入保護",
+        "區域電源分配",
+        "主電源區",
+        "隔離電源區",
+        "輔助電源區",
+        "電源監控"
+      ],
+      "tasks": [
+        "需求基準確認",
+        "架構審查",
+        "細部設計",
+        "整合準備",
+        "驗證審查",
+        "發行準備",
+        "文件建置",
+        "文件審查",
+        "交付準備"
+      ],
+      "tasks2": [
+        "變更受理",
+        "影響評估",
+        "實作計畫",
+        "設計更新",
+        "驗證資料",
+        "變更發行",
+        "文件更新",
+        "獨立審查",
+        "交付檢查"
+      ],
+      "fnDesc": "六個模組的平台架構，清楚區分訊號路徑、共用分支與參考時脈。",
+      "powerDesc": "六個方塊的電源區域架構，包含分配、獨立負載與監控，不預設電氣數值。",
+      "scheduleDesc": "九個任務的交付流程，包含審查節點與獨立文件分支，日期由使用者設定。",
+      "home": "讓架構更清晰，讓設計更直覺。",
+      "intro": "在同一個工作台整理功能架構、電源區域與專案時程。選擇設計類型，開始建立第一張設計。",
+      "project": "新專案",
+      "badge": "參考範本",
+      "startExamples": "使用專業範本開始"
+    }
+  },
+  "applicationVersion": "V2.16.11",
+  "wiringMode": "direct-ports",
+  "camera": {
+    "x": 0,
+    "y": 22,
+    "z": 1
+  }
+}

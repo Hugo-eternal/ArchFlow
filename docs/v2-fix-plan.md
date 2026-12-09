@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 IS3 完成**（未發版、未推送）：魚骨圖匯出。對話框在 `legacy/tools/fishbone.html`（`openExport`、`exportSvg`、`csvText`、`copyTable`）；`56d` 在魚骨圖時攔下應用列「匯出」（document 捕捉階段，比 React 早）改開編輯器的對話框，iframe 的 allow 改為 `clipboard-read *; clipboard-write *`；`56c` 的 `afFishHost` 加 `download`（引擎 `downloadBlob`）與 `fileName`。注意：headless Chromium 在 file:// 下把 blob 下載回報為「download」（PNG、含中文檔名的 CSV 都會），真實 Chrome／Edge 正常（使用者先前確認），測試照 export-and-language 的做法記錄 `<a download>` 要求的檔名。快速檢查 patches、locales、pack；E2E fishbone-export（新增）、fishbone-edit、fishbone-start（各兩次）、export-*、flow-export、frame-clipboard、patch-anchors、smoke、shell-ids、schedule-gantt-export、designs-save-reopen、autosave；golden fishbone（新增，跑兩次確認穩定）。**下一步**：完整驗證後推送；之後 IS4 魚骨圖範例與說明（含麵包屑與設計選單圖示）。
 - **2026-12-09 IS2 完整驗證通過並推送 `v2-fix`**（unit＋golden 421、E2E 156，共 316 秒，E2E 4 個 worker；未發版）。**下一步**：IS3 魚骨圖匯出。
 - **2026-12-09 IS2 完成**（未發版、未推送）：魚骨圖編輯器（`legacy/tools/fishbone.html`；`fishSvg(doc, W, ui)` 的 `ui` 控制選取框與 ＋，匯出時不傳）。過程中找到既有 bug：`projectData()`（L555）先 `document.activeElement.blur()`，焦點在 iframe 編輯器時 blur 掉的是 iframe，每 2 秒自動暫存讓魚骨圖與流程圖的輸入框失焦、掉字；L555 改為焦點是 IFRAME 時不 blur。`flow-ime` 第一個測試原本依賴這個 blur（Tab 後流程圖本身開的改名框被關掉，IME 代理才接手），改為期望改名框保持焦點並直接用輸入法輸入。快速檢查 patches、locales、pack；E2E fishbone-edit（新增，含自動暫存掉字的回歸測試：拿掉修正會失敗）、fishbone-start（重複 5 次）、flow-*、seq-*、autosave、designs-save-reopen、patch-anchors、smoke、frame-clipboard、export-and-language；unit core.autosave、io.*、fishbone.io、smoke。改到引擎 `projectData`，推送前完整驗證。**下一步**：IS3 魚骨圖匯出（PNG／SVG＋8D 表格 CSV 與複製表格）。
 - **2026-12-09 E2E 加速**（使用者要求「E2E 流程太久」）：分析上次完整驗證：E2E 152 項合計 1,182 秒（平均 7.8 秒），App iframe 內每個 Playwright 動作 600–800 ms，原因是每次都要讀 3.4 MB 的 `srcdoc` 屬性。`tests/legacy/e2e/helpers.js` 的測試用 `index.html` 副本改用 `document.write` 寫入 iframe（同源、沒有屬性要讀；切換語言時換新的 iframe 元素，因為導到 about:blank 的 iframe 在 file:// 下會變成不同源）；正式 `index.html` 不變，`realFonts`（svg-fonts）照舊用正式檔。結果：一次點擊 650 → 70 ms、開啟 1.6 → 1.0 秒；E2E 595 秒（2 worker）→ 150 秒（4 worker），記憶體峰值 2.5 GB／15 GB（先前的容器重啟不是 4 個 worker 造成，`V2_E2E_WORKERS=2` 不再需要）。變快後有 3 個測試按鍵比 App 移焦點早（context-menu、editor-tools、shortcut-sheet），改為先等焦點。單元測試把固定等待改成「畫面靜止 150 ms」只快 4 秒，未採用。驗證：E2E 全部兩次（154、147 秒）全過；三個改過的測試重複 4 次全過。完整驗證約 5 分鐘（原約 13 分鐘）。**下一步**：IS2 魚骨圖編輯器。
@@ -808,7 +809,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] GT8 分支收折（使用者 2026-12-09 選 E）：分組標題列 ▸／▾ 收起整條分支，只剩一列摘要色條（最早開始到最晚結束、任務數）；連到收起分支的箭頭接在摘要列；選取收起分支內的任務時自動展開；存在甘特設定
 - [x] IS1 魚骨圖設計類型接線：類型 `fishbone` 加入開檔白名單、類型名稱、新增設計選單；起始畫面卡片與圖示（殼層補丁，anchor `start`／`menu`）；存檔、開檔、自動儲存 roundtrip；編輯器頁面放 `legacy/tools/`，以 `@embed` 嵌入（比照 Tool Box）
 - [x] IS2 魚骨圖編輯器：魚頭（問題）、分類（車用顯示器 6 類／6M 範本可切換、可改名）、原因、子原因／證據、判定（待查證／已排除／確認根因）；自動排版；復原／重做；Enter 新增同類原因、Del 刪除；右側整理「確認根因（8D D4）」
-- [ ] IS3 魚骨圖匯出：PNG／SVG（對話框比照 AC3）＋ 8D 表格（分類、原因、子原因／證據、判定；使用者 2026-12-09 決定 CSV 下載與複製表格（貼到 Word／Excel）兩種都做）；golden 快照
+- [x] IS3 魚骨圖匯出：PNG／SVG（對話框比照 AC3）＋ 8D 表格（分類、原因、子原因／證據、判定；使用者 2026-12-09 決定 CSV 下載與複製表格（貼到 Word／Excel）兩種都做）；golden 快照
 - [ ] IS4 魚骨圖範例與說明：範例「低溫冷啟動時畫面閃爍」與空白範本；中英文案；快捷鍵清單
 
 ### 全 App 評審第三輪（使用者 2026-12-09：`/impeccable critique` 全 App 29/40；先做電氣規則檢查，車用範本數值錯了要修正）

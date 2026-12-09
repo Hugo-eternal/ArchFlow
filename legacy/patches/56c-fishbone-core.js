@@ -15,7 +15,8 @@
  * The start screen card is a V1 type card in #startScreen (the shell draws its cards from them, as it does for the
  * flowchart); the new-design dialog gets a 魚骨圖設計 option. The editor runs in an iframe (56d) and uses
  * window.afFishHost: getDoc() → { id, name, doc } of the current fishbone design; change(doc, id) stores an edit (the
- * editor keeps its own undo, as the flowchart editor does) and marks the project unsaved; save() saves the project. */
+ * editor keeps its own undo, as the flowchart editor does) and marks the project unsaved; save() saves the project;
+ * download(blob, name) and fileName() serve the export (IS3). */
 const FISH_PRESETS = {
   ad: () => [tr('電源', 'Power'), tr('訊號／介面', 'Signal / interface'), tr('面板／背光', 'Panel / backlight'), tr('韌體', 'Firmware'), tr('機構／環境', 'Mechanics / environment'), tr('製程／供應商', 'Process / supplier')],
   m6: () => [tr('人員', 'Man'), tr('機器', 'Machine'), tr('材料', 'Material'), tr('方法', 'Method'), tr('環境', 'Environment'), tr('量測', 'Measurement')],
@@ -84,6 +85,12 @@ window.afFishHost = {
     return true;
   },
   save() { document.getElementById('saveProject')?.click(); },
+  // IS3: exports are downloaded the way every other export is; the name is the project's and the design's
+  download(blob, name) { downloadBlob(blob, name); },
+  fileName() {
+    const d = currentDesign(), base = [projectMeta?.name, d?.name].filter(Boolean).join(' - ') || tr('魚骨圖', 'Fishbone');
+    return base.replace(/[\\/:*?"<>|]/g, '_').slice(0, 100);
+  },
 };
 // start screen card (the shell draws its card from this V1 card) and the new-design option
 {

@@ -57,6 +57,29 @@ aside h3:first-child{margin-top:0}
 .help{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;margin-top:18px;line-height:1.7}
 kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff}
 @media(max-width:860px){.work{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
+/* IS3 export dialog: the same layout as the other designs' 匯出與預覽 (options left, live preview right, actions bottom right) */
+#exp{width:min(1040px,94vw);max-height:min(820px,92vh);padding:0;border:0;border-radius:12px;box-shadow:0 18px 48px rgba(20,32,44,.24);color:var(--ink);overflow:hidden}
+#exp::backdrop{background:rgba(20,32,44,.32)}
+#exp[open]{display:flex;flex-direction:column}
+.ex-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;border-bottom:1px solid #E1E7EE}
+.ex-head strong{font-size:16px;font-weight:650}
+.ex-main{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0;flex:1}
+.ex-opts{display:flex;flex-direction:column;gap:18px;padding:18px 20px;overflow:auto;border-right:1px solid #E1E7EE}
+.ex-opts fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:6px}
+.ex-opts legend{padding:0 0 6px;font-size:12.5px;font-weight:600;color:#33414F}
+.ex-opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.ex-opts .ex-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
+.ex-prev{display:flex;flex-direction:column;min-height:0;background:#F3F5F8}
+.ex-prev-head{display:flex;justify-content:space-between;padding:10px 16px;font-size:12.5px;color:var(--muted)}
+.ex-prev-box{flex:1;min-height:320px;overflow:auto;padding:0 16px 16px;display:flex;align-items:flex-start;justify-content:center}
+.ex-prev-box img{max-width:100%;height:auto;background:#fff;box-shadow:0 1px 3px rgba(20,32,44,.15);background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.ex-prev-box table{border-collapse:collapse;background:#fff;font-size:13px;width:100%}
+.ex-prev-box caption{text-align:left;font-weight:600;padding:0 0 8px}
+.ex-prev-box th,.ex-prev-box td{border:1px solid #DCE3EC;padding:5px 8px;text-align:left;vertical-align:top}
+.ex-prev-box th{background:#EEF2F7;font-weight:600}
+.ex-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #E1E7EE}
+.ex-foot .st{margin-right:auto;font-size:13px;color:var(--muted)}
+@media(max-width:760px){.ex-main{grid-template-columns:1fr}.ex-opts{border-right:0;border-bottom:1px solid #E1E7EE}}
 </style>
 </head>
 <body>
@@ -68,12 +91,15 @@ kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-botto
     <button class="btn" id="redo" type="button"></button>
     <span class="sep"></span>
     <label id="presetLabel"><span></span><select id="preset"><option value="ad"></option><option value="m6"></option></select></label>
+    <span class="sep"></span>
+    <button class="btn" id="export" type="button"></button>
   </div>
   <div class="work">
     <div class="canvas" id="canvas" tabindex="0"></div>
     <aside id="side"></aside>
   </div>
 </main>
+<dialog id="exp" aria-labelledby="expTitle"></dialog>
 <script>
 {
 const host = (() => { try { return parent.afFishHost || null; } catch (e) { return null; } })();
@@ -110,9 +136,9 @@ function fishSvg(doc, W, ui = null) {
     let acc = 34;
     for (const r of rowsOf(c)) {
       acc += r.h;
-      const y = up ? oy + acc - 6 : oy - acc + 12, bx = ox + (Math.abs(y - oy) / L) * slant, st = r.x.status;
+      const y = up ? oy + acc - 6 : oy - acc + 12, bx = ox + (Math.abs(y - oy) / L) * slant, st = r.x.status, room = Math.min(maxW, bx - 8);   // never past the left edge
       if (r.s) {
-        s += `<text x="${bx - 30}" y="${y + 4}" text-anchor="end" font-size="12" fill="#5B6B7C">${esc(clip('· ' + (r.s.text || T('（空白）', '(empty)')), maxW - 30))}</text>`;
+        s += `<text x="${bx - 30}" y="${y + 4}" text-anchor="end" font-size="12" fill="#5B6B7C">${esc(clip('· ' + (r.s.text || T('（空白）', '(empty)')), room - 30))}</text>`;
         if (ui) s += `<rect class="hit" data-cause="${esc(r.x.id)}" x="${bx - maxW}" y="${y - 10}" width="${maxW}" height="20"/>`;
         continue;
       }
@@ -121,7 +147,7 @@ function fishSvg(doc, W, ui = null) {
         + (on ? `<rect x="${bx - maxW - 4}" y="${y - 13}" width="${maxW - 10}" height="25" rx="5" fill="rgba(30,74,115,.14)" stroke="#1E4A73"/>` : '')
         + `<line x1="${bx - 16}" y1="${y}" x2="${bx}" y2="${y}" stroke="${col}" stroke-width="${st === 'root' ? 2 : 1.2}"/>`
         + (st === 'root' ? `<circle cx="${bx - 22}" cy="${y}" r="4" fill="#B8321F"/>` : '')
-        + `<text x="${bx - (st === 'root' ? 32 : 22)}" y="${y + 5}" text-anchor="end" fill="${col}"${st === 'root' ? ' font-weight="700"' : ''}${st === 'out' ? ' text-decoration="line-through"' : ''}>${esc(clip(r.x.text || T('（空白）', '(empty)'), maxW - (st === 'root' ? 36 : 26)))}</text>`
+        + `<text x="${bx - (st === 'root' ? 32 : 22)}" y="${y + 5}" text-anchor="end" fill="${col}"${st === 'root' ? ' font-weight="700"' : ''}${st === 'out' ? ' text-decoration="line-through"' : ''}>${esc(clip(r.x.text || T('（空白）', '(empty)'), room - (st === 'root' ? 36 : 26)))}</text>`
         + (ui ? `<rect class="hit" x="${bx - maxW}" y="${y - 13}" width="${maxW}" height="26" rx="5"/>` : '') + '</g>';
     }
     if (!c.causes.length) s += `<text x="${ox + slant * .35 - 10}" y="${up ? oy + 60 : oy - 48}" text-anchor="end" fill="#5B6B7C" font-style="italic">${ui ? T('按 ＋ 新增原因', 'Press ＋ to add a cause') : T('尚無原因', 'No causes yet')}</text>`;
@@ -199,6 +225,7 @@ function renderBar() {
   const o = $('#preset').options;
   o[0].textContent = T('車用顯示器（6 類）', 'Automotive display (6)'); o[1].textContent = T('6M（人機料法環測）', '6M (man, machine, …)');
   $('#preset').value = S.doc?.preset || 'ad';
+  $('#export').textContent = T('匯出', 'Export'); $('#export').title = T('匯出與預覽：PNG、SVG 或 8D 表格', 'Export and preview: PNG, SVG or the 8D table');
 }
 function renderCanvas() {
   if (!S.doc) return;
@@ -279,6 +306,7 @@ $('#undo').addEventListener('click', undo);
 $('#redo').addEventListener('click', redo);
 $('#preset').addEventListener('change', e => setPreset(e.target.value));
 addEventListener('keydown', e => {
+  if ($('#exp').open) return;                                 // the export dialog's own keys (Esc closes it)
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''), mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
   if (mod && key === 's') { e.preventDefault(); host?.save?.(); return; }
   if (mod && (key === 'z' || key === 'y')) {
@@ -291,6 +319,122 @@ addEventListener('keydown', e => {
   if (e.key === 'Enter' && S.sel?.type === 'cause') { e.preventDefault(); addCause(findCause(S.sel.id)[0]); return; }
   if (e.key === 'Enter' && S.sel?.type === 'cat') { e.preventDefault(); addCause(S.doc.cats.find(c => c.id === S.sel.id)); }
 });
+
+/* ---------- export (IS3) ---------- */
+const EXP_KEY = 'archflow-fish-export';
+const expPrefs = () => { const d = { format: 'png', scale: 2, bg: 'white' }; try { return { ...d, ...JSON.parse(localStorage.getItem(EXP_KEY) || '{}') }; } catch (e) { return d; } };
+const expRemember = o => { try { localStorage.setItem(EXP_KEY, JSON.stringify(o)); } catch (e) { /* storage off */ } };
+const today = () => { const t = new Date(); return t.getFullYear() + '/' + String(t.getMonth() + 1).padStart(2, '0') + '/' + String(t.getDate()).padStart(2, '0'); };
+// the picture: the diagram without selection or ＋, under a band with the design name, the counts and the date
+function exportSvg(clear) {
+  const W = 1200, f = fishSvg(S.doc, W), BAND = 64, H = f.height + BAND - 16;
+  const all = S.doc.cats.flatMap(c => c.causes), roots = all.filter(x => x.status === 'root').length;
+  const sub = T(all.length + ' 個原因 · ' + roots + ' 個確認根因 · ', all.length + ' causes · ' + roots + ' root causes · ') + today();
+  const inner = f.svg.slice(f.svg.indexOf('>') + 1, f.svg.lastIndexOf('</svg>'));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Microsoft JhengHei, sans-serif">`
+    + (clear ? '' : `<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`)
+    + `<text x="24" y="34" font-size="18" font-weight="700" fill="#14202C">${esc(S.name || T('魚骨圖', 'Fishbone'))}</text><text x="24" y="54" font-size="12" fill="#5B6B7C">${esc(sub)}</text>`
+    + `<g transform="translate(0,${BAND - 16})">${inner}</g></svg>`;
+  return { svg, width: W, height: H };
+}
+async function toPng(svg, w, h, scale) {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(Error(T('圖片轉換失敗，請改用 SVG。', 'The picture could not be made; use SVG.'))); img.src = url; });
+    const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    if (!blob) throw Error(T('PNG 轉換失敗', 'PNG conversion failed'));
+    return { blob, width: c.width, height: c.height };
+  } finally { URL.revokeObjectURL(url); }
+}
+// the 8D table: one row per cause, in the order of the diagram
+const tableHead = () => [T('分類', 'Category'), T('原因', 'Cause'), T('判定', 'Finding'), T('子原因／證據', 'Sub-causes / evidence')];
+const tableRows = () => S.doc.cats.flatMap(c => c.causes.map(x => [c.name, x.text, STATUS[x.status][0], x.subs.map(s => s.text).filter(Boolean).join(T('；', '; '))]));
+function csvText() {
+  const q = v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const lines = [[T('問題', 'Problem'), S.doc.problem], [], tableHead(), ...tableRows()].map(r => r.map(v => q(String(v ?? ''))).join(','));
+  return '\ufeff' + lines.join('\r\n') + '\r\n';   // the BOM lets Excel read the Chinese text as UTF-8
+}
+const tableHtml = () => `<table><caption>${esc(T('問題：', 'Problem: ') + S.doc.problem)}</caption><thead><tr>${tableHead().map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${tableRows().map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const tableTsv = () => [tableHead(), ...tableRows()].map(r => r.map(v => String(v).replace(/[\t\n\r]+/g, ' ')).join('\t')).join('\n');
+async function copyTable() {
+  const html = tableHtml(), text = tableTsv(), n = tableRows().length;
+  try {
+    if (navigator.clipboard?.write && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+    else await navigator.clipboard.writeText(text);
+  } catch (e) {
+    // the clipboard API is not allowed here: copy a selected table, as a person would
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-9999px;top:0'; box.innerHTML = html; document.body.append(box);
+    const r = document.createRange(); r.selectNodeContents(box); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    const ok = document.execCommand('copy'); sel.removeAllRanges(); box.remove();
+    if (!ok) { expStatus(T('無法使用剪貼簿；請改用「下載 CSV」。', 'The clipboard is not available; use Download CSV instead.')); return false; }
+  }
+  expStatus(T(`已複製表格（${n} 列）；可貼到 Word 或 Excel。`, `Table copied (${n} rows); paste it into Word or Excel.`));
+  return true;
+}
+function expStatus(t) { const el = document.getElementById('expStatus'); if (el) el.textContent = t; }
+let expTicket = 0, expUrl = null;
+function openExport() {
+  if (!S.doc) return;
+  const dlg = $('#exp'), p = expPrefs();
+  const radio = (name, v, label, on) => `<label><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}> ${label}</label>`;
+  dlg.innerHTML = `<div class="ex-head"><strong id="expTitle">${T('匯出與預覽', 'Export and preview')}</strong><button class="x" id="expX" type="button" aria-label="${T('關閉', 'Close')}">✕</button></div>
+    <div class="ex-main"><div class="ex-opts">
+      <fieldset><legend>${T('匯出格式', 'Format')}</legend>${radio('fmt', 'png', T('PNG 圖片', 'PNG picture'), p.format === 'png')}${radio('fmt', 'svg', T('SVG 向量圖', 'SVG vector'), p.format === 'svg')}${radio('fmt', 'csv', T('8D 表格（CSV）', '8D table (CSV)'), p.format === 'csv')}</fieldset>
+      <fieldset id="fsScale"><legend>${T('解析度', 'Resolution')}</legend>${[1, 2, 3].map(k => radio('scale', k, k + '×', +p.scale === k)).join('')}</fieldset>
+      <fieldset id="fsBg"><legend>${T('背景', 'Background')}</legend>${radio('bg', 'white', T('白色', 'White'), p.bg !== 'clear')}${radio('bg', 'clear', T('透明', 'Transparent'), p.bg === 'clear')}</fieldset>
+      <p class="ex-note" id="expNote"></p>
+    </div><div class="ex-prev"><div class="ex-prev-head"><span>${T('匯出預覽', 'Preview')}</span><span id="expSize"></span></div><div class="ex-prev-box"><img id="expImg" alt="${T('匯出預覽', 'Export preview')}" hidden><div id="expTable" hidden></div></div></div></div>
+    <div class="ex-foot"><span class="st" id="expStatus" role="status"></span><button class="btn line" id="expCancel" type="button">${T('取消', 'Cancel')}</button><button class="btn line" id="expCopy" type="button">${T('複製表格', 'Copy table')}</button><button class="btn pri" id="expGo" type="button"></button></div>`;
+  const val = n => dlg.querySelector(`input[name="${n}"]:checked`)?.value;
+  const opts = () => ({ format: val('fmt'), scale: +val('scale') || 2, bg: val('bg') || 'white' });
+  const refresh = async () => {
+    const o = opts(), t = ++expTicket, pic = o.format !== 'csv';
+    expRemember(o);
+    $('#fsScale').hidden = o.format !== 'png'; $('#fsBg').hidden = !pic;
+    $('#expCopy').hidden = pic;
+    $('#expGo').textContent = T('下載 ', 'Download ') + o.format.toUpperCase();
+    $('#expNote').textContent = pic ? T('圖面不含選取框與 ＋；上方加上設計名稱、原因數與日期。', 'The picture has no selection or ＋; the design name, counts and date are on top.')
+      : T('每個原因一列：分類、原因、判定、子原因／證據；第一行是問題。Excel 可直接開啟；「複製表格」可貼到 Word 或 Excel。', 'One row per cause: category, cause, finding, sub-causes / evidence; the first line is the problem. Opens in Excel; Copy table pastes into Word or Excel.');
+    expStatus('');
+    if (expUrl) { URL.revokeObjectURL(expUrl); expUrl = null; }
+    if (!pic) {
+      $('#expImg').hidden = true; $('#expTable').hidden = false; $('#expTable').innerHTML = tableHtml();
+      $('#expSize').textContent = T(tableRows().length + ' 列', tableRows().length + ' rows'); return;
+    }
+    const e = exportSvg(o.bg === 'clear');
+    expUrl = URL.createObjectURL(new Blob([e.svg], { type: 'image/svg+xml;charset=utf-8' }));
+    if (t !== expTicket) return;
+    $('#expTable').hidden = true; $('#expImg').hidden = false; $('#expImg').src = expUrl;
+    const k = o.format === 'png' ? o.scale : 1;
+    $('#expSize').textContent = `${Math.round(e.width * k)} × ${Math.round(e.height * k)} px`;
+  };
+  const go = async () => {
+    const o = opts(), name = host?.fileName?.() || 'fishbone';
+    try {
+      if (o.format === 'csv') { save(new Blob([csvText()], { type: 'text/csv;charset=utf-8' }), name + '.csv'); dlg.close(); say(T('已匯出 8D 表格（CSV）。', 'Exported the 8D table (CSV).')); return; }
+      const e = exportSvg(o.bg === 'clear');
+      if (o.format === 'svg') { save(new Blob([e.svg], { type: 'image/svg+xml' }), name + '.svg'); dlg.close(); say(T('已匯出 SVG。', 'Exported SVG.')); return; }
+      const png = await toPng(e.svg, e.width, e.height, o.scale);
+      save(png.blob, name + '.png'); dlg.close();
+      say(T(`已匯出 PNG（${o.scale}×，${png.width} × ${png.height} px）。`, `Exported PNG (${o.scale}×, ${png.width} × ${png.height} px).`));
+    } catch (err) { expStatus(err.message || String(err)); }
+  };
+  dlg.querySelectorAll('input').forEach(i => i.addEventListener('change', refresh));
+  $('#expX').onclick = $('#expCancel').onclick = () => dlg.close();
+  $('#expCopy').onclick = copyTable;
+  $('#expGo').onclick = go;
+  dlg.showModal();
+  refresh();
+  $('#expGo').focus();
+}
+function save(blob, name) {
+  if (host?.download) { host.download(blob, name); return; }
+  const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500);
+}
+$('#export').addEventListener('click', openExport);
 
 /* ---------- loading ---------- */
 // a design is (re)loaded only when another design is opened or a file replaces it, so its undo starts over
@@ -315,6 +459,7 @@ window.afFishApi = {
   svg: W => fishSvg(S.doc, W || 1200),
   state: () => ({ id: S.id, doc: JSON.parse(JSON.stringify(S.doc)), sel: S.sel, undo: S.past.length, redo: S.future.length }),
   select: sel => { S.sel = sel; fixSel(); renderCanvas(); renderSide(); },
+  openExport, exportSvg: clear => exportSvg(!!clear), csv: csvText, tableTsv, copyTable,
 };
 boot();
 }

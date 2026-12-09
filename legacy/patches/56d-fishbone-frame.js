@@ -13,7 +13,7 @@
  * design through window.afFishHost (56c); when another design is opened or a file is loaded, the page is told to
  * reload. Start screen: the card (drawn by the shell from the V1 card of 56c) gets a fishbone icon; with it chosen the
  * preview is a small fishbone and the template list is replaced by one line saying what 範本 / 空白設計 gives. The status
- * bar says 魚骨圖 and counts the causes. */
+ * bar says 魚骨圖 and counts the causes. IS3: in a fishbone design the top bar's 匯出 opens the editor's export dialog. */
 const FISH_ICON = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h16"/><path d="M18 8.5 22 12l-4 3.5z"/><path d="M6 12 4 8M10 12 8 8M14 12l-2-4M6 12l-2 4M10 12l-2 4M14 12l-2 4"/></svg>';
 const FISH = { last: null };
 const fishStart = () => !document.getElementById('startScreen')?.hidden;
@@ -31,7 +31,7 @@ function fishSync() {
   let frame = document.getElementById('af2-fish-frame');
   if (on && !frame && layout) {
     frame = document.createElement('iframe'); frame.id = 'af2-fish-frame'; frame.className = 'af2-fish-frame';
-    frame.title = tr('魚骨圖編輯器', 'Fishbone editor'); frame.setAttribute('allow', 'clipboard-read; clipboard-write');
+    frame.title = tr('魚骨圖編輯器', 'Fishbone editor'); frame.setAttribute('allow', 'clipboard-read *; clipboard-write *');   // EX1: a srcdoc frame from file:// needs the * form
     FISH.last = { id: activeDesignId, model };
     frame.srcdoc = fishPage();
     layout.append(frame);
@@ -121,4 +121,11 @@ svg.v2f-fpv{font-family:var(--af-ui,inherit)}
   document.addEventListener('af-fish-change', queue);
   queue();
 }
+// IS3: the top bar's 匯出 opens the fishbone editor's own 匯出與預覽 (the shell would open the block-diagram export)
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.af2-appbar .af2-actions button');
+  if (!b || !fishActive() || b.getAttribute('aria-label') !== tr('匯出', 'Export')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  try { document.getElementById('af2-fish-frame')?.contentWindow?.afFishApi?.openExport(); } catch (err) {}
+}, true);
 window.afFishFrame = { sync: fishSync, active: fishActive, page: fishPage };
