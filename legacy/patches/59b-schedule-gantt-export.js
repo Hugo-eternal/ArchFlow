@@ -21,7 +21,7 @@ function gtxFit(s, px) {
 }
 function afGanttSvg(transparent = false) {
   if (!model.nodes.length) throw Error(tr('請先新增任務，再預覽或匯出圖片。', 'Add a task first, then preview or export.'));
-  const c = gtChart({ zoom: GT.zoom, fit: true }), M = 24, NW = 200, TOP = M + 54;
+  const c = gtChart({ zoom: gtZoom(), fit: true }), M = 24, NW = 200, TOP = M + 54;
   const width = M + NW + c.W + M, height = TOP + c.HH + c.H + M;
   const spans = model.nodes.map(gtSpan).filter(Boolean);
   const fmt = n => { const t = new Date(n * 864e5); return t.getUTCFullYear() + '/' + String(t.getUTCMonth() + 1).padStart(2, '0') + '/' + String(t.getUTCDate()).padStart(2, '0'); };

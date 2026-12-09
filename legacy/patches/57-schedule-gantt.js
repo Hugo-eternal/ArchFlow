@@ -21,7 +21,9 @@
  * 依日期比例, 磁吸, 適合畫面, 新增文字), the zoom buttons and the floating selection bar (placed at the timeline card)
  * are hidden while the Gantt chart is shown; the inspector keeps every task action.
  * Dragging to change dates is GT3. window.afGantt: { active(), rows(), zoom(z?), draw() }. */
-const GT = { zoom: 'week', q: 0 };
+const GT = { q: 0 };
+const GT_DW = { day: 22, week: 9, month: 3, quarter: 1 };   // px per day (GT6: month and quarter)
+const gtZoom = () => window.afGanttSettings?.()?.zoom || 'week';
 const GT_COL = { done: '#2E6E62', doing: '#2B5C8A', todo: '#5F6C77', none: '#8794A3', mile: '#9A6A26', bad: '#B8321F', late: '#B26A00', sel: '#1E4A73' };
 const gtDay = s => { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
 const gtToday = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5; };
@@ -55,11 +57,12 @@ const GT_TXT = {
  * today only when it falls inside), lock (GT3: hold the start of the scale) }. */
 function gtChart(opts = {}) {
   const groups = gtRows(), spans = model.nodes.map(gtSpan).filter(Boolean), today = gtToday();
-  const dw = opts.zoom === 'day' ? 22 : 9, RH = 34, GH = 26, HH = 44, sel = opts.sel || null;
+  const zoom = GT_DW[opts.zoom] ? opts.zoom : 'week', dw = GT_DW[zoom], wide = zoom === 'month' || zoom === 'quarter', RH = 34, GH = 26, HH = 44, sel = opts.sel || null;
   let a, b;
   if (opts.fit && spans.length) { a = Math.min(...spans.map(s => s[0])) - 3; b = Math.max(...spans.map(s => s[1])) + Math.max(3, Math.ceil(64 / dw)); }   // room for the last label
-  else { a = spans.length ? Math.min(...spans.map(s => s[0]), today) - 3 : today - 3; b = spans.length ? Math.max(...spans.map(s => s[1]), today) + 10 : today + 28; }
-  a -= (new Date(a * 864e5).getUTCDay() + 6) % 7;
+  else { a = spans.length ? Math.min(...spans.map(s => s[0]), today) - 3 : today - 3; b = spans.length ? Math.max(...spans.map(s => s[1]), today) + Math.max(10, Math.ceil(64 / dw)) : today + Math.max(28, Math.ceil(240 / dw)); }
+  if (wide) { const t = new Date(a * 864e5), m = zoom === 'quarter' ? Math.floor(t.getUTCMonth() / 3) * 3 : t.getUTCMonth(); a = Date.UTC(t.getUTCFullYear(), m, 1) / 864e5; }
+  else a -= (new Date(a * 864e5).getUTCDay() + 6) % 7;
   if (opts.lock) { a = opts.lock.a; b = Math.max(b, opts.lock.b); }   // GT3: the scale holds still under a drag
   const X = d => (d - a) * dw, W = (b - a + 1) * dw, rowY = {};
   let y = 0; const layout = [];
@@ -67,8 +70,16 @@ function gtChart(opts = {}) {
   const H = Math.max(y + 24, opts.minH || 0);
   // header: months and Mondays
   let head = '';
+  const yearLabel = y => tr(y + ' 年', String(y)), tickDay = t => t.getUTCDate() === 1 && (zoom === 'month' || t.getUTCMonth() % 3 === 0);
   for (let d = a; d <= b; d++) {
     const t = new Date(d * 864e5), x = X(d);
+    if (wide) {
+      // month / quarter: years on top, months or quarters below
+      if (tickDay(t)) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/><text x="${x + 4}" y="37" ${GT_TXT.date}>${zoom === 'month' ? tr((t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' })) : 'Q' + (t.getUTCMonth() / 3 + 1)}</text>`;
+      const nextYear = Date.UTC(t.getUTCFullYear() + 1, 0, 1) / 864e5;
+      if ((t.getUTCMonth() === 0 && t.getUTCDate() === 1) || (d === a && (nextYear - a) * dw > 60)) head += `<text x="${x + 4}" y="15" ${GT_TXT.month}>${yearLabel(t.getUTCFullYear())}</text>`;
+      continue;
+    }
     if (t.getUTCDay() === 1) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/><text x="${x + 4}" y="37" ${GT_TXT.date}>${gtMD(d)}</text>`;
     const nextMonth = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / 864e5;
     if (t.getUTCDate() === 1 || (d === a && (nextMonth - a) * dw > 96)) head += `<text x="${x + 4}" y="15" ${GT_TXT.month}>${tr(t.getUTCFullYear() + ' 年 ' + (t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + t.getUTCFullYear())}</text>`;
@@ -76,7 +87,8 @@ function gtChart(opts = {}) {
   // body: weekends, grid, group bands
   let g = '';
   for (let d = a; d <= b; d++) {
-    const wd = new Date(d * 864e5).getUTCDay(), x = X(d);
+    const t = new Date(d * 864e5), wd = t.getUTCDay(), x = X(d);
+    if (wide) { if (tickDay(t)) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#E3E8EF"/>`; continue; }
     if (wd === 0 || wd === 6) g += `<rect x="${x}" y="0" width="${dw}" height="${H}" fill="#F6F8FB"/>`;
     if (wd === 1) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#E3E8EF"/>`;
     else if (opts.zoom === 'day') g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#F0F3F7"/>`;
@@ -130,12 +142,12 @@ function gtDraw() {
   gtSeg();
   if (!on) return;
   const NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
-  const c = gtChart({ zoom: GT.zoom, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
+  const zoom = gtZoom(), c = gtChart({ zoom, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
   const names = c.layout.map(r => r.g ? `<div class="grp" style="height:${c.GH}px">${gtEsc(r.g.name)}</div>`
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
-    <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['week', tr('週', 'Week')], ['day', tr('日', 'Day')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${GT.zoom === z}">${t}</button>`).join('')}</div></div>
+    <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'Day')], ['week', tr('週', 'Week')], ['month', tr('月', 'Month')], ['quarter', tr('季', 'Qtr')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}">${t}</button>`).join('')}</div></div>
     <div class="v2f-gt-head"><svg width="${c.W}" height="${c.HH}">${c.head}</svg></div>
     <div class="v2f-gt-names">${names}</div>
     <div class="v2f-gt-body"><svg width="${c.W}" height="${c.H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${c.defs}</defs>${c.body}</svg></div></div>`;
@@ -154,7 +166,7 @@ function gtBox() {
     box.addEventListener('click', e => {
       e.stopPropagation();
       const z = e.target.closest('[data-zoom]');
-      if (z) { if (GT.zoom !== z.dataset.zoom) { GT.zoom = z.dataset.zoom; delete box.dataset.drawn; gtDraw(); } return; }
+      if (z) { if (gtZoom() !== z.dataset.zoom) { delete box.dataset.drawn; window.afGanttSettings({ zoom: z.dataset.zoom }); gtDraw(); } return; }
       const t = e.target.closest('.v2f-gt-task');
       select(t ? { type: 'node', id: t.dataset.id } : null);
       gtDraw();
@@ -213,7 +225,7 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 .v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.bad};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
 .v2f-gt-body svg{display:block}.v2f-gt-body g.v2f-gt-task{cursor:pointer}
 .v2f-gt-body text{font-size:12px}.v2f-gt-body text.lab{fill:#14202C;font-weight:500}.v2f-gt-body text.in{fill:#fff;font-weight:600}.v2f-gt-body text.unset{fill:#607386;font-style:italic}
-.v2f-gt-zoom button{min-width:40px}`;
+.v2f-gt-zoom button{min-width:0;padding-left:9px;padding-right:9px}`;
   document.head.append(css);
 }
 {
@@ -227,12 +239,13 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
     if (!document.querySelector('.af2-cmdbar .v2f-viewseg') || !!gtActive() !== ('afGantt' in document.documentElement.dataset)) queue();
   }).observe(document.body, { childList: true, subtree: true });
   document.addEventListener('af-schedule-view', queue);
+  document.addEventListener('af-gantt-settings', queue);   // GT6–GT8: scale and folds
   queue();
 }
 window.afGantt = {
   active: gtActive,
   rows: () => gtRows().map(g => ({ lane: g.lane, name: g.name, tasks: g.tasks.map(n => ({ id: n.id, title: n.title, span: gtSpan(n) })) })),
-  zoom(z) { if (z === undefined) return GT.zoom; if (!['week', 'day'].includes(z)) throw Error('unknown zoom: ' + z); GT.zoom = z; const b = gtBox(); if (b) delete b.dataset.drawn; gtDraw(); return z; },
+  zoom(z) { if (z === undefined) return gtZoom(); if (!GT_DW[z]) throw Error('unknown zoom: ' + z); const b = gtBox(); if (b) delete b.dataset.drawn; window.afGanttSettings({ zoom: z }); gtDraw(); return z; },
   setView: gtSetView,
   draw: gtDraw,
 };
