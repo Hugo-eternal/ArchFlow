@@ -30,7 +30,7 @@
 | UX1 | 殼層 | 起始畫面上方列放不下時，先藏標語、再把小工具改成只顯示圖示；「開啟 JSON 專案」「返回編輯」永遠完整可見 | `legacy/patches/41-start-top-fit.js` | start: `.af2-start-top .af2-tool-entry` |
 | UX2 | 殼層 | 有專案開著時按「建立專案」：對話框選「加入目前專案」（新增一張設計）、先儲存再取代、或直接取代；設計名稱旁多一個「＋ 新增設計」 | `legacy/patches/42-project-choice.js` | editor: `.af2-crumbs .af2-design-trigger` |
 | AC1 | 殼層 | 起始畫面顯示時，被蓋住的編輯器上方列、工具列與狀態列設為 inert：Tab 與螢幕閱讀器不再走進 25 個看不見的按鈕 | `legacy/patches/42-start-inert.js` | start: `#af2-layer .af2-start`<br>start: `#af2-appbar`<br>start: `#af2-cmdbar` |
-| UX3 | 殼層 | 編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的三個小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到 | `legacy/patches/43-editor-tools.js` | editor: `.af2-appbar .af2-actions`<br>start: `.af2-start-top .af2-tool-entry` |
+| UX3 | 殼層 | 編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到 | `legacy/patches/43-editor-tools.js` | editor: `.af2-appbar .af2-actions`<br>start: `.af2-start-top .af2-tool-entry` |
 | UX4 | 引擎 | 架構圖怎麼連線一看就懂：滑過或選取方塊時接點加上外圈；有兩個以上方塊但還沒有線路時，畫布上方提示「從接點拖曳到另一個接點」（可關閉，連出第一條線後不再出現）；接點提示文字寫明連線方式 | `legacy/patches/44-wire-hint.js` | — |
 | UX6 | 殼層 | 流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」 | `legacy/patches/45-flow-images.js` | editor: `.layout` |
 | UX8 | 引擎 | 架構圖匯出對話框：「預覽輸出」與匯出結果移到底部按鈕列，不必捲動就看得到；匯出後顯示「已匯出…」 | `legacy/patches/46-export-foot.js` | — |
@@ -76,7 +76,7 @@
 | SF9 | 引擎 | 緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟） | `legacy/patches/86-compact-arrange.js` | — |
 | BD3 | 引擎 | 方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟） | `legacy/patches/87-block-pins.js` | — |
 | FB2 | 引擎 | 實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉）；整張圖用同尺寸頁面或原始大小（CR14） | `legacy/patches/88-slide-export-guard.js` | — |
-| TB1 | 殼層 | Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13） | `legacy/patches/89-toolbox.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
+| TB1 | 殼層 | Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13） | `legacy/patches/89-toolbox.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
 | LM1 | 引擎 | LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd | `legacy/patches/90-lcd-module.js` | — |
 | LM2 | 引擎 | LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊） | `legacy/patches/91-lcd-drivers.js` | — |
 | LM3 | 引擎 | LCD 模組：合併一條 FPC（電源共用、LVDS 依 IC 編號）、LVDS 2 Port（Odd／Even）、Cascade SYNC 連線 | `legacy/patches/92-lcd-fpc-lvds.js` | — |

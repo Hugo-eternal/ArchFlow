@@ -1,12 +1,13 @@
 /**
  * @patch TB1
- * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
+ * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
  * @layer shell
  * @anchor start .af2-tools-home .af2-tool-tile
  * @anchor start .af2-start-top .af2-tool-entry
  * @embed PCB_TRACE_HTML legacy/tools/pcb-trace-width.html
  * @embed DIVIDER_HTML legacy/tools/resistor-divider.html
  * @embed UNIT_HTML legacy/tools/unit-converter.html
+ * @embed DELAY_HTML legacy/tools/delay-softstart.html
  */
 // The toolbox is one tool window (the shell's .af2-tool-scrim / .af2-tooldlg classes). Its title bar holds the name
 // "Tool Box" (English in both languages, like the other tools), one tab per app (icon + name, ←/→ to move) and ×;
@@ -24,6 +25,9 @@ const TOOLBOX_APPS = [
   { id: 'units', name: ['單位換算', 'Unit converter'], desc: ['mil／mm、銅厚 oz／µm、截面積與 AWG、°C／°F', 'mil / mm, copper oz / µm, cross-section and AWG, °C / °F'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v8H3z"/><path d="M7 8v3"/><path d="M11 8v4"/><path d="M15 8v3"/><path d="M19 8v4"/></svg>',
     html: () => UNIT_HTML },
+  { id: 'delay-softstart', name: ['RC 延遲／軟啟動計算', 'RC delay / soft-start'], desc: ['EN／RESET 的 RC 延遲（含公差與門檻）、Load switch 軟啟動的湧浪電流與開關能量', 'EN / RESET RC delays with tolerances and thresholds; load-switch soft-start inrush and switch energy'],
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19c3 0 5-11 18-13"/><path d="M3 11h18" stroke-dasharray="2 3"/></svg>',
+    html: () => DELAY_HTML },
 ];
 const TOOLBOX = { name: ['Tool Box', 'Tool Box'], desc: ['小應用合集：PCB 線寬、電阻分壓等', 'Small apps: PCB trace width, resistor divider and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬、電阻分壓與回授計算。', 'Small calculators and helpers in one place, such as PCB trace width and resistor dividers.'] };
 const TOOLBOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/><path d="M10 12v2h4v-2"/></svg>';
