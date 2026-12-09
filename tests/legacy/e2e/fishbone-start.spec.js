@@ -14,6 +14,10 @@ test('start screen: the fishbone card, its preview and what 範本 / 空白設�
   await card.click();
   await expect(card).toHaveAttribute('aria-checked', 'true');
   await expect(app.locator('.af2-board-stage svg.v2f-fpv')).toBeVisible();
+  // IS5: the last card (used least), and the preview is drawn in like the others
+  await expect(app.locator('.af2-types .af2-type').last()).toHaveAttribute('data-kind', 'fishbone');
+  await expect(app.locator('.af2-board-stage svg.v2f-fpv .v2f-fpv-draw')).toHaveCount(5);
+  expect(await app.locator('.af2-board-stage svg.v2f-fpv .v2f-fpv-in').first().evaluate(e => getComputedStyle(e).animationName)).toBe('v2f-fpv-in');
   await expect(note).toContainText('8D 根因分析');
   await expect(app.locator('.af2-start-form .af2-choices')).toBeHidden();
   await app.getByRole('radio', { name: '空白設計' }).click();

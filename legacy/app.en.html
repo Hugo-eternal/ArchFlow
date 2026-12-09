@@ -12340,6 +12340,16 @@ window.afFishHost = {
     l.querySelector('.description').textContent = tr('問題的可能原因依分類整理，標出確認的根因；例如 8D 報告的根因分析。', 'Possible causes of a problem by category, with the confirmed root causes; for example the root-cause step of an 8D report.');
     fs.insertBefore(l, fs.querySelector('input[value=both]')?.closest('label') || null);
   }
+  // the last card (user 2026-12-09: 魚骨圖放在流程圖後面，最後，較少用): the shell adds its power-sequence and flowchart
+  // cards after this runs, so keep ours after the last of them
+  const fishLast = () => {
+    const f = document.querySelector('#startScreen fieldset'), mine = f?.querySelector('input[value=fishbone]')?.closest('label');
+    const cards = f ? [...f.querySelectorAll('label.type-card')].filter(x => !x.querySelector('input[value=both]')) : [];
+    const last = cards.at(-1);
+    if (mine && last && last !== mine) last.after(mine);
+  };
+  fishLast();
+  if (fs) new MutationObserver(fishLast).observe(fs, { childList: true });
   const addOption = () => {
     const s = document.getElementById('managedDesignType');
     if (!s || s.querySelector('option[value=fishbone]')) return;
@@ -12366,7 +12376,7 @@ const FISH_HTML="\u003c!doctype html>\n\u003chtml lang=\"zh-Hant\">\n\u003chead>
  * fills .layout in an iframe (the toolbar, panels and canvas underneath are hidden). The page reads and writes the
  * design through window.afFishHost (56c); when another design is opened or a file is loaded, the page is told to
  * reload. Start screen: the card (drawn by the shell from the V1 card of 56c) gets a fishbone icon; with it chosen the
- * preview is a small fishbone and the template list is replaced by one line saying what 範本 / 空白設計 gives. The status
+ * preview is a small fishbone, drawn in like the shell's own previews (IS5), and the template list is replaced by one line saying what 範本 / 空白設計 gives. The status
  * bar says 魚骨圖 and counts the causes. IS3: in a fishbone design the top bar's 匯出 opens the editor's export dialog. */
 const FISH_ICON = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h16"/><path d="M18 8.5 22 12l-4 3.5z"/><path d="M6 12 4 8M10 12 8 8M14 12l-2-4M6 12l-2 4M10 12l-2 4M14 12l-2 4"/></svg>';
 const FISH = { last: null };
@@ -12431,20 +12441,23 @@ function fishStartScreen() {
   }
 }
 function fishPreviewSvg() {
+  // drawn in like the shell's own previews: the spine, the bones one by one, the category labels, the causes, the head
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 530 360'); svg.setAttribute('class', 'af2-schematic v2f-fpv');
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', tr('魚骨圖預覽：問題在右，原因依分類排在左側的骨幹上', 'Fishbone preview: the problem on the right, causes by category on the bones'));
   const cats = [[tr('電源', 'Power'), 130, true], [tr('訊號', 'Signal'), 270, true], [tr('韌體', 'Firmware'), 130, false], [tr('機構', 'Mechanics'), 270, false]];
-  let s = '<line x1="30" y1="180" x2="390" y2="180" class="v2f-fpv-spine"/><path d="M388 171L402 180L388 189z" class="v2f-fpv-arrow"/>';
+  const d = ms => `style="--d:${ms}ms"`;
+  let s = `<line x1="30" y1="180" x2="390" y2="180" pathLength="1" class="v2f-fpv-spine v2f-fpv-draw" ${d(0)}/><path d="M388 171L402 180L388 189z" class="v2f-fpv-arrow v2f-fpv-in" ${d(380)}/>`;
   cats.forEach(([name, x, up], i) => {
-    const oy = up ? 70 : 290, ox = x - 50;
-    s += `<line x1="${ox}" y1="${oy}" x2="${x}" y2="180" class="v2f-fpv-bone"/><rect x="${ox - 36}" y="${up ? oy - 26 : oy + 4}" width="72" height="22" rx="5" class="v2f-fpv-cat"/><text x="${ox}" y="${up ? oy - 11 : oy + 19}" text-anchor="middle" class="v2f-fpv-cat-t">${name}</text>`;
+    const oy = up ? 70 : 290, ox = x - 50, t = 260 + i * 110;
+    s += `<line x1="${x}" y1="180" x2="${ox}" y2="${oy}" pathLength="1" class="v2f-fpv-bone v2f-fpv-draw" ${d(t)}/>`
+      + `<g class="v2f-fpv-in" ${d(t + 220)}><rect x="${ox - 36}" y="${up ? oy - 26 : oy + 4}" width="72" height="22" rx="5" class="v2f-fpv-cat"/><text x="${ox}" y="${up ? oy - 11 : oy + 19}" text-anchor="middle" class="v2f-fpv-cat-t">${name}</text></g>`;
     for (let k = 0; k < 2; k++) {
       const y = up ? 105 + k * 34 : 255 - k * 34, bx = ox + (Math.abs(y - oy) / 110) * 50, root = i === 0 && k === 0;
-      s += `<line x1="${bx - 14}" y1="${y}" x2="${bx}" y2="${y}" class="${root ? 'v2f-fpv-root' : 'v2f-fpv-c'}"/><rect x="${bx - 72}" y="${y - 5}" width="52" height="8" rx="4" class="${root ? 'v2f-fpv-rootbar' : 'v2f-fpv-bar'}"/>`;
+      s += `<g class="v2f-fpv-in" ${d(t + 320 + k * 90)}><line x1="${bx - 14}" y1="${y}" x2="${bx}" y2="${y}" class="${root ? 'v2f-fpv-root' : 'v2f-fpv-c'}"/><rect x="${bx - 72}" y="${y - 5}" width="52" height="8" rx="4" class="${root ? 'v2f-fpv-rootbar' : 'v2f-fpv-bar'}"/></g>`;
     }
   });
-  s += `<rect x="408" y="140" width="100" height="80" rx="9" class="v2f-fpv-head"/><text x="420" y="163" class="v2f-fpv-head-l">${tr('問題', 'Problem')}</text><rect x="420" y="176" width="76" height="8" rx="4" class="v2f-fpv-bar"/><rect x="420" y="192" width="52" height="8" rx="4" class="v2f-fpv-bar"/>`;
+  s += `<g class="v2f-fpv-in" ${d(980)}><rect x="408" y="140" width="100" height="80" rx="9" class="v2f-fpv-head"/><text x="420" y="163" class="v2f-fpv-head-l">${tr('問題', 'Problem')}</text><rect x="420" y="176" width="76" height="8" rx="4" class="v2f-fpv-bar"/><rect x="420" y="192" width="52" height="8" rx="4" class="v2f-fpv-bar"/></g>`;
   svg.innerHTML = s;
   return svg;
 }
@@ -12465,7 +12478,12 @@ svg.v2f-fpv{font-family:var(--af-ui,inherit)}
 .v2f-fpv-cat{fill:#1E4A73}.v2f-fpv-cat-t{font-size:11.5px;font-weight:700;fill:#fff}
 .v2f-fpv-c{stroke:#14202C;stroke-width:1.2}.v2f-fpv-root{stroke:#B8321F;stroke-width:2}
 .v2f-fpv-bar{fill:#C9D2DB}.v2f-fpv-rootbar{fill:#B8321F}
-.v2f-fpv-head{fill:#fff;stroke:#B8321F;stroke-width:2}.v2f-fpv-head-l{font-size:11px;font-weight:700;fill:#B8321F}`;
+.v2f-fpv-head{fill:#fff;stroke:#B8321F;stroke-width:2}.v2f-fpv-head-l{font-size:11px;font-weight:700;fill:#B8321F}
+.v2f-fpv-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:v2f-fpv-draw .5s ease-out forwards;animation-delay:var(--d)}
+.v2f-fpv-in{opacity:0;animation:v2f-fpv-in .4s ease-out forwards;animation-delay:var(--d)}
+@keyframes v2f-fpv-draw{to{stroke-dashoffset:0}}
+@keyframes v2f-fpv-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@media (prefers-reduced-motion:reduce){.v2f-fpv-draw{animation:none;stroke-dashoffset:0}.v2f-fpv-in{animation:none;opacity:1}}`;
   document.head.append(css);
 }
 {

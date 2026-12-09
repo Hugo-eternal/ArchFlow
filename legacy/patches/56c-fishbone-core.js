@@ -104,6 +104,16 @@ window.afFishHost = {
     l.querySelector('.description').textContent = tr('問題的可能原因依分類整理，標出確認的根因；例如 8D 報告的根因分析。', 'Possible causes of a problem by category, with the confirmed root causes; for example the root-cause step of an 8D report.');
     fs.insertBefore(l, fs.querySelector('input[value=both]')?.closest('label') || null);
   }
+  // the last card (user 2026-12-09: 魚骨圖放在流程圖後面，最後，較少用): the shell adds its power-sequence and flowchart
+  // cards after this runs, so keep ours after the last of them
+  const fishLast = () => {
+    const f = document.querySelector('#startScreen fieldset'), mine = f?.querySelector('input[value=fishbone]')?.closest('label');
+    const cards = f ? [...f.querySelectorAll('label.type-card')].filter(x => !x.querySelector('input[value=both]')) : [];
+    const last = cards.at(-1);
+    if (mine && last && last !== mine) last.after(mine);
+  };
+  fishLast();
+  if (fs) new MutationObserver(fishLast).observe(fs, { childList: true });
   const addOption = () => {
     const s = document.getElementById('managedDesignType');
     if (!s || s.querySelector('option[value=fishbone]')) return;
