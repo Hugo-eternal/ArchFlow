@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 AC3 完成**（併入 V2.16.10，PR #13 未合併）：四種設計的匯出一致——標題「匯出與預覽」；架構圖、專案時程、流程圖頁尾右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×；架構圖匯出裡 4 個改設計的按鈕移除（推翻 UX7），改為連結到「版面與字體」，那裡新增「方塊大小」列（緊湊化全部方塊、縮小方塊間距），「整張圖文字比例」等列移進內容區；時程「重新預覽」移除、預覽區改 `min(52vh,560px)`（1024 × 768 不捲動）；上電時序只改標題（`47b-export-consistent.js`，FRAME_SRC_FIXES）。黃金檔沒有變動。快速檢查 patches、locales、pack；unit arrange.compact、metrics.compact、slide.frame、export.legend、vendor、schedule.ui；golden flowchart、schedule、sequence；E2E export-consistent（新增）、export-*、flow-*、schedule-*、seq-*、slide-*、svg-fonts、text-contrast、audit-p3、toolbox*、patch-anchors、frame-clipboard、smoke、narrow-window、type-scale、target-size、focus-ring、contrast-fixes、designs-save-reopen、terms。`#readability` 關閉時清 `afSlideActDone`（L10428）已無作用但無害，未刪。下一步：完整驗證、推送、更新 PR #13 說明；評審第二輪其餘 P2（上方應用列優先順序、檢視切換位置、起始畫面選擇過多）未排入。
 - **2026-12-09 AC1–AC2 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 131，約 2.2＋4.0 分鐘；未發版，PR #13 會一併帶入）。**下一步**：AC3 四種設計的匯出一致——範圍要使用者先決定：架構圖匯出內 4 個會改設計的按鈕（UX7 加的說明）要不要移出、架構圖預設解析度 1×→2×、主要按鈕一律「下載 PNG／SVG…」並放右下＋取消、時程匯出按鈕移到頁尾；上電時序的對話框是殼層原始碼（只能用 FRAME_SRC_FIXES 改壓縮後程式），建議只改用詞不搬版面。
 - **2026-12-09 AC2 完成**（未發版）：主要工具列按鈕懸停保持白字與白色圖示（引擎 L4744，同一行加規則；原因是 L5073 `.af2-tool:hover` 的 `color … !important` 與 L4737 的 svg 規則權重較高），1.7:1 → 8.8:1；專案時程左欄日期 `.navigator .schedule-navdate`（L127）10.5 px #74859d → 11 px #607386（4.7:1，1024／1440 都不換行）；上電時序表提示 `.tbl-hint` 改用 `--muted`（新補丁 `49b-seq-hint-contrast.js`，`FRAME_SRC_FIXES`），2.6:1 → 5.0:1。未做：起始畫面字級（21／14.5／13.5／12.5 px，屬起始畫面版面，這次未排入）。快速檢查 patches、locales、pack；unit vendor（樣式表也套用修正後比對）、schedule.ui；golden sequence、schedule；E2E contrast-fixes（新增）、text-contrast、type-scale、target-size、focus-ring、seq-*、schedule-*、frame-clipboard、patch-anchors、create-and-wire、selbar*、floating-overlap、narrow-window、smoke、keyboard-canvas、add-block-place、export-unify（33 項）。下一項 AC3（先給使用者確認範圍）。
 - **2026-12-09 AC1 完成**（未發版）：全 App 評審第二輪（28/40，報告存在 `.impeccable/critique/`）P1：起始畫面時 `#af2-appbar`、`#af2-cmdbar`、`#af2-status` 等設為 inert（新補丁 `42-start-inert.js`，殼層；只釋放自己設的，與 Tool Box 的 inert 不互相干擾）。Tab 現在只在起始畫面內循環。未做：起始頂列在 DOM 裡仍排在表單之後（React 殼層的節點不搬動）；範本清單第 3 項以後在頁尾下方（P2 起始畫面，未排入）。快速檢查 patches、locales、pack；E2E start-inert（新增）、toolbox（inert 斷言改為排除起始畫面的）及 start-*、toolbox*、gamma-*、editor-tools、narrow-window、patch-anchors、project-choice、shell-ids、smoke、designs-save-reopen、autosave*、keyboard-canvas、focus-ring、shortcut-sheet、create-and-wire、tools、audit-p3、status-notice、tips-*（50 項）。下一項 AC2。
@@ -768,7 +769,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### 全 App 評審第二輪（使用者 2026-12-09：`/impeccable critique` 全 App 28/40；先做可及性與實際缺陷，前 3 項；起始畫面上方工具圖示維持現狀）
 - [x] AC1 起始畫面顯示時，被蓋住的編輯器上方列與工具列設為 inert（Tab 不再走進 25 個看不見的按鈕）
 - [x] AC2 對比與字級：主要工具列按鈕懸停時保持白字；專案時程左欄日期 11 px＋hint-ink；上電時序表提示改用 muted
-- [ ] AC3 四種設計的匯出對話框一致（範圍與做法先給使用者確認：會推翻 UX7／UX9 的部分決定並更新黃金檔）
+- [x] AC3 四種設計的匯出對話框一致（使用者選：統一頁尾與用詞；架構圖匯出裡改設計的按鈕移到「版面與字體」；併入 V2.16.10）
 
 ### 全工具評審修正（使用者 2026-12-08：`/impeccable critique` 全工具 25/40；先處理遺失資料與迷路，21 項全做，schedule 黃金檔允許更新）
 - [x] UX1 起始畫面上方列不裁切（S1）

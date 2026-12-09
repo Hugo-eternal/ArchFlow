@@ -30,7 +30,7 @@ test('export dialog: preview and size follow the options; a transparent 3× PNG 
   s = await st();
   expect(s.svg).not.toMatch(/<svg[^>]*>\s*<rect[^>]*fill="#fff"/);
   expect(s.svg).toContain('fl-export-title');                               // the FC4 title band stays
-  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('button', { name: '匯出 PNG' }).click()]);
+  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('button', { name: '下載 PNG' }).click()]);
   const file = info.outputPath('flow.png'); await d.saveAs(file);
   const buf = fs.readFileSync(file);
   expect(pngSize(buf)).toEqual([w2 / 2 * 3, h2 / 2 * 3]);

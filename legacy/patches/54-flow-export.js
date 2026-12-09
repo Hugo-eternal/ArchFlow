@@ -90,7 +90,7 @@ function flowExportInstall(w) {
     $('.afx-scale').hidden = fmt !== 'png'; $('.afx-bg').hidden = !pic;
     const hasPics = !!f?.doc?.().nodes.some(n => n.type === 'image'); $('.afx-pics').hidden = !pic || !hasPics;
     $('[name=afxPics]').checked = !!f?.pics?.();
-    $('.afx-go').textContent = { png: tr('匯出 PNG', 'Export PNG'), svg: tr('匯出 SVG', 'Export SVG'), mermaid: tr('複製 Mermaid', 'Copy Mermaid'), json: tr('下載 JSON', 'Download JSON') }[fmt];
+    $('.afx-go').textContent = { png: tr('下載 PNG', 'Download PNG'), svg: tr('下載 SVG', 'Download SVG'), mermaid: tr('複製 Mermaid', 'Copy Mermaid'), json: tr('下載 JSON', 'Download JSON') }[fmt];
     $('.afx-note').textContent = fmt === 'json' ? tr('只含這張流程圖；整個專案（所有設計）請用上方的「儲存」。', 'This flowchart only; use Save at the top for the whole project (all designs).') : fmt === 'mermaid' ? tr('複製到剪貼簿；瀏覽器不允許時改下載 .mmd 檔。', 'Copied to the clipboard; if the browser blocks it, a .mmd file is downloaded instead.') : '';
     if (url) { w.URL.revokeObjectURL(url); url = null; }
     if (!f?.doc?.().nodes.length) { img.hidden = true; pre.hidden = true; size.textContent = tr('畫面上還沒有圖形', 'Nothing to export yet'); $('.afx-go').disabled = true; return; }

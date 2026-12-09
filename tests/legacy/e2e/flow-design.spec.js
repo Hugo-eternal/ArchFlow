@@ -54,7 +54,7 @@ test('FC4: the exported SVG and PNG carry the chart name and date', async ({ pag
   const { app, fl, errors } = await openExample(page);
   await app.getByRole('button', { name: '匯出', exact: true }).click();
   await fl.locator('#afFlowExport [name=afxFormat][value=svg]').check();             // 匯出與預覽 (UX19)
-  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('button', { name: '匯出 SVG' }).click()]);
+  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('button', { name: '下載 SVG' }).click()]);
   const file = info.outputPath('flow.svg'); await d.saveAs(file);
   const svg = fs.readFileSync(file, 'utf8');
   expect(svg).toContain('<g class="fl-export-title">');

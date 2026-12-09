@@ -14,12 +14,12 @@ test('architecture export: live preview follows the options', async ({ page }) =
   const pane = dlg.locator('.v2f-xp-pane');
   await expect(pane).toBeVisible();
   await expect(pane.locator('img')).toHaveAttribute('src', /^blob:/);
-  await expect(pane.locator('.v2f-xp-size')).toHaveText('2560 × 1440 px');
+  await expect(pane.locator('.v2f-xp-size')).toHaveText('5120 × 2880 px');   // AC3: 2× by default, like the other designs
   const src1 = await engine(page).evaluate(() => window.afExportPane.src());
   await app.locator('#exportPage').selectOption('1600x900');
-  await expect(pane.locator('.v2f-xp-size')).toHaveText('1600 × 900 px');
-  await app.locator('#exportScale').selectOption('2');
   await expect(pane.locator('.v2f-xp-size')).toHaveText('3200 × 1800 px');
+  await app.locator('#exportScale').selectOption('1');
+  await expect(pane.locator('.v2f-xp-size')).toHaveText('1600 × 900 px');
   expect(await engine(page).evaluate(() => window.afExportPane.src())).not.toBe(src1);
   await app.locator('#exportFormat').selectOption('json');
   await expect(pane.locator('.v2f-xp-size')).toHaveText('JSON 沒有圖片預覽');
