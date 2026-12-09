@@ -20,12 +20,12 @@ function gtToggleLane(lane) {
   gtDraw();
 }
 function gtLaneHead(r, GH) {
-  if (!(r.g.lane > 0)) return `<div class="grp" style="height:${GH}px">${gtEsc(r.g.name)}</div>`;
+  if (!(r.g.lane > 0)) return `<div class="grp" style="height:${GH}px"><span>${gtEsc(r.g.name)}</span></div>`;
   const label = r.closed ? tr('展開 ', 'Open ') + r.g.name : tr('收起 ', 'Fold ') + r.g.name;
-  return `<div class="grp" style="height:${GH}px"><button type="button" class="v2f-gt-lanebtn" data-lane="${r.g.lane}" aria-expanded="${!r.closed}" aria-label="${gtEsc(label)}" title="${gtEsc(label)}">${r.closed ? '▸' : '▾'}</button>${gtEsc(r.g.name)}</div>`;
+  return `<div class="grp" style="height:${GH}px" title="${gtEsc(r.g.name)}"><button type="button" class="v2f-gt-lanebtn" data-lane="${r.g.lane}" aria-expanded="${!r.closed}" aria-label="${gtEsc(label)}" title="${gtEsc(label)}">${r.closed ? '▸' : '▾'}</button><b style="background:${gtEsc(r.g.color)}"></b><span>${gtEsc(r.g.name)}</span></div>`;
 }
 function gtLaneSummaryName(r, RH) {
-  return `<div class="row sum" data-lane="${r.sum.lane}" style="height:${RH}px" title="${gtEsc(tr('點一下展開', 'Click to open'))}"><span>${gtEsc(tr(r.sum.tasks.length + ' 個任務（已收起）', r.sum.tasks.length + ' tasks (folded)'))}</span></div>`;
+  return `<div class="row sum" data-lane="${r.sum.lane}" style="height:${RH}px;box-shadow:inset 3px 0 0 ${gtEsc(r.sum.color || GT_LANE)}" title="${gtEsc(tr('點一下展開', 'Click to open'))}"><span>${gtEsc(tr(r.sum.tasks.length + ' 個任務（已收起）', r.sum.tasks.length + ' tasks (folded)'))}</span></div>`;
 }
 function gtSummaryBar(g, y, RH, X, dw, issuesOf) {
   const spans = g.tasks.map(gtSpan).filter(Boolean), cy = y + RH / 2;
@@ -34,12 +34,13 @@ function gtSummaryBar(g, y, RH, X, dw, issuesOf) {
   const iss = g.tasks.flatMap(issuesOf), out = iss.some(i => i.kind === 'conflict') ? GT_COL.bad : iss.length ? GT_COL.late : null;
   const tip = gtEsc([g.name + tr('：', ': ') + g.tasks.map(n => n.title).join('、'), ...iss.map(i => i.text)].join('\n'));
   return `<g class="v2f-gt-sum" data-lane="${g.lane}" style="cursor:pointer"><rect x="${x0}" y="${cy - 6}" width="${Math.max(2, x1 - x0)}" height="10" rx="2" fill="#4F6175" stroke="${out || 'none'}" stroke-width="${out ? 2 : 0}"/>`
+    + `<rect x="${x0}" y="${cy - 6}" width="4" height="10" rx="1" fill="${gtEsc(g.color || GT_LANE)}"/>`
     + `<path d="M${x0} ${cy + 4}l0 5l6 -5zM${x1} ${cy + 4}l0 5l-6 -5z" fill="#4F6175"/>`
     + `<text x="${x1 + 8}" y="${cy + 4}" ${GT_TXT.lab}>${gtEsc(tr(g.tasks.length + ' 個任務 · ' + days + ' 天', g.tasks.length + ' tasks · ' + days + (days === 1 ? ' day' : ' days')))}</text><title>${tip}</title></g>`;
 }
 {
   const css = document.createElement('style');
-  css.textContent = `.v2f-gt-names .grp .v2f-gt-lanebtn{border:0;background:none;cursor:pointer;width:22px;height:22px;margin:0 4px 0 -6px;border-radius:4px;color:#4F6175;font-size:12px;line-height:1;padding:0}
+  css.textContent = `.v2f-gt-names .grp .v2f-gt-lanebtn{border:0;background:none;cursor:pointer;width:22px;height:22px;margin:0 -2px 0 -6px;border-radius:4px;color:#4F6175;font-size:12px;line-height:1;padding:0}
 .v2f-gt-names .grp .v2f-gt-lanebtn:hover{background:#DCE3EC}
 .v2f-gt-names .grp .v2f-gt-lanebtn:focus-visible{outline:2px solid #1E4A73;outline-offset:1px}
 .v2f-gt-names .row.sum{color:#4F6175;font-style:italic;cursor:pointer}`;

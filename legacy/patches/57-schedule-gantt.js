@@ -38,12 +38,21 @@ function gtSpan(n) {
   if (n.timeType === 'deadline') { const e = gtDay(n.deadline); return e === null ? null : [e, e]; }
   return null;
 }
+// CR2: a branch is named after its first task (「分支 1 · EVT 驗證」; 「分支 1」 when that task has no title) and has one
+// colour: the branch colour set on the timeline, or the default branch green. The colour marks the branch header, its
+// rows in the task list and the left edge of its bars; the bar itself stays in its status colour.
+const GT_LANE = '#497B78';
 function gtRows() {
   const lanes = [...new Set(model.nodes.map(n => n.graphLane || 0))].sort((a, b) => a - b);
-  return lanes.map((lane, i) => ({
-    lane, name: lane === 0 ? tr('主線', 'Main line') : tr('分支 ' + i, 'Branch ' + i),
-    tasks: model.nodes.filter(n => (n.graphLane || 0) === lane).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0) || (gtSpan(a)?.[0] ?? 1e9) - (gtSpan(b)?.[0] ?? 1e9)),
-  }));
+  return lanes.map((lane, i) => {
+    const tasks = model.nodes.filter(n => (n.graphLane || 0) === lane).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0) || (gtSpan(a)?.[0] ?? 1e9) - (gtSpan(b)?.[0] ?? 1e9));
+    const first = String(tasks[0]?.title || '').trim();
+    return {
+      lane, tasks,
+      name: lane === 0 ? tr('主線', 'Main line') : tr('分支 ' + i, 'Branch ' + i) + (first ? ' · ' + first : ''),
+      color: lane === 0 ? null : tasks.find(n => n.branchColor)?.branchColor || GT_LANE,
+    };
+  });
 }
 // text styles as attributes, so an exported SVG looks the same without the page's CSS
 const GT_TXT = {
@@ -69,7 +78,8 @@ function gtChart(opts = {}) {
   const map = gtMap(a, b, dw, folds), X = map.X, W = map.W, rowY = {};
   let y = 0; const layout = [];
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
-  const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0;
+  const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0, colorOf = new Map(groups.map(g => [g.lane, g.color]));
+  const used = { status: new Set(), mile: false, bad: false, late: false };   // CR2: what the export legend lists
   for (const g of groups) {
     const closed = shut.has(g.lane);
     layout.push({ g, y, closed }); y += GH;
@@ -133,17 +143,20 @@ function gtChart(opts = {}) {
     if (!r.n) continue;
     const n = r.n, sp = gtSpan(n), cy = r.y + RH / 2, iss = issuesOf(n), isSel = n.id === sel;
     const out = iss.some(i => i.kind === 'conflict') ? GT_COL.bad : iss.length ? GT_COL.late : null;
+    if (out === GT_COL.bad) used.bad = true; else if (out) used.late = true;
     const tip = gtEsc([n.title, ...iss.map(i => i.text)].join('\n'));
     if (!sp) { g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="0" y="${r.y}" width="${W}" height="${RH}" fill="transparent"/><text x="${opts.fit ? 8 : X(today) + 8}" y="${cy + 4}" ${GT_TXT.unset}>${tr('未設日期', 'No dates')}</text><title>${tip}</title></g>`; continue; }
     if (n.timeType === 'deadline') {
       const x = X(sp[0]) + dw / 2;
+      used.mile = true;
       g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x - 12}" y="${r.y}" width="24" height="${RH}" fill="transparent"/><path d="M${x} ${cy - 9}L${x + 9} ${cy}L${x} ${cy + 9}L${x - 9} ${cy}Z" fill="${GT_COL.mile}" stroke="${isSel ? GT_COL.sel : out || '#fff'}" stroke-width="${isSel || out ? 2.5 : 1.5}"/><text x="${x + 14}" y="${cy + 4}" ${GT_TXT.lab}>${gtMD(sp[0])}</text><title>${tip}</title></g>`;
       continue;
     }
     const st = GT_COL[n.afStatus] ? n.afStatus : 'none', light = st === 'todo' || st === 'none', x = X(sp[0]), w = (sp[1] - sp[0] + 1) * dw, days = sp[1] - sp[0] + 1;
     const label = tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46;
+    used.status.add(st); if (n.afMilestone) used.mile = true;
     g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x}" y="${cy - 10}" width="${w}" height="20" rx="4" fill="${GT_COL[st]}" fill-opacity="${light ? 0.32 : 1}" stroke="${isSel ? GT_COL.sel : out || 'none'}" stroke-width="${isSel || out ? 2.5 : 0}"/>`
-      + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${gtEsc(n.branchColor || '#497B78')}"/>` : '')
+      + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${gtEsc(colorOf.get(n.graphLane) || GT_LANE)}"/>` : '')
       + `<text x="${inside ? x + 8 : x + w + (n.afMilestone ? 14 : 6)}" y="${cy + 4}" ${inside && !light ? GT_TXT.in : GT_TXT.lab}>${label}</text>`
       + (n.afMilestone ? `<path d="M${x + w} ${cy - 8}L${x + w + 8} ${cy}L${x + w} ${cy + 8}L${x + w - 8} ${cy}Z" fill="${GT_COL.mile}" stroke="#fff" stroke-width="1.5"/>` : '')
       + `<title>${tip}</title></g>`;
@@ -156,7 +169,8 @@ function gtChart(opts = {}) {
     g += `<text x="${tx + 5}" y="${H - 8}" ${GT_TXT.today}>${tr('今天', 'Today')} ${gtMD(today)}</text>`;
   }
   const defs = ['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('');
-  return { a, b, dw, X, inv: map.inv, folds, W, H, HH, RH, GH, layout, head, body: g, defs, sel };
+  for (const r of layout) if (r.sum) for (const n of r.sum.tasks) { const i = issuesOf(n); if (i.some(x => x.kind === 'conflict')) used.bad = true; else if (i.length) used.late = true; }
+  return { a, b, dw, X, inv: map.inv, folds, W, H, HH, RH, GH, layout, head, body: g, defs, sel, used };
 }
 function gtDraw() {
   const box = gtBox();
@@ -170,9 +184,10 @@ function gtDraw() {
   const st = window.afGanttSettings?.(), selN = selection?.type === 'node' ? model.nodes.find(n => n.id === selection.id) : null;
   if (selN && selN.graphLane && st?.collapsed.includes(selN.graphLane)) { gtToggleLane(selN.graphLane); return; }
   const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
+  const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   const names = c.layout.map(r => r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
-    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
+    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
     <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'Day')], ['week', tr('週', 'Week')], ['month', tr('月', 'Month')], ['quarter', tr('季', 'Qtr')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}">${t}</button>`).join('')}</div></div>
@@ -249,7 +264,8 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 .v2f-gt-corner{position:sticky;top:0;left:0;z-index:3;background:#fff;border-right:1px solid #DCE3EC;border-bottom:1px solid #DCE3EC;display:flex;align-items:center;padding:0 10px}
 .v2f-gt-head{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #DCE3EC}
 .v2f-gt-names{position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #DCE3EC}
-.v2f-gt-names .grp{display:flex;align-items:center;padding:0 12px;background:#EEF2F7;color:#4F6175;font-size:12px;font-weight:600}
+.v2f-gt-names .grp{display:flex;align-items:center;gap:6px;padding:0 12px;background:#EEF2F7;color:#4F6175;font-size:12px;font-weight:600;white-space:nowrap}
+.v2f-gt-names .grp span{overflow:hidden;text-overflow:ellipsis}.v2f-gt-names .grp b{width:10px;height:10px;border-radius:2px;flex:none}
 .v2f-gt-names .row{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #EEF1F5;cursor:pointer;white-space:nowrap}
 .v2f-gt-names .row span{overflow:hidden;text-overflow:ellipsis}
 .v2f-gt-names .row i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -277,7 +293,7 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 }
 window.afGantt = {
   active: gtActive,
-  rows: () => gtRows().map(g => ({ lane: g.lane, name: g.name, tasks: g.tasks.map(n => ({ id: n.id, title: n.title, span: gtSpan(n) })) })),
+  rows: () => gtRows().map(g => ({ lane: g.lane, name: g.name, color: g.color, tasks: g.tasks.map(n => ({ id: n.id, title: n.title, span: gtSpan(n) })) })),
   zoom(z) { if (z === undefined) return gtZoom(); if (!GT_DW[z]) throw Error('unknown zoom: ' + z); const b = gtBox(); if (b) delete b.dataset.drawn; window.afGanttSettings({ zoom: z }); gtDraw(); return z; },
   setView: gtSetView,
   draw: gtDraw,
