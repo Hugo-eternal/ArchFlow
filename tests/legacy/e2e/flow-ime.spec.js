@@ -13,7 +13,7 @@ async function openExample(page) {
 }
 const pick = (fl, id) => fl.evaluate(id => { const r = document.querySelector(`.fl-node[data-node="${id}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, id);
 
-test('Tab, then a Chinese input method: the step is named with the composed text and typing goes on', async ({ page }) => {
+test('Tab, then a Chinese input method: the rename box takes the composed text and typing goes on', async ({ page }) => {
   const { app, fl, errors } = await openExample(page);
   const fixes = await engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(f => f.id.startsWith('UX18')));
   expect(fixes.map(f => f.state)).toEqual(['applied', 'applied', 'applied']);
@@ -24,14 +24,13 @@ test('Tab, then a Chinese input method: the step is named with the composed text
   const count = await fl.evaluate(() => window.__flow.doc().nodes.length);
   await page.keyboard.press('Tab');                                         // adds the next step below and selects it
   await expect.poll(() => fl.evaluate(() => window.__flow.doc().nodes.length)).toBe(count + 1);
-  await expect.poll(() => fl.evaluate(() => window.afFlowIme.state().focused)).toBe(true);
+  // Tab opens the rename box of the new step (IS2, 2026-12-09: before, the 2 s autosave blurred the editor's iframe, which
+  // closed that box, so the IME proxy took over; the box now stays and an input method writes into it directly)
+  await expect(fl.locator('.fl-edit')).toBeFocused();
   const added = await fl.evaluate(() => window.__flow.sel().nodes[0]);
-  // compose 「開啟」 (shown on the step while composing), commit, then type the rest in the rename box
+  // compose 「開啟」, commit, then type the rest in the rename box
   const cdp = await page.context().newCDPSession(page);
-  // (headless Chromium can drop the very first composition right after a focus change; a real input method retries too)
-  for (let k = 0; k < 3 && !(await fl.evaluate(() => window.afFlowIme.state().composing)); k++) { await cdp.send('Input.imeSetComposition', { text: 'ㄎㄞ', selectionStart: 2, selectionEnd: 2 }); await page.waitForTimeout(100); }
-  expect(await fl.evaluate(() => window.afFlowIme.state().composing)).toBe(true);
-  expect(await fl.evaluate(() => getComputedStyle(document.getElementById('afImeProxy')).opacity)).toBe('1');
+  await cdp.send('Input.imeSetComposition', { text: 'ㄎㄞ', selectionStart: 2, selectionEnd: 2 });
   await cdp.send('Input.insertText', { text: '開啟' });
   await expect(fl.locator('.fl-edit')).toBeVisible();
   await expect(fl.locator('.fl-edit')).toHaveValue('開啟');
