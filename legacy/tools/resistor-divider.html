@@ -81,7 +81,24 @@ tbody tr:last-child td{border-bottom:0}
 td.e-ok{color:var(--ok)}td.e-warn{color:var(--warn)}td.e-bad{color:var(--bad)}
 .empty{padding:18px 16px;color:var(--muted);font-size:13px}
 .note{font-size:12px;color:var(--muted);margin:0;line-height:1.6;max-width:85ch}
-@media (max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+.stdv{display:flex;flex-direction:column;gap:16px}
+.stats.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats.s3 .val{font-size:22px}.stats.s3 .stat:first-child .val{color:var(--pri);font-size:26px}
+input.txt.eng{width:130px}
+#sSeries button{padding:0 4px}
+.chks{display:flex;flex-wrap:wrap;gap:8px 14px}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.chk input{width:15px;height:15px;margin:0;accent-color:var(--pri)}
+.nline{position:relative;height:140px;background-image:linear-gradient(#F0F3F6 1px,transparent 1px),linear-gradient(90deg,#F0F3F6 1px,transparent 1px);background-size:16px 16px;border-radius:0 0 10px 10px}
+.nline svg{position:absolute;inset:0;width:100%;height:100%}
+.nline text{font-size:12px;fill:var(--ink2);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+#sTbl tbody tr{cursor:default}#sTbl tbody tr:hover td{background:none}#sTbl tbody tr.on td{background:var(--pri-soft)}
+#sTbl td:nth-child(2),#sTbl th:nth-child(2){text-align:center}
+.way{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--ink2);font-weight:400}
+.dec{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;padding:14px 16px}
+.dec span{text-align:center;padding:6px 4px;border-radius:6px;background:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.dec span.on{background:var(--pri);color:#fff;font-weight:600}.dec span.nb{background:var(--pri-soft);color:var(--pri);font-weight:600}
+@media (max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.s3{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.content{padding:14px}}
 </style>
 </head>
@@ -92,11 +109,55 @@ td.e-ok{color:var(--ok)}td.e-warn{color:var(--warn)}td.e-bad{color:var(--bad)}
       <div class="seg big" id="mode" role="group" data-a="用途|Use">
         <button type="button" data-v="fb" aria-pressed="true" data-t="回授電壓|Feedback"></button>
         <button type="button" data-v="div" aria-pressed="false" data-t="分壓|Divider"></button>
+        <button type="button" data-v="std" aria-pressed="false" data-t="標準值|Std. values"></button>
       </div>
       <p class="hint" id="modeHint" style="margin-top:8px"></p>
     </section>
 
-    <section class="sec">
+    <section class="sec" id="stdSide" hidden>
+      <h3 data-t="目標值|Target value"></h3>
+      <div class="fld">
+        <div class="seg" id="sUnit" role="group" data-a="元件|Part">
+          <button type="button" data-v="R" aria-pressed="true" data-t="電阻 Ω|Resistor Ω"></button>
+          <button type="button" data-v="C" aria-pressed="false" data-t="電容 F|Capacitor F"></button>
+        </div>
+      </div>
+      <div class="fld">
+        <label for="sTgt" data-t="目標（可輸入 7.15k、4k7、100n）|Target (e.g. 7.15k, 4k7, 100n)"></label>
+        <div class="inrow"><input class="txt eng" id="sTgt" value="7.15k" autocomplete="off" spellcheck="false" inputmode="decimal"><span class="unit" id="sTgtU">Ω</span></div>
+        <p class="hint" id="sEcho"></p>
+      </div>
+      <div class="fld">
+        <span class="l" data-t="標準值系列|Standard series"></span>
+        <div class="seg" id="sSeries" role="group" data-a="標準值系列|Standard series">
+          <button type="button" data-v="E6" aria-pressed="false">E6</button>
+          <button type="button" data-v="E12" aria-pressed="false">E12</button>
+          <button type="button" data-v="E24" aria-pressed="true">E24</button>
+          <button type="button" data-v="E48" aria-pressed="false">E48</button>
+          <button type="button" data-v="E96" aria-pressed="false">E96</button>
+          <button type="button" data-v="E192" aria-pressed="false">E192</button>
+        </div>
+        <p class="hint" id="sSerHint"></p>
+      </div>
+      <div class="fld">
+        <span class="l" data-t="組合方式|Combinations"></span>
+        <div class="chks">
+          <label class="chk"><input type="checkbox" id="sSingle" checked><span data-t="單顆|Single"></span></label>
+          <label class="chk"><input type="checkbox" id="sSum" checked><span id="sSumL"></span></label>
+          <label class="chk"><input type="checkbox" id="sRec" checked><span id="sRecL"></span></label>
+        </div>
+      </div>
+    </section>
+
+    <details id="stdRange" hidden>
+      <summary data-t="可用的數值範圍|Allowed value range"></summary>
+      <div class="body">
+        <div class="inrow"><input class="txt eng" id="sMin" value="10" data-a="最小值|Minimum" style="width:90px"><span class="unit">–</span><input class="txt eng" id="sMax" value="1M" data-a="最大值|Maximum" style="width:90px"><span class="unit" id="sRngU">Ω</span></div>
+        <p class="hint" style="margin-top:8px" data-t="組合只用這個範圍內的標準值；兩顆的比值超過 200 倍的組合不列出。|Combinations only use standard values in this range; pairs more than 200× apart are left out."></p>
+      </div>
+    </details>
+
+    <section class="sec" id="secTarget">
       <h3 data-t="目標|Target"></h3>
       <div class="fld" id="fVin" hidden>
         <label for="vin" data-t="輸入電壓 Vin|Input voltage Vin"></label>
@@ -113,7 +174,7 @@ td.e-ok{color:var(--ok)}td.e-warn{color:var(--warn)}td.e-bad{color:var(--bad)}
       </div>
     </section>
 
-    <section class="sec">
+    <section class="sec" id="secRes">
       <h3 data-t="電阻|Resistors"></h3>
       <div class="fld">
         <span class="l" data-t="標準值系列|Standard series"></span>
@@ -131,7 +192,7 @@ td.e-ok{color:var(--ok)}td.e-warn{color:var(--warn)}td.e-bad{color:var(--bad)}
       </div>
     </section>
 
-    <details>
+    <details id="secTol">
       <summary data-t="誤差設定|Tolerances"></summary>
       <div class="body">
         <div class="fld">
@@ -156,14 +217,14 @@ td.e-ok{color:var(--ok)}td.e-warn{color:var(--warn)}td.e-bad{color:var(--bad)}
   </aside>
 
   <div class="content">
-    <div class="stats" aria-live="polite">
+    <div class="stats" id="pairStats" aria-live="polite">
       <div class="card stat r"><div class="k" data-t="R1（上）|R1 (top)"></div><div class="val" id="sR1">—</div></div>
       <div class="card stat r"><div class="k" data-t="R2（下）|R2 (bottom)"></div><div class="val" id="sR2">—</div></div>
       <div class="card stat"><div class="k" id="sVoutK" data-t="實際 Vout|Actual Vout"></div><div class="val" id="sVout">—</div><div class="s" id="sErr"></div></div>
       <div class="card stat"><div class="k" data-t="分壓電流|Divider current"></div><div class="val" id="sI">—</div><div class="s" id="sP"></div></div>
     </div>
 
-    <div class="two">
+    <div class="two" id="pairTwo">
       <section class="card">
         <div class="card-h"><h2 data-t="電路|Circuit"></h2><span class="sub" id="formula"></span></div>
         <div class="sch" id="sch"></div>
@@ -182,13 +243,30 @@ td.e-ok{color:var(--ok)}td.e-warn{color:var(--warn)}td.e-bad{color:var(--bad)}
       </section>
     </div>
 
-    <section class="card">
+    <section class="card" id="pairCand">
       <div class="card-h"><h2 data-t="標準值組合|Standard-value pairs"></h2><span class="sub" id="candSub"></span></div>
       <div class="scroll"><table id="tbl"><thead><tr><th>#</th><th>R1</th><th>R2</th><th id="thV">Vout</th><th data-t="誤差|Error"></th><th data-t="電流|Current"></th><th data-t="最壞範圍|Worst-case range"></th></tr></thead><tbody></tbody></table></div>
       <div class="empty" id="empty" hidden data-t="這個範圍內找不到組合，請放寬 R2 範圍或換成 E96。|No pair in this range; widen the R2 range or use E96."></div>
     </section>
 
     <p class="note" id="note"></p>
+
+    <div class="stdv" id="stdView" hidden>
+      <div class="stats s3" id="sStats" aria-live="polite"></div>
+      <section class="card">
+        <div class="card-h"><h2 data-t="目標附近的標準值|Standard values near the target"></h2><span class="sub" data-t="對數刻度 · 目標 ±35%|Log scale · target ±35%"></span></div>
+        <div class="nline" id="sLine"></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2 data-t="最接近的組合|Closest combinations"></h2><span class="sub" id="sRankSub"></span></div>
+        <div class="scroll"><table id="sTbl"><thead><tr><th>#</th><th data-t="方式|Type"></th><th data-t="組合|Combination"></th><th data-t="數值|Value"></th><th data-t="誤差|Error"></th></tr></thead><tbody></tbody></table></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><h2 id="sDecT"></h2></div>
+        <div class="dec" id="sDec"></div>
+      </section>
+      <p class="note" id="sNote"></p>
+    </div>
   </div>
 </main>
 <script>
@@ -305,12 +383,14 @@ function update() {
 function seg(id, key, conv = v => v) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = conv(b.dataset.v); for (const x of $(id).children) x.setAttribute('aria-pressed', String(x === b)); S.pick = 0; key === 'mode' ? modeUi() : update(); }); }
 seg('mode', 'mode'); seg('series', 'series'); seg('tol', 'tol', Number);
 function modeUi() {
-  const fb = S.mode === 'fb';
+  const fb = S.mode === 'fb', std = S.mode === 'std';
+  for (const id of ['secTarget', 'secRes', 'secTol', 'pairStats', 'pairTwo', 'pairCand', 'note']) $(id).hidden = std;
+  for (const id of ['stdSide', 'stdRange', 'stdView']) $(id).hidden = !std;
   $('fVin').hidden = fb; $('fVref').hidden = !fb; $('fVrefTol').hidden = !fb; $('fVinTol').hidden = fb;
   $('voutL').textContent = fb ? T('輸出電壓 Vout', 'Output voltage Vout') : T('分壓後電壓 Vout', 'Divided voltage Vout');
-  $('modeHint').textContent = fb ? T('設定 DC-DC／LDO 的輸出電壓：由 Vout 與 Vref 找出 R1、R2。', 'Set a DC-DC / LDO output: find R1 and R2 from Vout and Vref.') : T('把電壓分低給 ADC 或偵測腳：由 Vin 與想要的 Vout 找出 R1、R2。', 'Scale a voltage down for an ADC or sense pin: find R1 and R2 from Vin and the Vout you want.');
-  if (!fb && S.vout >= S.vin) { S.vout = +(S.vin / 4).toFixed(2); $('vout').value = S.vout; }
-  update();
+  $('modeHint').textContent = std ? T('找最接近的標準值：單顆，或兩顆串聯、並聯的組合；電阻與電容都可用。', 'Find the closest standard value: one part, or two in series or parallel; resistors or capacitors.') : fb ? T('設定 DC-DC／LDO 的輸出電壓：由 Vout 與 Vref 找出 R1、R2。', 'Set a DC-DC / LDO output: find R1 and R2 from Vout and Vref.') : T('把電壓分低給 ADC 或偵測腳：由 Vin 與想要的 Vout 找出 R1、R2。', 'Scale a voltage down for an ADC or sense pin: find R1 and R2 from Vin and the Vout you want.');
+  if (S.mode === 'div' && S.vout >= S.vin) { S.vout = +(S.vin / 4).toFixed(2); $('vout').value = S.vout; }
+  if (std) stdUpdate(); else update();
 }
 const num = (id, key, mul = 1) => $(id).addEventListener('input', e => { S[key] = (+e.target.value) * mul; S.pick = 0; vrefChips(); update(); });
 num('vin', 'vin'); num('vout', 'vout'); num('vref', 'vref'); num('r2min', 'r2min', 1e3); num('r2max', 'r2max', 1e3); num('vreftol', 'vreftol'); num('vintol', 'vintol');
@@ -318,9 +398,89 @@ function vrefChips() { $('vrefc').innerHTML = VREFS.map(v => `<button type="butt
 $('vrefc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.vref = +b.dataset.v; $('vref').value = S.vref; S.pick = 0; vrefChips(); update(); });
 $('tbl').addEventListener('click', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; S.pick = +tr.dataset.i; update(); });
 $('tbl').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-i]'); if (!tr || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); S.pick = +tr.dataset.i; update(); $('tbl').querySelector(`tr[data-i="${S.pick}"]`)?.focus(); });
+/* Standard values (TB4): the closest E-series value, or two parts in series / parallel. "sum" adds the values
+   (resistors in series, capacitors in parallel); "rec" adds reciprocals (resistors in parallel, capacitors in series). */
+const E192 = eN(192); E192[185] = 9.2; // IEC 60063 keeps 9.20 where the formula gives 9.19
+const STD_SERIES = { E6: E12.filter((_, i) => i % 2 === 0), E12, E24, E48: SERIES.E48, E96: SERIES.E96, E192 };
+const STD_TOL = { E6: '±20%', E12: '±10%', E24: '±5%', E48: '±2%', E96: '±1%', E192: '±0.5%' };
+const SS = { unit: 'R', series: 'E24' };
+const PFX = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, 'μ': 1e-6, m: 1e-3, '': 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9 };
+function parseEng(str) { // "7.15k" "4k7" "2R2" "100n" "10uF" → number
+  let t = String(str || '').trim().replace(/[,\s]/g, '').replace(/(ohms?|Ω|F)$/i, ''); if (!t) return NaN;
+  let m = t.match(/^((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([pnuµμmkKMG]?)$/); if (m) return parseFloat(m[1]) * PFX[m[2]];
+  m = t.match(/^(\d+)([pnuµμkKMGR])(\d+)$/); if (m) return parseFloat(m[1] + '.' + m[3]) * (m[2] === 'R' ? 1 : PFX[m[2]]);
+  return NaN;
+}
+function fmtE(v, unit, dig = 3) {
+  if (!Number.isFinite(v)) return '—';
+  for (const [f, p] of [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']]) if (v >= f * 0.9995 || f === 1e-12) { const n = +(v / f).toPrecision(dig); if (n >= 1000 && f < 1e9) continue; return n + ' ' + p + unit; }
+}
+function stdValues(series, lo, hi) {
+  const out = [], base = STD_SERIES[series];
+  for (let d = Math.floor(Math.log10(lo)) - 1; d <= Math.ceil(Math.log10(hi)); d++) for (const m of base) { const v = +(m * Math.pow(10, d)).toPrecision(3); if (v >= lo * 0.9999 && v <= hi * 1.0001) out.push(v); }
+  return [...new Set(out)].sort((a, b) => a - b);
+}
+function nearIdx(arr, x) { let lo = 0, hi = arr.length - 1; if (x <= arr[0]) return [0]; if (x >= arr[hi]) return [hi]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (arr[m] <= x) lo = m; else hi = m; } return [lo, hi]; }
+function stdSearch(t, o = {}) {
+  const series = o.series || SS.series, lo = o.lo ?? 10, hi = o.hi ?? 1e6, V = stdValues(series, lo, hi), res = [], seen = new Set();
+  if (!(t > 0) || !V.length) return { list: [], singles: [], V };
+  const push = (way, a, b, v) => { if (b && Math.max(a, b) / Math.min(a, b) > 200) return; const k = way + (b ? Math.min(a, b) + '|' + Math.max(a, b) : a); if (seen.has(k)) return; seen.add(k); res.push({ way, a, b, v, err: (v / t - 1) * 100 }); };
+  const singles = nearIdx(V, t).map(i => V[i]);
+  if (o.single !== false) for (const v of singles) push('single', v, null, v);
+  if (o.sum !== false) for (const a of V) { if (a >= t) break; for (const i of nearIdx(V, t - a)) push('sum', a, V[i], a + V[i]); }
+  if (o.rec !== false) for (const a of V) { if (a <= t) continue; const need = 1 / (1 / t - 1 / a); if (need > hi * 1.5) continue; for (const i of nearIdx(V, need)) { const b = V[i]; push('rec', a, b, a * b / (a + b)); } }
+  res.sort((p, q) => Math.abs(p.err) - Math.abs(q.err) || (p.way === 'single' ? -1 : q.way === 'single' ? 1 : 0));
+  return { list: res, singles, V };
+}
+let stdLast = null;
+function stdUpdate() {
+  const c = SS.unit === 'C', U = c ? 'F' : 'Ω';
+  $('sTgtU').textContent = U; $('sRngU').textContent = U;
+  const wayN = { single: T('單顆', 'Single'), sum: c ? T('並聯', 'Parallel') : T('串聯', 'Series'), rec: c ? T('串聯', 'Series') : T('並聯', 'Parallel') };
+  $('sSumL').textContent = T('兩顆', 'Two in ') + wayN.sum.toLowerCase(); $('sRecL').textContent = T('兩顆', 'Two in ') + wayN.rec.toLowerCase();
+  $('sSerHint').textContent = T(`每個十倍程 ${STD_SERIES[SS.series].length} 個值；常見對應公差 ${STD_TOL[SS.series]}。`, `${STD_SERIES[SS.series].length} values per decade; usually ${STD_TOL[SS.series]} parts.`);
+  const t = parseEng($('sTgt').value), lo = parseEng($('sMin').value), hi = parseEng($('sMax').value);
+  $('sTgt').setAttribute('aria-invalid', String(!(t > 0))); $('sMin').setAttribute('aria-invalid', String(!(lo > 0))); $('sMax').setAttribute('aria-invalid', String(!(hi > lo)));
+  if (!(t > 0) || !(lo > 0) || !(hi > lo)) { $('sEcho').textContent = T('請輸入大於 0 的數值，例如 7.15k、4k7、100n。', 'Enter a value above 0, e.g. 7.15k, 4k7, 100n.'); $('sStats').innerHTML = ''; $('sTbl').tBodies[0].innerHTML = ''; return; }
+  $('sEcho').textContent = '= ' + fmtE(t, U, 5);
+  const r = stdSearch(t, { series: SS.series, lo, hi, single: $('sSingle').checked, sum: $('sSum').checked, rec: $('sRec').checked });
+  const ser = x => (x.way === 'sum') !== c; // physically in series
+  const combo = x => x.way === 'single' ? fmtE(x.a, U, 4) : `${fmtE(Math.max(x.a, x.b), U, 4)} ${ser(x) ? T('串', '—') : '∥'} ${fmtE(Math.min(x.a, x.b), U, 4)}`;
+  const best = w => r.list.find(x => x.way === w), pc = e => (e >= 0 ? '+' : '') + e.toFixed(2) + '%';
+  const card = (k, x, cls) => `<div class="card stat"><div class="k">${k}</div>${x ? `<div class="val">${fmtE(x.v, U, 4)}</div><div class="s">${x.way === 'single' ? '' : combo(x) + ' · '}${T('誤差', 'error')} ${pc(x.err)}</div>` : `<div class="val" style="color:var(--faint)">—</div><div class="s">${T('未勾選或範圍內找不到', 'Not selected, or none in range')}</div>`}</div>`;
+  $('sStats').innerHTML = card(T('最接近的單顆', 'Closest single value'), best('single')) + card(T('最佳', 'Best ') + wayN.sum.toLowerCase(), best('sum')) + card(T('最佳', 'Best ') + wayN.rec.toLowerCase(), best('rec'));
+  $('sRankSub').textContent = T(`比較 ${r.list.length} 種，依誤差排序`, `${r.list.length} compared, sorted by error`);
+  $('sTbl').tBodies[0].innerHTML = r.list.slice(0, 12).map((x, i) => `<tr class="${i === 0 ? 'on' : ''}"><td>${i + 1}</td><td><span class="way">${wayN[x.way]}</span></td><td>${combo(x)}</td><td>${fmtE(x.v, U, 5)}</td><td class="${eCls(x.err)}">${x.err >= 0 ? '+' : ''}${x.err.toFixed(3)}%</td></tr>`).join('');
+  const d = Math.floor(Math.log10(t) + 1e-9), bs = best('single');
+  $('sDecT').textContent = T(`這個十倍程的全部 ${SS.series} 值（${fmtE(10 ** d, U)}～${fmtE(10 ** (d + 1), U)}）`, `Every ${SS.series} value in this decade (${fmtE(10 ** d, U)}–${fmtE(10 ** (d + 1), U)})`);
+  $('sDec').innerHTML = STD_SERIES[SS.series].map(x => { const v = +(x * 10 ** d).toPrecision(3); return `<span class="${r.singles.includes(v) ? (bs && v === bs.v ? 'on' : 'nb') : ''}">${fmtE(v, U)}</span>`; }).join('');
+  $('sNote').textContent = T('電阻串聯、電容並聯時數值相加；電阻並聯、電容串聯時是倒數相加。E48 以上通常是 2% 以內的精密電阻；電容多為 E6／E12。', 'Resistors in series and capacitors in parallel add; resistors in parallel and capacitors in series add as reciprocals. E48 and finer are usually 2% or tighter resistors; capacitors mostly come in E6 / E12.');
+  stdLast = { t, V: r.V, singles: r.singles, bs, U }; stdLine();
+}
+function stdLine() {
+  const host = $('sLine'), W = host.clientWidth, H = host.clientHeight; if (!stdLast || !W) return;
+  const { t, V, singles, bs, U } = stdLast, l0 = Math.log10(t / 1.35), l1 = Math.log10(t * 1.35), m = 24, X = v => m + (Math.log10(v) - l0) / (l1 - l0) * (W - 2 * m), y = 84;
+  let o = `<line x1="${m}" y1="${y}" x2="${W - m}" y2="${y}" stroke="#CBD5DF" stroke-width="1.5"/>`, lastX = -99;
+  for (const v of V.filter(v => v >= t / 1.35 && v <= t * 1.35)) {
+    const x = X(v), hl = singles.includes(v);
+    o += `<line x1="${x}" y1="${y - 7}" x2="${x}" y2="${y + 7}" stroke="${hl ? '#2B5C8A' : '#33414F'}" stroke-width="${hl ? 2.5 : 1.2}"/>`;
+    if (hl || x - lastX > 46) { o += `<text x="${x}" y="${y + 24}" text-anchor="middle"${hl ? ' font-weight="700" style="fill:#2B5C8A"' : ''}>${fmtE(v, '', 3)}</text>`; if (!hl) lastX = x; }
+  }
+  const xt = X(t);
+  o += `<line x1="${xt}" y1="${y - 40}" x2="${xt}" y2="${y + 8}" stroke="#A3321F" stroke-width="2"/><text x="${xt}" y="${y - 46}" text-anchor="middle" font-weight="700" style="fill:#A3321F">${T('目標', 'Target')} ${fmtE(t, U, 4)}</text>`;
+  for (const v of singles) o += `<text x="${(X(v) + xt) / 2}" y="${y - 12}" text-anchor="middle" style="fill:#5B6B7C">${(v / t - 1) * 100 >= 0 ? '+' : ''}${((v / t - 1) * 100).toFixed(1)}%</text>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true" font-family='"Source Han Sans TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif'>${o}</svg>`;
+}
+$('sUnit').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SS.unit = b.dataset.v; for (const x of $('sUnit').children) x.setAttribute('aria-pressed', String(x === b));
+  const c = SS.unit === 'C'; $('sTgt').value = c ? '5u' : '7.15k'; $('sMin').value = c ? '1p' : '10'; $('sMax').value = c ? '1000u' : '1M'; SS.series = c ? 'E12' : 'E24';
+  for (const x of $('sSeries').children) x.setAttribute('aria-pressed', String(x.dataset.v === SS.series)); stdUpdate(); });
+$('sSeries').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; SS.series = b.dataset.v; for (const x of $('sSeries').children) x.setAttribute('aria-pressed', String(x === b)); stdUpdate(); });
+for (const id of ['sTgt', 'sMin', 'sMax']) $(id).addEventListener('input', stdUpdate);
+for (const id of ['sSingle', 'sSum', 'sRec']) $(id).addEventListener('change', stdUpdate);
+new ResizeObserver(stdLine).observe($('sLine'));
 window.afSetLang = l => { lang = l === 'en' ? 'en' : 'zh'; texts(); modeUi(); };
 texts(); vrefChips(); modeUi();
-window.afDivider = { state: S, search, vOf, worst, values, SERIES };
+window.afDivider = { state: S, search, vOf, worst, values, SERIES, std: { state: SS, search: stdSearch, SERIES: STD_SERIES, parse: parseEng, update: stdUpdate } };
 }
 </script>
 </body>

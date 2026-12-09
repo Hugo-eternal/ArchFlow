@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 TB4 完成**（未發版；使用者要求推送 `v2-fix`）：分壓工具「標準值」模式。快速檢查 `v2:check --changed`（patches、locales、pack；E2E toolbox-standard（新增）、toolbox、gamma-tool）＋ toolbox-divider、tools、editor-tools、start-tools、toolbox-units、patch-anchors。改到殼層補丁 `89-toolbox.js`（分頁說明），推送前需完整驗證。**下一步**：TB5 RC 延遲／軟啟動計算。
 - **2026-12-09 V2.16.10 已合併進 `release`**（使用者要求）：PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 以一般 merge 合併（merge commit `e17ee2a`，內容與 `v2-fix` `e284898` 相同），含 V2.16.9、UX1–UX20、ED1、AC1–AC5。最後一次完整驗證：AC4–AC5 之後（unit＋golden 403、E2E 134）。**下一步**：之後的修改列在 CHANGELOG-V2 的「未發佈」，下次發版另開 PR；評審第三輪其餘項目（編輯器骨架、1024 版面、浮層截斷與低對比、起始畫面降噪、畫布標示超載）等使用者決定。
 - **2026-12-09 AC4–AC5 完整驗證通過並推送 `v2-fix`**（unit＋golden 403、E2E 134，約 2.5＋4.8 分鐘；併入 V2.16.10，PR #13 說明已更新）。**下一步**：等使用者合併 PR #13；評審第三輪其餘項目未排入：四種設計的編輯器骨架（P1，需先 /impeccable shape）、1024 px 版面（P2）、浮層截斷與殘留低對比（P2：右鍵選單出界、專案名截斷、上電時序「上電」2.6:1、時程匯出副標 3.7:1）、起始畫面降噪（P3）；畫布方塊上標示超載（會出現在匯出圖上）也未做。
 - **2026-12-09 AC5 完成**（併入 V2.16.10，PR #13 未合併）：使用者確認範本數值錯了。原因是拓撲：24 V／0.36 A 的 Buck-Boost（LED 驅動，效率 88%）接在 HV Buck 的 3V3 上，3.3 V 端要 ≈2.98 A，加上解串器 0.3 A ＝ 3.28 A，超過 HV Buck 額定 2.5 A（131%）。實際車用顯示器的背光 Buck-Boost 由電池（VBAT）供電。修正（引擎 L3267 說明文字、L3271、L3274–3277 下排高度、L3280 線路；同一行修改）：線路 `HV Buck.OUT→Buck-Boost.VIN 3V3` 改成 `車用電池.OUT→Buck-Boost.VIN VBAT`；說明改為「電源：電池 → HV LDO／HV Buck／Buck-Boost，HV Buck → PMIC；…」；HV LDO 額定 0.1 → 0.15 A（MCU 0.1 A 原本 100%）；下排四個方塊高 110 → 100 px（新的 VBAT 線繞到 HV Buck 下方，不縮的話 16:9 投影片只能放 99.6%，EX1 要 1:1）。結果：圖面檢查 ✓；下游需求 電池 1.73 A / 3 A（58%）、HV LDO 67%、HV Buck 12%、Buck-Boost 100%（LED 驅動的設定電流本來就等於燈條電流）；線路交叉 8 → 9（新的 VBAT 線必定越過 HV LDO→MCU 的 3V3_AON；試過 Buck-Boost VIN 放上方：13 個交叉；放左側其他位置與下方：都 9 個），紅線 0。快速檢查 patches、locales、pack；unit templates*、inspector.*（inspector.electrical 加入車用範本 ✓）、power.*、slide*、metrics*、view*、export.fnview、port-select、block*；golden power、function、layout（黃金檔用固定的專案檔，不受範本影響）；E2E arrange-apply、patch-anchors、smoke、start-screen、tips-place。下一步：完整驗證、推送、更新 PR #13。
@@ -911,6 +912,8 @@ FB1、FB3、FB4、FB5、FB7 的具體修法（根因、行號、測試）已寫�
 - [x] TB1 Toolbox 視窗（名稱用英文；標題列分頁切換小應用，小應用占滿視窗；`89-toolbox.js`，`window.afToolbox`）＋PCB 線寬計算（`legacy/tools/pcb-trace-width.html`）。新增小應用：頁面放 `legacy/tools/`，補丁加 `@embed` 與 `TOOLBOX_APPS` 一筆；頁面讀 `parent.afToolboxHost.lang`，可定義 `window.afSetLang(lang)`。
 - [x] TB2 電阻分壓／回授計算（`legacy/tools/resistor-divider.html`，`window.afDivider`）：回授／分壓模式、E12–E96、R2 範圍、公差最壞情況、候選表。
 - [x] TB3 名稱改為「Tool Box」（使用者 2026-12-07）。
+- [x] TB4 電阻分壓／回授計算加「標準值」模式（使用者 2026-12-09：E 系列併入分壓工具，不另開分頁）：單顆最接近值、兩顆串聯／並聯、E6–E192、電阻／電容、工程寫法輸入（7.15k、4k7、100n）；`window.afDivider.std`。
+- [ ] TB5 RC 延遲／軟啟動計算（使用者 2026-12-09 定名；英文 RC delay / soft-start）：新增 `legacy/tools/delay-softstart.html`，`TOOLBOX_APPS` 一筆（id `delay-softstart`）。RC 充電、RC 放電、電流源充電（CT／SS 腳），R、C 公差與門檻 min／max 的最快～最慢、誤差來源、反算 R／C；軟啟動的湧浪電流、開關能量與峰值功耗、由湧浪上限反推上升時間。DEMO 原型在 claude.ai artifact（面板設計小工具）。
 
 ### 交接
 - **分支**：2026-11-28 使用者同意合併，`claude/lucid-turing-qr3qvw` 已快轉合併回 `v2-fix`；之後的提交同時推送兩個分支。

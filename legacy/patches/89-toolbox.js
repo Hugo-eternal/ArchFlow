@@ -18,7 +18,7 @@ const TOOLBOX_APPS = [
   { id: 'pcb-trace', name: ['PCB 線寬計算', 'PCB trace width'], desc: ['依電流、銅厚與環境溫度算線寬（IPC-2152）', 'Trace width from current, copper weight and ambient temperature (IPC-2152)'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1"/><path d="M8 12h8"/><path d="M12 5v3M12 16v3"/></svg>',
     html: () => PCB_TRACE_HTML },
-  { id: 'divider', name: ['電阻分壓／回授計算', 'Resistor divider'], desc: ['DC-DC／LDO 回授與分壓的標準值電阻組合', 'Standard-value resistor pairs for DC-DC / LDO feedback and dividers'],
+  { id: 'divider', name: ['電阻分壓／回授計算', 'Resistor divider'], desc: ['DC-DC／LDO 回授與分壓的電阻組合；最接近的標準值與兩顆串並聯組合', 'Resistor pairs for DC-DC / LDO feedback and dividers; closest standard values and two-part series / parallel combinations'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3"/><rect x="9" y="5" width="6" height="5" rx="1"/><path d="M12 10v4h6"/><rect x="9" y="14" width="6" height="5" rx="1"/><path d="M12 19v3"/></svg>',
     html: () => DIVIDER_HTML },
   { id: 'units', name: ['單位換算', 'Unit converter'], desc: ['mil／mm、銅厚 oz／µm、截面積與 AWG、°C／°F', 'mil / mm, copper oz / µm, cross-section and AWG, °C / °F'],
