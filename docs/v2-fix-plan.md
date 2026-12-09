@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 UX20 之後完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 127，約 2.6＋5.0 分鐘）。第一次失敗於 golden `flowchart` 的 SVG 匯出：FC4 在匯出標題下印「今天」的日期，黃金檔是 12/08 產生的，換日就不符（與 UX20 無關）。修法：測試以 `openApp({ now })` 把頁面時鐘固定在 2026-12-08（同 sequence.test.js），黃金檔不變；之後完整驗證全過。V2.16.10 含 ED1、UX20 都已涵蓋。**下一步**：等使用者合併 PR #13。
 - **2026-12-09 UX20 完成**（使用者要求，併入 V2.16.10，PR #13 未合併）：起始畫面上方列固定顯示六個小工具圖示（名稱在提示與 aria-label），右下卡片保留。快速檢查 patches、locales、pack；E2E start-simplify、start-top-fit、audit-p3、editor-tools、gamma-tool、gamma-vlc-order、narrow-window、patch-anchors、project-choice、shell-ids、start-screen、start-tools、toolbox、toolbox-divider、toolbox-units、tools。toolbox 的 UX13 斷言（上方列圖示應隱藏）改為檢查提示含名稱。完整驗證未跑（只動起始畫面殼層 CSS 與 Tool Box 提示文字）。下一步：等使用者合併 PR #13。
 - **2026-12-08 ED1 完成**：EDID Generator 匯入 Intel HEX 檢查長度、延伸位址與空洞（使用者要求；匯出經 objcopy 與獨立檢查確認無誤）。PR #13 未合併，ED1 列在 V2.16.10。快速檢查 patches、locales、pack；E2E edid-hex-import（新增）、tools、editor-tools、patch-anchors；unit vendor。完整驗證未跑（只動 EDID 工具頁的匯入函式）。
 - **2026-12-08 發佈 V2.16.10**（使用者：另發新版；UX18 視為沒有問題；刪除 zz-lcd 除錯測試）。AF_VERSION V2.16.10，CHANGELOG 版本節；PR #13（v2-fix → release）改名為 Release V2.16.10，含 V2.16.9 與 UX1–UX19，等使用者合併。完整驗證通過於 UX19 之後；發佈 commit 只改版本號（快速檢查＋E2E smoke）。
