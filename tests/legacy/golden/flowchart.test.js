@@ -43,7 +43,8 @@ describe('golden: flowchart design', () => {
   };
 
   beforeAll(async () => {
-    app = await openApp();
+    // FC4 prints today's date under the export title: fix the clock to the day the golden was taken
+    app = await openApp({ now: new Date(2026, 11, 8, 12, 0, 0) });
     project = await loadGolden(app, TYPE);
     await app.page.waitForTimeout(1200);
     frame = app.page.frameLocator('#af2-flow-frame');
