@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 AC4 完成**（併入 V2.16.10，PR #13 未合併）：評審第三輪（29/40）P1。圖面檢查新增三組（列在原本四組之前）：負載超過額定電流（下游需求 > 標註電流）、電源接腳沒有連線（有其他連線的方塊上，非輸出的 power 接腳沒接線）、電壓不符（負載＝沒有效率也不供電給別人，標示電壓與單一輸出電源差 > 5%／0.1 V；轉換器不比較）。引擎 L3806、L3810、L3814、L3843（同一行修改）：`fedBy` 只沿電源線（`kind==='power'`，沒有 kind 時看端點接腳是否 power／gnd），輸出接腳加上名稱 OUT／VOUT（車用電池的 OUT 在下方），並以 `window.afPowerLoad` 提供給補丁 50。影響：屬性面板的「下游需求」不再把 PWM／I2C 訊號線另一端算成負載（MCU 原本會顯示 LED 驅動的 2.97 A），車用電池現在有下游需求（864 mA / 3 A）。power、function 黃金檔不變。車用範本現在列出「HV Buck：≈ 3.28 A / 額定 2.5 A（131%）」，由 AC5 修正。快速檢查 patches、locales、pack；unit inspector.electrical（新增）、inspector.*、power.*、templates*、view*、metrics*、wire-kind*、block.pins、parts*；golden power、function、layout；E2E patch-anchors、smoke、create-and-wire、tips-place、wire-kind、inspector-top。未做：畫布方塊上標示超載（會出現在匯出圖上，需另議）。下一項 AC5。
 - **2026-12-09 AC1–AC3 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 134，約 2.1＋4.0 分鐘；併入 V2.16.10，PR #13 說明已更新）。**下一步**：等使用者合併 PR #13；評審第二輪其餘 P2（上方應用列專案名被截、檢視切換位置與 1024 面板、起始畫面選擇過多與字級）未排入，等使用者決定。
 - **2026-12-09 AC3 完成**（併入 V2.16.10，PR #13 未合併）：四種設計的匯出一致——標題「匯出與預覽」；架構圖、專案時程、流程圖頁尾右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×；架構圖匯出裡 4 個改設計的按鈕移除（推翻 UX7），改為連結到「版面與字體」，那裡新增「方塊大小」列（緊湊化全部方塊、縮小方塊間距），「整張圖文字比例」等列移進內容區；時程「重新預覽」移除、預覽區改 `min(52vh,560px)`（1024 × 768 不捲動）；上電時序只改標題（`47b-export-consistent.js`，FRAME_SRC_FIXES）。黃金檔沒有變動。快速檢查 patches、locales、pack；unit arrange.compact、metrics.compact、slide.frame、export.legend、vendor、schedule.ui；golden flowchart、schedule、sequence；E2E export-consistent（新增）、export-*、flow-*、schedule-*、seq-*、slide-*、svg-fonts、text-contrast、audit-p3、toolbox*、patch-anchors、frame-clipboard、smoke、narrow-window、type-scale、target-size、focus-ring、contrast-fixes、designs-save-reopen、terms。`#readability` 關閉時清 `afSlideActDone`（L10428）已無作用但無害，未刪。下一步：完整驗證、推送、更新 PR #13 說明；評審第二輪其餘 P2（上方應用列優先順序、檢視切換位置、起始畫面選擇過多）未排入。
 - **2026-12-09 AC1–AC2 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 131，約 2.2＋4.0 分鐘；未發版，PR #13 會一併帶入）。**下一步**：AC3 四種設計的匯出一致——範圍要使用者先決定：架構圖匯出內 4 個會改設計的按鈕（UX7 加的說明）要不要移出、架構圖預設解析度 1×→2×、主要按鈕一律「下載 PNG／SVG…」並放右下＋取消、時程匯出按鈕移到頁尾；上電時序的對話框是殼層原始碼（只能用 FRAME_SRC_FIXES 改壓縮後程式），建議只改用詞不搬版面。
@@ -766,6 +767,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
 - [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
+
+### 全 App 評審第三輪（使用者 2026-12-09：`/impeccable critique` 全 App 29/40；先做電氣規則檢查，車用範本數值錯了要修正）
+- [x] AC4 圖面檢查加入電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符（負載估算只沿電源線、OUT／VOUT 接腳算輸出）
+- [ ] AC5 修正「車用顯示器架構」範本：HV Buck 下游需求 131%（LED 驅動從 3.3 V 取電），範本要通過自己的圖面檢查
 
 ### 全 App 評審第二輪（使用者 2026-12-09：`/impeccable critique` 全 App 28/40；先做可及性與實際缺陷，前 3 項；起始畫面上方工具圖示維持現狀）
 - [x] AC1 起始畫面顯示時，被蓋住的編輯器上方列與工具列設為 inert（Tab 不再走進 25 個看不見的按鈕）

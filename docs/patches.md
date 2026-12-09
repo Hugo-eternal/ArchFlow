@@ -39,7 +39,7 @@
 | UX11 | 殼層 | 上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱 | `legacy/patches/48-seq-rail-names.js` | editor: `.layout` |
 | UX12 | 殼層 | 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示 | `legacy/patches/49-seq-table.js` | editor: `.layout` |
 | AC2 | 殼層 | 上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px） | `legacy/patches/49b-seq-hint-contrast.js` | editor: `.layout` |
-| N8 | 引擎 | 未選取時右側面板的「圖面檢查」 | `legacy/patches/50-diagram-check.js` | — |
+| N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
 | UX17 | 殼層 | 專案時程：工具列多一個「依日期比例」（任務位置依開始日期，21 天的間隔是 7 天的三倍寬；隨專案儲存、可復原）；空白時程的主要按鈕叫「新增任務」；「新增分支」停用時提示要先選取任務 | `legacy/patches/52-schedule-toolbar.js` | editor: `.af2-cmdbar` |

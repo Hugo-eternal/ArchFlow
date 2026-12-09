@@ -1,14 +1,35 @@
 /**
  * @patch N8
- * @title 未選取時右側面板的「圖面檢查」
+ * @title 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符
  * @layer engine
  */
 /* N8: with nothing selected, the properties panel ends with a diagram check: wires drawn red, unnamed blocks, blocks without any wire and overlapping text boxes; each entry selects and shows the item */
+/* AC4 (critique 2026-12-09, P1): the check only looked at drawing problems, so the automotive template's HV Buck at
+ * 131 % of its rating showed 「✓ 沒有需要處理的項目」. It now also reads the figures on the blocks (the engine's load
+ * estimate, window.afPowerLoad, which follows power wires only):
+ * - a block whose downstream demand is above its labelled current;
+ * - a power input pin with no wire, on a block that has other wires (a block with none is already listed as loose);
+ * - a load (no efficiency, feeds nothing) labelled with a voltage more than 5 % (at least 0.1 V) away from its source's,
+ *   when the source has one output (a multi-rail PMIC labels one voltage for several rails, so it is not compared).
+ * Converters (an efficiency, or blocks that feed others) change voltage by design and are not compared. */
+function electricalIssues(blocks,wired,nm){const L=window.afPowerLoad;if(!L)return[];const{fedBy,demand,num,amps,powerOut}=L;const over=[],unpowered=[],volt=[];
+ const wiredPin=(n,p)=>model.edges.some(e=>(e.a.node===n.id&&e.a.port===p.id)||(e.b.node===n.id&&e.b.port===p.id));
+ for(const n of blocks){
+  const rating=num(n.current),need=rating?demand(n):null;
+  if(need!==null&&need>Math.abs(rating)*1.0005)over.push({sel:{type:'node',id:n.id},text:nm(n)+tr('：≈ ',': ≈ ')+amps(need)+' / '+tr('額定 ','rated ')+amps(Math.abs(rating))+tr('（',' (')+Math.round(need/Math.abs(rating)*100)+tr('%）','%)')});
+  if(wired.has(n.id))for(const p of n.ports||[])if(p.type==='power'&&!powerOut(p)&&!wiredPin(n,p))unpowered.push({sel:{type:'node',id:n.id},text:nm(n)+' · '+(p.name||'VIN')});
+  const vs=num(n.voltage);if(vs===null||(n.ports||[]).filter(powerOut).length!==1)continue;
+  for(const m of fedBy(n)){const vm=num(m.voltage);if(vm===null||num(m.efficiency)||fedBy(m).length)continue;
+   if(Math.abs(vm-vs)>Math.max(.1,Math.abs(vs)*.05))volt.push({sel:{type:'node',id:m.id},text:nm(m)+tr('：',': ')+vm+tr(' V，接到 ',' V, fed by ')+nm(n)+tr('（',' (')+vs+tr(' V）',' V)')})}
+ }
+ return[{key:'over',label:tr('負載超過額定電流','Load above the rated current'),items:over},{key:'unpowered',label:tr('電源接腳沒有連線','Power pins without a wire'),items:unpowered},{key:'volt',label:tr('電壓不符','Voltage mismatch'),items:volt}]}
 function diagramIssues(){const named=n=>(n.partNumber||n.title||'').trim(),blocks=model.nodes.filter(n=>!n.afSym),wired=new Set(model.edges.flatMap(e=>[e.a.node,e.b.node]).filter(Boolean));
  const texts=[...document.querySelectorAll('#world .free-text')].map(el=>{const c=el.querySelector('.free-text-content');if(!c||!c.textContent.trim())return null;const r=document.createRange();r.selectNodeContents(c);return{id:el.dataset.textId,r:r.getBoundingClientRect()}}).filter(Boolean);
  const over=texts.filter((a,i)=>texts.some((b,j)=>j!==i&&a.r.left<b.r.right-1&&b.r.left<a.r.right-1&&a.r.top<b.r.bottom-1&&b.r.top<a.r.bottom-1));
  const edgeName=e=>{const end=r=>r.node?named(model.nodes.find(n=>n.id===r.node)||{})||'?':tr('分支','junction');return e.name||end(e.a)+' → '+end(e.b)};
+ const nm=n=>named(n)||n.ref||tr('未命名方塊','Unnamed block');
  return[
+  ...electricalIssues(blocks,wired,nm),
   {key:'red',label:tr('無法避開方塊的線路（紅色）','Wires that cannot avoid blocks (red)'),items:model.edges.filter(e=>routes.get(e.id)?.valid===false).map(e=>({sel:{type:'edge',id:e.id},text:edgeName(e)}))},
   {key:'unnamed',label:tr('沒有名稱的方塊','Blocks without a name'),items:blocks.filter(n=>!named(n)).map(n=>({sel:{type:'node',id:n.id},text:n.ref||tr('未命名方塊','Unnamed block')}))},
   {key:'loose',label:tr('沒有連線的方塊','Blocks without any wire'),items:blocks.filter(n=>!wired.has(n.id)).map(n=>({sel:{type:'node',id:n.id},text:named(n)||n.ref||tr('未命名方塊','Unnamed block')}))},
