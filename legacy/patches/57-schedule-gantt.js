@@ -43,29 +43,35 @@ function gtRows() {
     tasks: model.nodes.filter(n => (n.graphLane || 0) === lane).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0) || (gtSpan(a)?.[0] ?? 1e9) - (gtSpan(b)?.[0] ?? 1e9)),
   }));
 }
-function gtDraw() {
-  const box = gtBox();
-  if (!box) return;
-  const on = gtActive();
-  if (on) document.documentElement.dataset.afGantt = '1'; else delete document.documentElement.dataset.afGantt;
-  gtSeg();
-  if (!on) return;
+// text styles as attributes, so an exported SVG looks the same without the page's CSS
+const GT_TXT = {
+  date: 'font-size="12" fill="#607386"', month: 'font-size="12" font-weight="600" fill="#14202C"',
+  lab: 'class="lab" font-size="12" font-weight="500" fill="#14202C"', in: 'class="in" font-size="12" font-weight="600" fill="#fff"',
+  unset: 'class="unset" font-size="12" font-style="italic" fill="#607386"',
+  today: 'class="today" font-size="12" font-weight="600" fill="#B8321F" paint-order="stroke" stroke="#fff" stroke-width="4"',
+};
+/* The chart for the screen (gtDraw) and for export (afGanttSvg, GT5): scale, rows and the SVG of the header and body.
+ * opts: { zoom, sel (selected task id), minH (body at least this tall), fit (export: the scale covers the tasks only, and
+ * today only when it falls inside), lock (GT3: hold the start of the scale) }. */
+function gtChart(opts = {}) {
   const groups = gtRows(), spans = model.nodes.map(gtSpan).filter(Boolean), today = gtToday();
-  const dw = GT.zoom === 'day' ? 22 : 9, RH = 34, GH = 26, HH = 44, NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
-  let a = spans.length ? Math.min(...spans.map(s => s[0]), today) - 3 : today - 3, b = spans.length ? Math.max(...spans.map(s => s[1]), today) + 10 : today + 28;
+  const dw = opts.zoom === 'day' ? 22 : 9, RH = 34, GH = 26, HH = 44, sel = opts.sel || null;
+  let a, b;
+  if (opts.fit && spans.length) { a = Math.min(...spans.map(s => s[0])) - 3; b = Math.max(...spans.map(s => s[1])) + Math.max(3, Math.ceil(64 / dw)); }   // room for the last label
+  else { a = spans.length ? Math.min(...spans.map(s => s[0]), today) - 3 : today - 3; b = spans.length ? Math.max(...spans.map(s => s[1]), today) + 10 : today + 28; }
   a -= (new Date(a * 864e5).getUTCDay() + 6) % 7;
-  if (GT.lock) { a = GT.lock.a; b = Math.max(b, GT.lock.b); }   // GT3: the scale holds still under a drag
+  if (opts.lock) { a = opts.lock.a; b = Math.max(b, opts.lock.b); }   // GT3: the scale holds still under a drag
   const X = d => (d - a) * dw, W = (b - a + 1) * dw, rowY = {};
   let y = 0; const layout = [];
   for (const g of groups) { layout.push({ g, y }); y += GH; for (const n of g.tasks) { layout.push({ n, y }); rowY[n.id] = y; y += RH; } }
-  const H = Math.max(y + 24, (box.clientHeight || 400) - HH - 2), sel = selection?.type === 'node' ? selection.id : null;
+  const H = Math.max(y + 24, opts.minH || 0);
   // header: months and Mondays
   let head = '';
   for (let d = a; d <= b; d++) {
     const t = new Date(d * 864e5), x = X(d);
-    if (t.getUTCDay() === 1) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/><text x="${x + 4}" y="37">${gtMD(d)}</text>`;
+    if (t.getUTCDay() === 1) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/><text x="${x + 4}" y="37" ${GT_TXT.date}>${gtMD(d)}</text>`;
     const nextMonth = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / 864e5;
-    if (t.getUTCDate() === 1 || (d === a && (nextMonth - a) * dw > 96)) head += `<text x="${x + 4}" y="15" class="m">${tr(t.getUTCFullYear() + ' 年 ' + (t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + t.getUTCFullYear())}</text>`;
+    if (t.getUTCDate() === 1 || (d === a && (nextMonth - a) * dw > 96)) head += `<text x="${x + 4}" y="15" ${GT_TXT.month}>${tr(t.getUTCFullYear() + ' 年 ' + (t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + t.getUTCFullYear())}</text>`;
   }
   // body: weekends, grid, group bands
   let g = '';
@@ -73,7 +79,7 @@ function gtDraw() {
     const wd = new Date(d * 864e5).getUTCDay(), x = X(d);
     if (wd === 0 || wd === 6) g += `<rect x="${x}" y="0" width="${dw}" height="${H}" fill="#F6F8FB"/>`;
     if (wd === 1) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#E3E8EF"/>`;
-    else if (GT.zoom === 'day') g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#F0F3F7"/>`;
+    else if (opts.zoom === 'day') g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#F0F3F7"/>`;
   }
   for (const r of layout) g += r.g ? `<rect x="0" y="${r.y}" width="${W}" height="${GH}" fill="#EEF2F7"/>` : `<line x1="0" x2="${W}" y1="${r.y + RH}" y2="${r.y + RH}" stroke="#EEF1F5"/>`;
   // dependency arrows (behind the bars)
@@ -94,34 +100,48 @@ function gtDraw() {
     const n = r.n, sp = gtSpan(n), cy = r.y + RH / 2, iss = issuesOf(n), isSel = n.id === sel;
     const out = iss.some(i => i.kind === 'conflict') ? GT_COL.bad : iss.length ? GT_COL.late : null;
     const tip = gtEsc([n.title, ...iss.map(i => i.text)].join('\n'));
-    if (!sp) { g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="0" y="${r.y}" width="${W}" height="${RH}" fill="transparent"/><text x="${X(today) + 8}" y="${cy + 4}" class="unset">${tr('未設日期', 'No dates')}</text><title>${tip}</title></g>`; continue; }
+    if (!sp) { g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="0" y="${r.y}" width="${W}" height="${RH}" fill="transparent"/><text x="${opts.fit ? 8 : X(today) + 8}" y="${cy + 4}" ${GT_TXT.unset}>${tr('未設日期', 'No dates')}</text><title>${tip}</title></g>`; continue; }
     if (n.timeType === 'deadline') {
       const x = X(sp[0]) + dw / 2;
-      g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x - 12}" y="${r.y}" width="24" height="${RH}" fill="transparent"/><path d="M${x} ${cy - 9}L${x + 9} ${cy}L${x} ${cy + 9}L${x - 9} ${cy}Z" fill="${GT_COL.mile}" stroke="${isSel ? GT_COL.sel : out || '#fff'}" stroke-width="${isSel || out ? 2.5 : 1.5}"/><text x="${x + 14}" y="${cy + 4}" class="lab">${gtMD(sp[0])}</text><title>${tip}</title></g>`;
+      g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x - 12}" y="${r.y}" width="24" height="${RH}" fill="transparent"/><path d="M${x} ${cy - 9}L${x + 9} ${cy}L${x} ${cy + 9}L${x - 9} ${cy}Z" fill="${GT_COL.mile}" stroke="${isSel ? GT_COL.sel : out || '#fff'}" stroke-width="${isSel || out ? 2.5 : 1.5}"/><text x="${x + 14}" y="${cy + 4}" ${GT_TXT.lab}>${gtMD(sp[0])}</text><title>${tip}</title></g>`;
       continue;
     }
     const st = GT_COL[n.afStatus] ? n.afStatus : 'none', light = st === 'todo' || st === 'none', x = X(sp[0]), w = (sp[1] - sp[0] + 1) * dw, days = sp[1] - sp[0] + 1;
     const label = tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46;
     g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x}" y="${cy - 10}" width="${w}" height="20" rx="4" fill="${GT_COL[st]}" fill-opacity="${light ? 0.32 : 1}" stroke="${isSel ? GT_COL.sel : out || 'none'}" stroke-width="${isSel || out ? 2.5 : 0}"/>`
       + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${gtEsc(n.branchColor || '#497B78')}"/>` : '')
-      + `<text x="${inside ? x + 8 : x + w + (n.afMilestone ? 14 : 6)}" y="${cy + 4}" class="${inside && !light ? 'in' : 'lab'}">${label}</text>`
+      + `<text x="${inside ? x + 8 : x + w + (n.afMilestone ? 14 : 6)}" y="${cy + 4}" ${inside && !light ? GT_TXT.in : GT_TXT.lab}>${label}</text>`
       + (n.afMilestone ? `<path d="M${x + w} ${cy - 8}L${x + w + 8} ${cy}L${x + w} ${cy + 8}L${x + w - 8} ${cy}Z" fill="${GT_COL.mile}" stroke="#fff" stroke-width="1.5"/>` : '')
       + `<title>${tip}</title></g>`;
   }
-  const tx = X(today) + dw / 2;
-  g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.bad}" stroke-dasharray="3 3"/>`;
-  g += `<text x="${tx + 5}" y="${H - 8}" class="today">${tr('今天', 'Today')} ${gtMD(today)}</text>`;
-  const names = layout.map(r => r.g ? `<div class="grp" style="height:${GH}px">${gtEsc(r.g.name)}</div>`
-    : `<div class="v2f-gt-task row${r.n.id === sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${RH}px"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
+  if (!opts.fit || (today >= a && today <= b)) {
+    const tx = X(today) + dw / 2;
+    g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.bad}" stroke-dasharray="3 3"/>`;
+    g += `<text x="${tx + 5}" y="${H - 8}" ${GT_TXT.today}>${tr('今天', 'Today')} ${gtMD(today)}</text>`;
+  }
+  const defs = ['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('');
+  return { a, b, dw, X, W, H, HH, RH, GH, layout, head, body: g, defs, sel };
+}
+function gtDraw() {
+  const box = gtBox();
+  if (!box) return;
+  const on = gtActive();
+  if (on) document.documentElement.dataset.afGantt = '1'; else delete document.documentElement.dataset.afGantt;
+  gtSeg();
+  if (!on) return;
+  const NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
+  const c = gtChart({ zoom: GT.zoom, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
+  const names = c.layout.map(r => r.g ? `<div class="grp" style="height:${c.GH}px">${gtEsc(r.g.name)}</div>`
+    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
-  box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${W}px">
-    <div class="v2f-gt-corner" style="height:${HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['week', tr('週', 'Week')], ['day', tr('日', 'Day')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${GT.zoom === z}">${t}</button>`).join('')}</div></div>
-    <div class="v2f-gt-head"><svg width="${W}" height="${HH}">${head}</svg></div>
+  box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
+    <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['week', tr('週', 'Week')], ['day', tr('日', 'Day')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${GT.zoom === z}">${t}</button>`).join('')}</div></div>
+    <div class="v2f-gt-head"><svg width="${c.W}" height="${c.HH}">${c.head}</svg></div>
     <div class="v2f-gt-names">${names}</div>
-    <div class="v2f-gt-body"><svg width="${W}" height="${H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('')}</defs>${g}</svg></div></div>`;
+    <div class="v2f-gt-body"><svg width="${c.W}" height="${c.H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${c.defs}</defs>${c.body}</svg></div></div>`;
   if (keep) [box.scrollLeft, box.scrollTop] = keep;
   else { box.dataset.drawn = '1'; box.scrollLeft = 0; }
-  GT.geo = { a, b, dw, X };
+  GT.geo = { a: c.a, b: c.b, dw: c.dw, X: c.X };
 }
 function gtBox() {
   const view = document.getElementById('view');

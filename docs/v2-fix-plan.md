@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 GT5 完成**（未發版、未推送；甘特系列 GT1–GT5 全部完成）：甘特匯出。引擎 L390、L706、L760；新補丁 `59b-schedule-gantt-export.js`（engine，`window.afGanttSvg`）；`57` 拆出 `gtChart(opts)`（`fit` 供匯出、`lock` 供拖曳），文字樣式改為屬性（`GT_TXT`）。快速檢查 patches、locales、pack；E2E schedule-gantt-export（新增）、schedule-gantt、schedule-gantt-edit、schedule-start-view、export-consistent、export-unify、export-foot、export-dialog、frame-clipboard、svg-fonts、patch-anchors、smoke（27 項）；golden gantt（新增）、schedule。改到匯出管線，推送前需完整驗證。**下一步**：IS1 魚骨圖設計類型接線（IS3 的 8D 表格：CSV 下載＋複製表格兩種都做）。
 - **2026-12-09 GT4 完整驗證通過並推送 `v2-fix`**（unit＋golden 408、E2E 145，約 2.8＋9.1 分鐘，`V2_E2E_WORKERS=2`）。**下一步**：GT5 甘特匯出（依目前檢視輸出 PNG／SVG；golden 新增甘特快照）。
 - **2026-12-09 GT4 完成**（未發版、未推送）：起始檢視。引擎 L246（卡片說明，殼層從這裡讀）、L538（對話框 `#managedViewRow`／`#managedDesignView`）、L541（開啟時重設、只在新增＋專案時程顯示）、L542（類型改變時顯示／隱藏）、L552（建立時寫 `d.state.view`）、L554（`createWorkspaceProject` 讀 `window.afStartScheduleView`）；新補丁 `59-schedule-start-view.js`（殼層，anchor `start .af2-start-form .af2-step > .af2-seg`、`start .af2-board .af2-board-stage`）；`57` 的工具列切換在起始畫面時隱藏。注意：`check-locales` 會把註解裡的撇號（例如 screen's）當成字串開頭，造成中英「結構不同」的誤報，註解不要用撇號。快速檢查 patches、locales、pack；E2E schedule-start-view（新增）＋ start-*、project-choice、designs-save-reopen、patch-anchors、smoke、schedule-*、narrow-window、audit-p3、tools、shell-ids、autosave（46 項）；unit io.*、core.designmode、schedule.*、templates、smoke、a11y.dialogs；golden schedule、function。改到引擎與殼層，推送前需完整驗證。**下一步**：GT5 甘特匯出。
 - **2026-12-09 GT3 完整驗證通過並推送 `v2-fix`**（unit＋golden 408、E2E 143，約 2.9＋9.1 分鐘，`V2_E2E_WORKERS=2`）。**下一步**：GT4 起始選擇（建立專案時程時選時間軸或甘特）。
@@ -791,7 +792,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] GT2 甘特檢視（顯示）：與時間軸共用同一份任務與連線；列依主線／分支分組；週（預設）／日縮放；今天線；里程碑 ◆；依賴箭頭；開始日早於前置任務結束日時連線標紅並列入「需注意」；未設日期的任務單獨一列；工具列加「時間軸｜甘特」切換（殼層補丁，anchor `editor`）；選取在兩種檢視間保持
 - [x] GT3 甘特編輯：拖曳色條移動日期、拖左右邊緣改開始／結束、拖 ◆ 改截止日、在未設日期的列點一下設定開始日（預設 5 天）；每次拖曳用 `batch` 成一個復原步驟；不推後後續任務；屬性面板與時間軸即時同步；E2E
 - [x] GT4 起始選擇：新增專案時程時（起始畫面範本卡、新增設計對話框）可選「時間軸」或「甘特」作為起始檢視，寫入 `scheduleView`；入門時程範本兩種都能開；E2E 涵蓋兩種起始＋切換＋存檔重開
-- [ ] GT5 甘特匯出：匯出依目前檢視輸出（PNG／SVG，對話框比照 AC3 一致）；golden 新增甘特 SVG 快照（不動既有 schedule 黃金檔）
+- [x] GT5 甘特匯出：匯出依目前檢視輸出（PNG／SVG，對話框比照 AC3 一致）；golden 新增甘特 SVG 快照（不動既有 schedule 黃金檔）
 - [ ] IS1 魚骨圖設計類型接線：類型 `fishbone` 加入開檔白名單、類型名稱、新增設計選單；起始畫面卡片與圖示（殼層補丁，anchor `start`／`menu`）；存檔、開檔、自動儲存 roundtrip；編輯器頁面放 `legacy/tools/`，以 `@embed` 嵌入（比照 Tool Box）
 - [ ] IS2 魚骨圖編輯器：魚頭（問題）、分類（車用顯示器 6 類／6M 範本可切換、可改名）、原因、子原因／證據、判定（待查證／已排除／確認根因）；自動排版；復原／重做；Enter 新增同類原因、Del 刪除；右側整理「確認根因（8D D4）」
 - [ ] IS3 魚骨圖匯出：PNG／SVG（對話框比照 AC3）＋ 8D 表格（分類、原因、子原因／證據、判定；使用者 2026-12-09 決定 CSV 下載與複製表格（貼到 Word／Excel）兩種都做）；golden 快照
