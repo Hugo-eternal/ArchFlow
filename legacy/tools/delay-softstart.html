@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC delay / soft-start</title>
+<style>
+/* ArchFlow toolbox app (Toolbox → RC 延遲／軟啟動計算): EN / RESET RC delays and load-switch soft-start inrush.
+   Same tokens, cards, fields and segmented buttons as PCB trace width / resistor divider. The toolbox window draws the title bar. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--line2:#DCE3EA;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
+  --pri:#2B5C8A;--pri-soft:#E7EFF7;--alt:#9DB5CC;--cur:#D9611F;--pow:#7A5BD6;--ok:#1D6B43;--ok-soft:#E6F4EC;--warn:#7A5400;--warn-soft:#FFF4DC;--bad:#A3321F;--bad-soft:#FDECEA}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.val,table,input.txt,pre{font-variant-numeric:tabular-nums}
+main{min-height:100%;display:grid;grid-template-columns:clamp(290px,28vw,350px) minmax(0,1fr)}
+aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 16px 28px;display:flex;flex-direction:column;gap:20px}
+.sec>h3{font-size:13px;font-weight:600;margin:0 0 10px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld+.fld,.fld+.row2,.row2+.fld,.row2+.row2,.seg+.fld,.fld+.seg,.seg+.row2,.row2+.seg,.seg+.seg{margin-top:12px}
+.fld>label,.fld>.l{font-size:12.5px;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}
+.row2>.fld,.row3>.fld{margin-top:0!important}
+.row2+.row3,.row3+.row2{margin-top:12px}
+.stat.rng .val{font-size:20px}
+.inrow{display:flex;align-items:center;gap:8px}
+.inrow .unit{color:var(--muted);font-size:13px;white-space:nowrap}
+input.txt{height:32px;border:1px solid var(--field);border-radius:7px;padding:0 9px;background:#fff;width:100%;text-align:right}
+input.txt:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
+input.txt[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+input.txt:disabled{background:var(--soft);color:var(--muted)}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;height:28px;padding:0 6px;border-radius:6px;cursor:pointer;color:#4A5B6C;font-size:13px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.seg.big button{height:34px;font-size:13.5px}
+.hint{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+.hint+.seg{margin-top:10px}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+details .body{margin-top:12px}
+.content{padding:18px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.card-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card-h h2{font-size:14px;font-weight:600;margin:0}
+.card-h .sub{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{padding:14px 16px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .val{font-size:24px;font-weight:700;line-height:1.25;margin-top:4px;white-space:nowrap}
+.stat .val small{font-size:13px;font-weight:500;color:var(--muted);margin:0 3px}
+.stat.main .val{font-size:28px;color:var(--pri)}
+.stat .s{font-size:12px;color:var(--muted);margin-top:3px}
+.stat.err{grid-column:1/-1}.stat.err .val{color:var(--bad);font-size:18px}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.fig{position:relative;height:280px;border-radius:0 0 10px 10px;overflow:hidden;background-image:linear-gradient(#F0F3F6 1px,transparent 1px),linear-gradient(90deg,#F0F3F6 1px,transparent 1px);background-size:16px 16px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-size:12px;fill:var(--ink2);paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:right;padding:7px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:12px;font-weight:600;color:var(--muted);background:#F7F9FB}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.on td{background:var(--pri-soft);font-weight:600}
+pre{margin:0;padding:12px 16px;font:12.5px/1.75 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:860px){.stats{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.content{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+  <aside class="side">
+    <section class="sec">
+      <div class="seg big" id="tool" role="group" data-a="計算|Calculation">
+        <button type="button" data-v="delay" aria-pressed="true" data-t="RC 延遲|RC delay"></button>
+        <button type="button" data-v="soft" aria-pressed="false" data-t="軟啟動|Soft-start"></button>
+      </div>
+    </section>
+
+    <!-- RC delay -->
+    <section class="sec dly">
+      <h3 data-t="電路|Circuit"></h3>
+      <div class="seg" id="dMode" role="group" data-a="電路|Circuit">
+        <button type="button" data-v="chg" aria-pressed="true" data-t="RC 充電|RC charge"></button>
+        <button type="button" data-v="dis" aria-pressed="false" data-t="RC 放電|RC discharge"></button>
+        <button type="button" data-v="cur" aria-pressed="false" data-t="電流源|Current source"></button>
+      </div>
+      <p class="hint" id="dHint" style="margin-top:8px"></p>
+      <div class="seg" id="dDir" role="group" data-a="計算方向|Direction">
+        <button type="button" data-v="fwd" aria-pressed="true" data-t="算延遲時間|Delay from parts"></button>
+        <button type="button" data-v="rev" aria-pressed="false" id="dRevB"></button>
+      </div>
+    </section>
+    <section class="sec dly">
+      <h3 data-t="電壓與門檻|Voltages and threshold"></h3>
+      <div class="row2">
+        <div class="fld" id="fVs"><label for="dVs" data-t="電源電壓 Vs|Supply Vs"></label><div class="inrow"><input class="txt" id="dVs" value="3.3"><span class="unit">V</span></div></div>
+        <div class="fld"><label for="dV0" id="dV0L"></label><div class="inrow"><input class="txt" id="dV0" value="0"><span class="unit">V</span></div></div>
+      </div>
+      <div class="row3">
+        <div class="fld"><label for="dThN" data-t="門檻 min|Threshold min"></label><input class="txt" id="dThN" value="1.0"></div>
+        <div class="fld"><label for="dThT">typ</label><input class="txt" id="dThT" value="1.2"></div>
+        <div class="fld"><label for="dThX" data-t="max（V）|max (V)"></label><input class="txt" id="dThX" value="1.4"></div>
+      </div>
+      <p class="hint" style="margin-top:8px" data-t="填 EN／RESET 腳規格書的上升（放電時為下降）門檻；min、max 留空就只算 typ。|Use the EN / RESET threshold from the datasheet (rising, or falling for discharge); leave min / max empty to use typ only."></p>
+    </section>
+    <section class="sec dly">
+      <h3 data-t="元件|Parts"></h3>
+      <div class="row2" id="fR">
+        <div class="fld"><label for="dR" data-t="電阻 R|Resistor R"></label><div class="inrow"><input class="txt" id="dR" value="100k"><span class="unit">Ω</span></div></div>
+        <div class="fld"><label for="dRt" data-t="公差|Tolerance"></label><div class="inrow"><input class="txt" id="dRt" value="1"><span class="unit">%</span></div></div>
+      </div>
+      <div class="row2" id="fI" hidden>
+        <div class="fld"><label for="dI" data-t="充電電流 I|Charge current I"></label><div class="inrow"><input class="txt" id="dI" value="5u"><span class="unit">A</span></div></div>
+        <div class="fld"><label for="dIt" data-t="公差|Tolerance"></label><div class="inrow"><input class="txt" id="dIt" value="20"><span class="unit">%</span></div></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="dC" data-t="電容 C|Capacitor C"></label><div class="inrow"><input class="txt" id="dC" value="100n"><span class="unit">F</span></div></div>
+        <div class="fld"><label for="dCt" data-t="公差|Tolerance"></label><div class="inrow"><input class="txt" id="dCt" value="10"><span class="unit">%</span></div></div>
+      </div>
+      <div class="fld" id="fT" hidden><label for="dT" data-t="需要的延遲|Delay wanted"></label><div class="inrow"><input class="txt" id="dT" value="10m"><span class="unit">s</span></div></div>
+      <p class="hint" style="margin-top:8px" data-t="可輸入 100k、4k7、100n、10m（毫秒）。MLCC 在直流偏壓下容值會下降，請填實際容值或放大公差。|Type 100k, 4k7, 100n, 10m (ms) and so on. MLCCs lose capacitance under DC bias: enter the real value or widen the tolerance."></p>
+    </section>
+    <details class="dly" id="dPd">
+      <summary data-t="腳位內部下拉電阻|Internal pull-down on the pin"></summary>
+      <div class="body">
+        <div class="fld"><label for="dRpd" data-t="內部下拉 Rpd（選填）|Internal pull-down Rpd (optional)"></label><div class="inrow"><input class="txt" id="dRpd" value="" data-p="例如 1M|e.g. 1M"><span class="unit">Ω</span></div></div>
+        <p class="hint" style="margin-top:8px" data-t="有些 EN 腳內建下拉電阻，會和 R 分壓，使延遲變長，甚至永遠到不了門檻。|Some EN pins have an internal pull-down: it divides with R, lengthens the delay and can stop the pin from ever reaching the threshold."></p>
+      </div>
+    </details>
+
+    <!-- soft-start -->
+    <section class="sec sft" hidden>
+      <h3 data-t="電源與上升時間|Supply and rise time"></h3>
+      <div class="fld"><label for="sVin" data-t="輸入電壓 Vin|Input voltage Vin"></label><div class="inrow"><input class="txt" id="sVin" value="3.3"><span class="unit">V</span></div></div>
+      <div class="seg" id="sRm" role="group" data-a="上升時間的給法|Rise time from">
+        <button type="button" data-v="tr" aria-pressed="true" data-t="上升時間|Rise time"></button>
+        <button type="button" data-v="sr" aria-pressed="false" data-t="斜率|Slew rate"></button>
+        <button type="button" data-v="ilim" aria-pressed="false" data-t="由湧浪上限反推|From max inrush"></button>
+      </div>
+      <div class="fld" id="fTr"><label for="sTr" data-t="0 → 100% 上升時間 tr|0 → 100% rise time tr"></label><div class="inrow"><input class="txt" id="sTr" value="1m"><span class="unit">s</span></div></div>
+      <div class="fld" id="fSr" hidden><label for="sSr" data-t="輸出斜率|Output slew rate"></label><div class="inrow"><input class="txt" id="sSr" value="3.3"><span class="unit">V/ms</span></div></div>
+      <div class="fld" id="fIm" hidden><label for="sIm" data-t="允許的最大湧浪電流|Maximum inrush allowed"></label><div class="inrow"><input class="txt" id="sIm" value="500m"><span class="unit">A</span></div></div>
+      <p class="hint" style="margin-top:8px" data-t="規格書常寫 10%～90% 的上升時間；換成 0～100% 約 ×1.25。|Datasheets often give the 10–90% rise time; 0–100% is about ×1.25."></p>
+    </section>
+    <section class="sec sft" hidden>
+      <h3 data-t="負載|Load"></h3>
+      <div class="fld"><label for="sC" data-t="輸出端總電容 Cload|Total output capacitance Cload"></label><div class="inrow"><input class="txt" id="sC" value="47u"><span class="unit">F</span></div></div>
+      <p class="hint" style="margin-top:6px" data-t="開關之後所有電容的總和，包含面板 FPC 端與模組內的電容。|Every capacitor after the switch, including those on the panel FPC and inside the module."></p>
+      <div class="seg" id="sLm" role="group" data-a="上升期間的負載|Load during the ramp">
+        <button type="button" data-v="none" aria-pressed="false" data-t="只有電容|Capacitor only"></button>
+        <button type="button" data-v="res" aria-pressed="true" data-t="電阻性|Resistive"></button>
+        <button type="button" data-v="cc" aria-pressed="false" data-t="定電流|Constant current"></button>
+      </div>
+      <div class="fld" id="fRl"><label for="sRl" data-t="等效負載電阻|Equivalent load resistance"></label><div class="inrow"><input class="txt" id="sRl" value="10"><span class="unit">Ω</span></div></div>
+      <div class="fld" id="fIl" hidden><label for="sIl" data-t="負載電流|Load current"></label><div class="inrow"><input class="txt" id="sIl" value="300m"><span class="unit">A</span></div></div>
+    </section>
+    <details class="sft" hidden open>
+      <summary data-t="開關元件|Switch"></summary>
+      <div class="body">
+        <div class="row2">
+          <div class="fld"><label for="sRon" data-t="導通電阻 Ron|On-resistance Ron"></label><div class="inrow"><input class="txt" id="sRon" value="50m"><span class="unit">Ω</span></div></div>
+          <div class="fld"><label for="sLim" data-t="限流值（選填）|Current limit (optional)"></label><div class="inrow"><input class="txt" id="sLim" value=""><span class="unit">A</span></div></div>
+        </div>
+        <p class="hint" style="margin-top:8px" data-t="Ron 用來算穩態壓降與損耗；有限流值時，圖上會畫出限流線。|Ron gives the steady-state drop and loss; a current limit is drawn on the chart."></p>
+      </div>
+    </details>
+  </aside>
+
+  <div class="content">
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <section class="card">
+      <div class="card-h"><h2 id="figT"></h2><div class="legend" id="leg"></div></div>
+      <div class="fig" id="fig"></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2 id="tblT"></h2><span class="sub" id="tblS"></span></div>
+      <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2 data-t="計算過程|Working"></h2></div>
+      <pre id="sum"></pre>
+    </section>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
+let lang = HOST?.lang === 'en' ? 'en' : 'zh';
+const T = (zh, en) => lang === 'en' ? en : zh;
+function texts() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+  document.title = T('RC 延遲／軟啟動計算', 'RC delay / soft-start');
+  for (const el of document.querySelectorAll('[data-t]')) { const [z, e] = el.dataset.t.split('|'); el.textContent = T(z, e); }
+  for (const el of document.querySelectorAll('[data-a]')) { const [z, e] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(z, e)); }
+  for (const el of document.querySelectorAll('[data-p]')) { const [z, e] = el.dataset.p.split('|'); el.placeholder = T(z, e); }
+}
+const PFX = { p: 1e-12, n: 1e-9, u: 1e-6, 'µ': 1e-6, 'μ': 1e-6, m: 1e-3, '': 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9 };
+function parseEng(str) { // "100k" "4k7" "2R2" "100n" "10m" "3.3V" → number
+  let t = String(str || '').trim().replace(/[,\s]/g, '').replace(/(ohms?|Ω|F|V|A|s)$/i, ''); if (!t) return NaN;
+  let m = t.match(/^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([pnuµμmkKMG]?)$/); if (m) return parseFloat(m[1]) * PFX[m[2]];
+  m = t.match(/^(\d+)([pnuµμkKMGR])(\d+)$/); if (m) return parseFloat(m[1] + '.' + m[3]) * (m[2] === 'R' ? 1 : PFX[m[2]]);
+  return NaN;
+}
+function fmtE(v, unit, dig = 3) {
+  if (!Number.isFinite(v)) return '—'; if (v === 0) return '0 ' + unit;
+  const a = Math.abs(v);
+  for (const [f, p] of [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ'], [1e-9, 'n'], [1e-12, 'p']]) if (a >= f * 0.9995 || f === 1e-12) { const n = +(v / f).toPrecision(dig); if (Math.abs(n) >= 1000 && f < 1e9) continue; return n + ' ' + p + unit; }
+}
+const fx = (v, d) => Number.isFinite(v) ? v.toFixed(d) : '—';
+const pc = (v, d = 1) => Number.isFinite(v) ? (v >= 0 ? '+' : '') + v.toFixed(d) + '%' : '—';
+function ticks(lo, hi, n) { const st0 = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(st0)), r = st0 / mag, st = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag, o = []; for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-9; v += st) o.push(+v.toPrecision(12)); return o; }
+const E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+const E12 = E24.filter((_, i) => i % 2 === 0), E96 = Array.from({ length: 96 }, (_, i) => Math.round(Math.pow(10, i / 96) * 100) / 100);
+function nearE(x, base) { const d = Math.floor(Math.log10(x)); let best = null; for (const k of [d - 1, d, d + 1]) for (const m of base) { const v = +(m * 10 ** k).toPrecision(3); if (!best || Math.abs(Math.log(v / x)) < Math.abs(Math.log(best / x))) best = v; } return best; }
+function seg(id, cb) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of $(id).children) x.setAttribute('aria-pressed', String(x === b)); cb(b.dataset.v); }); }
+const segV = id => $(id).querySelector('[aria-pressed=true]').dataset.v;
+function setSeg(id, v) { for (const x of $(id).children) x.setAttribute('aria-pressed', String(x.dataset.v === v)); }
+function val(id, o = {}) { const raw = $(id).value, v = parseEng(raw), empty = raw.trim() === '';
+  const ok = Number.isFinite(v) && (o.min == null || v >= o.min) && (o.gt == null || v > o.gt) && (o.max == null || v <= o.max);
+  $(id).setAttribute('aria-invalid', String(!ok && !(o.opt && empty))); return ok ? v : o.opt && empty ? null : NaN; }
+const svgHead = (W, H) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true" font-family='"Source Han Sans TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif'>`;
+const errCard = (k, s) => `<div class="card stat err"><div class="k">${k}</div><div class="val">${s}</div></div>`;
+
+/* ---------- RC delay: t = R·C·ln((Vs − V0)/(Vs − Vth)) · discharge t = R·C·ln(V0/Vth) · current source t = C·(Vth − V0)/I ---------- */
+const D = { mode: 'chg', rev: false };
+function thev(p) { return p.rpd ? { V: p.vs * p.rpd / (p.R + p.rpd), R: p.R * p.rpd / (p.R + p.rpd) } : { V: p.vs, R: p.R }; }
+function delayOf(m, p) {
+  if (m === 'cur') return p.I > 0 && p.th > p.v0 ? p.C * (p.th - p.v0) / p.I : NaN;
+  const { V, R } = thev(p);
+  if (m === 'chg') return p.th < V && p.th > p.v0 ? R * p.C * Math.log((V - p.v0) / (V - p.th)) : NaN;
+  return p.th < p.v0 && p.th > 0 ? R * p.C * Math.log(p.v0 / p.th) : NaN;
+}
+function vAt(m, p, t) { if (m === 'cur') return p.v0 + p.I * t / p.C; const { V, R } = thev(p); return m === 'chg' ? V + (p.v0 - V) * Math.exp(-t / (R * p.C)) : p.v0 * Math.exp(-t / (R * p.C)); }
+let DL = null;
+function delayUi() {
+  const m = D.mode, cur = m === 'cur';
+  $('fR').hidden = cur; $('fI').hidden = !cur; $('fVs').style.visibility = m === 'chg' ? '' : 'hidden'; $('dPd').hidden = cur; $('fT').hidden = !D.rev;
+  $('dRevB').textContent = cur ? T('由延遲反算 C', 'C from delay') : T('由延遲反算 R', 'R from delay');
+  $('dR').disabled = D.rev && !cur; $('dC').disabled = D.rev && cur;
+  $('dV0L').textContent = m === 'dis' ? T('起始電壓 V0（放電前）', 'Start voltage V0 (before discharge)') : T('起始電壓 V0', 'Start voltage V0');
+  $('dHint').textContent = m === 'chg' ? T('電源經 R 對 C 充電，電容電壓升到門檻的時間，例如 EN、RESET 延遲。', 'Supply charges C through R: time for the capacitor to rise to the threshold (EN or RESET delay).')
+    : m === 'dis' ? T('C 從起始電壓經 R 放電，降到門檻的時間，例如關機時的放電延遲。', 'C discharges through R from its start voltage: time to fall to the threshold (power-down delay).')
+    : T('腳位用固定電流對 C 充電，例如 PMIC 的 CT／SS 腳：t = C × ΔV ÷ I。', 'The pin charges C with a fixed current, e.g. a PMIC CT / SS pin: t = C × ΔV ÷ I.');
+}
+function delayCalc() {
+  delayUi();
+  const m = D.mode, cur = m === 'cur';
+  const vs = m === 'chg' ? val('dVs', { gt: 0 }) : NaN, v0 = val('dV0', { min: 0 }), thT = val('dThT', { gt: 0 }), thN = val('dThN', { gt: 0, opt: true }), thX = val('dThX', { gt: 0, opt: true });
+  const cT = val('dCt', { min: 0, max: 99 }) / 100, rT = cur ? 0 : val('dRt', { min: 0, max: 99 }) / 100, iT = cur ? val('dIt', { min: 0, max: 99 }) / 100 : 0, rpd = cur ? null : val('dRpd', { gt: 0, opt: true });
+  const p = { vs, v0, th: thT, rpd, R: cur || D.rev ? NaN : val('dR', { gt: 0 }), C: cur && D.rev ? NaN : val('dC', { gt: 0 }), I: cur ? val('dI', { gt: 0 }) : NaN };
+  let solved = '';
+  const bad = () => [v0, thT, cT, rT, iT].some(x => !Number.isFinite(x)) || Number.isNaN(thN) || Number.isNaN(thX) || Number.isNaN(rpd) || (m === 'chg' && !(vs > 0)) || (cur && !(p.I > 0));
+  if (bad()) return delayFail(T('請檢查標紅的欄位。', 'Check the fields marked in red.'));
+  if (D.rev) {
+    const tt = val('dT', { gt: 0 }); if (!(tt > 0)) return delayFail(T('請檢查標紅的欄位。', 'Check the fields marked in red.'));
+    if (cur) { if (!(thT > v0)) return delayFail(T('門檻必須高於起始電壓。', 'The threshold must be above the start voltage.')); const c = tt * p.I / (thT - v0), ce = nearE(c, E12); solved = T(`C = ${fmtE(c, 'F', 4)} → 最接近 E12：${fmtE(ce, 'F', 3)}（下面用 E12 值計算）`, `C = ${fmtE(c, 'F', 4)} → nearest E12: ${fmtE(ce, 'F', 3)} (used below)`); p.C = ce; $('dC').value = fmtE(ce, '', 3).replace(' ', ''); }
+    else {
+      if (!(p.C > 0)) return delayFail(T('請檢查標紅的欄位。', 'Check the fields marked in red.'));
+      let lo = 1, hi = 1e10; for (let k = 0; k < 200; k++) { const mid = Math.sqrt(lo * hi), t = delayOf(m, { ...p, R: mid }); if (!(t < tt)) hi = mid; else lo = mid; }
+      const R = Math.sqrt(lo * hi); if (!(Math.abs(delayOf(m, { ...p, R }) / tt - 1) < 1e-3)) return delayFail(T('在目前的電壓與門檻下達不到這個延遲（可能永遠到不了門檻）。', 'This delay cannot be reached with these voltages and threshold (the pin may never reach it).'));
+      const r24 = nearE(R, E24), r96 = nearE(R, E96); solved = T(`R = ${fmtE(R, 'Ω', 4)} → E24：${fmtE(r24, 'Ω', 3)}，E96：${fmtE(r96, 'Ω', 3)}（下面用 E96 值計算）`, `R = ${fmtE(R, 'Ω', 4)} → E24: ${fmtE(r24, 'Ω', 3)}, E96: ${fmtE(r96, 'Ω', 3)} (E96 used below)`); p.R = r96; $('dR').value = fmtE(r96, '', 3).replace(' ', '');
+    }
+  }
+  if (!(p.C > 0) || (!cur && !(p.R > 0))) return delayFail(T('請檢查標紅的欄位。', 'Check the fields marked in red.'));
+  const tn = thN ?? thT, tx = thX ?? thT, t = delayOf(m, p);
+  if (!Number.isFinite(t)) return delayFail(m === 'chg' ? (rpd && thT < vs ? T(`加上內部下拉後，電容最多只充到 ${fx(thev(p).V, 3)} V，低於門檻。`, `With the internal pull-down the capacitor only reaches ${fx(thev(p).V, 3)} V, below the threshold.`) : T('門檻必須介於起始電壓與電源電壓之間。', 'The threshold must lie between the start voltage and the supply.')) : m === 'dis' ? T('門檻必須低於起始電壓。', 'The threshold must be below the start voltage.') : T('門檻必須高於起始電壓。', 'The threshold must be above the start voltage.'), true);
+  const thFast = m === 'dis' ? tx : tn, thSlow = m === 'dis' ? tn : tx;
+  const pMin = { ...p, R: p.R * (1 - rT), C: p.C * (1 - cT), I: p.I * (1 + iT), th: thFast }, pMax = { ...p, R: p.R * (1 + rT), C: p.C * (1 + cT), I: p.I * (1 - iT), th: thSlow };
+  const t0 = delayOf(m, pMin), t1 = delayOf(m, pMax), tau = cur ? NaN : thev(p).R * p.C;
+  $('stats').innerHTML = `<div class="card stat main"><div class="k">${T('延遲 typ', 'Delay, typ')}</div><div class="val">${fmtE(t, 's', 4)}</div><div class="s">${solved || (cur ? `I = ${fmtE(p.I, 'A')} · C = ${fmtE(p.C, 'F')}` : `R = ${fmtE(p.R, 'Ω')} · C = ${fmtE(p.C, 'F')}`)}</div></div>
+    <div class="card stat rng"><div class="k">${T('最快～最慢（公差＋門檻）', 'Fastest – slowest (tolerances + threshold)')}</div><div class="val">${fmtE(t0, 's', 3)}<small>–</small>${fmtE(t1, 's', 3)}</div><div class="s">${Number.isFinite(t0) && Number.isFinite(t1) ? pc((t0 / t - 1) * 100) + ' / ' + pc((t1 / t - 1) * 100) : T('最壞情況下到不了門檻', 'Never reaches the threshold in the worst case')}</div></div>
+    <div class="card stat"><div class="k">${cur ? T('充電斜率', 'Charge slope') : T('時間常數 τ', 'Time constant τ')}</div><div class="val">${cur ? fmtE(p.I / p.C / 1e3, 'V/ms', 3) : fmtE(tau, 's', 3)}</div><div class="s">${cur ? T('門檻 ', 'Threshold ') + fx(thT, 2) + ' V' : T('延遲 = ', 'Delay = ') + fx(t / tau, 3) + ' τ'}</div></div>`;
+  $('tblT').textContent = T('延遲變動的來源', 'Where the spread comes from'); $('tblS').textContent = T('每項單獨變動，其他取 typ', 'One at a time, the rest at typ');
+  $('tbl').tHead.innerHTML = `<tr><th>${T('來源', 'Source')}</th><th>${T('範圍', 'Range')}</th><th>${T('延遲', 'Delay')}</th><th>${T('變動', 'Change')}</th></tr>`;
+  const row = (n, rng, a, b) => `<tr><td>${n}</td><td>${rng}</td><td>${fmtE(a, 's', 3)} – ${fmtE(b, 's', 3)}</td><td>${pc((a / t - 1) * 100)} / ${pc((b / t - 1) * 100)}</td></tr>`;
+  $('tbl').tBodies[0].innerHTML = (cur ? row(T('電流 I', 'Current I'), '±' + fx(iT * 100, 1) + '%', delayOf(m, { ...p, I: p.I * (1 + iT) }), delayOf(m, { ...p, I: p.I * (1 - iT) })) : row(T('電阻 R', 'Resistor R'), '±' + fx(rT * 100, 1) + '%', delayOf(m, { ...p, R: p.R * (1 - rT) }), delayOf(m, { ...p, R: p.R * (1 + rT) })))
+    + row(T('電容 C', 'Capacitor C'), '±' + fx(cT * 100, 1) + '%', delayOf(m, { ...p, C: p.C * (1 - cT) }), delayOf(m, { ...p, C: p.C * (1 + cT) }))
+    + row(T('門檻', 'Threshold'), `${fx(tn, 2)} – ${fx(tx, 2)} V`, delayOf(m, { ...p, th: thFast }), delayOf(m, { ...p, th: thSlow }));
+  const th = thev(p), pd = rpd ? T(`R' = R ∥ Rpd = ${fmtE(th.R, 'Ω', 4)}，Vs' = Vs × Rpd ÷ (R + Rpd) = ${fx(th.V, 4)} V\n`, `R' = R ∥ Rpd = ${fmtE(th.R, 'Ω', 4)}, Vs' = Vs × Rpd ÷ (R + Rpd) = ${fx(th.V, 4)} V\n`) : '', q = rpd ? "'" : '';
+  $('sum').textContent = m === 'chg' ? `${pd}t = R${q} × C × ln((Vs${q} − V0) ÷ (Vs${q} − Vth))\n  = ${fmtE(tau, 's', 4)} × ln((${fx(th.V, 3)} − ${fx(v0, 2)}) ÷ (${fx(th.V, 3)} − ${fx(thT, 2)}))\n  = ${fmtE(t, 's', 4)}`
+    : m === 'dis' ? `${pd}t = R${q} × C × ln(V0 ÷ Vth)\n  = ${fmtE(tau, 's', 4)} × ln(${fx(v0, 2)} ÷ ${fx(thT, 2)})\n  = ${fmtE(t, 's', 4)}`
+    : `t = C × (Vth − V0) ÷ I\n  = ${fmtE(p.C, 'F', 4)} × (${fx(thT, 2)} − ${fx(v0, 2)}) V ÷ ${fmtE(p.I, 'A', 4)}\n  = ${fmtE(t, 's', 4)}`;
+  DL = { m, p, pMin, pMax, t, t0, t1, tn, tx }; draw();
+}
+function delayFail(msg) { DL = null; $('stats').innerHTML = errCard(T('無法計算', 'Cannot calculate'), msg); $('sum').textContent = ''; $('tbl').tBodies[0].innerHTML = ''; $('fig').innerHTML = ''; }
+function drawDelay(W, H) {
+  const { m, p, pMin, pMax, t, t0, t1, tn, tx } = DL;
+  const tEnd = (Number.isFinite(t1) ? Math.max(t1, t) : t) * 1.35, vTop = Math.max(m === 'chg' ? p.vs : p.v0, m === 'cur' ? vAt(m, p, tEnd) : 0, tx) * 1.08;
+  const ml = 50, mr = 18, mt = 16, mb = 34, X = v => ml + v / tEnd * (W - ml - mr), Y = v => H - mb - v / vTop * (H - mt - mb);
+  let o = '';
+  for (const v of ticks(0, vTop, 4)) o += `<line x1="${ml}" y1="${Y(v)}" x2="${W - mr}" y2="${Y(v)}" stroke="#E6EBF0"/><text x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end" style="fill:var(--muted)">${v} V</text>`;
+  for (const v of ticks(0, tEnd, W < 520 ? 3 : 5)) o += `<text x="${X(v)}" y="${H - mb + 16}" text-anchor="middle" style="fill:var(--muted)">${fmtE(v, 's', 3)}</text>`;
+  if (Number.isFinite(t0) && Number.isFinite(t1)) o += `<rect x="${X(t0)}" y="${mt}" width="${X(t1) - X(t0)}" height="${H - mt - mb}" fill="var(--pri)" opacity=".08"/>`;
+  o += `<rect x="${ml}" y="${Y(Math.max(tn, tx))}" width="${W - ml - mr}" height="${Math.abs(Y(tn) - Y(tx))}" fill="var(--bad)" opacity=".08"/><line x1="${ml}" y1="${Y(p.th)}" x2="${W - mr}" y2="${Y(p.th)}" stroke="var(--bad)" stroke-dasharray="5 4"/>`;
+  o += `<text x="${W - mr - 4}" y="${Y(Math.max(tn, tx)) - 5}" text-anchor="end" style="fill:var(--bad)">${T('門檻', 'Threshold')} ${fx(p.th, 2)} V${tn !== tx ? ` (${fx(tn, 2)}–${fx(tx, 2)})` : ''}</text>`;
+  const path = q => { let d = ''; for (let k = 0; k <= 160; k++) { const tt = tEnd * k / 160, v = Math.min(vAt(m, q, tt), vTop); d += (k ? 'L' : 'M') + X(tt).toFixed(1) + ',' + Y(v).toFixed(1); } return d; };
+  o += `<path d="${path(pMin)}" fill="none" stroke="var(--alt)" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${path(pMax)}" fill="none" stroke="var(--alt)" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${path(p)}" fill="none" stroke="var(--pri)" stroke-width="2.5"/>`;
+  o += `<line x1="${X(t)}" y1="${Y(p.th)}" x2="${X(t)}" y2="${H - mb}" stroke="var(--pri)"/><circle cx="${X(t)}" cy="${Y(p.th)}" r="4.5" fill="var(--pri)"/><text x="${X(t) + 6}" y="${H - mb - 8}" font-weight="700" style="fill:var(--pri)">${fmtE(t, 's', 3)}</text>`;
+  return o + `<line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="var(--field)"/>`;
+}
+
+/* ---------- soft-start: linear ramp 0 → Vin in tr; switch current = Cload·Vin/tr + load(V); switch power = (Vin − V)·I ---------- */
+const SF = { rm: 'tr', lm: 'res' };
+function ramp(p, tr) {
+  const N = 400, ic = p.C * p.vin / tr; let E = 0, Pk = 0, Ipk = 0, tPk = 0; const pts = [];
+  for (let k = 0; k <= N; k++) { const t = tr * k / N, v = p.vin * k / N, il = p.lm === 'res' ? v / p.rl : p.lm === 'cc' ? (v > 0 ? p.il : 0) : 0, i = ic + il, w = (p.vin - v) * i;
+    if (k < N) E += w * tr / N; if (w > Pk) { Pk = w; tPk = t; } if (i > Ipk) Ipk = i; pts.push([t, v, i, w]); }
+  return { ic, Ipk, E, Pk, tPk, pts };
+}
+let SL = null;
+function softCalc() {
+  const rm = SF.rm, lm = SF.lm;
+  $('fTr').hidden = rm !== 'tr'; $('fSr').hidden = rm !== 'sr'; $('fIm').hidden = rm !== 'ilim'; $('fRl').hidden = lm !== 'res'; $('fIl').hidden = lm !== 'cc';
+  const vin = val('sVin', { gt: 0 }), C = val('sC', { gt: 0 }), rl = lm === 'res' ? val('sRl', { gt: 0 }) : NaN, il = lm === 'cc' ? val('sIl', { min: 0 }) : 0, ron = val('sRon', { min: 0, opt: true }), lim = val('sLim', { gt: 0, opt: true });
+  const fail = msg => { SL = null; $('stats').innerHTML = errCard(T('無法計算', 'Cannot calculate'), msg); $('tbl').tBodies[0].innerHTML = ''; $('sum').textContent = ''; $('fig').innerHTML = ''; };
+  if (!(vin > 0 && C > 0) || (lm === 'res' && !(rl > 0)) || (lm === 'cc' && !(il >= 0)) || Number.isNaN(ron) || Number.isNaN(lim)) return fail(T('請檢查標紅的欄位。', 'Check the fields marked in red.'));
+  const p = { vin, C, rl, il, lm }, iEnd = lm === 'res' ? vin / rl : lm === 'cc' ? il : 0;
+  let tr, note = '';
+  if (rm === 'tr') tr = val('sTr', { gt: 0 });
+  else if (rm === 'sr') { const sr = val('sSr', { gt: 0 }); tr = vin / (sr * 1e3); }
+  else { const im = val('sIm', { gt: 0 }); if (!(im > 0)) return fail(T('請檢查標紅的欄位。', 'Check the fields marked in red.'));
+    if (!(im > iEnd)) return fail(T(`上升結束時負載本身就要 ${fmtE(iEnd, 'A', 3)}，已超過允許的 ${fmtE(im, 'A', 3)}。`, `The load alone draws ${fmtE(iEnd, 'A', 3)} at the end of the ramp, above the ${fmtE(im, 'A', 3)} allowed.`));
+    tr = C * vin / (im - iEnd); note = T(`至少要 ${fmtE(tr, 's', 3)}，峰值電流才會 ≤ ${fmtE(im, 'A', 3)}`, `At least ${fmtE(tr, 's', 3)} keeps the peak at or below ${fmtE(im, 'A', 3)}`); }
+  if (!(tr > 0)) return fail(T('請檢查標紅的欄位。', 'Check the fields marked in red.'));
+  const r = ramp(p, tr), ss = ron != null ? { drop: iEnd * ron, pw: iEnd * iEnd * ron } : null;
+  $('stats').innerHTML = `<div class="card stat main"><div class="k">${T('峰值電流（電容＋負載）', 'Peak current (capacitor + load)')}</div><div class="val">${fmtE(r.Ipk, 'A', 3)}</div><div class="s">${T('電容充電', 'Capacitor')} ${fmtE(r.ic, 'A', 3)}${iEnd ? ' + ' + T('負載', 'load') + ' ' + fmtE(iEnd, 'A', 3) : ''}${lim ? ` · <span class="badge ${r.Ipk < lim ? 'ok' : 'bad'}">${T('限流', 'limit')} ${fmtE(lim, 'A', 3)} ${T('的', '×')} ${fx(r.Ipk / lim * 100, 0)}%</span>` : ''}</div></div>
+    <div class="card stat"><div class="k">${T('上升時間 tr', 'Rise time tr')}</div><div class="val">${fmtE(tr, 's', 3)}</div><div class="s">${note || T('斜率', 'Slew') + ' ' + fx(vin / tr / 1e3, 3) + ' V/ms · 10–90% ≈ ' + fmtE(tr * 0.8, 's', 3)}</div></div>
+    <div class="card stat"><div class="k">${T('開關在上升期間的能量', 'Switch energy during the ramp')}</div><div class="val">${fmtE(r.E, 'J', 3)}</div><div class="s">${T('峰值功耗', 'Peak power')} ${fmtE(r.Pk, 'W', 3)} (t = ${fmtE(r.tPk, 's', 2)})${ss ? ' · ' + T('穩態壓降', 'steady drop') + ' ' + fmtE(ss.drop, 'V', 3) + T('、損耗 ', ', loss ') + fmtE(ss.pw, 'W', 3) : ''}</div></div>`;
+  $('tblT').textContent = T('上升時間與湧浪電流的取捨', 'Rise time versus inrush'); $('tblS').textContent = T('目前的 Cload 與負載下', 'With this Cload and load');
+  $('tbl').tHead.innerHTML = `<tr><th>${T('上升時間', 'Rise time')}</th><th>${T('電容充電電流', 'Capacitor current')}</th><th>${T('峰值電流', 'Peak current')}</th><th>${T('開關能量', 'Switch energy')}</th><th>${T('峰值功耗', 'Peak power')}</th></tr>`;
+  const trs = [0.1, 0.2, 0.5, 1, 2, 5, 10].map(x => x * 1e-3); if (!trs.some(x => Math.abs(x / tr - 1) < 1e-6)) trs.push(tr); trs.sort((a, b) => a - b);
+  $('tbl').tBodies[0].innerHTML = trs.map(x => { const q = ramp(p, x); return `<tr${Math.abs(x / tr - 1) < 1e-6 ? ' class="on"' : ''}><td>${fmtE(x, 's', 3)}</td><td>${fmtE(q.ic, 'A', 3)}</td><td>${fmtE(q.Ipk, 'A', 3)}</td><td>${fmtE(q.E, 'J', 3)}</td><td>${fmtE(q.Pk, 'W', 3)}</td></tr>`; }).join('');
+  const eL = lm === 'res' ? `${T('負載項', 'Load term')} = Vin² × tr ÷ (6 × R) = ${fmtE(vin * vin * tr / (6 * rl), 'J', 4)}` : lm === 'cc' ? `${T('負載項', 'Load term')} = I × Vin × tr ÷ 2 = ${fmtE(il * vin * tr / 2, 'J', 4)}` : `${T('負載項', 'Load term')} = 0`;
+  $('sum').textContent = T(
+    `電容充電電流 = Cload × Vin ÷ tr = ${fmtE(C, 'F', 4)} × ${fx(vin, 3)} V ÷ ${fmtE(tr, 's', 4)} = ${fmtE(r.ic, 'A', 4)}\n峰值電流     = 充電電流 + 上升結束時的負載電流 = ${fmtE(r.ic, 'A', 4)} + ${fmtE(iEnd, 'A', 4)} = ${fmtE(r.Ipk, 'A', 4)}\n開關能量     = 電容項 + 負載項\n  電容項 = ½ × Cload × Vin² = ${fmtE(0.5 * C * vin * vin, 'J', 4)}（和上升時間無關）\n  ${eL}\n  合計 = ${fmtE(r.E, 'J', 4)}，上升期間平均功耗 ${fmtE(r.E / tr, 'W', 4)}\n假設：輸出電壓線性上升（定斜率軟啟動），開關在上升期間工作在線性區。`,
+    `Capacitor current = Cload × Vin ÷ tr = ${fmtE(C, 'F', 4)} × ${fx(vin, 3)} V ÷ ${fmtE(tr, 's', 4)} = ${fmtE(r.ic, 'A', 4)}\nPeak current      = capacitor current + load current at the end of the ramp = ${fmtE(r.ic, 'A', 4)} + ${fmtE(iEnd, 'A', 4)} = ${fmtE(r.Ipk, 'A', 4)}\nSwitch energy     = capacitor term + load term\n  Capacitor term = ½ × Cload × Vin² = ${fmtE(0.5 * C * vin * vin, 'J', 4)} (independent of the rise time)\n  ${eL}\n  Total = ${fmtE(r.E, 'J', 4)}, average power during the ramp ${fmtE(r.E / tr, 'W', 4)}\nAssumes a linear output ramp (constant-slew soft-start) with the switch in its linear region during the ramp.`);
+  SL = { p, tr, r, lim, iEnd }; draw();
+}
+function drawSoft(W, H) {
+  const { p, tr, r, lim, iEnd } = SL, tEnd = tr * 1.25, ml = 52, mr = 58, mt = 18, mb = 34;
+  const iTop = Math.max(r.Ipk, lim || 0) * 1.15, pTop = r.Pk * 1.15 || 1, vTop = p.vin * 1.15;
+  const X = t => ml + t / tEnd * (W - ml - mr), Yv = v => H - mb - v / vTop * (H - mt - mb), Yi = i => H - mb - i / iTop * (H - mt - mb), Yp = w => H - mb - w / pTop * (H - mt - mb);
+  let o = '';
+  for (const v of ticks(0, vTop, 4)) o += `<line x1="${ml}" y1="${Yv(v)}" x2="${W - mr}" y2="${Yv(v)}" stroke="#E6EBF0"/><text x="${ml - 6}" y="${Yv(v) + 4}" text-anchor="end" style="fill:var(--pri)">${v} V</text>`;
+  for (const i of ticks(0, iTop, 4)) o += `<text x="${W - mr + 6}" y="${Yi(i) + 4}" style="fill:var(--cur)">${fmtE(i, 'A', 2)}</text>`;
+  for (const t of ticks(0, tEnd, W < 520 ? 3 : 5)) o += `<text x="${X(t)}" y="${H - mb + 16}" text-anchor="middle" style="fill:var(--muted)">${fmtE(t, 's', 3)}</text>`;
+  const pw = r.pts.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ',' + Yp(q[3]).toFixed(1)).join('') + `L${X(tEnd)},${Yp(0)}`;
+  o += `<path d="${pw}L${X(0)},${Yp(0)}Z" fill="var(--pow)" fill-opacity=".10"/><path d="${pw}" fill="none" stroke="var(--pow)" stroke-width="1.6"/><text x="${X(r.tPk)}" y="${Yp(r.Pk) - 7}" text-anchor="middle" font-weight="700" style="fill:var(--pow)">${fmtE(r.Pk, 'W', 3)}</text>`;
+  o += `<path d="M${X(0)},${Yi(0)}${r.pts.map(q => 'L' + X(q[0]).toFixed(1) + ',' + Yi(q[2]).toFixed(1)).join('')}L${X(tr)},${Yi(iEnd)}L${X(tEnd)},${Yi(iEnd)}" fill="none" stroke="var(--cur)" stroke-width="2.2"/>`;
+  o += `<path d="M${X(0)},${Yv(0)}L${X(tr)},${Yv(p.vin)}L${X(tEnd)},${Yv(p.vin)}" fill="none" stroke="var(--pri)" stroke-width="2.5"/>`;
+  if (lim) o += `<line x1="${ml}" y1="${Yi(lim)}" x2="${W - mr}" y2="${Yi(lim)}" stroke="var(--bad)" stroke-dasharray="5 4"/><text x="${ml + 6}" y="${Yi(lim) - 5}" style="fill:var(--bad)">${T('限流', 'Limit')} ${fmtE(lim, 'A', 3)}</text>`;
+  o += `<line x1="${X(tr)}" y1="${mt}" x2="${X(tr)}" y2="${H - mb}" stroke="var(--field)" stroke-dasharray="3 3"/><text x="${X(tr) + 5}" y="${mt + 12}" style="fill:var(--muted)">tr = ${fmtE(tr, 's', 3)}</text>`;
+  o += `<circle cx="${X(tr)}" cy="${Yi(r.Ipk)}" r="4" fill="var(--cur)"/><text x="${X(tr) - 6}" y="${Yi(r.Ipk) - 8}" text-anchor="end" font-weight="700" style="fill:var(--cur)">${fmtE(r.Ipk, 'A', 3)}</text>`;
+  return o + `<line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="var(--field)"/>`;
+}
+
+/* ---------- shared ---------- */
+const S = { tool: 'delay' };
+function draw() {
+  const host = $('fig'), W = host.clientWidth, H = host.clientHeight; if (!W) return;
+  const dly = S.tool === 'delay';
+  $('figT').textContent = dly ? T('電容電壓與門檻', 'Capacitor voltage and threshold') : T('上升期間的電壓、電流與開關功耗', 'Voltage, current and switch power during the ramp');
+  $('leg').innerHTML = dly ? `<span><i style="background:var(--pri)"></i>typ</span><span><i style="background:var(--alt)"></i>${T('最快／最慢', 'fastest / slowest')}</span><span><i style="background:var(--bad)"></i>${T('門檻', 'threshold')}</span>`
+    : `<span><i style="background:var(--pri)"></i>Vout</span><span><i style="background:var(--cur)"></i>${T('開關電流', 'switch current')}</span><span><i style="background:var(--pow)"></i>${T('開關功耗', 'switch power')}</span>`;
+  const body = dly ? (DL ? drawDelay(W, H) : '') : (SL ? drawSoft(W, H) : '');
+  host.innerHTML = body ? svgHead(W, H) + body + '</svg>' : '';
+}
+function calc() { for (const el of document.querySelectorAll('.dly')) el.hidden = S.tool !== 'delay'; for (const el of document.querySelectorAll('.sft')) el.hidden = S.tool !== 'soft'; S.tool === 'delay' ? delayCalc() : softCalc(); }
+seg('tool', v => { S.tool = v; calc(); });
+seg('dMode', v => { D.mode = v;
+  if (v === 'dis') { $('dV0').value = '3.3'; $('dThT').value = '0.8'; $('dThN').value = '0.7'; $('dThX').value = '0.9'; } else { $('dV0').value = '0'; $('dThT').value = '1.2'; $('dThN').value = '1.0'; $('dThX').value = '1.4'; }
+  if (v === 'cur') $('dC').value = '10n'; else if ($('dC').value === '10n') $('dC').value = '100n'; calc(); });
+seg('dDir', v => { D.rev = v === 'rev'; calc(); });
+seg('sRm', v => { SF.rm = v; calc(); }); seg('sLm', v => { SF.lm = v; calc(); });
+for (const el of document.querySelectorAll('aside input.txt')) el.addEventListener('input', calc);
+new ResizeObserver(draw).observe($('fig'));
+window.afSetLang = l => { lang = l === 'en' ? 'en' : 'zh'; texts(); calc(); };
+texts(); calc();
+window.afDelaySoft = { state: S, delay: D, soft: SF, delayOf, vAt, ramp, parse: parseEng, set: (k, v) => { S.tool = k; setSeg('tool', k); calc(); }, last: () => ({ delay: DL, soft: SL }) };
+}
+</script>
+</body>
+</html>

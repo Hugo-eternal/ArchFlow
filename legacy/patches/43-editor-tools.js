@@ -1,6 +1,6 @@
 /**
  * @patch UX3
- * @title 編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的三個小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到
+ * @title 編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到
  * @layer shell
  * @anchor editor .af2-appbar .af2-actions
  * @anchor start .af2-start-top .af2-tool-entry
@@ -22,8 +22,9 @@ function grabShellTools() {
 }
 const EDITOR_TOOLS = [
   { id: 'pcb-trace', group: 'box', name: ['PCB 線寬計算', 'PCB trace width'], kw: 'pcb trace width copper ipc 線寬 銅厚 電流 壓降', run: () => window.afToolbox?.open('pcb-trace') },
-  { id: 'divider', group: 'box', name: ['電阻分壓／回授計算', 'Resistor divider'], kw: 'resistor divider feedback vfb 分壓 回授 電阻', run: () => window.afToolbox?.open('divider') },
+  { id: 'divider', group: 'box', name: ['電阻分壓／回授計算', 'Resistor divider'], kw: 'resistor divider feedback vfb e24 e96 standard value 分壓 回授 電阻 標準值 串聯 並聯', run: () => window.afToolbox?.open('divider') },
   { id: 'units', group: 'box', name: ['單位換算', 'Unit converter'], kw: 'unit convert mil mm oz awg 換算 單位', run: () => window.afToolbox?.open('units') },
+  { id: 'delay-softstart', group: 'box', name: ['RC 延遲／軟啟動計算', 'RC delay / soft-start'], kw: 'rc delay enable reset soft start inrush load switch 延遲 軟啟動 湧浪 上電', run: () => window.afToolbox?.open('delay-softstart') },
   { id: 'bom', group: 'app', name: ['RSI BOM Converter', 'RSI BOM Converter'], kw: 'rsi bom excel 料表', run: () => shellToolOpen.bom?.() },
   { id: 'edid', group: 'app', name: ['EDID Generator', 'EDID Generator'], kw: 'edid timing 時序', run: () => shellToolOpen.edid?.() },
   { id: 'hex', group: 'app', name: ['Hex/Bin Editor & Compare', 'Hex/Bin Editor & Compare'], kw: 'hex bin compare 比對 燒錄', run: () => shellToolOpen.hex?.() },
