@@ -48,6 +48,7 @@
 | ED1 | 殼層 | EDID Generator 匯入 Intel HEX 更嚴格：資料長度欄位與實際長度不符、位址有空洞、資料超出 64 KB 時都會報錯；延伸位址記錄（02／04）照規格計算位址，不再忽略 | `legacy/patches/55-edid-hex-import.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
 | GT2 | 殼層 | 專案時程甘特檢視（顯示）：工具列「時間軸｜甘特」切換；甘特依主線／分支分組、週（預設）／日縮放、今天線、里程碑、依賴箭頭、衝突與逾期標示、未設日期的任務一列；點選與時間軸、屬性面板同步 | `legacy/patches/57-schedule-gantt.js` | editor: `.af2-cmdbar`<br>editor: `#view` |
+| GT3 | 殼層 | 甘特檢視可直接編輯：拖曳色條移動日期、拖左右邊緣改開始／結束、拖 ◆ 改截止日、在未設日期的列點一下設定日期（5 天）；←／→ 移動一天、Shift＋←／→ 改結束日、↑／↓ 選上下一個任務；每次一個復原步驟、Esc 取消拖曳；不推後後續任務 | `legacy/patches/58-schedule-gantt-edit.js` | editor: `#view` |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |

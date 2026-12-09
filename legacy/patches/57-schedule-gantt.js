@@ -54,6 +54,7 @@ function gtDraw() {
   const dw = GT.zoom === 'day' ? 22 : 9, RH = 34, GH = 26, HH = 44, NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
   let a = spans.length ? Math.min(...spans.map(s => s[0]), today) - 3 : today - 3, b = spans.length ? Math.max(...spans.map(s => s[1]), today) + 10 : today + 28;
   a -= (new Date(a * 864e5).getUTCDay() + 6) % 7;
+  if (GT.lock) { a = GT.lock.a; b = Math.max(b, GT.lock.b); }   // GT3: the scale holds still under a drag
   const X = d => (d - a) * dw, W = (b - a + 1) * dw, rowY = {};
   let y = 0; const layout = [];
   for (const g of groups) { layout.push({ g, y }); y += GH; for (const n of g.tasks) { layout.push({ n, y }); rowY[n.id] = y; y += RH; } }
@@ -120,7 +121,7 @@ function gtDraw() {
     <div class="v2f-gt-body"><svg width="${W}" height="${H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('')}</defs>${g}</svg></div></div>`;
   if (keep) [box.scrollLeft, box.scrollTop] = keep;
   else { box.dataset.drawn = '1'; box.scrollLeft = 0; }
-  GT.geo = { a, dw, X };
+  GT.geo = { a, b, dw, X };
 }
 function gtBox() {
   const view = document.getElementById('view');
