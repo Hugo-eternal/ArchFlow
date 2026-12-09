@@ -30,7 +30,11 @@ test('context menu: cut, copy, paste for blocks, text, canvas and a multi-select
   await menu.getByRole('menuitem', { name: /^貼上/ }).click();
   await expect.poll(st).toMatchObject({ nodes: n0 + 1, sel: 'node' });
 
-  // keyboard: the arrows reach the added items, Enter runs them
+  // keyboard: the arrows reach the added items, Enter runs them. The paste above moved the view to the new block; bring
+  // the first block back and let the view settle, or the right-click can land on the canvas next to it
+  await f.evaluate(() => fit());
+  const at = () => f.evaluate(id => { const r = document.querySelector('#' + id + ' .head').getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); }, ids[0]);
+  await expect.poll(async () => { const a = await at(); await page.waitForTimeout(50); return a === await at(); }).toBe(true);
   await app.locator('#' + ids[0] + ' .head').click({ button: 'right' });
   await expect(menu).toBeVisible();
   // the menu takes the focus on the next frame; keys pressed before that go to the canvas
