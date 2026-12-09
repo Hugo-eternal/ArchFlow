@@ -17,9 +17,11 @@ describe('vendor files match the running V2.10.1 app', () => {
       await app.createProject(type);
       await app.page.waitForTimeout(800);
       const doc = await srcdocOf(app, frame);
-      expect(doc).toContain(`<style>${read(`${dir}/style.css`)}</style>`);
-      // v2-fix FC1–FC4 patch the flowchart editor's source as the frame is inserted (FRAME_SRC_FIXES, 39c-frame-clipboard.js):
-      // the frame holds vendor/ with exactly those fixes applied
+      // v2-fix FC1–FC4 patch the flowchart editor's source as the frame is inserted (FRAME_SRC_FIXES, 39c-frame-clipboard.js),
+      // and AC2 its stylesheet (power sequence: table hint colour): the frame holds vendor/ with exactly those fixes applied
+      const style = await app.eval(([id, src]) => window.afFrameClipboard.apply(id, src), [frame.slice(1), read(`${dir}/style.css`)]);
+      expect(doc).toContain(`<style>${style}</style>`);
+      if (type === 'sequence') expect(style).not.toBe(read(`${dir}/style.css`));
       const bundle = await app.eval(([id, src]) => window.afFrameClipboard.apply(id, src), [frame.slice(1), read(`${dir}/bundle.js`)]);
       expect(doc).toContain(`<div id="root"></div><script>${bundle}</script></body></html>`);
     });
