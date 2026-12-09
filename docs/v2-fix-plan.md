@@ -315,7 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
-- **2026-12-09 發佈 V2.16.11**（使用者檢查檔案後要求）：AF_VERSION V2.16.11，CHANGELOG 版本節，含 TB4–TB5；PR v2-fix → release 待使用者合併。完整驗證通過於 TB5 之後（E2E 136）；版本 commit 只改版本號，快速檢查 patches、locales、pack；E2E smoke、start-simplify。
+- **2026-12-09 發佈 V2.16.11**（使用者檢查檔案後要求）：AF_VERSION V2.16.11，CHANGELOG 版本節，含 TB4–TB5；PR [Hugo-eternal/ArchFlow#14](https://github.com/Hugo-eternal/ArchFlow/pull/14)（v2-fix → release）待使用者合併。完整驗證通過於 TB5 之後（E2E 136）；版本 commit 只改版本號，快速檢查 patches、locales、pack；E2E smoke、start-simplify。
 - **2026-12-09 TB4–TB5 完整驗證通過並推送 `v2-fix`**（unit＋golden、E2E 136 全過，約 2.4＋4.9 分鐘；未發版，使用者尚未決定是否發新版）。**下一步**：等使用者決定是否發版；面板尺寸、色域覆蓋率 DEMO 不放進 ArchFlow（使用者 2026-12-09）。
 - **2026-12-09 TB5 完成**（未發版）：Tool Box 新增「RC 延遲／軟啟動計算」（`legacy/tools/delay-softstart.html`），Tool Box 變 4 個小應用；編輯畫面小工具選單 8 → 9 項（`editor-tools` 測試同步更新）；分壓工具的 Ctrl+K 關鍵字加上標準值。快速檢查 `v2:check --changed`（patches、locales、pack；E2E toolbox-delay-softstart（新增）、editor-tools、toolbox、gamma-tool）＋ toolbox-standard、toolbox-divider、tools、start-tools、toolbox-units、patch-anchors、narrow-window。1024 px 寬時 Tool Box 4 個分頁放得下（截圖確認）。**下一步**：完整驗證後推送 `v2-fix`（已完成，見上一則）。
 - **2026-12-09 TB4 完成**（未發版；使用者要求推送 `v2-fix`）：分壓工具「標準值」模式。快速檢查 `v2:check --changed`（patches、locales、pack；E2E toolbox-standard（新增）、toolbox、gamma-tool）＋ toolbox-divider、tools、editor-tools、start-tools、toolbox-units、patch-anchors。改到殼層補丁 `89-toolbox.js`（分頁說明），推送前需完整驗證。**下一步**：TB5 RC 延遲／軟啟動計算。
