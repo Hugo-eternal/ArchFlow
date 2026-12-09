@@ -35,8 +35,10 @@ test('context menu: cut, copy, paste for blocks, text, canvas and a multi-select
   await expect(menu).toBeVisible();
   // the menu takes the focus on the next frame; keys pressed before that go to the canvas
   await expect.poll(() => f.evaluate(() => !!document.activeElement?.closest('[role=menu]'))).toBe(true);
+  // 剪下 / 複製 are added to the shell's menu after it is drawn (33-context-menu): wait for them before the arrows
+  await expect.poll(items).toEqual(expect.arrayContaining(['複製Ctrl+C']));
   const list = await items();
-  for (let i = 0; i < list.length; i++) { await page.keyboard.press('ArrowDown'); if (/^複製/.test(await f.evaluate(() => document.activeElement?.textContent || ''))) break; }
+  for (let i = 0; i < list.length * 2; i++) { await page.keyboard.press('ArrowDown'); if (/^複製/.test(await f.evaluate(() => document.activeElement?.textContent || ''))) break; }
   expect(await f.evaluate(() => document.activeElement?.textContent)).toMatch(/^複製/);
   await page.keyboard.press('Enter');
   await expect(menu).toBeHidden();
