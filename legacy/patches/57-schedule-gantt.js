@@ -68,7 +68,14 @@ function gtChart(opts = {}) {
   const folds = opts.lock ? opts.lock.folds || [] : gtFolds(spans, !opts.fit || (today >= a && today <= b) ? today : null, a, b, opts.fold);
   const map = gtMap(a, b, dw, folds), X = map.X, W = map.W, rowY = {};
   let y = 0; const layout = [];
-  for (const g of groups) { layout.push({ g, y }); y += GH; for (const n of g.tasks) { layout.push({ n, y }); rowY[n.id] = y; y += RH; } }
+  // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
+  const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0;
+  for (const g of groups) {
+    const closed = shut.has(g.lane);
+    layout.push({ g, y, closed }); y += GH;
+    if (closed) { layout.push({ sum: g, y }); for (const n of g.tasks) rowY[n.id] = y; y += RH; continue; }
+    for (const n of g.tasks) { layout.push({ n, y }); rowY[n.id] = y; y += RH; }
+  }
   const H = Math.max(y + 24, opts.minH || 0);
   // header: months and Mondays
   let head = '';
@@ -112,6 +119,7 @@ function gtChart(opts = {}) {
   for (const e of model.edges) {
     const A = model.nodes.find(n => n.id === e.a?.node), B = model.nodes.find(n => n.id === e.b?.node);
     if (!A || !B || !(A.id in rowY) || !(B.id in rowY)) continue;
+    if (laneOf(A) === laneOf(B) && shut.has(laneOf(A))) continue;   // GT8: inside a folded branch
     const sa = gtSpan(A), sb = gtSpan(B); if (!sa || !sb) continue;
     const first = model.edges.find(x => x.b?.node === B.id) === e, bad = first && issuesOf(B).some(i => i.kind === 'conflict');
     const ya = rowY[A.id] + RH / 2, yb = rowY[B.id] + RH / 2;
@@ -121,6 +129,7 @@ function gtChart(opts = {}) {
   }
   // bars, milestones and undated rows
   for (const r of layout) {
+    if (r.sum) { g += gtSummaryBar(r.sum, r.y, RH, X, dw, issuesOf); continue; }   // GT8
     if (!r.n) continue;
     const n = r.n, sp = gtSpan(n), cy = r.y + RH / 2, iss = issuesOf(n), isSel = n.id === sel;
     const out = iss.some(i => i.kind === 'conflict') ? GT_COL.bad : iss.length ? GT_COL.late : null;
@@ -157,8 +166,12 @@ function gtDraw() {
   gtSeg();
   if (!on) return;
   const NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
-  const zoom = gtZoom(), c = gtChart({ zoom, fold: window.afGanttSettings?.()?.fold, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
-  const names = c.layout.map(r => r.g ? `<div class="grp" style="height:${c.GH}px">${gtEsc(r.g.name)}</div>`
+  // GT8: a task selected inside a folded branch opens that branch
+  const st = window.afGanttSettings?.(), selN = selection?.type === 'node' ? model.nodes.find(n => n.id === selection.id) : null;
+  if (selN && selN.graphLane && st?.collapsed.includes(selN.graphLane)) { gtToggleLane(selN.graphLane); return; }
+  const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
+  const names = c.layout.map(r => r.g ? gtLaneHead(r, c.GH)
+    : r.sum ? gtLaneSummaryName(r, c.RH)
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
@@ -184,6 +197,8 @@ function gtBox() {
       if (z) { if (gtZoom() !== z.dataset.zoom) { delete box.dataset.drawn; window.afGanttSettings({ zoom: z.dataset.zoom }); gtDraw(); } return; }
       const f = e.target.closest('[data-fold]');
       if (f) { gtToggleFold(+f.dataset.fold); return; }   // GT7: open or close a folded period
+      const lane = e.target.closest('[data-lane]');
+      if (lane) { gtToggleLane(+lane.dataset.lane); return; }   // GT8: fold or open a branch
       const t = e.target.closest('.v2f-gt-task');
       select(t ? { type: 'node', id: t.dataset.id } : null);
       gtDraw();
