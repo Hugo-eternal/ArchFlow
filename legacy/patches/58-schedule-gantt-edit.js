@@ -15,6 +15,7 @@
  *    (which would move the hidden card);
  *  - each drag, press or key is one undo step (the model is changed in place and committed once, at the end);
  *    Esc during a drag puts the dates back; a press that does not move changes nothing.
+ *  - GT7: with empty periods folded, a bar stops at a break on the side it came from (open the break to go across).
  * Later tasks are never moved. A new overlap shows at once in red (GT2) and in 需注意, and the notice says so;
  * 一鍵順延 in the overview still shifts them when wanted. While dragging, the scale of the chart is held (GT.lock in
  * 57) so the bar stays under the pointer. window.afGanttEdit: { shift(id, days, end?), setRange(id, start, days?) }. */
@@ -39,6 +40,24 @@ function gteMoved(orig, mode, k) {
   if (mode === 'start') return { startDate: gteDate(Math.min(s + k, e)) };
   if (mode === 'end') return { endDate: gteDate(Math.max(e + k, s)) };
   return { startDate: gteDate(s + k), endDate: gteDate(e + k) };
+}
+// GT7: new dates never overlap a folded (closed) period; the bar stops at the break, on the side it came from
+function gteClampFolds(before, next, mode) {
+  const folds = (GT.lock?.folds || []).filter(f => !f.open);
+  if (!folds.length || !next) return next;
+  const span = o => o.timeType === 'deadline' ? [gtDay(o.deadline), gtDay(o.deadline)] : [gtDay(o.startDate), gtDay(o.endDate)];
+  const [s0, e0] = span(before);
+  let out = { ...next };
+  for (const f of folds) {
+    const [s, e] = span({ ...before, ...out });
+    if (s === null || e > f.e && s > f.e || e < f.s) continue;            // clear of this fold
+    const fromRight = s0 > f.e;
+    if (before.timeType === 'deadline') { out = { deadline: gteDate(fromRight ? f.e + 1 : f.s - 1) }; continue; }
+    if (mode === 'start') out = { startDate: gteDate(Math.min(f.e + 1, e)) };
+    else if (mode === 'end') out = { endDate: gteDate(Math.max(f.s - 1, s)) };
+    else { const k = fromRight ? f.e + 1 - s : f.s - 1 - e; out = { startDate: gteDate(s + k), endDate: gteDate(e + k) }; }
+  }
+  return out;
 }
 // one undo step for the task's new dates (already in the model); tells what changed and whether it now overlaps
 function gteDone(n, before) {
@@ -79,7 +98,7 @@ window.addEventListener('pointerdown', e => {
   const before = gteDates(n);
   if (!gtSpan(n)) {
     // a row without dates: five days from the day pressed
-    const svg = g.ownerSVGElement.getBoundingClientRect(), d = GT.geo.a + Math.floor((e.clientX - svg.left) / GT.geo.dw);
+    const svg = g.ownerSVGElement.getBoundingClientRect(), d = Math.floor(GT.geo.inv(e.clientX - svg.left));   // GT7: folds taken out
     Object.assign(n, n.timeType === 'deadline' ? { deadline: gteDate(d) } : { timeType: 'range', startDate: gteDate(d), endDate: gteDate(d + 4) });
     select({ type: 'node', id: n.id });
     gteDone(n, before);
@@ -87,8 +106,8 @@ window.addEventListener('pointerdown', e => {
   }
   const mode = gteMode(g, n, e.clientX);
   if (!gteMoved(before, mode, 0)) return;
-  GTE.drag = { n, mode, x0: e.clientX, s0: g.closest('.v2f-gantt').scrollLeft, before };
-  GT.lock = { a: GT.geo.a, b: GT.geo.b };
+  GTE.drag = { n, mode, day0: GT.geo.inv(e.clientX - g.ownerSVGElement.getBoundingClientRect().left), before };
+  GT.lock = { a: GT.geo.a, b: GT.geo.b, folds: GT.geo.folds };   // GT7: the folds hold still too
   if (selection?.id !== n.id) select({ type: 'node', id: n.id });
 }, true);
 window.addEventListener('pointermove', e => {
@@ -102,7 +121,9 @@ window.addEventListener('pointermove', e => {
   // near the left / right edge the chart scrolls; the scrolled distance counts as moved
   const box = document.querySelector('#view > .v2f-gantt'), r = box.getBoundingClientRect(), names = box.querySelector('.v2f-gt-names')?.offsetWidth || 0;
   if (e.clientX > r.right - 32) box.scrollLeft += 12; else if (e.clientX < r.left + names + 32) box.scrollLeft -= 12;
-  const next = gteMoved(d.before, d.mode, Math.round((e.clientX - d.x0 + box.scrollLeft - d.s0) / GT.geo.dw));
+  // the day under the pointer now, against the day under it at the start (a break counts as the day beside it)
+  const chart = box.querySelector('.v2f-gt-body svg').getBoundingClientRect();
+  const next = gteClampFolds(d.before, gteMoved(d.before, d.mode, Math.round(GT.geo.inv(e.clientX - chart.left) - d.day0)), d.mode);
   if (next && !gteSame({ ...d.n, ...next }, d.n)) { Object.assign(d.n, next); gtDraw(); }
   gteTip(gteDesc(d.n), e.clientX, e.clientY);
 });

@@ -64,29 +64,42 @@ function gtChart(opts = {}) {
   if (wide) { const t = new Date(a * 864e5), m = zoom === 'quarter' ? Math.floor(t.getUTCMonth() / 3) * 3 : t.getUTCMonth(); a = Date.UTC(t.getUTCFullYear(), m, 1) / 864e5; }
   else a -= (new Date(a * 864e5).getUTCDay() + 6) % 7;
   if (opts.lock) { a = opts.lock.a; b = Math.max(b, opts.lock.b); }   // GT3: the scale holds still under a drag
-  const X = d => (d - a) * dw, W = (b - a + 1) * dw, rowY = {};
+  // GT7: empty periods folded into a narrow break (57b); a drag keeps the folds it started with
+  const folds = opts.lock ? opts.lock.folds || [] : gtFolds(spans, !opts.fit || (today >= a && today <= b) ? today : null, a, b, opts.fold);
+  const map = gtMap(a, b, dw, folds), X = map.X, W = map.W, rowY = {};
   let y = 0; const layout = [];
   for (const g of groups) { layout.push({ g, y }); y += GH; for (const n of g.tasks) { layout.push({ n, y }); rowY[n.id] = y; y += RH; } }
   const H = Math.max(y + 24, opts.minH || 0);
   // header: months and Mondays
   let head = '';
+  // GT7: a label that would run under a break is left out (its tick line stays)
+  const breakAt = folds.filter(f => !f.open).map(f => X(f.s)), crowded = x => breakAt.some(bx => bx >= x && bx - x < 40);
   const yearLabel = y => tr(y + ' 年', String(y)), tickDay = t => t.getUTCDate() === 1 && (zoom === 'month' || t.getUTCMonth() % 3 === 0);
   for (let d = a; d <= b; d++) {
+    if (map.folded(d)) continue;
     const t = new Date(d * 864e5), x = X(d);
+    // GT7: right after a break, say which month (and year) the chart is in again
+    if (d > a && map.folded(d - 1)) {
+      const was = new Date((d - 1) * 864e5), y0 = folds.find(f => f.e === d - 1)?.s, yearBefore = y0 === undefined ? was.getUTCFullYear() : new Date(y0 * 864e5).getUTCFullYear();
+      if (wide && !tickDay(t)) head += `<text x="${x + 4}" y="37" ${GT_TXT.date}>${zoom === 'month' ? tr((t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' })) : 'Q' + (Math.floor(t.getUTCMonth() / 3) + 1)}</text>`;
+      if (wide ? t.getUTCFullYear() !== yearBefore && !(t.getUTCMonth() === 0 && t.getUTCDate() === 1) : t.getUTCDate() !== 1)
+        head += `<text x="${x + 4}" y="15" ${GT_TXT.month}>${wide ? yearLabel(t.getUTCFullYear()) : tr(t.getUTCFullYear() + ' 年 ' + (t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + t.getUTCFullYear())}</text>`;
+    }
     if (wide) {
       // month / quarter: years on top, months or quarters below
-      if (tickDay(t)) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/><text x="${x + 4}" y="37" ${GT_TXT.date}>${zoom === 'month' ? tr((t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' })) : 'Q' + (t.getUTCMonth() / 3 + 1)}</text>`;
+      if (tickDay(t)) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/>` + (crowded(x) ? '' : `<text x="${x + 4}" y="37" ${GT_TXT.date}>${zoom === 'month' ? tr((t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' })) : 'Q' + (t.getUTCMonth() / 3 + 1)}</text>`);
       const nextYear = Date.UTC(t.getUTCFullYear() + 1, 0, 1) / 864e5;
       if ((t.getUTCMonth() === 0 && t.getUTCDate() === 1) || (d === a && (nextYear - a) * dw > 60)) head += `<text x="${x + 4}" y="15" ${GT_TXT.month}>${yearLabel(t.getUTCFullYear())}</text>`;
       continue;
     }
-    if (t.getUTCDay() === 1) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/><text x="${x + 4}" y="37" ${GT_TXT.date}>${gtMD(d)}</text>`;
+    if (t.getUTCDay() === 1) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/>` + (crowded(x) ? '' : `<text x="${x + 4}" y="37" ${GT_TXT.date}>${gtMD(d)}</text>`);
     const nextMonth = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / 864e5;
     if (t.getUTCDate() === 1 || (d === a && (nextMonth - a) * dw > 96)) head += `<text x="${x + 4}" y="15" ${GT_TXT.month}>${tr(t.getUTCFullYear() + ' 年 ' + (t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + t.getUTCFullYear())}</text>`;
   }
   // body: weekends, grid, group bands
   let g = '';
   for (let d = a; d <= b; d++) {
+    if (map.folded(d)) continue;
     const t = new Date(d * 864e5), wd = t.getUTCDay(), x = X(d);
     if (wide) { if (tickDay(t)) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#E3E8EF"/>`; continue; }
     if (wd === 0 || wd === 6) g += `<rect x="${x}" y="0" width="${dw}" height="${H}" fill="#F6F8FB"/>`;
@@ -126,13 +139,15 @@ function gtChart(opts = {}) {
       + (n.afMilestone ? `<path d="M${x + w} ${cy - 8}L${x + w + 8} ${cy}L${x + w} ${cy + 8}L${x + w - 8} ${cy}Z" fill="${GT_COL.mile}" stroke="#fff" stroke-width="1.5"/>` : '')
       + `<title>${tip}</title></g>`;
   }
+  const marks = gtFoldMarks(folds, X, H, HH);
+  head += marks.head; g = marks.body + g;   // the break bands go behind everything else
   if (!opts.fit || (today >= a && today <= b)) {
     const tx = X(today) + dw / 2;
     g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.bad}" stroke-dasharray="3 3"/>`;
     g += `<text x="${tx + 5}" y="${H - 8}" ${GT_TXT.today}>${tr('今天', 'Today')} ${gtMD(today)}</text>`;
   }
   const defs = ['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('');
-  return { a, b, dw, X, W, H, HH, RH, GH, layout, head, body: g, defs, sel };
+  return { a, b, dw, X, inv: map.inv, folds, W, H, HH, RH, GH, layout, head, body: g, defs, sel };
 }
 function gtDraw() {
   const box = gtBox();
@@ -142,7 +157,7 @@ function gtDraw() {
   gtSeg();
   if (!on) return;
   const NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
-  const zoom = gtZoom(), c = gtChart({ zoom, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
+  const zoom = gtZoom(), c = gtChart({ zoom, fold: window.afGanttSettings?.()?.fold, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
   const names = c.layout.map(r => r.g ? `<div class="grp" style="height:${c.GH}px">${gtEsc(r.g.name)}</div>`
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
@@ -153,7 +168,7 @@ function gtDraw() {
     <div class="v2f-gt-body"><svg width="${c.W}" height="${c.H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${c.defs}</defs>${c.body}</svg></div></div>`;
   if (keep) [box.scrollLeft, box.scrollTop] = keep;
   else { box.dataset.drawn = '1'; box.scrollLeft = 0; }
-  GT.geo = { a: c.a, b: c.b, dw: c.dw, X: c.X };
+  GT.geo = { a: c.a, b: c.b, dw: c.dw, X: c.X, inv: c.inv, folds: c.folds };
 }
 function gtBox() {
   const view = document.getElementById('view');
@@ -167,6 +182,8 @@ function gtBox() {
       e.stopPropagation();
       const z = e.target.closest('[data-zoom]');
       if (z) { if (gtZoom() !== z.dataset.zoom) { delete box.dataset.drawn; window.afGanttSettings({ zoom: z.dataset.zoom }); gtDraw(); } return; }
+      const f = e.target.closest('[data-fold]');
+      if (f) { gtToggleFold(+f.dataset.fold); return; }   // GT7: open or close a folded period
       const t = e.target.closest('.v2f-gt-task');
       select(t ? { type: 'node', id: t.dataset.id } : null);
       gtDraw();
@@ -225,7 +242,8 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 .v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.bad};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
 .v2f-gt-body svg{display:block}.v2f-gt-body g.v2f-gt-task{cursor:pointer}
 .v2f-gt-body text{font-size:12px}.v2f-gt-body text.lab{fill:#14202C;font-weight:500}.v2f-gt-body text.in{fill:#fff;font-weight:600}.v2f-gt-body text.unset{fill:#607386;font-style:italic}
-.v2f-gt-zoom button{min-width:0;padding-left:9px;padding-right:9px}`;
+.v2f-gantt .v2f-gt-zoom button{min-width:0!important;padding:0 7px!important}
+.v2f-gantt .v2f-gt-corner{padding:0 6px}`;
   document.head.append(css);
 }
 {
