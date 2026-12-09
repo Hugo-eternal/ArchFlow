@@ -109,3 +109,44 @@ test('editor keys are off while the dialog is open; Esc closes it', async ({ pag
   await expect(fish.locator('#exp')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+// CR1 (評審 P0): the picture is laid out with the widths the browser really draws (the SVG carries font-size 13, the
+// editor's CSS size no longer hides a 16 px export). Long causes wrap to two or three lines beside their bone, a number
+// stays with its unit, nothing is outside the picture, ruled-out causes are #607386 struck through, and the title is the
+// problem with the design name below it.
+test('CR1: long causes wrap inside the picture; numbers keep their units; ruled-out causes are darker; the title is the problem', async ({ page }) => {
+  const { errors, fish } = await fishProject(page);
+  const cause = '背光 Boost 啟動湧浪使 VDD 跌落至 2.9 V 以下並持續 3 ms', sub = '湧浪約 1.8 A、持續 3 ms，於 −30 °C 量測';
+  const en = 'Firmware init delay too short after RESET (5 ms) on a cold start';
+  const svg = await engine(page).evaluate(([cause, sub, en]) => {
+    const w = document.getElementById('af2-fish-frame').contentWindow, st = w.afFishApi.state(), d = st.doc;
+    d.cats[0].causes[0].text = cause; d.cats[0].causes[0].subs[0].text = sub; d.cats[3].causes[0].text = en;
+    w.afFishApi.load(st.id, d, '冷啟動分析');
+    return w.afFishApi.exportSvg(false).svg;
+  }, [cause, sub, en]);
+  expect(svg).toContain('font-size="13"');
+  const m = await fish.locator('body').evaluate((b, src) => {
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0'; box.innerHTML = src; b.append(box);
+    const svg = box.querySelector('svg'), r = svg.getBoundingClientRect();
+    const out = [...svg.querySelectorAll('text')].map(t => {
+      const q = t.getBoundingClientRect();
+      return { text: t.textContent, lines: [...t.querySelectorAll('tspan')].map(s => s.textContent), l: q.left - r.left, r: q.right - r.left, fill: t.getAttribute('fill'), deco: t.getAttribute('text-decoration') };
+    });
+    box.remove(); return { W: r.width, out };
+  }, svg);
+  for (const t of m.out) { expect(t.l, t.text).toBeGreaterThanOrEqual(0); expect(t.r, t.text).toBeLessThanOrEqual(m.W); }
+  const flat = s => s.replace(/\s/g, '');
+  const lines = s => m.out.find(t => t.lines.length && flat(t.lines.join('')) === flat(s))?.lines;
+  for (const [s, units] of [[cause, ['2.9 V', '3 ms']], ['· ' + sub, ['1.8 A', '3 ms', '−30 °C']], [en, ['(5 ms)']]]) {
+    const ls = lines(s);
+    expect(ls, s).toBeTruthy();                                            // every word is there: wrapped, not cut
+    expect(ls.length, s).toBeGreaterThan(1);
+    for (const u of units) expect(ls.some(l => l.includes(u)), u).toBe(true);
+  }
+  const out = m.out.filter(t => t.deco === 'line-through');
+  expect(out.length).toBeGreaterThan(0);
+  for (const t of out) expect(t.fill).toBe('#607386');
+  expect(m.out[0].text).toBe('低溫（−30 °C）冷啟動時畫面閃爍');           // title: the problem
+  expect(m.out[1].text).toMatch(/^冷啟動分析 · \d+ 個原因 · 2 個確認根因 · \d{4}\/\d\d\/\d\d$/);
+  expect(errors).toEqual([]);
+});
