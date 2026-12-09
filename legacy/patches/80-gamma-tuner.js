@@ -54,19 +54,17 @@ function watchToolsPanel() { for (const p of document.querySelectorAll('.af2-boa
 new MutationObserver(() => { gammaTiles(); watchToolsPanel(); }).observe(document.body, { childList: true, subtree: true }); gammaTiles(); watchToolsPanel();
 { const css = document.createElement('style'); css.textContent =
   '.af2-tool-entry.is-gamma svg{color:#1F7A6B!important}.af2-tool-tile.is-gamma .af2-tool-tile-icon{background:#E3F2EF;color:#1F7A6B}.af2-tool-tile.is-gamma:hover{border-color:#9CCFC4!important;box-shadow:0 4px 14px -6px rgba(31,122,107,.28)!important}' +
-  // five tools: the start board shows them as one row of five, three-and-two on narrower windows
-  // five tools on the start board: compact cards (icon above the name) in one row; names never break inside a word
-  '.af2-tools-home.is-board{grid-template-columns:repeat(5,minmax(0,1fr))!important;width:min(1120px,calc(100% - 48px))!important}' +
+  // tools on the start board: compact cards (icon above the name); names never break inside a word
+  // (the column count is set in 89-toolbox.js, which has the sixth card)
   '.af2-tools-home.is-board .af2-tool-tile{flex-direction:column!important;align-items:flex-start!important;gap:8px!important}' +
   '.af2-tools-home .af2-tool-tile strong{overflow-wrap:normal!important;word-break:normal!important;hyphens:none}' +
   '.af2-tools-home.is-board .af2-tool-tile-go{display:none!important}' +
-  '@media (max-width:820px){.af2-tools-home.is-board{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media (max-width:560px){.af2-tools-home.is-board{grid-template-columns:minmax(0,1fr)!important}}' +
   // AU13: room below the preview = the panel's height + 28 px offset + 20 px gap; the preview (530:360) fits what is left
   // (board padding 40 px top; caption about 70 px with its gap)
   '.af2-board:has(.af2-tools-home.is-board){padding-bottom:calc(var(--v2f-tools-h,190px) + 48px)!important}' +
   '.af2-board:has(.af2-tools-home.is-board) .af2-board-stage{width:min(100%,760px,max(280px,calc((100vh - 64px - 40px - var(--v2f-tools-h,190px) - 48px - 70px) * 530 / 360)))}' +
   '@media (max-height:760px){.af2-board:has(.af2-tools-home.is-board){padding-bottom:40px!important}.af2-board:has(.af2-tools-home.is-board) .af2-board-stage{width:min(100%,760px)}}' +
-  // top bar: one more tool button; the tagline gives way first, then the tool buttons show their icon only (name kept in title/aria-label)
-  '@media (max-width:1600px){.af2-start-tag{display:none!important}}@media (max-width:1400px){.af2-start-top .af2-tool-entry span{display:none!important}.af2-start-top .af2-tool-entry{padding:0 9px!important}}';
+  // top bar: the tagline and the tool names give way when the bar is full (measured, UX1 41-start-top-fit.js)
+  '';
   document.head.append(css); }
 window.afGamma = { open: openGamma, close: closeGamma, isOpen: () => !document.getElementById('v2fGammaScrim')?.hidden };

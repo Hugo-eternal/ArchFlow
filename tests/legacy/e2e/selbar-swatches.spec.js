@@ -13,6 +13,7 @@ test('selection bar swatches', async ({ page }) => {
   const f = engine(page);
   for (const sel of ['node', 'edge']) {
     await f.evaluate(s => { select(s === 'node' ? { type: 'node', id: model.nodes[1].id } : { type: 'edge', id: model.edges[0].id }); render(); }, sel);
+    if (sel === 'edge') await app.locator('.af2-selbar .v2f-sb-colour').click(); // CQ2: the wire dots open from one button
     await expect(app.locator('.af2-selbar .af2-sb-sw').first()).toBeVisible();
     const r = await f.evaluate(() => [...document.querySelectorAll('.af2-selbar .af2-sb-sw')].map(b => { const a = getComputedStyle(b, '::after'), r = b.getBoundingClientRect(); return { ring: parseFloat(getComputedStyle(b).borderTopWidth), hit: Math.min(Math.max(r.width, parseFloat(a.width)), Math.max(r.height, parseFloat(a.height))), outline: getComputedStyle(b).boxShadow }; }));
     expect(r.length).toBeGreaterThan(4);

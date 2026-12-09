@@ -10,7 +10,7 @@ const FRAME = 'iframe.af2-tool-frame[title="Gamma Tuner"]';
 
 test('Gamma Tuner: VLC pasted 255→0 gives the same new VLC, exported 255→0', async ({ page }) => {
   const { app, errors } = await openIndex(page);
-  await app.locator('.af2-start-top .af2-tool-entry.is-gamma').click();
+  await app.locator('.af2-tools-home.is-board .af2-tool-tile.is-gamma').click();
   const tool = app.frameLocator(FRAME), body = tool.locator('body');
   await expect(body).toContainText('量測數據', { timeout: 15000 });
   await tool.locator('[data-vin=asc]').click();

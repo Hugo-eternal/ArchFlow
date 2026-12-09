@@ -1,6 +1,6 @@
 // module: designs:flowchart — golden: the built-in flowchart example (vendor React editor
 // in #af2-flow-frame, data in model.flowchart, see audit §5.2): document, rendered canvas,
-// and the three text exports from the editor's export menu (SVG, Mermaid, .flow.json).
+// and the three text exports from the editor's export dialog (SVG, Mermaid, .flow.json; a menu before UX19).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import path from 'node:path';
 import { openApp } from '../../helpers/load-app.js';
@@ -11,8 +11,9 @@ const snap = name => path.join(goldenDir(TYPE), '__snapshots__', name);
 
 describe('golden: flowchart design', () => {
   let app, project, frame;
-  // Open the export menu and click one entry (matched by the start of its label) inside the
-  // editor iframe. Anchor downloads and clipboard writes are captured in the iframe itself.
+  // Open the export dialog (UX19), choose the format and press its button inside the editor iframe
+  // (with the old menu: click the entry whose label starts with it). Anchor downloads and clipboard
+  // writes are captured in the iframe itself.
   const runExport = label => app.page.evaluate(async label => {
     const w = [...document.querySelectorAll('iframe')].find(x => x.contentWindow?.afFlowApi).contentWindow;
     const out = { files: [], clipboard: null };
@@ -24,7 +25,9 @@ describe('golden: flowchart design', () => {
     try {
       w.afFlowApi.openExport();
       await new Promise(r => setTimeout(r, 300));
-      const btn = [...w.document.querySelectorAll('button')].find(b => b.offsetParent && b.textContent.trim().startsWith(label));
+      const dlg = w.document.getElementById('afFlowExport');
+      if (dlg?.open) { dlg.querySelector(`[name=afxFormat][value=${label.toLowerCase()}]`).click(); await new Promise(r => setTimeout(r, 100)); }
+      const btn = dlg?.open ? dlg.querySelector('.afx-go') : [...w.document.querySelectorAll('button')].find(b => b.offsetParent && b.textContent.trim().startsWith(label));
       if (!btn) throw new Error('export item not found: ' + label);
       btn.click();
       await new Promise(r => setTimeout(r, 600));
@@ -40,7 +43,8 @@ describe('golden: flowchart design', () => {
   };
 
   beforeAll(async () => {
-    app = await openApp();
+    // FC4 prints today's date under the export title: fix the clock to the day the golden was taken
+    app = await openApp({ now: new Date(2026, 11, 8, 12, 0, 0) });
     project = await loadGolden(app, TYPE);
     await app.page.waitForTimeout(1200);
     frame = app.page.frameLocator('#af2-flow-frame');

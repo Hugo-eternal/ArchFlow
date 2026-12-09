@@ -45,8 +45,9 @@ describe('architecture templates (B)', () => {
     expect(w).toEqual(expect.arrayContaining([
       // signal path: the panel LVDS comes from the deserializer (eDP / LVDS to LVDS)
       '車機主機.VIDEO→解串器.IN:bus', '解串器.LVDS→LCD 面板.LVDS:bus', 'MCU.I2C→解串器.I2C:signal', 'MCU.PWM→Buck-Boost.PWM:signal',
-      // power: battery to HV Buck and HV LDO; HV LDO to the MCU; HV Buck to the panel VDD, the PMIC, the buck-boost and the deserializer
-      '車用電池.OUT→HV Buck.VIN:power', '車用電池.OUT→HV LDO.VIN:power', 'HV LDO.OUT→MCU.VDD:power', 'HV Buck.OUT→LCD 面板.VDD:power', 'HV Buck.OUT→PMIC.VIN:power', 'HV Buck.OUT→Buck-Boost.VIN:power', 'HV Buck.OUT→解串器.VDD:power',
+      // power: battery to HV Buck, HV LDO and the buck-boost (AC5: the 24 V LED driver runs from VBAT; from 3V3 it was 131 % of the HV Buck);
+      // HV LDO to the MCU; HV Buck to the panel VDD, the PMIC and the deserializer
+      '車用電池.OUT→HV Buck.VIN:power', '車用電池.OUT→HV LDO.VIN:power', 'HV LDO.OUT→MCU.VDD:power', 'HV Buck.OUT→LCD 面板.VDD:power', 'HV Buck.OUT→PMIC.VIN:power', '車用電池.OUT→Buck-Boost.VIN:power', 'HV Buck.OUT→解串器.VDD:power',
       // the PMIC gives the panel its four bias voltages; the buck-boost drives the backlight
       'PMIC.AVDD→LCD 面板.AVDD:power', 'PMIC.AVEE→LCD 面板.AVEE:power', 'PMIC.VGH→LCD 面板.VGH:power', 'PMIC.VGL→LCD 面板.VGL:power', 'Buck-Boost.LED+→LED 背光.LED+:power',
     ]));

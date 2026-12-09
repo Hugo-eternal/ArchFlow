@@ -315,6 +315,76 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 AC4–AC5 完整驗證通過並推送 `v2-fix`**（unit＋golden 403、E2E 134，約 2.5＋4.8 分鐘；併入 V2.16.10，PR #13 說明已更新）。**下一步**：等使用者合併 PR #13；評審第三輪其餘項目未排入：四種設計的編輯器骨架（P1，需先 /impeccable shape）、1024 px 版面（P2）、浮層截斷與殘留低對比（P2：右鍵選單出界、專案名截斷、上電時序「上電」2.6:1、時程匯出副標 3.7:1）、起始畫面降噪（P3）；畫布方塊上標示超載（會出現在匯出圖上）也未做。
+- **2026-12-09 AC5 完成**（併入 V2.16.10，PR #13 未合併）：使用者確認範本數值錯了。原因是拓撲：24 V／0.36 A 的 Buck-Boost（LED 驅動，效率 88%）接在 HV Buck 的 3V3 上，3.3 V 端要 ≈2.98 A，加上解串器 0.3 A ＝ 3.28 A，超過 HV Buck 額定 2.5 A（131%）。實際車用顯示器的背光 Buck-Boost 由電池（VBAT）供電。修正（引擎 L3267 說明文字、L3271、L3274–3277 下排高度、L3280 線路；同一行修改）：線路 `HV Buck.OUT→Buck-Boost.VIN 3V3` 改成 `車用電池.OUT→Buck-Boost.VIN VBAT`；說明改為「電源：電池 → HV LDO／HV Buck／Buck-Boost，HV Buck → PMIC；…」；HV LDO 額定 0.1 → 0.15 A（MCU 0.1 A 原本 100%）；下排四個方塊高 110 → 100 px（新的 VBAT 線繞到 HV Buck 下方，不縮的話 16:9 投影片只能放 99.6%，EX1 要 1:1）。結果：圖面檢查 ✓；下游需求 電池 1.73 A / 3 A（58%）、HV LDO 67%、HV Buck 12%、Buck-Boost 100%（LED 驅動的設定電流本來就等於燈條電流）；線路交叉 8 → 9（新的 VBAT 線必定越過 HV LDO→MCU 的 3V3_AON；試過 Buck-Boost VIN 放上方：13 個交叉；放左側其他位置與下方：都 9 個），紅線 0。快速檢查 patches、locales、pack；unit templates*、inspector.*（inspector.electrical 加入車用範本 ✓）、power.*、slide*、metrics*、view*、export.fnview、port-select、block*；golden power、function、layout（黃金檔用固定的專案檔，不受範本影響）；E2E arrange-apply、patch-anchors、smoke、start-screen、tips-place。下一步：完整驗證、推送、更新 PR #13。
+- **2026-12-09 AC4 完成**（併入 V2.16.10，PR #13 未合併）：評審第三輪（29/40）P1。圖面檢查新增三組（列在原本四組之前）：負載超過額定電流（下游需求 > 標註電流）、電源接腳沒有連線（有其他連線的方塊上，非輸出的 power 接腳沒接線）、電壓不符（負載＝沒有效率也不供電給別人，標示電壓與單一輸出電源差 > 5%／0.1 V；轉換器不比較）。引擎 L3806、L3810、L3814、L3843（同一行修改）：`fedBy` 只沿電源線（`kind==='power'`，沒有 kind 時看端點接腳是否 power／gnd），輸出接腳加上名稱 OUT／VOUT（車用電池的 OUT 在下方），並以 `window.afPowerLoad` 提供給補丁 50。影響：屬性面板的「下游需求」不再把 PWM／I2C 訊號線另一端算成負載（MCU 原本會顯示 LED 驅動的 2.97 A），車用電池現在有下游需求（864 mA / 3 A）。power、function 黃金檔不變。車用範本現在列出「HV Buck：≈ 3.28 A / 額定 2.5 A（131%）」，由 AC5 修正。快速檢查 patches、locales、pack；unit inspector.electrical（新增）、inspector.*、power.*、templates*、view*、metrics*、wire-kind*、block.pins、parts*；golden power、function、layout；E2E patch-anchors、smoke、create-and-wire、tips-place、wire-kind、inspector-top。未做：畫布方塊上標示超載（會出現在匯出圖上，需另議）。下一項 AC5。
+- **2026-12-09 AC1–AC3 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 134，約 2.1＋4.0 分鐘；併入 V2.16.10，PR #13 說明已更新）。**下一步**：等使用者合併 PR #13；評審第二輪其餘 P2（上方應用列專案名被截、檢視切換位置與 1024 面板、起始畫面選擇過多與字級）未排入，等使用者決定。
+- **2026-12-09 AC3 完成**（併入 V2.16.10，PR #13 未合併）：四種設計的匯出一致——標題「匯出與預覽」；架構圖、專案時程、流程圖頁尾右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×；架構圖匯出裡 4 個改設計的按鈕移除（推翻 UX7），改為連結到「版面與字體」，那裡新增「方塊大小」列（緊湊化全部方塊、縮小方塊間距），「整張圖文字比例」等列移進內容區；時程「重新預覽」移除、預覽區改 `min(52vh,560px)`（1024 × 768 不捲動）；上電時序只改標題（`47b-export-consistent.js`，FRAME_SRC_FIXES）。黃金檔沒有變動。快速檢查 patches、locales、pack；unit arrange.compact、metrics.compact、slide.frame、export.legend、vendor、schedule.ui；golden flowchart、schedule、sequence；E2E export-consistent（新增）、export-*、flow-*、schedule-*、seq-*、slide-*、svg-fonts、text-contrast、audit-p3、toolbox*、patch-anchors、frame-clipboard、smoke、narrow-window、type-scale、target-size、focus-ring、contrast-fixes、designs-save-reopen、terms。`#readability` 關閉時清 `afSlideActDone`（L10428）已無作用但無害，未刪。下一步：完整驗證、推送、更新 PR #13 說明；評審第二輪其餘 P2（上方應用列優先順序、檢視切換位置、起始畫面選擇過多）未排入。
+- **2026-12-09 AC1–AC2 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 131，約 2.2＋4.0 分鐘；未發版，PR #13 會一併帶入）。**下一步**：AC3 四種設計的匯出一致——範圍要使用者先決定：架構圖匯出內 4 個會改設計的按鈕（UX7 加的說明）要不要移出、架構圖預設解析度 1×→2×、主要按鈕一律「下載 PNG／SVG…」並放右下＋取消、時程匯出按鈕移到頁尾；上電時序的對話框是殼層原始碼（只能用 FRAME_SRC_FIXES 改壓縮後程式），建議只改用詞不搬版面。
+- **2026-12-09 AC2 完成**（未發版）：主要工具列按鈕懸停保持白字與白色圖示（引擎 L4744，同一行加規則；原因是 L5073 `.af2-tool:hover` 的 `color … !important` 與 L4737 的 svg 規則權重較高），1.7:1 → 8.8:1；專案時程左欄日期 `.navigator .schedule-navdate`（L127）10.5 px #74859d → 11 px #607386（4.7:1，1024／1440 都不換行）；上電時序表提示 `.tbl-hint` 改用 `--muted`（新補丁 `49b-seq-hint-contrast.js`，`FRAME_SRC_FIXES`），2.6:1 → 5.0:1。未做：起始畫面字級（21／14.5／13.5／12.5 px，屬起始畫面版面，這次未排入）。快速檢查 patches、locales、pack；unit vendor（樣式表也套用修正後比對）、schedule.ui；golden sequence、schedule；E2E contrast-fixes（新增）、text-contrast、type-scale、target-size、focus-ring、seq-*、schedule-*、frame-clipboard、patch-anchors、create-and-wire、selbar*、floating-overlap、narrow-window、smoke、keyboard-canvas、add-block-place、export-unify（33 項）。下一項 AC3（先給使用者確認範圍）。
+- **2026-12-09 AC1 完成**（未發版）：全 App 評審第二輪（28/40，報告存在 `.impeccable/critique/`）P1：起始畫面時 `#af2-appbar`、`#af2-cmdbar`、`#af2-status` 等設為 inert（新補丁 `42-start-inert.js`，殼層；只釋放自己設的，與 Tool Box 的 inert 不互相干擾）。Tab 現在只在起始畫面內循環。未做：起始頂列在 DOM 裡仍排在表單之後（React 殼層的節點不搬動）；範本清單第 3 項以後在頁尾下方（P2 起始畫面，未排入）。快速檢查 patches、locales、pack；E2E start-inert（新增）、toolbox（inert 斷言改為排除起始畫面的）及 start-*、toolbox*、gamma-*、editor-tools、narrow-window、patch-anchors、project-choice、shell-ids、smoke、designs-save-reopen、autosave*、keyboard-canvas、focus-ring、shortcut-sheet、create-and-wire、tools、audit-p3、status-notice、tips-*（50 項）。下一項 AC2。
+- **2026-12-09 UX20 之後完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 127，約 2.6＋5.0 分鐘）。第一次失敗於 golden `flowchart` 的 SVG 匯出：FC4 在匯出標題下印「今天」的日期，黃金檔是 12/08 產生的，換日就不符（與 UX20 無關）。修法：測試以 `openApp({ now })` 把頁面時鐘固定在 2026-12-08（同 sequence.test.js），黃金檔不變；之後完整驗證全過。V2.16.10 含 ED1、UX20 都已涵蓋。**下一步**：等使用者合併 PR #13。
+- **2026-12-09 UX20 完成**（使用者要求，併入 V2.16.10，PR #13 未合併）：起始畫面上方列固定顯示六個小工具圖示（名稱在提示與 aria-label），右下卡片保留。快速檢查 patches、locales、pack；E2E start-simplify、start-top-fit、audit-p3、editor-tools、gamma-tool、gamma-vlc-order、narrow-window、patch-anchors、project-choice、shell-ids、start-screen、start-tools、toolbox、toolbox-divider、toolbox-units、tools。toolbox 的 UX13 斷言（上方列圖示應隱藏）改為檢查提示含名稱。完整驗證未跑（只動起始畫面殼層 CSS 與 Tool Box 提示文字）。下一步：等使用者合併 PR #13。
+- **2026-12-08 ED1 完成**：EDID Generator 匯入 Intel HEX 檢查長度、延伸位址與空洞（使用者要求；匯出經 objcopy 與獨立檢查確認無誤）。PR #13 未合併，ED1 列在 V2.16.10。快速檢查 patches、locales、pack；E2E edid-hex-import（新增）、tools、editor-tools、patch-anchors；unit vendor。完整驗證未跑（只動 EDID 工具頁的匯入函式）。
+- **2026-12-08 發佈 V2.16.10**（使用者：另發新版；UX18 視為沒有問題；刪除 zz-lcd 除錯測試）。AF_VERSION V2.16.10，CHANGELOG 版本節；PR #13（v2-fix → release）改名為 Release V2.16.10，含 V2.16.9 與 UX1–UX19，等使用者合併。完整驗證通過於 UX19 之後；發佈 commit 只改版本號（快速檢查＋E2E smoke）。
+- **2026-12-08 UX11–UX19 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 127，約 2.8＋4.8 分鐘；未發版）。全工具評審 21 項全部完成。第一次完整驗證時 E2E `seq-table` 失敗：UX13 讓上電時序預設改為 6 列的入門範本，UX12 的測試需要 12 列 → 測試改為明確選「車用顯示控制器」（另一個 commit），之後只重跑 E2E（`--e2e-only`）全過；unit＋golden 那次已全過、之後沒有改 HTML。同樣原因先前修了 frame-clipboard 與 flow-design。**下一步**：版本號——PR #13（V2.16.9）的分支已含 UX1–UX19，請使用者決定併入 V2.16.9 還是另發 V2.16.10；UX18 建議在 Windows 用實際注音／倉頡試一次。未做：起始畫面背景裝飾圖示調淡（S3 的一小部分）、流程圖回頭線改走左側（路由器不避開方塊）。`tests/legacy/e2e/zz-lcd.spec.js` 是 SF5 時誤提交的除錯測試（會截圖到舊 session 的暫存路徑），完整驗證會跑到它；可刪，等使用者決定。
+- **2026-12-08 UX19 完成**（未發版）：F3 流程圖「匯出與預覽」對話框（PNG 1×／2×／3×、白色／透明背景、預覽與尺寸，Mermaid／JSON 先看內容）。全工具評審 21 項全部完成。快速檢查 patches、locales、pack；E2E flow-export（新增）、flow-design、flow-json-open、frame-clipboard、export-unify、flow-ime、flow-images、patch-anchors；unit vendor；golden flowchart（測試的匯出步驟改用對話框，黃金檔不變）。
+- **2026-12-08 UX18 完成**（未發版）：F2 流程圖用中文輸入法直接命名（輸入法以 DevTools 協定模擬；實際注音／倉頡仍建議在 Windows 上手動確認一次）。另修兩個先前項目漏改的測試：frame-clipboard（UX13 起預設入門範本，改找 5V0）、flow-design（只檢查流程圖的修正）。快速檢查 patches、locales、pack；E2E flow-ime（新增，重複 3 次）、export-unify、flow-design、flow-images、flow-json-open、frame-clipboard、patch-anchors；unit vendor。
+- **2026-12-08 UX17 完成**（未發版）：SC3 依日期比例（選用，預設等距）、空白時程「新增任務」、停用的新增分支有說明。快速檢查 patches、locales、pack；E2E schedule-date-scale（新增）、patch-anchors、schedule-readable、schedule-append；unit schedule.ui、schedule.dates、io.roundtrip、io.validate；golden schedule。
+- **2026-12-08 UX16 完成**（未發版）：SC2 接續任務插入時後續任務順延。快速檢查 patches、locales、pack；E2E schedule-append（新增）；unit schedule.ui、schedule.dates、text.schedule、navigator；golden schedule。
+- **2026-12-08 UX15 完成**（未發版）：A3 新方塊放在選取（或剛加入）方塊的右邊，上緣對齊。快速檢查 patches、locales、pack；E2E add-block-place（新增；未修正時失敗）、create-and-wire、new-block-name、wire-hint、export-and-language；unit core.add、block.vertical、conn.grid、conn.rotate、export.selfcontained、wire-colors、wire-kind。黃金檔不受影響（不經新增方塊）。
+- **2026-12-08 UX14 完成**（未發版）：A2 整理預覽套用鈕固定在底部。快速檢查 patches、locales、pack；E2E arrange-apply（新增；未修正時失敗）及相關整理預覽測試。
+- **2026-12-08 UX13 完成**（未發版）：S3 起始畫面精簡、P3 入門範本預設。背景裝飾圖示未調整（找不到可單獨調淡的元素，影響小）。快速檢查 patches、locales、pack；E2E start-simplify（新增）、start-top-fit、gamma-tool、gamma-vlc-order、toolbox*、start-tools、start-screen、patch-anchors、editor-tools、narrow-window、tools、shell-ids、audit-p3；unit vendor。
+- **2026-12-08 UX12 完成**（未發版）：P1 時序表格跟隨選取與預設高度。快速檢查 patches、locales、pack；E2E seq-table（新增）、seq-rail-names（改為檢查全部修正都套用）、frame-clipboard、patch-anchors；unit vendor；golden sequence。
+- **2026-12-08 UX11 完成**（未發版）：P2 新電源軌自動編號。快速檢查 patches、locales、pack；E2E seq-rail-names（新增）、frame-clipboard、patch-anchors；unit vendor；golden sequence。
+- **2026-12-08 UX6–UX10 完整驗證通過並推送 `v2-fix`**（unit＋golden 397、E2E 全過 277 s；未發版）。`resize.text` 在完整驗證下又偶發失敗（縮小被拒：「未套用：方塊不重疊…」，代表佈局被稍後的補丁改掉）：測試在 createProject 後多等 1 s、拖曳前等手把可點到；之後完整驗證通過。
+- **2026-12-08 UX10 完成**（未發版）：T2 PCB 計算依據、T3 錯誤位置。快速檢查 patches、locales、pack；E2E toolbox、editor-tools。
+- **2026-12-08 UX9 完成**（未發版）：E1 匯出介面一致（架構圖即時預覽、用詞一致）。快速檢查 patches、locales、pack；E2E export-unify（新增）、export-foot、export-layout、export-dialog、export-adjust-note、flow-design、patch-anchors、svg-fonts；unit vendor、schedule.ui、text.export-schedule；golden flowchart、schedule、function。
+- **2026-12-08 UX8 完成**（未發版）：E3 匯出預覽與結果移到底部。快速檢查 patches、locales、pack；E2E export-foot（新增）、export-layout、export-dialog、export-and-language、svg-fonts、slide-export-guard。
+- **2026-12-08 UX7 完成**（未發版）：E2 匯出調整按鈕說明與回饋。快速檢查 patches、locales、pack；E2E export-adjust-note（新增）、export-dialog、export-and-language、slide-export-guard；unit arrange.compact、slide.frame、slide.fix。
+- **2026-12-08 UX6 完成**（未發版）：F1 流程圖圖片存進專案。快速檢查 patches、locales、pack；E2E flow-images（新增）、flow-design、flow-json-open、frame-clipboard、autosave；unit io.roundtrip、io.validate、vendor；golden flowchart。
+- **2026-12-08 VS1–VS2、UX1–UX5 完整驗證通過並推送 `v2-fix`**（未發版）：unit＋golden 除 `resize.text` 外全過（負載下偶發：拖曳後 200 ms 內尺寸未更新；單跑 2 次都過；測試改為最多等 2 s 讓尺寸更新），E2E 全過（237 s）。
+- **2026-12-08 UX5 完成**（未發版）：SC1 時程開啟 100%、卡片字 12／11 px。快速檢查 patches、locales、pack；E2E schedule-readable（新增）；unit schedule.*、text.schedule、text.export-schedule；golden schedule（未變）。
+- **2026-12-08 UX4 完成**（未發版）：A1 連線提示（接點外圈、提示文字、首次連線提示）。快速檢查 `--changed`（wire-hint 新增）＋ create-and-wire、rename-inplace、tips-place、patch-anchors；golden function、power、layout。
+- **2026-12-08 UX3 完成**（未發版）：編輯畫面「小工具」選單與 Ctrl+K 小工具結果。另 VS2：patches.mjs 編譯補丁區塊，語法錯誤直接報檔名。快速檢查 `--changed`（editor-tools 新增）＋ toolbox、gamma-tool、tools、patch-anchors、narrow-window。
+- **2026-12-08 UX2 完成**（未發版）：有專案時建立專案改為選擇對話框；設計名稱旁「＋」。快速檢查 `--changed`（project-choice 新增）＋ designs-save-reopen、start-screen、autosave、status-notice、patch-anchors、create-and-wire。
+- **2026-12-08 UX1 完成**（未發版）：起始畫面上方列量測後收合。快速檢查 `v2:check --changed`（start-top-fit、gamma-tool…）＋ narrow-window、start-tools、gamma-tool、start-screen、patch-anchors。
+- **2026-12-08 VS1 驗證加速**（使用者要求）：E2E 開啟 index.html 的副本，字型改指向暫存檔（`tests/legacy/e2e/helpers.js` `e2eIndex()`，與單元測試的 load-app 相同做法；文字度量不變）。原因：Playwright 對 iframe 內元素的每個動作都會經由 DevTools 讀取 iframe 元素（含 9 MB 的 srcdoc），每次點擊約 1.3 s。E2E 419 s → 228 s，完整驗證約 9.5 → 6.4 分鐘。`svg-fonts.spec.js` 與 `V2_E2E_REAL_FONTS=1` 仍用原檔。新增 `npm run v2:check -- --changed`（快速檢查＋自動挑相關測試）。試過單元與 E2E 同時跑：只快 5%，且負載下有測試失敗，未採用。
+- **2026-12-08 V2.16.9 併入 FC1–FC4**（使用者要求；版本號不變）。CHANGELOG-V2 的 V2.16.9 一節改為涵蓋 FC1–FC4，PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 說明已更新，待使用者合併進 `release`。最後一次完整驗證：FC1–FC4 後（unit＋golden 397、E2E 97）。
+- **2026-12-08 FC1–FC4 完整驗證通過**（unit＋golden 397、E2E 97；未發版）並推送 `v2-fix`。FC2–FC4 各自的 commit 未含黃金檔更新（在其後的黃金檔 commit），單獨檢出時 golden flowchart 會失敗。
+- **2026-12-08 FC1–FC4 黃金檔更新**（有意的行為修正，已記錄於 CHANGELOG-V2）：流程圖 golden 的 canvas、SVG、.flow.json 快照；vendor 測試比對 vendor＋原始碼修正。
+- **2026-12-08 FC4 完成**（未發版）：流程圖匯出加標題與日期。快速檢查 patches、locales、pack；E2E flow-design。
+- **2026-12-08 FC3 完成**（未發版）：流程圖數值與單位不拆行。快速檢查 patches、locales、pack；E2E flow-design。
+- **2026-12-08 FC2 完成**（未發版）：流程圖排版層距 32 px、主幹等寬 180 px；起始畫面範例重新排版。快速檢查 patches、locales、pack；E2E flow-design、flow-json-open。
+- **2026-12-08 FC1 完成**（未發版）：流程圖開啟時可讀的縮放；新增殼層 srcdoc 原始碼修正清單 `FRAME_SRC_FIXES`。快速檢查 patches、locales、pack；E2E flow-design（新增）、frame-clipboard。
+- **2026-12-08 發佈 V2.16.9**（使用者要求：V2.16.8 未合併，併入本版；`AF_VERSION`；DS1–DS4、CQ1–CQ5、EX1–EX2、TB1、TB4–TB9）。完整驗證通過於 TB9 後（unit＋golden 397、E2E 92）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 改名為 V2.16.9，待使用者合併進 `release`。
+- **2026-12-08 TB9 完整驗證通過**（unit＋golden 397、E2E 92；未發版）並推送 `v2-fix`。
+- **2026-12-08 TB9 完成**（未發版）：Tool Box「單位換算」小工具；PCB 線寬「壓降與功耗」常駐並加允許壓降反算。快速檢查 patches、locales、pack；E2E toolbox-units（新增）、toolbox、toolbox-divider、patch-anchors。
+- **2026-12-08 EX1、EX2 完整驗證通過**（unit＋golden 397、E2E 91；未發版）並推送 `v2-fix`。
+- **2026-12-08 EX2 完成**（未發版）：流程圖 `.flow.json` 可用「開啟 JSON 專案」開啟（引擎 L558）。快速檢查 patches、locales、pack；unit io；E2E flow-json-open（新增）、designs-save-reopen、frame-clipboard。測試名稱保持 ASCII：本環境下 setFiles 從非 ASCII 的輸出資料夾讀檔失敗。
+- **2026-12-08 EX1 完成**（未發版）：上電時序／流程圖 iframe 的剪貼簿權限（複製圖片、複製時序表、Mermaid）。快速檢查 patches、locales、pack；E2E frame-clipboard（新增）、patch-anchors、designs-save-reopen。
+- **2026-12-08 TB8 完成，完整驗證通過**（unit＋golden 397、E2E 88；未發版）並推送 `v2-fix`。第一次 E2E 失敗於 toolbox.spec.js 主測試在負載下超過 60 秒（步驟變多），加 `test.slow()` 後重跑 E2E 全過：PCB 線寬加「單位換算與線路電阻」卡片（長度、銅厚、截面積＋AWG、溫度、電阻／壓降／功耗），預設收合。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
+- **2026-12-08 TB7 完成，完整驗證通過**（unit＋golden 397、E2E 88；V2.16.8 之後，未發版）並推送 `v2-fix`：PCB 線寬圖表加 IPC-2152／IPC-2221 外層／內層切換（IPC-2221 僅對照）。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。
+- **2026-12-08 發佈 V2.16.8**（使用者要求；`AF_VERSION`；DS1–DS4、CQ1–CQ5、TB1、TB4–TB6）。完整驗證通過於 TB6 後（unit＋golden 397、E2E 88）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。PR [Hugo-eternal/ArchFlow#13](https://github.com/Hugo-eternal/ArchFlow/pull/13) 合併進 `release`（待使用者合併）。
+- **2026-12-08 TB6 完整驗證通過**（unit＋golden 397、E2E 88）並推送 `v2-fix`（未發版）。
+- **2026-12-08 TB6 完成**：PCB 線寬只看環境溫度（維持 25 °C 規範的安全餘裕；上限 125 °C 收進進階設定；降額表；技術細節收合含圖表）。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors、start-tools。
+- **2026-12-08 TB5 完整驗證通過**（unit＋golden 397、E2E 88）並推送 `v2-fix`（未發版）。
+- **2026-12-08 TB5 完成**：PCB 線寬加「IPC-2152 圖表查詢」（IPC-2221 圖 6-4 的兩張對齊圖；IPC 最小查法＋規則線寬反查溫升與線路溫度）。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、patch-anchors。使用者對「建議線寬取較大值／銅電阻溫度修正」尚未決定（A／B／C 方案），先不做。
+- **2026-12-08 TB1＋TB4 完整驗證通過**（unit＋golden 397、E2E 88；第一次 unit 有 1 項偶發失敗，重跑全過）並推送 `v2-fix`（未發版）。
+- **2026-12-08 TB4 完成**：PCB 線寬改用 IPC-2152 基準曲線擬合（SMPS.us／Olson），輸入環境溫度與線路最高溫度（預設 85／105 °C），溫升＝相減；移除內外層選項；超出擬合範圍時提示。快速檢查 patches、locales、pack；E2E toolbox、toolbox-divider、start-tools、patch-anchors。修正係數（板厚、銅平面）找不到可靠公式，未做。
+- **2026-12-08 TB1 完成**：`legacy/tools/pcb-trace-width.html`（由補丁 89 `@embed`）。計算公式不變（IPC-2221，已確認 2 A／1 oz／外層／10 °C＝30.8 mil）。快速檢查 patches、locales、pack；E2E toolbox（加 TB1 斷言）、toolbox-divider、start-tools、tools、patch-anchors。
+- **2026-12-08 CQ1–CQ5 完成，完整驗證通過**（unit＋golden 397、E2E 88）並推送 `v2-fix`（未發版）。黃金檔沒有變動。
+- **2026-12-08 CQ5 完成**：新補丁 `38b-notice-clear.js`（引擎）在 window 捕捉階段的 pointerdown／keydown 清除較舊的 `#notice`（600 ms 內、或同一事件先寫入、觀察者還沒看到的訊息保留；輸入欄位內打字、狀態列上點按不清除）。引擎 L554 建立專案的訊息改成「要新增或管理圖面，用設計名稱旁的 ▾ 選單」（中英）。快速檢查 patches、locales、pack；unit 所有讀 notice 的 15 個檔案；E2E status-notice（新）、context-menu、terms、shell-ids、text-box。下一步：完整驗證後推送 CQ1–CQ5。
+- **2026-12-08 CQ4 完成**：新補丁 `81b-tips-place.js`（殼層）用 CSS `translate` 把首次提示卡移到左下／右上／右下（縮放控制上方）中不蓋方塊、線名、圖面文字、圖例、縮放控制的位置；都會蓋到時收成 U2 小按鈕（1024 寬的入門範本即是）。補丁 32 的選取列障礙物加入圖面文字（以文字範圍，不用整個文字框）。**未改**：第一次適合畫面的縮放與置中（`fit`／`fitReadable` 會改黃金檔的視角，ZM1 已決定不改）；1440 寬的「偏左」其實是副標題文字框寬度，內容是置中的。快速檢查 patches、locales、pack；E2E tips-place（新）、tips-compact、floating-overlap、selbar、selbar-wire、patch-anchors、narrow-window、context-menu、resize-center。下一項 CQ5。
+- **2026-12-08 CQ3 完成**：引擎 L2547–2550、L2582 的 `#inspector .af15-seg` 改成 DESIGN.md 的面板內（輕）樣式（#EEF2F6 軌道、白色選中塊、#405366 字、高 28 px）；補丁 10 讓 `.v2f-view` 的設計檢視保留重樣式（1 px 框、35 px、實心墨色）。快速檢查 patches、locales、pack；unit contrast、text.style、inspector.layout、view-emphasis、schedule.ui、core.designmode、readability；E2E type-scale、target-size、text-contrast、focus-ring、inspector-top、text-box、wire-kind、create-and-wire、patch-anchors。下一項 CQ4。
+- **2026-12-08 CQ2 完成**：新補丁 `83c-selbar-wire-colour.js`（殼層）在線路選取列的色點群組前加 `.v2f-sb-colour`（顯示目前顏色、aria-expanded），色點群組沒有 `data-v2f-open` 時隱藏；選色、點列外、Esc、換選取都會收起。`window.afWireColour`。快速檢查 patches、locales、pack；E2E selbar-wire（加 CQ2）、selbar、selbar-swatches（線路先點開色盤）、wire-kind、patch-anchors、floating-overlap、target-size、focus-ring。下一項 CQ3。
+- **2026-12-08 CQ1 完成**（`/impeccable critique` 30/40，使用者選五項全做）：新補丁 `83b-selbar-wire-trim.js`（殼層 CSS）隱藏線路選取列的 `.af2-sb-dashes` 與「箭頭」鈕。根因：殼層 `_g()`／`Mg()` 以 `#inspector .af15-wire .af15-seg` 的第 2、3 個當線型、箭頭，AD1 把「類型」放在第一個後錯位。快速檢查 patches、locales、pack；E2E selbar-wire（新）、selbar、selbar-swatches、wire-kind、patch-anchors、floating-overlap。下一項 CQ2。
+- **2026-12-07 DS1–DS4 完成，完整驗證通過**（unit＋golden 397、E2E 81）並推送 `v2-fix`（未發版）。完整驗證第一次失敗於 golden `function`、`power` 的 `panels.json`：DS2 刻意移除的「2 以上在線中央畫斜線與數字 預覽」，只有這段差異，已更新黃金檔（另一個 commit，寫入 CHANGELOG），兩個 golden 重跑通過，E2E 全部通過。
+- **2026-12-07 DS4 完成**：引擎刪除 `#view::after` 提示（L128 的「拖曳畫布移動視野／滾輪縮放」、L163 配色、L1480 `data-grid-hint` 內容、L1514 `view.dataset.gridHint`；同一行內刪除，行號不變），補丁 81 刪對應位移規則；新補丁 `39-status-quiet.js`（DS4，殼層）在架構圖／電源設計隱藏 `.af2-status-stats`（`#stats` 不變，時程、流程圖、時序照舊）。快速檢查 patches、locales、pack；unit canvas.quiet（新）、navigator、core.multiselect、schedule.ui、smoke、conn.grid；E2E patch-anchors、narrow-window、tips-compact、floating-overlap、shell-ids、text-contrast、grid-popover、smoke。下一步：完整驗證後推送 DS1–DS4。
+- **2026-12-07 DS3 完成**：刪除補丁 `31-clipboard-buttons.js`（N2b；圖示移到 33-context-menu，60-multi-select 不再呼叫 `syncClipButtons`）；新補丁 `31-zoom-fit.js`（DS3，殼層）以 CSS 隱藏工具列的「適合畫面」，在 `.zoomtools` 最後加 `#v2fZoomFit`（點隱藏的 V1 `#fit`）；F 鍵、指令面板與右鍵選單不變。快速檢查 patches、locales、pack；unit core.clipboard（N2b 測試改成 DS3）、core.multiselect；E2E resize-center、floating-overlap、patch-anchors、shell-ids、keyboard-canvas、context-menu、narrow-window、shortcut-sheet、target-size、focus-ring、select-all。下一項 DS4。
+- **2026-12-07 DS2 完成**：引擎 L2982 線數說明改成輸入框的 `title`，L2983–2984 預覽列與 L2557–2559 預覽 CSS 改成空行（行號不變）；補丁 78 刪 `.v2f-lines-hint`。快速檢查 patches、locales、pack；unit wire-multi、wire-kind、wire-colors、text.style、inspector.layout；E2E create-and-wire、wire-kind、selbar、selbar-swatches、swatch-row、inspector-top、type-scale、target-size、patch-anchors。下一項 DS3。
+- **2026-12-07 DS1 完成**（`/impeccable distill`，使用者選四組 DS1–DS4）：引擎 L314 在架構圖／電源設計不再加 `p.empty-inspector`（時程等其他設計照舊）；補丁 10、77、85 說明縮短，77 色塊改一列，85 未勾選時只留勾選框與一行說明。快速檢查 patches、locales、pack；unit wire-colors、slide.frame、slide.fix、view-emphasis、inspector.check／layout／settle、core.view、core.designmode、schedule.ui；E2E slide-frame、inspector-top、patch-anchors、type-scale、target-size、text-contrast、narrow-window、wire-kind、floating-overlap。下一項 DS2。
+- **2026-12-07 ZM1 退回**（使用者：不用更新黃金檔，退回）。ZM1（L562 `closeStart(true)`，開檔至少 75%）造成 golden `layout` 視角與 golden `power` SVG 上緣 1 px 的差異，使用者決定不更新，程式回到 8ab5e0c（整理後完整驗證通過的狀態）。已知行為：瀏覽器放大 150% 時從起始畫面開 JSON，入門方塊圖只顯示 45%（畫布只剩約 530 px，開檔用整張圖塞進畫布、最小 20%）。待辦只剩 SF2（待決定）、SF8（先不做）。
 - **2026-12-07 整理倉庫（使用者確認清單 A、B）**：A 移除 V3（`src/`、`tests/unit`、`tests/e2e`、`tests/tools`、`tests/golden` 的 V3 測試與 `project.v3.json`、`i18n/`、6 個 V3 檢查腳本、vite／tsconfig／V3 的 vitest、playwright 設定、`CHANGELOG.md`、`docs/v3-plan|progress|prompts|port-checklist|layout-callgraph`；`package.json` 只留 V2 指令與 `@playwright/test`、`vitest`，重產 lock；`tests/README.md` 改寫成 V2 版；CLAUDE.md 改為 V3 只在 `v3-refactor`）。B 移除 `scripts/audit/`、`docs/fb-review/`、`docs/review-2026-12-04.md`、`docs/lcd-module-mock.html`（本文件中指向它們的連結是歷史紀錄）。C 類（vendor、ui-ux-pro-max、v2-screens、PRODUCT／DESIGN）保留。在 `v2-fix` 刪除；V2.16.7（Hugo-eternal/ArchFlow#11）已先合併進 `release`，整理另開 PR [Hugo-eternal/ArchFlow#12](https://github.com/Hugo-eternal/ArchFlow/pull/12) 進 `release`（待使用者合併）。**完整驗證通過**（整理後；unit＋golden 396、E2E 81）。
 - **2026-12-07 發佈 V2.16.7**（使用者要求；`AF_VERSION`；CR8–CR14）。完整驗證通過於 CR14 後（unit＋golden 396、E2E 81）；發佈 commit 只改版本號：快速檢查＋E2E smoke、start-screen、toolbox。發佈 PR [Hugo-eternal/ArchFlow#11](https://github.com/Hugo-eternal/ArchFlow/pull/11)（`v2-fix` → `release`）已合併。
 - **2026-12-07 CR11–CR14 全部完成，完整驗證通過**（unit＋golden 396、E2E 81）並推送 `v2-fix`（未發版）。待辦只剩 SF2（待決定）、SF8（先不做）。
@@ -696,6 +766,72 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CR12 數值欄接受希臘字母 μ（U+03BC）當微（之前只收 µ U+00B5）
 - [x] CR13 Tool Box 開著時，底下的畫面不能用 Tab 進入（之前 aria-modal 但焦點可跑出對話框）
 - [x] CR14 FB2「改匯出整張圖」用和投影片同尺寸的頁面，沒有時用原始圖面大小，按鈕寫出尺寸（之前固定選第一個選項）
+
+### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
+- [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
+
+### 全 App 評審第三輪（使用者 2026-12-09：`/impeccable critique` 全 App 29/40；先做電氣規則檢查，車用範本數值錯了要修正）
+- [x] AC4 圖面檢查加入電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符（負載估算只沿電源線、OUT／VOUT 接腳算輸出）
+- [x] AC5 修正「車用顯示器架構」範本：Buck-Boost（24 V LED 驅動）改由 VBAT 供電（原本從 3V3 取電，HV Buck 131%）；HV LDO 額定 150 mA；範本通過自己的圖面檢查
+
+### 全 App 評審第二輪（使用者 2026-12-09：`/impeccable critique` 全 App 28/40；先做可及性與實際缺陷，前 3 項；起始畫面上方工具圖示維持現狀）
+- [x] AC1 起始畫面顯示時，被蓋住的編輯器上方列與工具列設為 inert（Tab 不再走進 25 個看不見的按鈕）
+- [x] AC2 對比與字級：主要工具列按鈕懸停時保持白字；專案時程左欄日期 11 px＋hint-ink；上電時序表提示改用 muted
+- [x] AC3 四種設計的匯出對話框一致（使用者選：統一頁尾與用詞；架構圖匯出裡改設計的按鈕移到「版面與字體」；併入 V2.16.10）
+
+### 全工具評審修正（使用者 2026-12-08：`/impeccable critique` 全工具 25/40；先處理遺失資料與迷路，21 項全做，schedule 黃金檔允許更新）
+- [x] UX1 起始畫面上方列不裁切（S1）
+- [x] UX2 編輯中「新建」不再誤取代專案（S2）
+- [x] UX3 編輯畫面可開 Tool Box（T1）
+- [x] UX4 A1 連線提示
+- [x] UX5 SC1 時程可讀
+- [x] UX6 F1 流程圖圖片存檔
+- [x] UX7 E2 匯出調整按鈕會改設計的說明
+- [x] UX8 E3 匯出預覽與結果
+- [x] UX9 E1 匯出介面一致
+- [x] UX10 T2 PCB 計算依據、T3 錯誤位置
+- [x] UX11 P2 新電源軌自動編號
+- [x] UX12 P1 時序表格跟隨選取
+- [x] UX13 S3 起始畫面精簡、P3 入門範本
+- [x] UX14 A2 整理預覽套用鈕
+- [x] UX15 A3 新方塊放在右邊、接點對齊
+- [x] UX16 SC2 接續任務不衝突（後續任務順延）
+- [x] UX17 SC3 時程依日期比例、空白時程按鈕名稱、新增分支停用說明
+- [x] UX18 F2 流程圖中文輸入法直接命名
+- [x] UX19 F3 流程圖匯出與預覽對話框
+- [x] UX20 起始畫面上方列放回小工具圖示（使用者 2026-12-09 選 A：只顯示圖示、保留右下卡片；併入 V2.16.10）
+
+### 流程圖設計優化（使用者 2026-12-08：`/impeccable` 優化流程圖並提供專業建議；照建議的一組全部做）
+- [x] FC1 開啟時可讀的縮放（至少 80%，從上方開始）；「適合畫面」仍縮到整張
+- [x] FC2 整理版面與 LCD 範例：層距收緊、主幹等寬（回頭線改走左側：路由器不避開方塊，未做）
+- [x] FC3 數值與單位不拆行
+- [x] FC4 匯出加標題與日期
+
+### 流程圖與上電時序匯出稽核（使用者 2026-12-08：`/impeccable audit`，使用者無法正確匯出）
+- [x] EX1 上電時序／流程圖編輯器 iframe 的剪貼簿被權限政策擋下（複製圖片、複製時序表、Mermaid）：補丁改 `allow` 為 `*` 並重新載入
+- [x] EX2 流程圖「匯出 → JSON」（`.flow.json`，選單寫「可再開啟編輯」）無法用「開啟 JSON 專案」開啟，顯示「請使用本工具匯出的 JSON」
+
+### 工具箱 PCB 線寬（使用者 2026-12-08：溫升越大 IPC 線寬越小是否正確？改呈現：溫升越低越安全）
+- [x] TB1 「允許溫升」改名「溫升上限」，加說明（上限越低越涼越安全、IPC 最小線寬越寬）與依目前輸入算出的對照（上限減半時的最小線寬）；圖下方註記改「溫升上限」。計算不變（IPC-2221）
+- [x] TB4 改用 IPC-2152（車用；使用者：環境溫度升高時線寬要變寬）：環境溫度＋線路最高溫度，溫升＝相減；基準曲線擬合，內外層同一條；擬合範圍外提示；註記基準條件與未套用的修正係數
+- [x] TB5 IPC 圖表查詢（使用者提供 UltraCAD〈Using the IPC Temperature Charts〉）：電流－截面積溫升曲線＋線寬－截面積銅厚線，畫出 IPC 最小查法與規則線寬反查的溫升、線路溫度
+- [x] TB6 只看環境溫度（使用者 2026-12-08：照建議改，上限 125 °C，圖表收合保留）：建議線寬維持規範溫度（25 °C）時相對 IPC-2152 最小值的倍數；規範溫度與上限放進階設定；降額表；溫升與圖表收進技術細節
+- [x] TB7 圖表切換 IPC-2152（計算用）／IPC-2221 外層／內層（對照，依公式重畫圖 6-4 的 Figure A／C；建議線寬仍依 IPC-2152）
+- [x] TB8 單位換算與線路電阻（使用者 2026-12-08：做 1–5，預設收合；過孔電流先不做）
+- [x] TB9 單位換算改為 Tool Box 獨立小工具（A）；PCB 線寬的壓降與功耗卡片常駐並加允許壓降：最長線長、最小線寬、線寬由溫度或壓降決定（B）
+
+### 編輯畫面評審修正（使用者 2026-12-08：`/impeccable critique` 30/40；先做線路選取，五項全做，連續做完）
+- [x] CQ1 線路浮動選取列拿掉讀錯欄位的「線型」與「箭頭」（殼層依位置讀面板分段控制，AD1 加「類型」後錯位：粗細畫成虛線、箭頭顯示相反）
+- [x] CQ2 線路浮動選取列的 9 個色塊收成一顆「線路顏色」按鈕，點開才顯示色盤
+- [x] CQ3 右側面板的分段按鈕改淺色（白色選中塊）；實心墨色只留給「功能檢視／電源檢視」
+- [x] CQ4 浮層不蓋圖：新手提示卡不蓋方塊、第一次適合畫面置中、浮動選取列避開文字
+- [x] CQ5 狀態列訊息在圖變動後清除；「新增設計」改成實際名稱
+
+### 編輯畫面精簡（使用者 2026-12-07：`/impeccable distill` 架構圖編輯畫面，四組全做，每組一個 commit）
+- [x] DS1 右側面板（未選取）：刪除重複的「選取方塊設定型號…」段落；設計檢視、線路顏色、投影片框的說明各縮成一行；投影片框未勾選時隱藏比例與大小選項；線路顏色三張卡片改成一列色塊
+- [x] DS2 選取線路面板：刪除「預覽」列；線數說明改成欄位提示（浮動選取列不變）
+- [x] DS3 工具列：移除剪下／複製／貼上按鈕（N2b）；「適合畫面」移到右下縮放控制旁（F 鍵不變）
+- [x] DS4 畫布左下提示膠囊移除；狀態列不再重複方塊／接點／線路數量
 
 ### 外部稽核建議（2026-12-04，四個獨立 agent；細節 `docs/review-2026-12-04.md`；**尚未決定實作順序，等使用者選**）
 建議順序：資料完整性 → 輸出品質 → 鍵盤建立線路 → 其餘。

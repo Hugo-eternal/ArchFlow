@@ -54,10 +54,11 @@ for (const locale of ['zh-Hant', 'en']) {
       expect(r).toEqual({ c: null, same: true, steps: 0 });
     });
 
-    it('the slide frame panel and the export estimate offer it', async () => {
+    // AC3: the export only exports; the 方塊大小 row of 版面與字體 offers it (it was a button in the export estimate)
+    it('the slide frame panel and 版面與字體 offer it', async () => {
       const r = await app.eval(async () => { select(null); window.afSlide.set({ on: true }); await new Promise(res => setTimeout(res, 100));
-        const panel = !!document.getElementById('v2fSlideArrange'); document.getElementById('exportBtn').click();
-        const acts = [...document.querySelectorAll('.af-slide-info .af-acts button')].map(b => b.textContent); document.getElementById('exportDialog').close(); window.afSlide.set({ on: false }); return { panel, acts }; });
+        const panel = !!document.getElementById('v2fSlideArrange');
+        const acts = [...document.querySelectorAll('#designDialog .af-block-size button')].map(b => b.textContent); window.afSlide.set({ on: false }); return { panel, acts }; });
       expect(r.panel).toBe(true);
       expect(r.acts).toContain(locale === 'en' ? 'Close up the spacing' : '縮小方塊間距');
     });

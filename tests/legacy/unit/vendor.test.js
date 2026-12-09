@@ -17,8 +17,13 @@ describe('vendor files match the running V2.10.1 app', () => {
       await app.createProject(type);
       await app.page.waitForTimeout(800);
       const doc = await srcdocOf(app, frame);
-      expect(doc).toContain(`<style>${read(`${dir}/style.css`)}</style>`);
-      expect(doc).toContain(`<div id="root"></div><script>${read(`${dir}/bundle.js`)}</script></body></html>`);
+      // v2-fix FC1–FC4 patch the flowchart editor's source as the frame is inserted (FRAME_SRC_FIXES, 39c-frame-clipboard.js),
+      // and AC2 its stylesheet (power sequence: table hint colour): the frame holds vendor/ with exactly those fixes applied
+      const style = await app.eval(([id, src]) => window.afFrameClipboard.apply(id, src), [frame.slice(1), read(`${dir}/style.css`)]);
+      expect(doc).toContain(`<style>${style}</style>`);
+      if (type === 'sequence') expect(style).not.toBe(read(`${dir}/style.css`));
+      const bundle = await app.eval(([id, src]) => window.afFrameClipboard.apply(id, src), [frame.slice(1), read(`${dir}/bundle.js`)]);
+      expect(doc).toContain(`<div id="root"></div><script>${bundle}</script></body></html>`);
     });
   }
 
@@ -38,6 +43,10 @@ describe('vendor tool pages match the running V2.10.1 app', () => {
       if (file === 'rsi-bom') {
         expect(doc).toContain(`<style>${read('rsi-bom/style.css')}</style>`);
         expect(doc).toContain(`<script>${read('rsi-bom/bundle.js')}</script>`);
+      } else if (file === 'tools/edid.html') {
+        // v2-fix ED1 patches the Intel HEX importer as the frame is inserted (FRAME_SRC_FIXES 'edid-tool', 55-edid-hex-import.js)
+        expect(doc).toBe(await app.eval(src => window.afFrameClipboard.apply('edid-tool', src), read(file)));
+        expect(doc).not.toBe(read(file));
       } else {
         expect(doc).toBe(read(file));
       }

@@ -1,11 +1,12 @@
 /**
  * @patch TB1
- * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
+ * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
  * @layer shell
  * @anchor start .af2-tools-home .af2-tool-tile
  * @anchor start .af2-start-top .af2-tool-entry
  * @embed PCB_TRACE_HTML legacy/tools/pcb-trace-width.html
  * @embed DIVIDER_HTML legacy/tools/resistor-divider.html
+ * @embed UNIT_HTML legacy/tools/unit-converter.html
  */
 // The toolbox is one tool window (the shell's .af2-tool-scrim / .af2-tooldlg classes). Its title bar holds the name
 // "Tool Box" (English in both languages, like the other tools), one tab per app (icon + name, ←/→ to move) and ×;
@@ -14,12 +15,15 @@
 // To add an app: put its page in legacy/tools/, add an @embed line above and one entry to TOOLBOX_APPS.
 // Apps read window.parent.afToolboxHost.lang and may define window.afSetLang(lang) to follow language changes.
 const TOOLBOX_APPS = [
-  { id: 'pcb-trace', name: ['PCB 線寬計算', 'PCB trace width'], desc: ['依電流與銅厚算線寬，對照 IPC-2221', 'Trace width from current and copper weight, checked against IPC-2221'],
+  { id: 'pcb-trace', name: ['PCB 線寬計算', 'PCB trace width'], desc: ['依電流、銅厚與環境溫度算線寬（IPC-2152）', 'Trace width from current, copper weight and ambient temperature (IPC-2152)'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1"/><path d="M8 12h8"/><path d="M12 5v3M12 16v3"/></svg>',
     html: () => PCB_TRACE_HTML },
   { id: 'divider', name: ['電阻分壓／回授計算', 'Resistor divider'], desc: ['DC-DC／LDO 回授與分壓的標準值電阻組合', 'Standard-value resistor pairs for DC-DC / LDO feedback and dividers'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v3"/><rect x="9" y="5" width="6" height="5" rx="1"/><path d="M12 10v4h6"/><rect x="9" y="14" width="6" height="5" rx="1"/><path d="M12 19v3"/></svg>',
     html: () => DIVIDER_HTML },
+  { id: 'units', name: ['單位換算', 'Unit converter'], desc: ['mil／mm、銅厚 oz／µm、截面積與 AWG、°C／°F', 'mil / mm, copper oz / µm, cross-section and AWG, °C / °F'],
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v8H3z"/><path d="M7 8v3"/><path d="M11 8v4"/><path d="M15 8v3"/><path d="M19 8v4"/></svg>',
+    html: () => UNIT_HTML },
 ];
 const TOOLBOX = { name: ['Tool Box', 'Tool Box'], desc: ['小應用合集：PCB 線寬、電阻分壓等', 'Small apps: PCB trace width, resistor divider and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬、電阻分壓與回授計算。', 'Small calculators and helpers in one place, such as PCB trace width and resistor dividers.'] };
 const TOOLBOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/><path d="M10 12v2h4v-2"/></svg>';
@@ -59,7 +63,7 @@ function showToolboxApp(id) {
   const s = toolboxScrim(), a = TOOLBOX_APPS.find(x => x.id === id) || TOOLBOX_APPS[0]; toolboxApp = a.id;
   for (const b of s.querySelectorAll('.v2f-tb-app')) { const on = b.dataset.app === a.id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
   const stage = s.querySelector('.v2f-tb-stage'); let f = stage.querySelector(`iframe[data-app="${a.id}"]`);
-  if (!f) { f = document.createElement('iframe'); f.className = 'af2-tool-frame'; f.dataset.app = a.id; f.srcdoc = a.html(); f.addEventListener('load', () => { try { f.contentWindow.addEventListener('keydown', toolboxEsc); } catch (e) { /* ignore */ } }); stage.append(f); }
+  if (!f) { f = document.createElement('iframe'); f.className = 'af2-tool-frame'; f.dataset.app = a.id; f.setAttribute('allow', 'clipboard-read *; clipboard-write *'); f.srcdoc = a.html(); f.addEventListener('load', () => { try { f.contentWindow.addEventListener('keydown', toolboxEsc); } catch (e) { /* ignore */ } }); stage.append(f); }
   f.title = tr(...a.name); stage.setAttribute('aria-label', tr(...a.name));
   for (const x of stage.querySelectorAll('iframe')) x.hidden = x !== f;
   try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ }
@@ -90,22 +94,25 @@ function toolboxEntries() {
   }
   for (const bar of document.querySelectorAll('.af2-start-top')) {
     if (bar.querySelector('.af2-tool-entry.is-toolbox')) continue; const all = bar.querySelectorAll('.af2-tool-entry'), src = all[all.length - 1]; if (!src || src.classList.contains('is-toolbox')) continue;
-    const b = src.cloneNode(true); b.className = 'af2-btn ghost af2-tool-entry is-toolbox'; b.title = tr(...TOOLBOX.desc);
+    const b = src.cloneNode(true); b.className = 'af2-btn ghost af2-tool-entry is-toolbox'; b.title = tr(...TOOLBOX.name) + ' — ' + tr(...TOOLBOX.desc);   // UX20: icon only in the bar, so the hint names it
     b.querySelector('svg')?.replaceWith(Object.assign(document.createElement('span'), { innerHTML: TOOLBOX_ICON }).firstChild); const sp = b.querySelector('span'); if (sp) sp.textContent = tr(...TOOLBOX.name);
     b.setAttribute('aria-label', tr(...TOOLBOX.name)); b.addEventListener('click', () => openToolbox()); src.after(b);
   }
   // the clones keep their text when the language changes: refresh it (the shell re-renders its own tiles)
   for (const t of document.querySelectorAll('.af2-tool-tile.is-toolbox')) { const st = t.querySelector('strong'), n = tr(...TOOLBOX.name); if (st && st.textContent !== n) { st.textContent = n; const lg = t.querySelector('.af2-tool-long'), sh = t.querySelector('.af2-tool-short'); if (lg) lg.textContent = tr(...TOOLBOX.long); if (sh) sh.textContent = tr(...TOOLBOX.desc); } }
-  for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.title = tr(...TOOLBOX.desc); } }
+  for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.title = n + ' — ' + tr(...TOOLBOX.desc); } }
 }
 new MutationObserver(toolboxEntries).observe(document.body, { childList: true, subtree: true });
 new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) { toolboxTexts(); showToolboxApp(toolboxApp); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 toolboxEntries();
 { const css = document.createElement('style'); css.textContent =
   '.af2-tool-entry.is-toolbox svg{color:#5E4FA8!important}.af2-tool-tile.is-toolbox .af2-tool-tile-icon{background:#EEEBF8;color:#5E4FA8}.af2-tool-tile.is-toolbox:hover{border-color:#C3BBE6!important;box-shadow:0 4px 14px -6px rgba(94,79,168,.28)!important}' +
-  // six cards on the start board: one row of six, three-and-three on narrower windows (80-gamma-tuner sets five)
+  // six cards on the start board: one row of six; UX13: the board (not the window) decides, since the board is only the
+  // right half of the start screen: three-and-three (names only, the line under them in the tooltip) when it is narrower
+  // than 760 px, two per row below 300 px
+  '.af2-board{container-type:inline-size}' +
   '.af2-tools-home.is-board{grid-template-columns:repeat(6,minmax(0,1fr))!important;width:min(1180px,calc(100% - 48px))!important}' +
-  '@media (max-width:820px){.af2-tools-home.is-board{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media (max-width:560px){.af2-tools-home.is-board{grid-template-columns:minmax(0,1fr)!important}}' +
+  '@container (max-width:760px){.af2-tools-home.is-board{grid-template-columns:repeat(3,minmax(0,1fr))!important}.af2-tools-home.is-board .af2-tool-short{display:none!important}.af2-tools-home.is-board .af2-tool-tile{padding:10px 12px!important}}@container (max-width:300px){.af2-tools-home.is-board{grid-template-columns:repeat(2,minmax(0,1fr))!important}}' +
   // the toolbox window: title bar, app list, app
   '.af2-tooldlg.is-toolbox{display:flex;flex-direction:column;background:#F3F5F8}' +
   '.v2f-tb-top{height:56px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 18px;background:#fff;border-bottom:1px solid #E1E7EE}' +

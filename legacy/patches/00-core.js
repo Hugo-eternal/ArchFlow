@@ -1,6 +1,6 @@
 /**
  * @patch CORE
- * @title 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字
+ * @title 共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字；殼層內嵌編輯器的原始碼修正清單（FRAME_SRC_FIXES）
  * @layer engine
  * Shared by every later file (one scope, file order).
  */
@@ -8,3 +8,19 @@ const EN=()=>document.documentElement.lang==='en',T=(z,e)=>EN()?e:z;
 const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
 function blockDesign(){const d=typeof currentDesign==='function'?currentDesign():null;return !!d&&['function','power'].includes(d.type)&&!(typeof isSchedule==='function'&&isSchedule())}
 function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))||!!String(window.getSelection?.()||'').trim()}
+// Fixes to the source of the shell's srcdoc editors (flowchart, power sequence). The shell builds those pages from a
+// string we have no source for; a later patch registers { frame, id, find, replace } here and 39c-frame-clipboard.js
+// applies them when the frame is inserted, before its first document runs. Each find must occur exactly once; a fix
+// whose text is not there is skipped and listed by window.afFrameClipboard.fixes() (the E2E test checks it), so a
+// changed shell is noticed instead of silently half-patched.
+const FRAME_SRC_FIXES = [];
+function frameSrcFix(frame, id, find, replace) { FRAME_SRC_FIXES.push({ frame, id, find, replace, state: 'pending' }); }
+function applyFrameSrcFixes(frameId, src) {
+  for (const f of FRAME_SRC_FIXES) {
+    if (f.frame !== frameId) continue;
+    const i = src.indexOf(f.find);
+    if (i < 0 || src.indexOf(f.find, i + 1) >= 0) { f.state = i < 0 ? 'missing' : 'ambiguous'; continue; }
+    src = src.slice(0, i) + (typeof f.replace === 'function' ? f.replace(f.find) : f.replace) + src.slice(i + f.find.length); f.state = 'applied';
+  }
+  return src;
+}

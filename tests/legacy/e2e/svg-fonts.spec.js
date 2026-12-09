@@ -16,7 +16,7 @@ async function exportSvg(page, app, info) {
 }
 
 test('AU5: SVG export embeds the used font weights; the option turns it off', async ({ page }, info) => {
-  const { app, errors } = await openIndex(page);
+  const { app, errors } = await openIndex(page, { realFonts: true });   // checks the embedded data: fonts
   await createProject(page, app, { name: 'E2E 字型', start: '範本' });
   await app.getByRole('button', { name: '匯出', exact: true }).click();
   await app.locator('#exportFormat').selectOption('svg');

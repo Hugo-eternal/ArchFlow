@@ -14,7 +14,7 @@ for (const height of [900, 680]) {
     const r = await engine(page).evaluate(() => { const d = document.getElementById('exportDialog').getBoundingClientRect(), b = document.getElementById('doExport').getBoundingClientRect(); return { inside: b.top >= d.top && b.bottom <= d.bottom, text: document.getElementById('readability').textContent }; });
     expect(r.inside).toBe(true);
     expect(r.text).not.toContain('此為尺寸估算');
-    await expect(app.getByRole('button', { name: '匯出檔案' })).toBeInViewport();
+    await expect(app.getByRole('button', { name: '下載 PNG' })).toBeInViewport();   // AC3: was 匯出檔案
     expect(errors).toEqual([]);
   });
 }

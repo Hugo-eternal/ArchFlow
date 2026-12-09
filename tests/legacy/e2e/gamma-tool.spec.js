@@ -16,7 +16,7 @@ test('Gamma Tuner: listed with the other tools, works inside, closes and keeps i
   for (let i = 0; i < n; i++) await expect(homes.nth(i).locator('.af2-tool-tile')).toHaveCount(6); // TB1 adds Toolbox as the sixth card
   const home = app.locator('.af2-tools-home:visible').first();
   expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner', 'Tool Box']);
-  await expect(app.locator('.af2-start-top .af2-tool-entry.is-gamma')).toBeVisible();
+  await expect(app.locator('.af2-tools-home.is-board .af2-tool-tile.is-gamma')).toBeVisible();
 
   // open from the tile; the tool is in ArchFlow mode (close button, no language switch of its own)
   await home.locator('.af2-tool-tile.is-gamma').click();
@@ -47,7 +47,7 @@ test('Gamma Tuner: listed with the other tools, works inside, closes and keeps i
   await page.keyboard.press('Escape');
   await expect(frame).toBeHidden();
   await expect(app.getByRole('heading', { level: 1, name: '建立新專案' })).toBeVisible();
-  await app.locator('.af2-start-top .af2-tool-entry.is-gamma').click();
+  await app.locator('.af2-tools-home.is-board .af2-tool-tile.is-gamma').click();
   await expect(frame).toBeVisible();
   await expect(tool.locator('#tSum')).toContainText('NTSC');
   // the × button and the backdrop close it too
