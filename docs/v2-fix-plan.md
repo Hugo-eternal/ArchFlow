@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 IS1 完成**（未發版、未推送）：魚骨圖設計類型。做法比照殼層的流程圖：V1 `#startScreen` 加一張 type-card（殼層依 V1 卡片畫起始卡）、`#managedDesignType` 加選項、編輯時 `body.af2-fish` 並在 `.layout` 放 `iframe#af2-fish-frame`（srcdoc＝`legacy/tools/fishbone.html`＋app 字型），頁面經 `parent.afFishHost` 讀寫，切換設計或開檔時呼叫頁面 `afFishApi.reload()`。引擎 L527、L549、L552、L554、L559、L967（範本命名的那層會把設計改名成「入門方塊圖」並寫範本綁定，魚骨圖略過）、L3542。`afFishDiagram` 的空方塊圖部分經 `validateDiagram`（保留新設計都會加的 theme，否則 io.roundtrip 會掉 `.theme`）。未做：appbar 麵包屑與設計選單的類型圖示仍是架構圖圖示（IS4）、匯出按鈕在魚骨圖時仍是架構圖匯出（IS3）。快速檢查 patches、locales、pack；unit fishbone.io（新增）、io.roundtrip（加 fishbone）、io.validate、templates、core.designmode、core.autosave、smoke、a11y.dialogs、vendor、schedule.view；E2E fishbone-start（新增）＋ start-*、project-choice、designs-save-reopen、patch-anchors、smoke、flow-*、seq-*、editor-tools、shell-ids、tools、toolbox、narrow-window、audit-p3、autosave、schedule-start-view、frame-clipboard、terms、status-*（54 項）。改到引擎與殼層，推送前需完整驗證。**下一步**：IS2 魚骨圖編輯器。
 - **2026-12-09 GT6–GT8 完整驗證通過並推送 `v2-fix`**（unit＋golden 415、E2E 150，約 2.7＋9.6 分鐘，`V2_E2E_WORKERS=2`；未發版）。GT8 第一次提交時 golden `gantt` 失敗：`afGantt.rows()` 多了 `collapsed` 欄位，改為不加欄位（黃金檔不動），已併入 GT8 commit。**下一步**：等使用者決定發版或 IS1 魚骨圖。
 - **2026-12-09 GT8 完成**（未發版、未推送；GT6–GT8 一批，接著跑完整驗證）：分支收折。新補丁 `57c-schedule-gantt-lanes.js`（殼層，anchor `editor #view`）；`57` 版面加 `closed`／`sum` 列、收起分支內的箭頭略過、選到收起分支的任務時自動展開；`59b` 名稱欄。分支名稱目前是「分支 N」（引擎沒有分支名稱）。快速檢查 patches、locales、pack；E2E schedule-gantt-lanes（新增）＋ schedule-gantt*、schedule-start-view、patch-anchors；golden gantt（不變）；unit schedule.gantt-settings。**下一步**：完整驗證 GT6–GT8 後推送；之後 IS1 魚骨圖或發版（等使用者決定）。
 - **2026-12-09 GT7 完成**（未發版、未推送；GT6–GT8 一批）：收折空白期。新補丁 `57b-schedule-gantt-fold.js`（殼層，anchor `editor .af2-cmdbar`）：`gtFolds` 依任務＋今天算出空白期、`gtMap` 提供 X 與反向 `inv`（斷軸內的點算成斷軸旁的那一天）、`gtFoldMarks`、工具列開關與門檻；`57` 改用 `gtMap`，斷軸後補月份／年份、被斷軸蓋到的標籤不畫；`58` 拖曳用 `GT.geo.inv` 與 `GT.lock.folds`，`gteClampFolds` 讓色條停在斷軸邊。E2E 注意：開關後要等下一個 frame 才重畫，讀 `afGanttFold.folds()` 前先等斷軸出現（並行時曾因此失敗一次）。快速檢查 patches、locales、pack；E2E schedule-gantt-fold（新增）＋ schedule-gantt*、schedule-start-view、patch-anchors、narrow-window、editor-tools、keyboard-canvas、smoke；golden gantt（不變）；unit schedule.gantt-settings。1024 px 截圖：工具列與刻度按鈕排得下。**下一步**：GT8 分支收折。
@@ -801,7 +802,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] GT6 甘特刻度「日｜週｜月｜季」（使用者 2026-12-09 選 A）：月約 3 px／天、季約 1 px／天，月／季的表頭是年＋月（或季），不畫週末；甘特設定（刻度、之後的收折）存在設計層 `designs[].gantt`（與 `view` 同層，預設值不寫入，不進復原紀錄），開檔驗證、複製設計、自動暫存都保留
 - [x] GT7 收折空白期（使用者 2026-12-09 選 B）：開關預設關閉；連續沒有任何任務進行的期間達門檻（預設 4 週，使用者可調）收成斷軸「⋯ N 週」，點一下展開該段；今天所在的期間不收；拖曳不能落在收折區；依賴箭頭穿過斷軸；匯出與畫面一致並註明有收折
 - [x] GT8 分支收折（使用者 2026-12-09 選 E）：分組標題列 ▸／▾ 收起整條分支，只剩一列摘要色條（最早開始到最晚結束、任務數）；連到收起分支的箭頭接在摘要列；選取收起分支內的任務時自動展開；存在甘特設定
-- [ ] IS1 魚骨圖設計類型接線：類型 `fishbone` 加入開檔白名單、類型名稱、新增設計選單；起始畫面卡片與圖示（殼層補丁，anchor `start`／`menu`）；存檔、開檔、自動儲存 roundtrip；編輯器頁面放 `legacy/tools/`，以 `@embed` 嵌入（比照 Tool Box）
+- [x] IS1 魚骨圖設計類型接線：類型 `fishbone` 加入開檔白名單、類型名稱、新增設計選單；起始畫面卡片與圖示（殼層補丁，anchor `start`／`menu`）；存檔、開檔、自動儲存 roundtrip；編輯器頁面放 `legacy/tools/`，以 `@embed` 嵌入（比照 Tool Box）
 - [ ] IS2 魚骨圖編輯器：魚頭（問題）、分類（車用顯示器 6 類／6M 範本可切換、可改名）、原因、子原因／證據、判定（待查證／已排除／確認根因）；自動排版；復原／重做；Enter 新增同類原因、Del 刪除；右側整理「確認根因（8D D4）」
 - [ ] IS3 魚骨圖匯出：PNG／SVG（對話框比照 AC3）＋ 8D 表格（分類、原因、子原因／證據、判定；使用者 2026-12-09 決定 CSV 下載與複製表格（貼到 Word／Excel）兩種都做）；golden 快照
 - [ ] IS4 魚骨圖範例與說明：範例「低溫冷啟動時畫面閃爍」與空白範本；中英文案；快捷鍵清單

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fishbone diagram</title>
+<style>
+/* ArchFlow fishbone editor (design type 'fishbone', IS1–IS4). It runs in an iframe over the editing area (56d) and reads
+   and writes the current design through parent.afFishHost (56c). Layout is automatic: the problem is the head on the
+   right, categories alternate above and below the spine, causes hang from their bone with their sub-causes. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--ink:#14202C;--muted:#5B6B7C;--line:#DCE3EC;--soft:#EEF2F7;--bg:#F5F7FB;--pri:#1E4A73;--bad:#B8321F;--todo:#8794A3;--ok:#2E6E62}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;min-height:44px}
+.bar .title{font-weight:600}
+.bar .muted{color:var(--muted);font-size:13px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+.canvas{overflow:auto;background-color:var(--bg);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px}
+.canvas svg{display:block}
+.canvas text{font-size:13px}
+aside{background:#fff;border-left:1px solid var(--line);padding:16px;overflow:auto}
+aside h3{font-size:13px;color:var(--muted);font-weight:500;margin:18px 0 8px}
+aside h3:first-child{margin-top:0}
+.big{font-size:26px;font-weight:700;line-height:1.1}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);margin:10px 0 6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
+.root b{color:var(--bad)}
+.root div{font-size:13px;color:var(--muted)}
+@media(max-width:860px){.work{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><span class="title" id="title"></span><span class="muted" id="preset"></span></div>
+  <div class="work">
+    <div class="canvas" id="canvas"></div>
+    <aside id="side" aria-label=""></aside>
+  </div>
+</main>
+<script>
+{
+const host = (() => { try { return parent.afFishHost || null; } catch (e) { return null; } })();
+const EN = (host?.lang || document.documentElement.lang) === 'en';
+const T = (zh, en) => EN ? en : zh;
+document.documentElement.lang = EN ? 'en' : 'zh-Hant';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const STATUS = { open: [T('待查證', 'To check'), '#5B6B7C'], out: [T('已排除', 'Ruled out'), '#8794A3'], root: [T('確認根因', 'Root cause'), '#B8321F'] };
+const S = { id: null, name: '', doc: null };
+const charW = ch => /[\x00-\x7f]/.test(ch) ? 7.2 : 13;
+const width = s => Array.from(s).reduce((a, ch) => a + charW(ch), 0);
+const clip = (s, px) => { let w = 0, o = ''; for (const ch of s) { w += charW(ch); if (w > px) return o + '…'; o += ch; } return o; };
+
+// the whole diagram, laid out for a canvas `W` px wide (at least 1000)
+function fishSvg(doc, W) {
+  const cats = doc.cats, nTop = Math.ceil(cats.length / 2), HW = 200, M = 24;
+  const rowsOf = c => c.causes.flatMap(x => [{ x, h: 28 }, ...x.subs.map(s => ({ x, s, h: 22 }))]);
+  const len = c => 40 + rowsOf(c).reduce((a, r) => a + r.h, 0) + 12;
+  const top = cats.slice(0, nTop), bot = cats.slice(nTop);
+  const LT = Math.max(120, ...top.map(len)), LB = Math.max(120, ...bot.map(len));
+  const spineY = M + 40 + LT, H = spineY + LB + 40 + M, spineEnd = W - M - HW, cols = Math.max(top.length, bot.length, 1), colW = (spineEnd - M) / cols;
+  let g = `<line x1="${M}" y1="${spineY}" x2="${spineEnd}" y2="${spineY}" stroke="#14202C" stroke-width="3"/><path d="M${spineEnd - 2} ${spineY - 9}L${spineEnd + 12} ${spineY}L${spineEnd - 2} ${spineY + 9}z" fill="#14202C"/>`;
+  const bone = (c, j, up) => {
+    const L = up ? LT : LB, ax = M + (j + 1) * colW - 16, slant = L * .42, ox = ax - slant, oy = up ? spineY - L : spineY + L, maxW = colW - slant * .15 - 54;
+    let s = `<line x1="${ox}" y1="${oy}" x2="${ax}" y2="${spineY}" stroke="#14202C" stroke-width="2"/>`;
+    const name = c.name || T('（未命名）', '(untitled)'), py = up ? oy - 34 : oy + 6, lw = Math.min(maxW, width(name) + 24);
+    s += `<g class="cat" data-cat="${esc(c.id)}"><rect x="${ox - lw / 2}" y="${py}" width="${lw}" height="28" rx="6" fill="#1E4A73"/><text x="${ox}" y="${py + 19}" text-anchor="middle" fill="#fff" font-weight="700">${esc(clip(name, lw - 16))}</text></g>`;
+    let acc = 34;
+    for (const r of rowsOf(c)) {
+      acc += r.h;
+      const y = up ? oy + acc - 6 : oy - acc + 12, bx = ox + (Math.abs(y - oy) / L) * slant, st = r.x.status;
+      if (r.s) { s += `<text x="${bx - 30}" y="${y + 4}" text-anchor="end" font-size="12" fill="#5B6B7C">${esc(clip('· ' + r.s.text, maxW - 30))}</text>`; continue; }
+      const col = st === 'root' ? '#B8321F' : st === 'out' ? '#8794A3' : '#14202C';
+      s += `<g class="cause" data-cause="${esc(r.x.id)}"><line x1="${bx - 16}" y1="${y}" x2="${bx}" y2="${y}" stroke="${col}" stroke-width="${st === 'root' ? 2 : 1.2}"/>`
+        + (st === 'root' ? `<circle cx="${bx - 22}" cy="${y}" r="4" fill="#B8321F"/>` : '')
+        + `<text x="${bx - (st === 'root' ? 32 : 22)}" y="${y + 5}" text-anchor="end" fill="${col}"${st === 'root' ? ' font-weight="700"' : ''}${st === 'out' ? ' text-decoration="line-through"' : ''}>${esc(clip(r.x.text || T('（空白）', '(empty)'), maxW - (st === 'root' ? 36 : 26)))}</text></g>`;
+    }
+    if (!c.causes.length) s += `<text x="${ox + slant * .35 - 10}" y="${up ? oy + 60 : oy - 48}" text-anchor="end" fill="#5B6B7C" font-style="italic">${T('尚無原因', 'No causes yet')}</text>`;
+    return s;
+  };
+  top.forEach((c, j) => g += bone(c, j + (cols - top.length), true));
+  bot.forEach((c, j) => g += bone(c, j + (cols - bot.length), false));
+  const problem = doc.problem || T('（尚未填寫問題）', '(no problem stated yet)'), lines = [];
+  let cur = ''; for (const ch of problem) { if (width(cur) + charW(ch) > HW - 36) { lines.push(cur); cur = ''; } cur += ch; } if (cur) lines.push(cur);
+  const shown = lines.slice(0, 4), hh = Math.max(84, shown.length * 21 + 36), hx = spineEnd + 14;
+  g += `<g class="head"><rect x="${hx}" y="${spineY - hh / 2}" width="${HW - 14}" height="${hh}" rx="10" fill="#fff" stroke="#B8321F" stroke-width="2"/>`
+    + `<text x="${hx + 14}" y="${spineY - hh / 2 + 22}" font-size="12" fill="#B8321F" font-weight="700">${T('問題（魚頭）', 'Problem (head)')}</text>`
+    + shown.map((l, i) => `<text x="${hx + 14}" y="${spineY - hh / 2 + 44 + i * 21}" font-weight="700" font-size="14"${doc.problem ? '' : ' fill="#5B6B7C"'}>${esc(i === 3 && lines.length > 4 ? l.slice(0, -1) + '…' : l)}</text>`).join('') + '</g>';
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Microsoft JhengHei, sans-serif" role="img" aria-label="${esc(T('魚骨圖：', 'Fishbone: ') + problem)}"><g fill="#14202C">${g}</g></svg>`, width: W, height: H };
+}
+function renderSide() {
+  const all = S.doc.cats.flatMap(c => c.causes.map(x => [c, x])), cnt = { open: 0, out: 0, root: 0 };
+  all.forEach(([, x]) => cnt[x.status]++);
+  const roots = all.filter(([, x]) => x.status === 'root');
+  $('#side').setAttribute('aria-label', T('分析狀態', 'Analysis'));
+  $('#side').innerHTML = `<h3>${T('分析狀態', 'Analysis')}</h3><div class="big">${T(all.length + ' 個原因', all.length + (all.length === 1 ? ' cause' : ' causes'))}</div>
+    <div class="stack">${['root', 'out', 'open'].map(k => `<i style="width:${cnt[k] / Math.max(1, all.length) * 100}%;background:${STATUS[k][1]}"></i>`).join('')}</div>
+    <div class="legend">${['root', 'out', 'open'].map(k => `<span><span class="dot" style="background:${STATUS[k][1]}"></span>${STATUS[k][0]} ${cnt[k]}</span>`).join('')}</div>
+    <h3>${T('確認根因（8D D4）', 'Root causes (8D D4)')}</h3>${roots.map(([c, x]) => `<div class="root"><b>● ${esc(x.text)}</b><div>${esc(c.name)}${x.subs.length ? ' · ' + x.subs.map(s => esc(s.text)).join(T('；', '; ')) : ''}</div></div>`).join('') || `<div style="color:var(--muted)">${T('尚未確認', 'None yet')}</div>`}`;
+}
+function render() {
+  if (!S.doc) return;
+  $('#title').textContent = S.name;
+  $('#preset').textContent = S.doc.preset === 'm6' ? T('分類：6M（人機料法環測）', 'Categories: 6M') : T('分類：車用顯示器', 'Categories: automotive display');
+  const box = $('#canvas'), f = fishSvg(S.doc, Math.max(box.clientWidth || 0, 1000));
+  box.innerHTML = f.svg;
+  renderSide();
+}
+function load(id, doc, name) {
+  S.id = id; S.doc = doc; S.name = name || '';
+  render();
+}
+function boot() {
+  const r = host?.getDoc?.();
+  if (r) load(r.id, r.doc, r.name);
+}
+new ResizeObserver(() => render()).observe(document.getElementById('canvas'));
+window.afFishApi = { load: (id, doc, name) => load(id, doc, name), reload: boot, svg: W => fishSvg(S.doc, W || 1200), state: () => ({ id: S.id, doc: JSON.parse(JSON.stringify(S.doc)) }) };
+boot();
+}
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
-const TYPES = ['function', 'power', 'schedule', 'sequence', 'flowchart'];
+const TYPES = ['function', 'power', 'schedule', 'sequence', 'flowchart', 'fishbone'];   // IS1: fishbone
 
 async function saveAndReload(app) {
   const saved = await app.eval(() => projectData());
@@ -31,7 +31,7 @@ const lost = (a, b) => [...new Set(missingFrom(a, b).map(p => p.replace(/\.\d+(?
 
 // v2-fix B1: V2.10.1 lost text-box `align` / `background` (function / power) and ALL schedule
 // text boxes and the schedule `theme` on reload. Nothing may be lost now.
-const KNOWN_LOSS = { function: [], power: [], schedule: [], sequence: [], flowchart: [] };
+const KNOWN_LOSS = { function: [], power: [], schedule: [], sequence: [], flowchart: [], fishbone: [] };
 
 describe('save → load round trip', () => {
   let app;
