@@ -1,0 +1,216 @@
+/**
+ * @patch GT2
+ * @title 專案時程甘特檢視（顯示）：工具列「時間軸｜甘特」切換；甘特依主線／分支分組、週（預設）／日縮放、今天線、里程碑、依賴箭頭、衝突與逾期標示、未設日期的任務一列；點選與時間軸、屬性面板同步
+ * @layer shell
+ * @anchor editor .af2-cmdbar
+ * @anchor editor #view
+ */
+/* GT2 (2026-12-09, user: 使用者可以選擇用甘特圖／時間軸來起始時程規劃，自由切換顯示; demo docs/demo/schedule-gantt-fishbone.html).
+ * The schedule's own canvas is a horizontal timeline. 「時間軸｜甘特」 at the start of the toolbar switches the design's
+ * view (window.afScheduleView, GT1). The Gantt chart is drawn over #view from the same model.nodes / model.edges:
+ *  - rows grouped by graphLane (0 = main line, then each branch), ordered by graphDepth then start date;
+ *  - bars from startDate to endDate (both days included), coloured by afStatus; a deadline task or an afMilestone is ◆;
+ *  - an arrow from each task's end to the next task's start; it is red when the engine's own check (issues(), the
+ *    one behind 需注意, exposed as window.afScheduleIssues at L3394) says the task starts on or before that predecessor
+ *    ends; a task with a conflict is outlined red, an overdue one amber (the reasons are in the bar's tooltip);
+ *  - a task without dates keeps its row with 「未設日期」;
+ *  - week (default, user 2026-12-09) or day scale; a dashed line marks today.
+ * Clicking a bar or a row name selects the task through the engine (select), so the inspector edits it and the
+ * timeline shows the same selection. The Gantt chart redraws whenever the engine redraws #world (MutationObserver),
+ * so every edit, undo and selection shows at once; there is no wrapper around render. Timeline-only tools (自動調整,
+ * 依日期比例, 磁吸, 適合畫面, 新增文字), the zoom buttons and the floating selection bar (placed at the timeline card)
+ * are hidden while the Gantt chart is shown; the inspector keeps every task action.
+ * Dragging to change dates is GT3. window.afGantt: { active(), rows(), zoom(z?), draw() }. */
+const GT = { zoom: 'week', q: 0 };
+const GT_COL = { done: '#2E6E62', doing: '#2B5C8A', todo: '#5F6C77', none: '#8794A3', mile: '#9A6A26', bad: '#B8321F', late: '#B26A00', sel: '#1E4A73' };
+const gtDay = s => { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const gtToday = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5; };
+const gtMD = n => { const t = new Date(n * 864e5); return String(t.getUTCMonth() + 1).padStart(2, '0') + '/' + String(t.getUTCDate()).padStart(2, '0'); };
+const gtEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function gtActive() {
+  return typeof isSchedule === 'function' && isSchedule() && window.afScheduleView?.() === 'gantt' && !document.querySelector('#startScreen:not([hidden])');
+}
+// [start, end] in days, or null; a deadline is one day; an end before its start is drawn as its start day
+function gtSpan(n) {
+  if (n.timeType === 'range') { const s = gtDay(n.startDate), e = gtDay(n.endDate); return s === null || e === null ? (s ?? e) === null ? null : [s ?? e, s ?? e] : [s, Math.max(s, e)]; }
+  if (n.timeType === 'deadline') { const e = gtDay(n.deadline); return e === null ? null : [e, e]; }
+  return null;
+}
+function gtRows() {
+  const lanes = [...new Set(model.nodes.map(n => n.graphLane || 0))].sort((a, b) => a - b);
+  return lanes.map((lane, i) => ({
+    lane, name: lane === 0 ? tr('主線', 'Main line') : tr('分支 ' + i, 'Branch ' + i),
+    tasks: model.nodes.filter(n => (n.graphLane || 0) === lane).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0) || (gtSpan(a)?.[0] ?? 1e9) - (gtSpan(b)?.[0] ?? 1e9)),
+  }));
+}
+function gtDraw() {
+  const box = gtBox();
+  if (!box) return;
+  const on = gtActive();
+  if (on) document.documentElement.dataset.afGantt = '1'; else delete document.documentElement.dataset.afGantt;
+  gtSeg();
+  if (!on) return;
+  const groups = gtRows(), spans = model.nodes.map(gtSpan).filter(Boolean), today = gtToday();
+  const dw = GT.zoom === 'day' ? 22 : 9, RH = 34, GH = 26, HH = 44, NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
+  let a = spans.length ? Math.min(...spans.map(s => s[0]), today) - 3 : today - 3, b = spans.length ? Math.max(...spans.map(s => s[1]), today) + 10 : today + 28;
+  a -= (new Date(a * 864e5).getUTCDay() + 6) % 7;
+  const X = d => (d - a) * dw, W = (b - a + 1) * dw, rowY = {};
+  let y = 0; const layout = [];
+  for (const g of groups) { layout.push({ g, y }); y += GH; for (const n of g.tasks) { layout.push({ n, y }); rowY[n.id] = y; y += RH; } }
+  const H = Math.max(y + 24, (box.clientHeight || 400) - HH - 2), sel = selection?.type === 'node' ? selection.id : null;
+  // header: months and Mondays
+  let head = '';
+  for (let d = a; d <= b; d++) {
+    const t = new Date(d * 864e5), x = X(d);
+    if (t.getUTCDay() === 1) head += `<line x1="${x}" x2="${x}" y1="22" y2="${HH}" stroke="#DCE3EC"/><text x="${x + 4}" y="37">${gtMD(d)}</text>`;
+    const nextMonth = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1) / 864e5;
+    if (t.getUTCDate() === 1 || (d === a && (nextMonth - a) * dw > 96)) head += `<text x="${x + 4}" y="15" class="m">${tr(t.getUTCFullYear() + ' 年 ' + (t.getUTCMonth() + 1) + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' }) + ' ' + t.getUTCFullYear())}</text>`;
+  }
+  // body: weekends, grid, group bands
+  let g = '';
+  for (let d = a; d <= b; d++) {
+    const wd = new Date(d * 864e5).getUTCDay(), x = X(d);
+    if (wd === 0 || wd === 6) g += `<rect x="${x}" y="0" width="${dw}" height="${H}" fill="#F6F8FB"/>`;
+    if (wd === 1) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#E3E8EF"/>`;
+    else if (GT.zoom === 'day') g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#F0F3F7"/>`;
+  }
+  for (const r of layout) g += r.g ? `<rect x="0" y="${r.y}" width="${W}" height="${GH}" fill="#EEF2F7"/>` : `<line x1="0" x2="${W}" y1="${r.y + RH}" y2="${r.y + RH}" stroke="#EEF1F5"/>`;
+  // dependency arrows (behind the bars)
+  const issuesOf = n => { try { return window.afScheduleIssues?.(n) || []; } catch (e) { return []; } };
+  for (const e of model.edges) {
+    const A = model.nodes.find(n => n.id === e.a?.node), B = model.nodes.find(n => n.id === e.b?.node);
+    if (!A || !B || !(A.id in rowY) || !(B.id in rowY)) continue;
+    const sa = gtSpan(A), sb = gtSpan(B); if (!sa || !sb) continue;
+    const first = model.edges.find(x => x.b?.node === B.id) === e, bad = first && issuesOf(B).some(i => i.kind === 'conflict');
+    const ya = rowY[A.id] + RH / 2, yb = rowY[B.id] + RH / 2;
+    const xe = A.timeType === 'deadline' ? X(sa[1]) + dw / 2 + 8 : X(sa[1] + 1), xs = B.timeType === 'deadline' ? X(sb[0]) + dw / 2 - 9 : X(sb[0]);
+    const d = xs >= xe + 14 ? `M${xe} ${ya}H${xe + 7}V${yb}H${xs - 2}` : `M${xe} ${ya}H${xe + 7}V${yb + (yb > ya ? -RH / 2 : RH / 2)}H${xs - 9}V${yb}H${xs - 2}`;
+    g += `<path d="${d}" fill="none" stroke="${bad ? GT_COL.bad : '#8C99A6'}" stroke-width="${bad ? 1.6 : 1.2}" marker-end="url(#v2fGtArrow${bad ? 'Bad' : ''})"/>`;
+  }
+  // bars, milestones and undated rows
+  for (const r of layout) {
+    if (!r.n) continue;
+    const n = r.n, sp = gtSpan(n), cy = r.y + RH / 2, iss = issuesOf(n), isSel = n.id === sel;
+    const out = iss.some(i => i.kind === 'conflict') ? GT_COL.bad : iss.length ? GT_COL.late : null;
+    const tip = gtEsc([n.title, ...iss.map(i => i.text)].join('\n'));
+    if (!sp) { g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="0" y="${r.y}" width="${W}" height="${RH}" fill="transparent"/><text x="${X(today) + 8}" y="${cy + 4}" class="unset">${tr('未設日期', 'No dates')}</text><title>${tip}</title></g>`; continue; }
+    if (n.timeType === 'deadline') {
+      const x = X(sp[0]) + dw / 2;
+      g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x - 12}" y="${r.y}" width="24" height="${RH}" fill="transparent"/><path d="M${x} ${cy - 9}L${x + 9} ${cy}L${x} ${cy + 9}L${x - 9} ${cy}Z" fill="${GT_COL.mile}" stroke="${isSel ? GT_COL.sel : out || '#fff'}" stroke-width="${isSel || out ? 2.5 : 1.5}"/><text x="${x + 14}" y="${cy + 4}" class="lab">${gtMD(sp[0])}</text><title>${tip}</title></g>`;
+      continue;
+    }
+    const st = GT_COL[n.afStatus] ? n.afStatus : 'none', light = st === 'todo' || st === 'none', x = X(sp[0]), w = (sp[1] - sp[0] + 1) * dw, days = sp[1] - sp[0] + 1;
+    const label = tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46;
+    g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x}" y="${cy - 10}" width="${w}" height="20" rx="4" fill="${GT_COL[st]}" fill-opacity="${light ? 0.32 : 1}" stroke="${isSel ? GT_COL.sel : out || 'none'}" stroke-width="${isSel || out ? 2.5 : 0}"/>`
+      + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${gtEsc(n.branchColor || '#497B78')}"/>` : '')
+      + `<text x="${inside ? x + 8 : x + w + (n.afMilestone ? 14 : 6)}" y="${cy + 4}" class="${inside && !light ? 'in' : 'lab'}">${label}</text>`
+      + (n.afMilestone ? `<path d="M${x + w} ${cy - 8}L${x + w + 8} ${cy}L${x + w} ${cy + 8}L${x + w - 8} ${cy}Z" fill="${GT_COL.mile}" stroke="#fff" stroke-width="1.5"/>` : '')
+      + `<title>${tip}</title></g>`;
+  }
+  const tx = X(today) + dw / 2;
+  g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.bad}" stroke-dasharray="3 3"/>`;
+  g += `<text x="${tx + 5}" y="${H - 8}" class="today">${tr('今天', 'Today')} ${gtMD(today)}</text>`;
+  const names = layout.map(r => r.g ? `<div class="grp" style="height:${GH}px">${gtEsc(r.g.name)}</div>`
+    : `<div class="v2f-gt-task row${r.n.id === sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${RH}px"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
+  const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
+  box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${W}px">
+    <div class="v2f-gt-corner" style="height:${HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['week', tr('週', 'Week')], ['day', tr('日', 'Day')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${GT.zoom === z}">${t}</button>`).join('')}</div></div>
+    <div class="v2f-gt-head"><svg width="${W}" height="${HH}">${head}</svg></div>
+    <div class="v2f-gt-names">${names}</div>
+    <div class="v2f-gt-body"><svg width="${W}" height="${H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('')}</defs>${g}</svg></div></div>`;
+  if (keep) [box.scrollLeft, box.scrollTop] = keep;
+  else { box.dataset.drawn = '1'; box.scrollLeft = 0; }
+  GT.geo = { a, dw, X };
+}
+function gtBox() {
+  const view = document.getElementById('view');
+  if (!view) return null;
+  let box = view.querySelector(':scope > .v2f-gantt');
+  if (!box) {
+    box = document.createElement('div'); box.className = 'v2f-gantt';
+    // the canvas underneath must not pan, zoom or deselect from events meant for the chart
+    for (const t of ['pointerdown', 'mousedown', 'dblclick', 'contextmenu', 'wheel']) box.addEventListener(t, e => e.stopPropagation());
+    box.addEventListener('click', e => {
+      e.stopPropagation();
+      const z = e.target.closest('[data-zoom]');
+      if (z) { if (GT.zoom !== z.dataset.zoom) { GT.zoom = z.dataset.zoom; delete box.dataset.drawn; gtDraw(); } return; }
+      const t = e.target.closest('.v2f-gt-task');
+      select(t ? { type: 'node', id: t.dataset.id } : null);
+      gtDraw();
+    });
+    view.append(box);
+  }
+  return box;
+}
+// 「時間軸｜甘特」 after the explorer toggle; only on a schedule
+function gtSeg() {
+  const bar = document.querySelector('.af2-cmdbar');
+  if (!bar) return;
+  let seg = bar.querySelector('.v2f-viewseg');
+  if (!seg) {
+    const after = bar.querySelector('[data-cmd="explorer"]');
+    if (!after) return;
+    seg = document.createElement('div'); seg.className = 'af2-seg v2f-viewseg'; seg.setAttribute('role', 'radiogroup');
+    seg.innerHTML = '<button type="button" role="radio" data-view="timeline"></button><button type="button" role="radio" data-view="gantt"></button>';
+    seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) gtSetView(b.dataset.view); });
+    after.after(seg);
+  }
+  const sched = typeof isSchedule === 'function' && isSchedule(), view = sched ? window.afScheduleView?.() : null;
+  if (seg.hidden !== !sched) seg.hidden = !sched;
+  const label = tr('檢視', 'View'); if (seg.getAttribute('aria-label') !== label) seg.setAttribute('aria-label', label);
+  for (const b of seg.children) {
+    const t = b.dataset.view === 'gantt' ? tr('甘特', 'Gantt') : tr('時間軸', 'Timeline'), on = String(view === b.dataset.view);
+    if (b.textContent !== t) b.textContent = t;
+    if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
+    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
+    if (b.dataset.tip !== tip) b.dataset.tip = tip;
+  }
+}
+function gtSetView(v) {
+  if (window.afScheduleView?.() === v) return;
+  window.afScheduleView(v);
+  const box = gtBox(); if (box) delete box.dataset.drawn;
+  gtDraw();
+  if (v === 'timeline') try { fit(); } catch (e) {}
+}
+{
+  const css = document.createElement('style');
+  css.textContent = `.af2-cmdbar .v2f-viewseg[hidden],.v2f-gantt{display:none!important}
+.af2-cmdbar .v2f-viewseg{margin:0 6px;flex:none}
+html[data-af-gantt] #view>.v2f-gantt{display:block!important;position:absolute;inset:0;z-index:6;overflow:auto;background:#fff;font-size:13px;color:#14202C}
+html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cmd="fit"],[data-cmd="text"],.v2f-datescale),html[data-af-gantt] #view>.zoomtools,html[data-af-gantt] #af2-layer .af2-selbar{display:none!important}
+.v2f-gt-grid{display:grid;min-width:100%;width:max-content}
+.v2f-gt-corner{position:sticky;top:0;left:0;z-index:3;background:#fff;border-right:1px solid #DCE3EC;border-bottom:1px solid #DCE3EC;display:flex;align-items:center;padding:0 10px}
+.v2f-gt-head{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #DCE3EC}
+.v2f-gt-names{position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #DCE3EC}
+.v2f-gt-names .grp{display:flex;align-items:center;padding:0 12px;background:#EEF2F7;color:#4F6175;font-size:12px;font-weight:600}
+.v2f-gt-names .row{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #EEF1F5;cursor:pointer;white-space:nowrap}
+.v2f-gt-names .row span{overflow:hidden;text-overflow:ellipsis}
+.v2f-gt-names .row i{width:8px;height:8px;border-radius:50%;flex:none}
+.v2f-gt-names .row:hover{background:#F3F6FA}.v2f-gt-names .row.sel{background:#E3ECF6;font-weight:600}
+.v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.bad};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.v2f-gt-body svg{display:block}.v2f-gt-body g.v2f-gt-task{cursor:pointer}
+.v2f-gt-body text{font-size:12px}.v2f-gt-body text.lab{fill:#14202C;font-weight:500}.v2f-gt-body text.in{fill:#fff;font-weight:600}.v2f-gt-body text.unset{fill:#607386;font-style:italic}
+.v2f-gt-zoom button{min-width:40px}`;
+  document.head.append(css);
+}
+{
+  const queue = () => { if (!GT.q) GT.q = requestAnimationFrame(() => { GT.q = 0; gtDraw(); }); };
+  let world = null;
+  const watchWorld = new MutationObserver(queue);
+  // the engine redraws #world on every edit, undo and selection; the shell rebuilds the toolbar
+  new MutationObserver(() => {
+    const w = document.getElementById('world');
+    if (w && w !== world) { world = w; watchWorld.disconnect(); watchWorld.observe(w, { childList: true, subtree: true, attributes: true, characterData: true }); }
+    if (!document.querySelector('.af2-cmdbar .v2f-viewseg') || !!gtActive() !== ('afGantt' in document.documentElement.dataset)) queue();
+  }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('af-schedule-view', queue);
+  queue();
+}
+window.afGantt = {
+  active: gtActive,
+  rows: () => gtRows().map(g => ({ lane: g.lane, name: g.name, tasks: g.tasks.map(n => ({ id: n.id, title: n.title, span: gtSpan(n) })) })),
+  zoom(z) { if (z === undefined) return GT.zoom; if (!['week', 'day'].includes(z)) throw Error('unknown zoom: ' + z); GT.zoom = z; const b = gtBox(); if (b) delete b.dataset.drawn; gtDraw(); return z; },
+  setView: gtSetView,
+  draw: gtDraw,
+};

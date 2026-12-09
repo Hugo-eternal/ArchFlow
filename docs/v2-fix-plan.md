@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-09 GT2 完成**（未發版、未推送）：甘特檢視（顯示）。新補丁 `57-schedule-gantt.js`（殼層，anchor `editor .af2-cmdbar`、`editor #view`；`window.afGantt`）；引擎 L3394 同一行加 `window.afScheduleIssues=issues`。甘特蓋在 `#view` 上（`html[data-af-gantt]`），監看 `#world` 的 MutationObserver 重畫，沒有包覆層；甘特時隱藏 auto／snap／fit／text、依日期比例、縮放按鈕與 `.af2-selbar`。快速檢查 patches、locales、pack；E2E schedule-gantt（新增）、designs-save-reopen、editor-tools、keyboard-canvas、narrow-window、patch-anchors、schedule-append、schedule-date-scale、schedule-readable、selbar*、shortcut-sheet、smoke、start-screen、tips-*、toolbox；unit schedule.*、text.schedule、smoke；golden schedule。1024 px 截圖確認工具列排得下。殼層補丁，推送前需完整驗證。**下一步**：GT3 甘特編輯（拖曳）。
 - **2026-12-09 GT1 完整驗證通過並推送 `v2-fix`**（unit＋golden 408、E2E 136，約 2.4＋4.5 分鐘；未發版）。**下一步**：GT2 甘特檢視（顯示）：殼層補丁比照 `52-schedule-toolbar.js` 在工具列加「時間軸｜甘特」，甘特蓋在 `main#view` 上、依 `graphLane` 分組（0＝主線）、連線 `a.node→b.node`、負責人在 `note`、狀態 `afStatus`；甘特時隱藏自動調整／依日期比例／磁吸；點選走 `select({type:'node',id})`。
 - **2026-12-09 GT1 完成**（未發版）：專案時程記住目前的檢視（時間軸／甘特），存在設計層 `designs[].view`（只存 `gantt`）；改了引擎 L547、L552、L555、L559（同一行修改）、補丁 `40-autosave.js`（簽章）、新補丁 `56-schedule-view.js`（`window.afScheduleView`，事件 `af-schedule-view`）。PR Hugo-eternal/ArchFlow#14 已合併（使用者 2026-12-09 告知）。使用者決定 IS3 的 8D 表格做 CSV 與複製表格兩種。快速檢查 `v2:check --changed`（patches、locales、pack）；unit schedule.view（新增；拿掉自動暫存簽章修正時會失敗）、io.roundtrip、io.validate、core.autosave、schedule.ui、schedule.dates、text.schedule、templates、smoke、core.designmode；golden schedule、function；E2E autosave、designs-save-reopen、patch-anchors、project-choice、schedule-append、schedule-date-scale、schedule-readable、smoke、start-screen。改到引擎的存檔與開檔，推送前需完整驗證。**下一步**：GT2 甘特檢視（顯示）。
 - **2026-12-09 規劃 GT1–GT5、IS1–IS4**（使用者看過 demo 後決定，未實作）：專案時程加甘特檢視（可選甘特或時間軸起始、自由切換；拖曳不推後後續任務；預設週）、新設計類型魚骨圖（自動排版、要能匯出）。demo 存在 `docs/demo/schedule-gantt-fishbone.html`（試作，不是產品程式）。只改文件，快速檢查 patches、locales、pack。**下一步**：等 PR Hugo-eternal/ArchFlow#14 合併後從 GT1 開始；IS3 的 8D 表格格式要先問使用者。
@@ -782,7 +783,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 使用者決定：甘特拖曳**不自動推後**後續任務（衝突只標紅並列在「需注意」）；甘特**預設週**縮放；魚骨圖先採**自動排版**；魚骨圖**要能匯出**。**最重要**：建立專案時程時可以選擇用「甘特」或「時間軸」起始，之後隨時自由切換顯示。
 評估：甘特檢視不改存檔格式（任務已有 `timeType`／`startDate`／`endDate`／`deadline`，狀態存在 `afStatus`、里程碑 `afMilestone`，L3378 起），風險中低；魚骨圖是新設計類型，主要工作在接線（開檔白名單 L559、`designTypeName` L527、新增設計選單 L538、殼層起始卡片與圖示），風險中。順序：GT1→GT5，再 IS1→IS4。
 - [x] GT1 檢視欄位：專案時程記住目前的檢視（`timeline`／`gantt`）；**實作時改放在設計層**（`designs[].view`，與 camera 同層，不放進圖面的 `scheduleView`）：放在 model 裡的話，復原會把檢視一起還原，違反「切換不進復原紀錄」。沒有欄位＝`timeline`，舊檔外觀不變；`storeWorkspace` L547、複製設計 L552、`projectData` L555、開檔 L559；自動暫存的變更簽章加入檢視（`40-autosave.js`）；`window.afScheduleView()`（`56-schedule-view.js`）
-- [ ] GT2 甘特檢視（顯示）：與時間軸共用同一份任務與連線；列依主線／分支分組；週（預設）／日縮放；今天線；里程碑 ◆；依賴箭頭；開始日早於前置任務結束日時連線標紅並列入「需注意」；未設日期的任務單獨一列；工具列加「時間軸｜甘特」切換（殼層補丁，anchor `editor`）；選取在兩種檢視間保持
+- [x] GT2 甘特檢視（顯示）：與時間軸共用同一份任務與連線；列依主線／分支分組；週（預設）／日縮放；今天線；里程碑 ◆；依賴箭頭；開始日早於前置任務結束日時連線標紅並列入「需注意」；未設日期的任務單獨一列；工具列加「時間軸｜甘特」切換（殼層補丁，anchor `editor`）；選取在兩種檢視間保持
 - [ ] GT3 甘特編輯：拖曳色條移動日期、拖左右邊緣改開始／結束、拖 ◆ 改截止日、在未設日期的列點一下設定開始日（預設 5 天）；每次拖曳用 `batch` 成一個復原步驟；不推後後續任務；屬性面板與時間軸即時同步；E2E
 - [ ] GT4 起始選擇：新增專案時程時（起始畫面範本卡、新增設計對話框）可選「時間軸」或「甘特」作為起始檢視，寫入 `scheduleView`；入門時程範本兩種都能開；E2E 涵蓋兩種起始＋切換＋存檔重開
 - [ ] GT5 甘特匯出：匯出依目前檢視輸出（PNG／SVG，對話框比照 AC3 一致）；golden 新增甘特 SVG 快照（不動既有 schedule 黃金檔）
