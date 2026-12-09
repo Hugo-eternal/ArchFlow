@@ -1,6 +1,6 @@
 /**
  * @patch UX13
- * @title 起始畫面精簡：小工具只列在右下的「小工具」卡片（上方列不再重複）；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本
+ * @title 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本
  * @layer shell
  * @anchor start .af2-start-top
  * @anchor start .af2-tools-home .af2-tool-tile
@@ -8,13 +8,17 @@
 /* UX13 (critique 2026-12-08 S3, P3): the start screen offered about 22 choices, and the six tools appeared twice (top
  * bar and the 小工具 card); at 1024 px the card's six tiles were 55 px wide and their names ran under each other; the
  * power-sequence type preselected its hardest example (車用顯示控制器, 12 rows) while 「入門 MCU 系統」 was fourth.
- * Now the top bar keeps the language switch, 開啟 JSON 專案 and 返回編輯; its tool buttons are hidden (still in the page:
- * 43-editor-tools.js takes the shell tools' open handlers from them). The tiles follow the board's width (89-toolbox.js).
+ * The top bar keeps the language switch, 開啟 JSON 專案 and 返回編輯. UX20 (user 2026-12-09): the tool buttons stay in
+ * the top bar as icons only (their name is in title and aria-label, set by 80-gamma-tuner.js / 89-toolbox.js), so a
+ * tool opens in one click from the top while the 小工具 card shows the names. The icons are 36 px wide and never
+ * shrink; 41-start-top-fit.js still hides the tagline first when the bar is short. The tiles follow the board's width
+ * (89-toolbox.js).
  * When a design type is chosen with 範本 and the type has an example whose name starts with 「入門」 (Starter), that one
  * is selected unless the user already picked an example for this type. */
 {
   const css = document.createElement('style');
-  css.textContent = '.af2-start-top .af2-tool-entry{display:none!important}';
+  css.textContent = '.af2-start-top .af2-tool-entry span{display:none!important}' +
+    '.af2-start-top .af2-tool-entry{padding:0!important;width:36px;min-width:36px;justify-content:center;flex-shrink:0}';
   document.head.append(css);
 }
 const starterPicked = new Set();   // types whose example the user chose by hand

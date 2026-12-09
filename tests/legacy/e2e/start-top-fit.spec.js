@@ -14,8 +14,15 @@ for (const width of [1440, 1536, 1680, 1920]) {
     await app.getByRole('button', { name: '新建', exact: true }).click();
     await expect(app.getByRole('button', { name: '返回編輯' })).toBeInViewport({ ratio: 1 });
     await expect.poll(clipped).toEqual([]);
-    // UX13: the tool buttons are no longer in the bar (they are in the 小工具 card), so nothing needs to shrink
-    expect(await app.locator('.af2-start-top .af2-tool-entry').first().isVisible()).toBe(false);
+    // UX20: the six tools stay in the bar as icons only, named in the hint
+    const tools = app.locator('.af2-start-top .af2-tool-entry');
+    await expect(tools).toHaveCount(6);
+    for (const t of await tools.all()) {
+      await expect(t).toBeInViewport({ ratio: 1 });
+      await expect(t.locator('span')).toBeHidden();
+      const [label, title] = await t.evaluate(e => [e.getAttribute('aria-label'), e.title]);
+      expect(label).toBeTruthy(); expect(title.startsWith(label)).toBe(true);
+    }
     expect(errors).toEqual([]);
   });
 }
