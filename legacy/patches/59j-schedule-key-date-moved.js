@@ -27,7 +27,8 @@ document.addEventListener('click', e => {
 // overview: 未來 14 天, above 里程碑 (or the key dates, or 需注意)
 function kdSoonItems() {
   const t = gtToday(), out = [];
-  for (const k of kdList()) { const d = gtDay(k.date); if (k.status !== 'done' && d >= t && d - t <= KD_SOON) out.push({ d, kd: k.id, t: k.title || tr('（未命名）', '(untitled)'), col: kdCat(k).color, sub: kdCat(k).name + (k.status === 'moved' ? tr(' · 已延期', ' · moved') : '') }); }
+  for (const k of window.afScheduleView?.() === 'timeline' ? [] : kdList()) { const d = gtDay(k.date);   // KD9: milestones only in the timeline view
+ if (k.status !== 'done' && d >= t && d - t <= KD_SOON) out.push({ d, kd: k.id, t: k.title || tr('（未命名）', '(untitled)'), col: kdCat(k).color, sub: kdCat(k).name + (k.status === 'moved' ? tr(' · 已延期', ' · moved') : '') }); }
   for (const n of model.nodes) { const sp = n.afMilestone && n.afStatus !== 'done' ? gtSpan(n) : null; if (sp && sp[1] >= t && sp[1] - t <= KD_SOON) out.push({ d: sp[1], task: n.id, t: n.title || tr('（未命名）', '(untitled)'), col: '#14202C', sub: tr('里程碑', 'Milestone') }); }
   return out.sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
 }

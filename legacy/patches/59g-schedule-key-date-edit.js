@@ -12,8 +12,8 @@
  * selects it and clears the task selection; selecting a task clears it. While one is selected the properties panel
  * shows its editor instead of the overview — 名稱, 日期 with −1 / +1 day, 類別 (the category chips), 狀態, 範圍 (the
  * whole schedule, or one work stream), 刪除. Each change is one undo step (afKeyDates.update).
- * Dragging a ◆ moves the date, on the timeline (the x interpolated by KD1, turned back into a day) and in the Gantt
- * chart (its scale); a hint says from → to and by how many days; Esc puts it back; the drop is one undo step. */
+ * Dragging a ◆ in the Gantt chart moves the date; a hint says from → to and by how many days; Esc puts it back; the
+ * drop is one undo step. KD9: the timeline shows no key dates, so 新增關鍵日期 and K are left out there. */
 const KDE = { sel: null, drag: null };
 const kdIso = d => new Date(d * 864e5).toISOString().slice(0, 10);
 const kdFind = id => (model.keyDates || []).find(k => k.id === id) || null;
@@ -35,7 +35,7 @@ function kdSelect(id, focusName = false) {
   if (KDE.sel && focusName) requestAnimationFrame(() => { const i = document.querySelector('#inspector .v2f-kd-panel input[name="kdTitle"]'); if (i) { i.focus(); i.select(); } });
 }
 function kdMarkSel() {
-  for (const el of document.querySelectorAll('.v2f-kd-item, .v2f-gt-kd, .v2f-gt-kdlab, .v2f-ev-kd, .v2f-ev-list tr[data-kd]')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
+  for (const el of document.querySelectorAll('.v2f-gt-kd, .v2f-gt-kdlab, .v2f-ev-kd, .v2f-ev-list tr[data-kd]')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
 }
 // the properties panel of the selected key date, in place of the overview
 function kdPanel() {
@@ -45,7 +45,7 @@ function kdPanel() {
   insp.classList.toggle('v2f-kd-mode', !!k);
   let p = insp.querySelector(':scope > .v2f-kd-panel');
   if (!k) { p?.remove(); return; }
-  const sig = JSON.stringify(k) + JSON.stringify(kdCats()) + model.nodes.length;
+  const sig = JSON.stringify(k) + JSON.stringify(kdCats()) + JSON.stringify(kdProjs()) + model.nodes.length;
   if (p && p.dataset.sig === sig) { if (insp.firstElementChild !== p) insp.prepend(p); return; }
   p?.remove();
   p = document.createElement('div');
@@ -57,6 +57,8 @@ function kdPanel() {
     + `<label class="v2f-kd-f"><span>${tr('名稱', 'Name')}</span><input name="kdTitle" maxlength="60" value="${gtEsc(k.title)}"></label>`
     + `<div class="v2f-kd-f"><span>${tr('日期', 'Date')}</span><div class="v2f-kd-date"><button type="button" data-act="prev" aria-label="${tr('提前一天', 'One day earlier')}">−1</button><input type="date" name="kdDate" aria-label="${tr('日期', 'Date')}" value="${k.date}"><button type="button" data-act="next" aria-label="${tr('延後一天', 'One day later')}">+1</button></div><small>${gtEsc(left)}</small></div>`
     + `<div class="v2f-kd-f"><span>${tr('類別', 'Category')}</span><div class="v2f-kd-cats" role="radiogroup" aria-label="${tr('類別', 'Category')}">${kdCats().map(c => `<button type="button" role="radio" data-cat="${gtEsc(c.id)}" aria-checked="${kdCat(k).id === c.id}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}<button type="button" class="v2f-kd-catadd" data-act="cats" aria-haspopup="dialog">${tr('＋ 新增／編輯類別', '+ Add or edit categories')}</button></div></div>`
+    // KD10: the project (案子) it belongs to
+    + `<div class="v2f-kd-f"><span>${tr('案子', 'Project')}</span><div class="v2f-kd-projrow"><select name="kdProj" aria-label="${tr('案子', 'Project')}"><option value=""${k.proj ? '' : ' selected'}>${tr('未分案', 'No project')}</option>${kdProjs().map(p => `<option value="${gtEsc(p.id)}"${k.proj === p.id ? ' selected' : ''}>${gtEsc(p.name)}</option>`).join('')}</select><button type="button" class="v2f-kd-catadd" data-act="projs" aria-haspopup="dialog">${tr('管理案子', 'Projects…')}</button></div></div>`
     + `<div class="v2f-kd-f"><span>${tr('狀態', 'Status')}</span>${seg(tr('狀態', 'Status'), k.status, kdStatusOptions())}</div>`
     + `<label class="v2f-kd-f"><span>${tr('範圍', 'Applies to')}</span><select name="kdScope"><option value="all"${k.scope === 'all' ? ' selected' : ''}>${tr('整張時程', 'The whole schedule')}</option>${lanes.map(h => { const s = window.afStreamOf?.(h); return `<option value="${gtEsc(h.id)}"${k.scope === h.id ? ' selected' : ''}>${gtEsc(tr('只在工作流：', 'Only the work stream: ') + (s?.name || s?.auto || h.title))}</option>`; }).join('')}</select></label>`
     + `<div class="v2f-kd-extra"></div>`
@@ -86,6 +88,7 @@ document.addEventListener('change', e => {
   if (e.target.name === 'kdTitle') { const v = e.target.value.trim(); if (v !== k.title) kdUpdate(k.id, { title: v }); }
   else if (e.target.name === 'kdDate' && scheduleDay(e.target.value) !== null && e.target.value !== k.date) kdUpdate(k.id, { date: e.target.value });
   else if (e.target.name === 'kdScope') kdUpdate(k.id, { scope: e.target.value });
+  else if (e.target.name === 'kdProj' && e.target.value !== (k.proj || '')) kdUpdate(k.id, { proj: e.target.value });
 });
 // add: toolbar, K, double-click on the Gantt date header
 function kdToolbar() {
@@ -98,7 +101,8 @@ function kdToolbar() {
     text.after(b);
   }
   if (!b) return;
-  const sched = typeof isSchedule === 'function' && isSchedule() && !document.querySelector('#startScreen:not([hidden])');
+  // KD9: not in the timeline view, which no longer shows key dates
+  const sched = typeof isSchedule === 'function' && isSchedule() && !document.querySelector('#startScreen:not([hidden])') && window.afScheduleView?.() !== 'timeline';
   if (b.hidden !== !sched) b.hidden = !sched;
   const label = tr('新增關鍵日期', 'Add key date'), tip = tr('新增關鍵日期（K）：客戶 Gate、生產、出貨、正式驗證…', 'Add a key date (K): a customer gate, production, a shipment, a qualification…');
   const sp = b.querySelector('.lbl'); if (sp.textContent !== label) sp.textContent = label;
@@ -107,8 +111,9 @@ function kdToolbar() {
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || editingText(e) || !(typeof isSchedule === 'function' && isSchedule())) return;
   if (document.querySelector('[role=dialog]:not([hidden]), dialog[open]') || document.querySelector('#startScreen:not([hidden])')) return;
+  if (document.documentElement.dataset.v2fEvDrag) return;   // KD8: a drag on the event chart takes its own keys (59l)
   if (KDE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdDragEnd(false); } return; }
-  if (e.key === 'k' || e.key === 'K') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
+  if ((e.key === 'k' || e.key === 'K') && window.afScheduleView?.() !== 'timeline') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
   if (!KDE.sel) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdSelect(null); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + k.title + '」；可復原。', 'Deleted the key date “' + k.title + '”; you can undo.')); } }
@@ -127,14 +132,7 @@ window.addEventListener('pointerdown', e => {
   const r = head.querySelector('svg').getBoundingClientRect();
   kdNew(kdIso(Math.round(GT.geo.inv(e.clientX - r.left))));
 }, true);
-// drag a marker: timeline (#edges) or Gantt; a press without a move selects it
-function kdTimelineDay(x) {
-  const xOf = kdTimelineX();
-  if (!xOf) return null;
-  let lo = gtToday() - 20000, hi = gtToday() + 20000;
-  while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (xOf(mid) < x) lo = mid; else hi = mid; }
-  return Math.abs(xOf(lo) - x) <= Math.abs(xOf(hi) - x) ? lo : hi;
-}
+// drag a marker in the Gantt chart; a press without a move selects it (KD9: the timeline has no markers)
 function kdTip(text, x, y) {
   let t = document.querySelector('.v2f-kd-tip');
   if (!text) { t?.remove(); return; }
@@ -143,12 +141,12 @@ function kdTip(text, x, y) {
 }
 window.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
-  const el = e.target.closest?.('#edges .v2f-kd-item, #view > .v2f-gantt .v2f-gt-kd, #view > .v2f-gantt .v2f-gt-kdlab');
-  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd], #v2fKdCats')) kdSelect(null); return; }
+  const el = e.target.closest?.('#view > .v2f-gantt .v2f-gt-kd, #view > .v2f-gantt .v2f-gt-kdlab');
+  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd], #v2fKdCats, #v2fKdProjs')) kdSelect(null); return; }
   const k = kdFind(el.dataset.kd);
   if (!k) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  KDE.drag = { id: k.id, from: k.date, x0: e.clientX, moved: false, gantt: !el.classList.contains('v2f-kd-item') };
+  KDE.drag = { id: k.id, from: k.date, x0: e.clientX, moved: false };
   kdSelect(k.id);
 }, true);
 window.addEventListener('pointermove', e => {
@@ -157,12 +155,11 @@ window.addEventListener('pointermove', e => {
   if (!d.moved && Math.abs(e.clientX - d.x0) < 4) return;
   d.moved = true;
   let day = null;
-  if (d.gantt) { const svg = document.querySelector('#view > .v2f-gantt .v2f-gt-body svg'); if (svg && GT.geo?.inv) day = Math.round(GT.geo.inv(e.clientX - svg.getBoundingClientRect().left)); }
-  else { const v = document.getElementById('view').getBoundingClientRect(); day = kdTimelineDay((e.clientX - v.left - camera.x) / camera.z); }
+  const svg = document.querySelector('#view > .v2f-gantt .v2f-gt-body svg'); if (svg && GT.geo?.inv) day = Math.round(GT.geo.inv(e.clientX - svg.getBoundingClientRect().left));
   const k = kdFind(d.id);
   if (!k || day === null) return;
   const iso = kdIso(day);
-  if (iso !== k.date) { k.date = iso; kdEnsure(); if (d.gantt) gtDraw(); kdMarkSel(); }
+  if (iso !== k.date) { k.date = iso; gtDraw(); kdMarkSel(); }
   const diff = day - gtDay(d.from);
   kdTip(d.from.slice(5).replace('-', '/') + ' → ' + iso.slice(5).replace('-', '/') + (diff ? tr(' · ' + (diff > 0 ? '延後 ' : '提前 ') + Math.abs(diff) + ' 天', ' · ' + Math.abs(diff) + (diff > 0 ? ' days later' : ' days earlier')) : ''), e.clientX, e.clientY);
 }, true);
@@ -172,7 +169,7 @@ function kdDragEnd(keep) {
   if (!d) return;
   const k = kdFind(d.id);
   if (!k || !d.moved) return;
-  if (!keep) { k.date = d.from; kdEnsure(); if (d.gantt) gtDraw(); notify(tr('已取消拖曳。', 'Drag cancelled.')); return; }
+  if (!keep) { k.date = d.from; gtDraw(); notify(tr('已取消拖曳。', 'Drag cancelled.')); return; }
   if (k.date === d.from) return;
   render(); commit(); kdPanel(); kdMarkSel();
   notify(tr('「' + k.title + '」改到 ' + k.date.replace(/-/g, '/') + '。', '“' + k.title + '” moved to ' + k.date.replace(/-/g, '/') + '.'));
@@ -192,13 +189,13 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 .v2f-kd-x{border:0!important;background:none!important;width:32px!important;height:32px!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:6px!important;color:#4F6175!important;cursor:pointer}.v2f-kd-x:hover{background:#EEF2F6!important}
 .v2f-kd-f{display:flex;flex-direction:column;gap:6px;margin:0!important}.v2f-kd-f>span{font:500 12px var(--af-ui);color:var(--af-muted,#607386)}.v2f-kd-f small{font-size:12px;color:#4F6175}
 .v2f-kd-date{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}.v2f-kd-date button{min-height:34px!important;margin:0!important;padding:0!important}
+.v2f-kd-projrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}.v2f-kd-projrow .v2f-kd-catadd{display:inline-flex!important;width:auto!important;min-height:32px!important;margin:0!important;padding:0 10px!important;border:1px dashed #9FB3C8!important;border-radius:7px!important;background:#fff!important;font:500 12px var(--af-ui)!important;cursor:pointer}
 .v2f-kd-cats{display:flex;flex-wrap:wrap;gap:6px}.v2f-kd-cats button{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-height:28px!important;margin:0!important;padding:0 10px!important;border:1px solid #DCE3EC!important;border-radius:999px!important;background:#fff!important;font:500 12px var(--af-ui)!important;color:#14202C!important}
 .v2f-kd-cats button i{width:9px;height:9px;border-radius:2px}.v2f-kd-cats button[aria-checked=true]{border-color:#14202C!important;font-weight:700!important}
 .v2f-kd-seg{display:flex;gap:2px;padding:3px;border-radius:8px;background:#EEF2F6}.v2f-kd-seg button{flex:1;height:28px!important;min-height:0!important;margin:0!important;padding:0 4px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#405366!important;font:500 12px var(--af-ui)!important}
 .v2f-kd-seg button[aria-checked=true]{background:#fff!important;color:#14202C!important;font-weight:600!important;box-shadow:0 1px 2px rgba(20,32,44,.14)}
 .v2f-kd-del{margin:4px 0 0!important;width:100%!important;background:transparent!important;border:1px solid #E3C4C0!important;color:#A33A32!important}
-#edges .v2f-kd-item{cursor:ew-resize}#edges .v2f-kd-item path,#edges .v2f-kd-item text{pointer-events:visiblePainted}#edges .v2f-kd-item .v2f-kd-hit{pointer-events:stroke}
-#edges .v2f-kd-item.sel path,#view>.v2f-gantt .v2f-gt-kd.sel path{stroke:#14202C;stroke-width:2.5}
+#view>.v2f-gantt .v2f-gt-kd.sel path{stroke:#14202C;stroke-width:2.5}
 #view>.v2f-gantt :is(.v2f-gt-kd,.v2f-gt-kdlab){cursor:ew-resize}#view>.v2f-gantt .v2f-gt-kdlab.sel text{font-weight:700}
 .v2f-kd-tip{position:fixed;z-index:4000;pointer-events:none;background:#14202C;color:#fff;font:500 12px var(--af-ui,system-ui);padding:4px 8px;border-radius:6px;white-space:nowrap}`;
   document.head.append(css);

@@ -1,4 +1,4 @@
-// KD5: 已延期 keeps the original date — a hollow ◆ there and an arrow to the new date on the timeline, the Gantt chart,
+// KD5: 已延期 keeps the original date — a hollow ◆ there and an arrow to the new date in the Gantt chart,
 // the event view and in exports; the panel shows how far it moved and can put it back; the overview lists the next 14 days.
 import { test, expect } from '@playwright/test';
 import { openIndex, engine } from './helpers.js';
@@ -29,32 +29,26 @@ test('KD5: 已延期 keeps the original date, drawn on every view and in exports
   await status.getByRole('radio', { name: '已延期' }).click();
   await expect.poll(() => f.evaluate(id => model.keyDates.find(k => k.id === id), id)).toMatchObject({ status: 'moved', was: d0, date: d0 });
   await expect(panel.locator('.v2f-kd-f', { hasText: '原日期' })).toContainText('改日期後');
-  await expect(app.locator('#edges .v2f-kd-was')).toHaveCount(0);
+  await app.locator('.af2-cmdbar .v2f-viewseg [data-view="gantt"]').click();
+  await expect(app.locator('#view > .v2f-gantt .v2f-kd-was')).toHaveCount(0);
   // move it a week: hollow ◆ at the old date, arrow to the new one; the panel says 延後 7 天
   const steps = await f.evaluate(() => past.length);
   await panel.getByLabel('日期', { exact: true }).fill(await f.evaluate(d => new Date((Date.parse(d + 'T00:00:00Z') / 864e5 + 7) * 864e5).toISOString().slice(0, 10), d0));
   await panel.getByLabel('日期', { exact: true }).press('Enter');
   await expect(panel.locator('.v2f-kd-wasf small')).toHaveText(d0.replace(/-/g, '/') + ' · 延後 7 天');
   expect(await f.evaluate(() => past.length)).toBe(steps + 1);
-  const was = app.locator(`#edges .v2f-kd-item[data-kd="${id}"] .v2f-kd-was`);
+  const was = app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${id}"] .v2f-kd-was`);
   await expect(was).toHaveCount(1);
   await expect(was.locator('path').first()).toHaveAttribute('fill', '#ffffff');
   await expect(was.locator('line')).toHaveCount(1);                     // the arrow
-  await expect(app.locator(`#edges .v2f-kd-item[data-kd="${id}"] title`)).toContainText('原 ' + d0.replace(/-/g, '/'));
-  // exports: the timeline picture has it and the legend says what the hollow ◆ is
-  const svg = await f.evaluate(() => exportSvgDocument().source);
-  expect(svg).toContain('v2f-kd-was');
-  expect(svg).toContain('原日期（已延期）');
-  // Gantt
-  await app.locator('.af2-cmdbar .v2f-viewseg [data-view="gantt"]').click();
-  await expect(app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${id}"] .v2f-kd-was`)).toHaveCount(1);
+  await expect(app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${id}"] title`)).toContainText('原 ' + d0.replace(/-/g, '/'));
   const gsvg = await f.evaluate(() => exportSvgDocument().source);
   expect(gsvg).toContain('v2f-kd-was');
   expect(gsvg).toContain('原日期（已延期）');
   // event view, list and CSV
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
   await expect(app.locator('#view > .v2f-events svg .v2f-kd-was')).toHaveCount(1);
-  expect(await f.evaluate(() => window.afEvents.rows()[0][3])).toBe('已延期（原 ' + d0.replace(/-/g, '/') + '）');
+  expect(await f.evaluate(() => window.afEvents.rows()[0][4])).toBe('已延期（原 ' + d0.replace(/-/g, '/') + '）');
   expect(await f.evaluate(() => window.afEventsSvg().source)).toContain('原日期（已延期）');
   // 改回原日期: back to 未到 on the first date, one undo step
   await f.evaluate(id => window.afKeyDateEdit.select(id), id);
@@ -74,6 +68,7 @@ test('KD5: 已延期 keeps the original date, drawn on every view and in exports
 
 test('KD5: the overview lists the key dates and milestones of the next 14 days; pressing one selects it', async ({ page }) => {
   const { app, errors, f, insp } = await plan(page);
+  await f.evaluate(() => window.afScheduleView('gantt'));                  // KD9: the timeline view lists milestones only
   const soon = insp.locator('.af16-overview .v2f-kd-soon');
   // a template schedule with milestones already has the section, above 里程碑
   await expect(soon.locator('.af15-sub')).toHaveText(/^未來 14 天 · \d+$/);

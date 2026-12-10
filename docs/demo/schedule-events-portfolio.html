@@ -1,0 +1,209 @@
+<title>多案子事件總表</title>
+<meta name="claude:search" content="ArchFlow 事件檢視的互動 demo：左側列出各個案子，上方是時間軸，每一列在對應的日期標出客戶、生產、出貨、正式驗證等事件。可切換時間刻度與月份格兩種畫法、以案子或類別分列、改變顯示範圍，並看到範圍外的事件提示。像專案組合的里程碑圖或甘特總覽。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering tool screen shown to colleagues
+   IDEA the program wall chart a PM keeps: one row per project, dates pinned on a shared calendar
+   PICTURE the event chart itself, full width under the title: rows of projects, months across, dated pins
+   COLOUR white sheet, graphite ink, blueprint blue for controls; the four category colours carry the data
+   TYPE Noto Sans TC (the Source Han Sans design ArchFlow uses) for everything, tabular figures for dates
+   LAYOUT title + controls, chart full width; below, next 14 days beside the open questions; phone: chart scrolls sideways inside its box */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10171e);--ink:light-dark(#14202c,#e6ecf1);--muted:light-dark(#4f6175,#a3b1bf);--hint:light-dark(#607386,#8d9cab);--rule:light-dark(#dce3ec,#2a3641);--soft:light-dark(#f4f6f9,#17212a);--blue:light-dark(#2b5c8a,#7fb0de);--red:light-dark(#b4362b,#f08a7f);--today:light-dark(#33414f,#c9d3dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:24px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.01em;margin:0 0 6px}
+.lead{margin:0;color:var(--muted);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:18px 0 12px}
+.seg{display:inline-flex;padding:3px;border-radius:8px;background:var(--soft);gap:2px}
+.seg button{border:0;background:transparent;color:var(--muted);font:500 14px inherit;font-family:inherit;padding:6px 12px;border-radius:6px;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(20,32,44,.14)}
+.lbl{font-size:13px;color:var(--muted);margin-right:6px}
+.nav{display:inline-flex;align-items:center;gap:6px}
+.nav button{width:34px;height:34px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:7px;cursor:pointer;font:600 15px inherit}
+.nav b{min-width:112px;text-align:center;font-variant-numeric:tabular-nums}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 11px;font:500 13px inherit;font-family:inherit;cursor:pointer;min-height:30px}
+.cats button i{width:9px;height:9px;transform:rotate(45deg)}
+.cats button[aria-pressed=false]{color:var(--hint);border-style:dashed}.cats button[aria-pressed=false] i{opacity:.3}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.frame{border:1px solid var(--rule);border-radius:10px;overflow-x:auto;background:var(--bg)}
+.fig{position:relative;min-width:760px}
+.fig svg{display:block;width:100%}
+svg text{font-family:inherit;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.pin{cursor:pointer}.pin:hover .lab{text-decoration:underline}
+.mg{display:grid;min-width:760px}
+.mg>div{border-bottom:1px solid var(--rule);padding:8px 10px}
+.mg .h{font-size:13px;font-weight:700;color:var(--muted);position:sticky;top:0;background:var(--bg)}
+.mg .h.now,.mg .c.now{background:color-mix(in srgb,var(--blue) 7%,var(--bg))}
+.mg .rn{border-right:1px solid var(--rule)}
+.mg .c{border-left:1px solid color-mix(in srgb,var(--rule) 60%,transparent);display:flex;flex-direction:column;gap:4px}
+.chip{display:flex;align-items:baseline;gap:6px;border:0;background:none;padding:2px 4px;margin:0 -4px;border-radius:5px;font:14px inherit;font-family:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.chip:hover{background:var(--soft)}
+.chip i{flex:none;width:9px;height:9px;transform:rotate(45deg) translateY(-1px)}
+.chip b{font-variant-numeric:tabular-nums;min-width:2.1em}
+.chip.done{opacity:.5}.chip.late b{color:var(--red)}.chip.soon b{text-decoration:underline;text-underline-offset:3px}
+.chip.sel{background:color-mix(in srgb,var(--blue) 14%,var(--bg))}
+.rn strong{display:block;font-size:14px}.rn span{display:block;font-size:12px;color:var(--hint)}
+.more{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.more button{border:1px dashed var(--rule);background:none;color:var(--blue);border-radius:6px;padding:2px 8px;font:500 13px inherit;font-family:inherit;cursor:pointer}
+.detail[hidden]{display:none}.detail{margin-top:12px;border:1px solid var(--rule);border-radius:10px;padding:12px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:baseline}
+.detail .d{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;grid-row:span 2}
+.detail .d small{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.detail p{margin:0}.detail .m{color:var(--muted);font-size:13px}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:28px}
+h2{font-size:18px;margin:0 0 10px}
+.agenda{list-style:none;margin:0;padding:0}
+.agenda li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--rule);cursor:pointer}
+.agenda .dd{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}.agenda .dd small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.agenda p{margin:0}.agenda .m{font-size:13px;color:var(--muted)}
+.notes{margin:0;padding-left:1.2em}.notes li{margin-bottom:8px}
+.sample{font-size:13px;color:var(--hint);margin-top:18px}
+@media(max-width:760px){.low{grid-template-columns:minmax(0,1fr)}h1{font-size:26px}}
+</style>
+
+<div class="band">
+  <h1>多案子事件總表</h1>
+  <p class="lead">每一列是一個案子，上方是時間；每個事件標在它的日期上，日期比相隔天數更醒目。很後期的事件不會撐大圖，只在列尾提示。</p>
+  <div class="bar">
+    <span><span class="lbl">畫法</span><span class="seg" id="mode"><button data-v="scale" aria-pressed="true">時間刻度</button><button data-v="grid" aria-pressed="false">月份格</button></span></span>
+    <span><span class="lbl">分列</span><span class="seg" id="rows"><button data-v="project" aria-pressed="true">依案子</button><button data-v="cat" aria-pressed="false">依類別</button></span></span>
+    <span class="nav"><button id="prev" aria-label="往前一個月">‹</button><b id="rangeLbl"></b><button id="next" aria-label="往後一個月">›</button></span>
+    <span><span class="lbl">範圍</span><span class="seg" id="span"><button data-v="3" aria-pressed="false">3 個月</button><button data-v="6" aria-pressed="true">6 個月</button><button data-v="12" aria-pressed="false">12 個月</button></span></span>
+    <span class="cats" id="cats"></span>
+  </div>
+  <div class="frame" id="frame"><div class="fig" id="fig"></div></div>
+  <div class="detail" id="detail" hidden></div>
+  <div class="low">
+    <section><h2 id="soonH">接下來 14 天</h2><ul class="agenda" id="agenda"></ul></section>
+    <section><h2>這個畫法想確認的事</h2><ol class="notes">
+      <li><b>每個事件屬於一個案子。</b>事件要多一個「案子」欄位，案子清單可像類別一樣新增、改名、排序；沒有指定的放在「未分案」。</li>
+      <li><b>時間刻度 vs 月份格。</b>時間刻度看得出先後與疏密；月份格只問「哪個月、哪一天」，最不強調相隔天數。兩種都保留、可切換？</li>
+      <li><b>範圍固定寬度。</b>一次看 3、6 或 12 個月，圖寬不變；範圍外的事件在列頭、列尾以「← 2」「→ 09/15 年度出貨」提示，點一下跳過去。匯出也照目前範圍，不會再出現圖過大。</li>
+      <li><b>名稱最多 5 個字，日期一律顯示。</b>太近的事件在同一列錯開成最多三層；再擠時只留日期，仍放不下才合併成「+N」（列底留小點標出位置）。</li>
+      <li><b>甘特保留關鍵日期，時間軸不畫。</b>這裡的資料與任務分開，不會改變任務排版或甘特的時間範圍。</li>
+    </ol></section>
+  </div>
+  <p class="sample">範例資料；今天以 2026/12/10 計。</p>
+</div>
+
+<script>
+{
+const TODAY = '2026-12-10';
+const CATS = { customer: ['客戶', '#2B5C8A'], prod: ['生產', '#2E6E62'], ship: ['出貨', '#C7832F'], verify: ['正式驗證', '#8E3B6E'] };
+const PROJECTS = [['p1', '12.3" 車用中控', '客戶 A · Tier 1'], ['p2', '15.6" 筆電面板', '客戶 B'], ['p3', '6.7" 手機 OLED', '客戶 C'], ['p4', '10.1" 工控平板', '客戶 D'], ['p5', '27" 電競顯示器', '客戶 E'], ['p6', '1.9" 智慧手錶', '客戶 F']];
+const EV = [
+  ['p1', '2026-10-20', 'customer', 'Kickoff', 'done'], ['p1', '2026-11-25', 'verify', 'DV 送樣', 'done'], ['p1', '2026-12-16', 'prod', '試產開始'], ['p1', '2026-12-18', 'verify', 'EMC 預測'], ['p1', '2027-01-13', 'customer', '客戶 Gate 2'], ['p1', '2027-02-10', 'ship', 'PVT 出貨'], ['p1', '2027-03-15', 'prod', '量產開始'],
+  ['p2', '2026-11-05', 'customer', 'RFQ 回覆', 'done'], ['p2', '2026-12-08', 'verify', '光學驗證'], ['p2', '2026-12-22', 'ship', 'EVT 送樣'], ['p2', '2027-01-20', 'customer', '客戶 Gate 1'], ['p2', '2027-03-03', 'prod', '試產'],
+  ['p3', '2026-12-11', 'verify', '可靠度啟動'], ['p3', '2026-12-12', 'customer', '週會簡報'], ['p3', '2026-12-14', 'ship', '樣品寄出'], ['p3', '2027-01-06', 'verify', 'OQC 認證', 'moved', '2026-12-28'], ['p3', '2027-02-24', 'prod', '量產導入'], ['p3', '2027-09-15', 'ship', '年度出貨'],
+  ['p4', '2026-10-28', 'prod', '治具到位', 'done'], ['p4', '2027-01-27', 'customer', 'Design review'], ['p4', '2027-04-07', 'ship', '首批出貨'],
+  ['p5', '2026-12-03', 'customer', '展示機確認', 'done'], ['p5', '2026-12-24', 'ship', 'CES 展機寄出'], ['p5', '2027-01-07', 'customer', 'CES 展覽'], ['p5', '2027-02-17', 'verify', 'VESA 認證'],
+  ['p6', '2026-11-18', 'verify', 'ESD 測試', 'done'], ['p6', '2026-12-30', 'prod', '小量試產'], ['p6', '2027-01-29', 'ship', '樣品出貨'], ['p6', '2027-03-25', 'customer', '客戶 Gate 3'],
+].map(([p, date, cat, title, status = 'todo', was = null], i) => ({ id: 'e' + i, p, date, cat, title, status, was }));
+const day = s => Date.parse(s + 'T00:00:00Z') / 864e5, T0 = day(TODAY);
+const iso = d => new Date(d * 864e5).toISOString().slice(0, 10), md = s => s.slice(5).replace('-', '/');
+const WD = '日一二三四五六', wd = s => '週' + WD[new Date(day(s) * 864e5).getUTCDay()];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// at most five characters; a letter, digit or space counts half
+const short = t => { let w = 0, o = ''; for (const ch of t) { w += /[⺀-￿]/.test(ch) ? 1 : .5; if (w > 5) return o.trimEnd() + '…'; o += ch; } return o; };
+const st = { mode: 'scale', rows: 'project', start: '2026-10', span: 6, off: new Set(), sel: null };
+const monthAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = new Date(Date.UTC(y, m - 1 + n, 1)); return t.toISOString().slice(0, 7); };
+const ctx = document.createElement('canvas').getContext('2d');
+const measure = (s, w = 500) => { ctx.font = w + ' 13px "Noto Sans TC", sans-serif'; return ctx.measureText(s).width; };
+const shown = () => EV.filter(e => !st.off.has(e.cat));
+const rowsOf = () => st.rows === 'project' ? PROJECTS.map(([id, name, sub]) => ({ id, name, sub, evs: shown().filter(e => e.p === id) }))
+  : Object.entries(CATS).filter(([id]) => !st.off.has(id)).map(([id, [name]]) => ({ id, name, sub: '', color: CATS[id][1], evs: shown().filter(e => e.cat === id) }));
+const projName = id => PROJECTS.find(p => p[0] === id)[1];
+const klass = e => { const d = day(e.date); return e.status === 'done' ? 'done' : d < T0 ? 'late' : d - T0 <= 14 ? 'soon' : ''; };
+function range() { const a = day(st.start + '-01'), b = day(monthAdd(st.start, st.span) + '-01'); return { a, b }; }
+function drawScale() {
+  const fig = document.getElementById('fig'), W = Math.max(760, fig.clientWidth), LW = W < 900 ? 150 : 200, R = 18, HH = 58, { a, b } = range();
+  const X = d => LW + (d - a) / (b - a) * (W - LW - R), out = [];
+  let y = HH, s = '';
+  // months
+  for (let ym = st.start, i = 0; i < st.span; ym = monthAdd(ym, 1), i++) {
+    const x = X(day(ym + '-01')), x2 = X(day(monthAdd(ym, 1) + '-01')), first = i === 0 || ym.endsWith('-01');
+    out.push(`<rect x="${x}" y="0" width="${x2 - x}" height="${HH}" style="fill:${T0 >= day(ym + '-01') && T0 < day(monthAdd(ym, 1) + '-01') ? 'color-mix(in srgb,var(--blue) 7%,var(--bg))' : 'transparent'}"/><line x1="${x}" x2="${x}" y1="${HH - 18}" y2="100%" stroke="var(--rule)"/>`
+      + `<text x="${x + 6}" y="${HH - 24}" font-size="12" font-weight="700" fill="var(--muted)">${first ? ym.slice(0, 4) : ''}</text><text x="${x + 6}" y="${HH - 7}" font-size="13" font-weight="700" fill="var(--ink)">${Number(ym.slice(5))} 月</text>`);
+  }
+  for (const r of rowsOf()) {
+    const inR = r.evs.filter(e => day(e.date) >= a && day(e.date) < b).sort((p, q) => p.date.localeCompare(q.date));
+    const before = r.evs.filter(e => day(e.date) < a), after = r.evs.filter(e => day(e.date) >= b).sort((p, q) => p.date.localeCompare(q.date));
+    // up to three levels: a pin takes the first level its full label clears, then the first its date alone clears;
+    // when none does it joins the nearest group (+N) and shows as a small mark at the foot of the row
+    const LV = [0, 1, 2], ends = LV.map(() => -1e9), last = LV.map(() => null), items = [];
+    for (const e of inR) {
+      const x = X(day(e.date)), dw = measure(md(e.date), 700), full = 14 + dw + 5 + measure(short(e.title)) + 6, left = x + full > W - R;
+      const span = w => left ? [x - w, x + 8] : [x - 8, x + w];
+      let lv = LV.find(l => ends[l] + 6 <= span(full)[0]), lab = 'full';
+      if (lv === undefined) { lv = LV.find(l => ends[l] + 6 <= span(14 + dw + 4)[0]); lab = 'date'; }
+      if (lv === undefined) { const g = last.filter(Boolean).sort((p, q) => q.x - p.x)[0]; g.more.push(e); items.push({ e, x, merged: true }); continue; }
+      const it = { e, x, lv, lab, left, more: [] }; items.push(it); last[lv] = it; ends[lv] = span(lab === 'full' ? full : 14 + dw + 4)[1];
+    }
+    const used = Math.max(0, ...items.filter(i => !i.merged).map(i => i.lv)), H = 26 + (used + 1) * 22, cy = l => y + 13 + l * 22 + 11;
+    s += `<line x1="0" x2="${W}" y1="${y + H}" y2="${y + H}" stroke="var(--rule)"/>`;
+    s += r.color ? `<rect x="14" y="${y + H / 2 - 5}" width="10" height="10" transform="rotate(45 19 ${y + H / 2})" fill="${r.color}"/><text x="32" y="${y + H / 2 + 5}" font-size="14" font-weight="700" fill="var(--ink)">${esc(r.name)}</text>`
+      : `<text x="14" y="${y + H / 2 - 2}" font-size="14" font-weight="700" fill="var(--ink)">${esc(r.name)}</text><text x="14" y="${y + H / 2 + 15}" font-size="12" fill="var(--hint)">${esc(r.sub)}</text>`;
+    if (before.length) s += `<g class="pin" data-jump="-1"><text x="${LW + 6}" y="${y + H - 5}" font-size="12" font-weight="600" fill="var(--blue)">← ${before.length} 個較早</text></g>`;
+    if (after.length) { const t = `→ ${md(after[0].date)} ${short(after[0].title)}${after.length > 1 ? ' +' + (after.length - 1) : ''}`; s += `<g class="pin" data-jump="1" data-id="${after[0].id}"><text x="${W - R}" y="${y + H - 5}" text-anchor="end" font-size="12" font-weight="600" fill="var(--blue)">${esc(t)}</text></g>`; }
+    let under = '', pins = '', labs = '';
+    for (const it of items) {
+      const e = it.e, c = CATS[e.cat][1], k = klass(e), sel = st.sel === e.id, op = k === 'done' ? ' opacity=".5"' : '';
+      const tip = `<title>${esc(e.date.replace(/-/g, '/') + ' ' + wd(e.date) + ' · ' + e.title + ' · ' + CATS[e.cat][0] + (st.rows === 'cat' ? ' · ' + projName(e.p) : ''))}</title>`;
+      if (it.merged) { pins += `<g class="pin" data-id="${e.id}"${op}>${tip}<path d="M${it.x} ${y + H - 13}l4 4l-4 4l-4 -4z" fill="${c}"/></g>`; continue; }
+      const py = cy(it.lv);
+      if (e.was && day(e.was) >= a) { const wx = X(day(e.was)); under += `<g${op}><path d="M${wx} ${py - 5}l5 5l-5 5l-5 -5z" fill="var(--bg)" stroke="${c}" stroke-width="1.5"/><line x1="${wx + 7}" x2="${it.x - 9}" y1="${py}" y2="${py}" stroke="${c}" stroke-dasharray="3 3"/></g>`; }
+      pins += `<g class="pin" data-id="${e.id}"${op}>${tip}<path d="M${it.x} ${py - 7}l7 7l-7 7l-7 -7z" fill="${k === 'done' ? 'var(--bg)' : c}" stroke="${sel ? 'var(--ink)' : k === 'late' ? 'var(--red)' : c}" stroke-width="${sel ? 2.5 : 1.5}"/></g>`;
+      const date = `<tspan font-weight="700" fill="${k === 'late' ? 'var(--red)' : 'var(--ink)'}"${k === 'soon' ? ' text-decoration="underline"' : ''}>${md(e.date)}</tspan>`;
+      const more = it.more.length ? `<tspan fill="var(--blue)" font-weight="700"> +${it.more.length}</tspan>` : '';
+      labs += `<g class="pin" data-id="${e.id}"${op}>${tip}<text class="lab" x="${it.left ? it.x - 11 : it.x + 11}" y="${py + 4.5}"${it.left ? ' text-anchor="end"' : ''} font-size="13" fill="var(--ink)">${date}${it.lab === 'full' ? ' ' + esc(short(e.title)) : ''}${more}</text></g>`;
+    }
+    s += under + pins + labs;
+    y += H;
+  }
+  const tx = T0 >= a && T0 < b ? X(T0) : null;
+  const today = tx === null ? '' : `<line x1="${tx}" x2="${tx}" y1="4" y2="${y}" stroke="var(--today)" stroke-dasharray="3 3"/><text x="${tx + 4}" y="14" font-size="12" font-weight="700" fill="var(--today)">今天 ${md(TODAY)}</text>`;
+  fig.innerHTML = `<svg width="${W}" height="${y + 2}" viewBox="0 0 ${W} ${y + 2}" role="img" aria-label="事件時間刻度圖">${out.join('')}<line x1="0" x2="${W}" y1="${HH}" y2="${HH}" stroke="var(--rule)"/><line x1="${LW}" x2="${LW}" y1="0" y2="${y}" stroke="var(--rule)"/>${s}${today}</svg>`;
+}
+function drawGrid() {
+  const fig = document.getElementById('fig'), months = [...Array(st.span)].map((_, i) => monthAdd(st.start, i)), cur = TODAY.slice(0, 7);
+  let h = `<div class="mg" style="grid-template-columns:minmax(150px,200px) repeat(${months.length},minmax(${st.span > 6 ? 96 : 130}px,1fr))"><div class="h rn">${st.rows === 'project' ? '案子' : '類別'}</div>`
+    + months.map((m, i) => `<div class="h${m === cur ? ' now' : ''}">${i === 0 || m.endsWith('-01') ? m.slice(0, 4) + ' · ' : ''}${Number(m.slice(5))} 月</div>`).join('');
+  for (const r of rowsOf()) {
+    h += `<div class="rn">${r.color ? `<strong><span style="color:${r.color}">◆</span> ${esc(r.name)}</strong>` : `<strong>${esc(r.name)}</strong><span>${esc(r.sub)}</span>`}</div>`;
+    h += months.map(m => `<div class="c${m === cur ? ' now' : ''}">${r.evs.filter(e => e.date.startsWith(m)).sort((p, q) => p.date.localeCompare(q.date)).map(e => `<button class="chip ${klass(e)}${st.sel === e.id ? ' sel' : ''}" data-id="${e.id}" title="${esc(e.date.replace(/-/g, '/') + ' ' + wd(e.date) + ' · ' + e.title)}"><i style="background:${CATS[e.cat][1]}"></i><b>${Number(e.date.slice(8))}</b><span>${esc(st.rows === 'cat' ? short(projName(e.p).replace(/^[\d.]+" /, '')) + '·' + short(e.title) : short(e.title))}</span></button>`).join('')}</div>`).join('');
+  }
+  const { a, b } = range(), outN = shown().filter(e => day(e.date) < a || day(e.date) >= b).length;
+  fig.innerHTML = h + '</div>' + (outN ? `<div class="more" style="padding:8px 10px">範圍外還有 ${outN} 個事件 <button data-jump="1">往後看</button></div>` : '');
+}
+function draw() {
+  document.getElementById('rangeLbl').textContent = st.start.replace('-', '/') + ' – ' + monthAdd(st.start, st.span - 1).replace('-', '/');
+  for (const [id, key] of [['mode', 'mode'], ['rows', 'rows'], ['span', 'span']]) for (const btn of document.querySelectorAll('#' + id + ' button')) btn.setAttribute('aria-pressed', String(btn.dataset.v === String(st[key])));
+  document.getElementById('cats').innerHTML = Object.entries(CATS).map(([id, [n, c]]) => `<button data-cat="${id}" aria-pressed="${!st.off.has(id)}"><i style="background:${c}"></i>${n}</button>`).join('');
+  (st.mode === 'scale' ? drawScale : drawGrid)();
+  const e = EV.find(x => x.id === st.sel), dt = document.getElementById('detail');
+  dt.hidden = !e;
+  if (e) dt.innerHTML = `<div class="d">${md(e.date)}<small>${e.date.slice(0, 4)} · ${wd(e.date)}</small></div><p><b>${esc(e.title)}</b> · ${esc(projName(e.p))}</p><p class="m"><span style="color:${CATS[e.cat][1]}">◆</span> ${CATS[e.cat][0]} · ${{ todo: '未到', done: '已完成', moved: '已延期' }[e.status]}${e.was ? '（原 ' + md(e.was) + '）' : ''} · ${day(e.date) - T0 >= 0 ? '剩 ' + (day(e.date) - T0) + ' 天' : '已過 ' + (T0 - day(e.date)) + ' 天'}</p>`;
+  const soon = shown().filter(x => x.status !== 'done' && day(x.date) >= T0 && day(x.date) - T0 <= 14).sort((p, q) => p.date.localeCompare(q.date));
+  document.getElementById('soonH').textContent = '接下來 14 天 · ' + soon.length;
+  document.getElementById('agenda').innerHTML = soon.map(x => `<li data-id="${x.id}"><div class="dd">${md(x.date)}<small>${wd(x.date)}</small></div><div><p><span style="color:${CATS[x.cat][1]}">◆</span> <b>${esc(x.title)}</b></p><p class="m">${esc(projName(x.p))} · ${CATS[x.cat][0]} · 剩 ${day(x.date) - T0} 天</p></div></li>`).join('');
+}
+const pick = (attr, el) => el.closest('[data-' + attr + ']')?.dataset[attr];
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  for (const [id, key] of [['mode', 'mode'], ['rows', 'rows'], ['span', 'span']]) { const b = t.closest('#' + id + ' button'); if (b) { st[key] = key === 'span' ? Number(b.dataset.v) : b.dataset.v; draw(); return; } }
+  if (t.closest('#prev')) { st.start = monthAdd(st.start, -1); draw(); return; }
+  if (t.closest('#next')) { st.start = monthAdd(st.start, 1); draw(); return; }
+  const c = pick('cat', t); if (c) { st.off.has(c) ? st.off.delete(c) : st.off.add(c); draw(); return; }
+  const j = pick('jump', t);
+  if (j) { const id = pick('id', t), e = id && EV.find(x => x.id === id); if (e) { st.start = monthAdd(e.date.slice(0, 7), -Math.floor(st.span / 2)); st.sel = e.id; } else st.start = monthAdd(st.start, Number(j) * st.span); draw(); return; }
+  const id = pick('id', t); if (id) { const e = EV.find(x => x.id === id), { a, b } = range(); st.sel = st.sel === id ? null : id; if (st.sel && (day(e.date) < a || day(e.date) >= b)) st.start = monthAdd(e.date.slice(0, 7), -1); draw(); }
+});
+const ro = new ResizeObserver(() => { if (st.mode === 'scale') drawScale(); });
+ro.observe(document.getElementById('frame'));
+draw();
+}
+</script>

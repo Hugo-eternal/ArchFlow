@@ -78,9 +78,10 @@ test('KD6: defaults; add a category with a colour from a key date; rename, recol
   await expect.poll(() => f.evaluate(() => window.afKeyDates.cats().map(c => c.name))).toEqual(['客戶', '生產', '出貨／交樣', 'EVT', '客戶稽核']);
   await dlg.getByRole('button', { name: '完成' }).click();
   await expect(dlg).toBeHidden();
-  // the panel, the timeline marker and the overview chips follow
+  // the panel and the Gantt marker follow
   await expect(panel.getByRole('radiogroup', { name: '類別' }).getByRole('radio', { name: 'EVT' })).toHaveAttribute('aria-checked', 'true');
-  await expect(app.locator(`#edges .v2f-kd-item[data-kd="${id}"] path`).last()).toHaveAttribute('fill', '#23798a');
+  await f.evaluate(() => window.afScheduleView('gantt'));
+  await expect(app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${id}"] > path`).last()).toHaveAttribute('fill', '#23798a');
   // undo goes back one change at a time
   await f.evaluate(() => undo());
   await expect.poll(() => f.evaluate(() => window.afKeyDates.cats().map(c => c.name))).toContain('正式驗證');
@@ -92,7 +93,8 @@ test('KD6: stored categories survive save and open; older files keep their categ
   // a file from V2.18.0: key dates in 法規 and 展覽, no stored list
   await f.evaluate(() => { window.afKeyDates.add({ title: '送件', date: '2026-12-20', cat: 'reg' }); window.afKeyDates.add({ title: '展覽', date: '2027-01-20', cat: 'show' }); });
   expect(await f.evaluate(() => window.afKeyDates.cats().map(c => c.name))).toEqual(['客戶', '生產', '出貨', '正式驗證', '法規', '展覽']);
-  // the overview opens the dialog
+  // the overview opens the dialog (in the Gantt view: KD9, the timeline view shows no key dates)
+  await f.evaluate(() => window.afScheduleView('gantt'));
   await insp.locator('.v2f-kd-ov').getByRole('button', { name: '管理類別' }).click();
   const dlg = app.locator('#v2fKdCats');
   await expect(dlg).toBeVisible();
@@ -105,9 +107,9 @@ test('KD6: stored categories survive save and open; older files keep their categ
   const saved = await f.evaluate(() => { storeWorkspace(); return JSON.parse(JSON.stringify(currentDesign().state.model.keyDateCats)); });
   expect(saved.length).toBe(7);
   expect(await f.evaluate(() => validateDiagram({ schedule: true, nodes: [], edges: [], keyDateCats: [{ id: 'x', name: 'X', color: '#123456' }, { id: 'bad', name: 'B', color: 'red' }] }).keyDateCats)).toEqual([{ id: 'x', name: 'X', color: '#123456' }]);
-  // the event view's 類別 button opens it too
+  // the event view's overview opens it too
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
-  await app.locator('#view > .v2f-events').getByRole('button', { name: '類別' }).click();
+  await app.locator('#inspector .v2f-ev-ov').getByRole('button', { name: '管理類別（新增、改名、改色）' }).click();
   await expect(dlg).toBeVisible();
   await expect(dlg.locator('.v2f-kc-list li')).toHaveCount(7);
   expect(errors).toEqual([]);
