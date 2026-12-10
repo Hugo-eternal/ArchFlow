@@ -13,11 +13,15 @@ const avoids = (ps, rects) => ps.slice(1).every((p, i) => rects.every(r => !segC
 const length = ps => ps.slice(1).reduce((n, p, i) => n + Math.abs(p.x - ps[i].x) + Math.abs(p.y - ps[i].y), 0);
 const bends = ps => Math.max(0, ps.length - 2);
 
+// One page for the default-locale describes of this file (each sets up its own project): 2 app loads → 1 (VS2).
+let shared = null;
+const sharedApp = () => (shared ??= openApp());
+afterAll(async () => { await (await shared)?.close(); });
+
 describe('findPath', () => {
   let app;
   const fp = (s, e, rects) => app.eval((s, e, r) => findPath(s, e, r), s, e, rects);
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('returns the start point when start equals end', async () => {
     expect(await fp({ x: 5, y: 5 }, { x: 5, y: 5 }, [])).toEqual([{ x: 5, y: 5 }]);
@@ -81,8 +85,7 @@ describe('findPath', () => {
 
 describe('routed wires in the function example', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function'); });
 
   it('every wire is orthogonal and avoids every block except its own endpoints', async () => {
     const res = await app.eval(() => {

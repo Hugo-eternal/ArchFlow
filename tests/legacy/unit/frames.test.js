@@ -37,10 +37,14 @@ async function drawFrame(app) {
 
 const notice = app => app.page.locator('#notice').textContent();
 
+// One page for the whole file (every test creates its own project): 10 app loads → 1 (VS2, about 9 s of CPU).
+let shared = null;
+const sharedApp = () => (shared ??= openApp());
+afterAll(async () => { await (await shared)?.close(); });
+
 describe('area frame move (F1)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('a refused move keeps the engine reason, shows a warning while dragging and leaves the diagram unchanged', async () => {
     await app.createProject('function');
@@ -91,8 +95,7 @@ describe('area frame move (F1)', () => {
 
 describe('area frame drawing hint (F4)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
   const HINT = '在畫布上拖曳畫出區域框';
 
   it('drawing a frame replaces the hint', async () => {
@@ -120,8 +123,7 @@ describe('area frame drawing hint (F4)', () => {
 
 describe('new area frame is one undo step (F3)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   for (const [how, key, title] of [['named with Enter', 'Enter', '電源區'], ['naming cancelled with Esc', 'Escape', null]]) {
     it(`draw + ${how}: one step, and one undo removes the frame`, async () => {
@@ -145,8 +147,7 @@ describe('new area frame is one undo step (F3)', () => {
 
 describe('frames do not cut through blocks (F5)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
   // ids of blocks the frame border crosses (partly inside), and of blocks fully inside
   const cutAndInside = () => app.eval(() => {
     const f = model.afFrames[0], out = { cut: [], inside: [] };
@@ -211,8 +212,7 @@ describe('frames do not cut through blocks (F5)', () => {
 
 describe('area frame keyboard (F6)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('the tab is focusable, Enter selects, arrows move the frame with its contents', async () => {
     await app.createProject('function');
@@ -269,8 +269,7 @@ describe('area frame keyboard (F6)', () => {
 
 describe('frame export (F8)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
   const exportTab = () => app.eval(() => {
     const doc = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml');
     const g = doc.querySelector('.af40-export'), rects = g ? [...g.querySelectorAll('rect')] : [], text = g?.querySelector('text');
@@ -304,8 +303,7 @@ describe('frame export (F8)', () => {
 // v2-fix F7 (user decision 2026-11-28): applying an organize preview refits each frame around its blocks
 describe('organize preview and frames (F7)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
   const done = () => app.page.waitForFunction(() => /完成/.test(document.getElementById('v4Status').textContent), null, { timeout: 60000 });
   async function openScrambledWithFrame() {
     await app.createProject('function');
@@ -362,8 +360,7 @@ describe('organize preview and frames (F7)', () => {
 
 describe('area frame corner resize (F9c)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('a corner dragged into a block grows the frame to include that block', async () => {
     await app.createProject('function');
@@ -389,8 +386,7 @@ describe('area frame corner resize (F9c)', () => {
 
 describe('frame members are marked (F9a)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('selecting a frame outlines exactly the blocks inside it; deselecting clears the marks', async () => {
     await app.createProject('function');
@@ -410,8 +406,7 @@ describe('frame members are marked (F9a)', () => {
 
 describe('refused frame move names the blocks in the way (F9b)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('while dragging onto a block, that block is marked and the tab says how many would overlap; release clears it', async () => {
     await app.createProject('function');

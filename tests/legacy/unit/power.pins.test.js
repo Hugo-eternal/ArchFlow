@@ -4,10 +4,14 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
+// One page for the default-locale describes of this file (each sets up its own project): 2 app loads → 1 (VS2).
+let shared = null;
+const sharedApp = () => (shared ??= openApp());
+afterAll(async () => { await (await shared)?.close(); });
+
 describe('power block pins', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('the power block panel shows the function pin table (side per pin, bidirectional pins)', async () => {
     await app.createProject('power');
@@ -40,8 +44,7 @@ describe('power block pins', () => {
 // v2-fix M5: the parts library, connectors and the LCD module also work in power designs
 describe('parts in power designs', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); });
 
   it('a resistor and a connector insert into a power design', async () => {
     await app.createProject('power');

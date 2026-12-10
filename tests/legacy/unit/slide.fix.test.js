@@ -54,10 +54,14 @@ for (const locale of ['zh-Hant', 'en']) {
   });
 }
 
+// One page for the default-locale describes of this file (each sets up its own project): 2 app loads → 1 (VS2).
+let shared = null;
+const sharedApp = () => (shared ??= openApp());
+afterAll(async () => { await (await shared)?.close(); });
+
 describe('slide-readable with a full undo history (CR1)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: true }); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function', { examples: true }); });
 
   it('the history at its 80-step cap: the change is reported and one undo brings the drawing back', async () => {
     const r = await app.eval(async () => {
@@ -81,8 +85,7 @@ describe('slide-readable with a full undo history (CR1)', () => {
 
 describe('slide-readable with no text at all (CR3)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function', { examples: false }); });
 
   it('blank blocks far apart: no error, the text size is left alone, the message says — for the text size', async () => {
     const r = await app.eval(async () => {
