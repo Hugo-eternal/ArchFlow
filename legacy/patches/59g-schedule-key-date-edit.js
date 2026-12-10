@@ -35,7 +35,7 @@ function kdSelect(id, focusName = false) {
   if (KDE.sel && focusName) requestAnimationFrame(() => { const i = document.querySelector('#inspector .v2f-kd-panel input[name="kdTitle"]'); if (i) { i.focus(); i.select(); } });
 }
 function kdMarkSel() {
-  for (const el of document.querySelectorAll('.v2f-kd-item, .v2f-gt-kd')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
+  for (const el of document.querySelectorAll('.v2f-kd-item, .v2f-gt-kd, .v2f-ev-kd, .v2f-ev-list tr[data-kd]')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
 }
 // the properties panel of the selected key date, in place of the overview
 function kdPanel() {
@@ -143,7 +143,7 @@ function kdTip(text, x, y) {
 window.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   const el = e.target.closest?.('#edges .v2f-kd-item, #view > .v2f-gantt .v2f-gt-kd');
-  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip')) kdSelect(null); return; }
+  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd]')) kdSelect(null); return; }
   const k = kdFind(el.dataset.kd);
   if (!k) return;
   e.preventDefault(); e.stopImmediatePropagation();

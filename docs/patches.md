@@ -65,6 +65,7 @@
 | KD1 | 引擎 | 時程的關鍵日期（客戶 Gate、送件、出貨、展覽…）：與任務分開存在設計（keyDates／keyDateCats，存檔、開檔、復原都保留），時間軸畫貫穿的標記線、標籤在卡片上方錯開、不佔列；甘特最上方一列「關鍵日期」；匯出帶標記與類別圖例 | `legacy/patches/59f-schedule-key-dates.js` | — |
 | KD2 | 殼層 | 關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在甘特日期列雙擊新增；點選標記開啟專屬屬性（名稱、日期 ±1 天、類別、狀態、範圍、刪除）；在時間軸與甘特拖曳 ◆ 改日期（即時提示、Esc 取消、一次一個復原步驟）；Del 刪除、Esc 取消選取 | `legacy/patches/59g-schedule-key-date-edit.js` | editor: `.af2-cmdbar [data-cmd="text"]` |
 | KD3 | 殼層 | 關鍵日期與任務的關係：任務在某個關鍵日期當天仍在進行（越過 Gate）時列入「需注意」、該關鍵日期標籤加紅框、屬性列出受影響的任務（只提醒、不阻擋）；總覽加「關鍵日期」一節（倒數、依類別顯示／隱藏）；左欄清單加「關鍵日期」組 | `legacy/patches/59h-schedule-key-date-links.js` | editor: `#inspector` |
+| KD4 | 殼層 | 事件時程檢視：「時間軸｜甘特｜事件」的事件檢視依類別分泳道畫關鍵日期，標籤上下錯開、太近的合併成「+N」（滑過列出全部），已過且完成淡化、已過未完成標紅、14 天內加粗；可切換成清單、匯出 CSV 與圖片；沒有關鍵日期時可「載入範例事件」 | `legacy/patches/59i-schedule-events.js` | editor: `#view` |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |

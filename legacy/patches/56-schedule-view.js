@@ -11,15 +11,15 @@
  * window.afScheduleView() reads the current design's view (null when it is not a schedule);
  * window.afScheduleView('timeline' | 'gantt') sets it, marks the project unsaved and fires 'af-schedule-view' on
  * document (detail: { view, design }) for the views that draw it (GT2). */
-const SCHEDULE_VIEWS = ['timeline', 'gantt'];
+const SCHEDULE_VIEWS = ['timeline', 'gantt', 'events'];   // KD4: the event view (59i)
 function afScheduleView(view) {
   const d = currentDesign();
   if (!d || d.type !== 'schedule') return null;
-  const cur = d.state.view === 'gantt' ? 'gantt' : 'timeline';
+  const cur = d.state.view === 'gantt' || d.state.view === 'events' ? d.state.view : 'timeline';
   if (view === undefined) return cur;
   if (!SCHEDULE_VIEWS.includes(view)) throw Error('unknown schedule view: ' + view);
   if (view === cur) return cur;
-  if (view === 'gantt') d.state.view = 'gantt'; else delete d.state.view;
+  if (view === 'gantt' || view === 'events') d.state.view = view; else delete d.state.view;
   if (projectMeta.started) markDirty();
   document.dispatchEvent(new CustomEvent('af-schedule-view', { detail: { view, design: d.id } }));
   return view;

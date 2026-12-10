@@ -248,7 +248,7 @@ function gtSeg() {
     const after = bar.querySelector('[data-cmd="explorer"]');
     if (!after) return;
     seg = document.createElement('div'); seg.className = 'af2-seg v2f-viewseg'; seg.setAttribute('role', 'radiogroup');
-    seg.innerHTML = '<button type="button" role="radio" data-view="timeline"></button><button type="button" role="radio" data-view="gantt"></button>';
+    seg.innerHTML = '<button type="button" role="radio" data-view="timeline"></button><button type="button" role="radio" data-view="gantt"></button><button type="button" role="radio" data-view="events"></button>';   // KD4: 事件 (59i)
     seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) gtSetView(b.dataset.view); });
     after.after(seg);
   }
@@ -257,10 +257,10 @@ function gtSeg() {
   if (seg.hidden !== !sched) seg.hidden = !sched;
   const label = tr('檢視', 'View'); if (seg.getAttribute('aria-label') !== label) seg.setAttribute('aria-label', label);
   for (const b of seg.children) {
-    const t = b.dataset.view === 'gantt' ? tr('甘特', 'Gantt') : tr('時間軸', 'Timeline'), on = String(view === b.dataset.view);
+    const t = b.dataset.view === 'gantt' ? tr('甘特', 'Gantt') : b.dataset.view === 'events' ? tr('事件', 'Events') : tr('時間軸', 'Timeline'), on = String(view === b.dataset.view);
     if (b.textContent !== t) b.textContent = t;
     if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
-    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
+    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : b.dataset.view === 'events' ? tr('事件：關鍵日期依類別分列，可切換成清單', 'Events: key dates by category, or as a list') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
     if (b.dataset.tip !== tip) b.dataset.tip = tip;
   }
 }
