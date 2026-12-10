@@ -28,6 +28,8 @@
 
 - **VS20 屬性面板分段選項英文不再被截**：線路類型、粗細、樣式、標籤位置、任務狀態等分段選項原本等寬且左右各 6 px 內距，英文版 1024 寬時 "Normal"（選取時為粗體）、"Heavy"、"Near start"、"Near end"、"In progress" 以省略號收尾。改為內距 3 px、每個按鈕至少保留文字寬度（其餘仍平均分配），整組不超出外框。引擎 CSS 就地修改（兩語系）；`port-row-fit` E2E 加測。
 
+- **VS21 輸入框提示文字不再被截**：英文版左欄搜尋框提示 " Search tasks or components "（前後多空白）在 1024 與 1440 寬都被截成 "Search tasks or com"，改為 "Search the list"（無障礙名稱維持 "Search tasks or components"，去掉多餘空白）；方塊「電壓」欄提示「其他電壓，Enter 加入（如 2.5、-5、VBAT）」／"Other voltage, press Enter (e.g. 2.5, -5, VBAT)" 兩語系都放不下，改為「如 2.5、-5、VBAT，Enter 加入」／"e.g. 2.5, -5, VBAT, then Enter"（欄位名稱仍是「新增電壓標示」）。新 E2E `placeholder-fit`。
+
 ### 驗證工具（不影響 App 行為）
 - **VS18（補丁全部載入的檢查）**：補丁產生器在 `<script id="v2-fix">` 區塊最後設 `window.afPatches.loaded=true`；`patch-anchors` E2E 檢查它，並對五種設計各測一次開著專案切換語系（VS17 那類啟動時拋錯會讓之後的補丁無聲消失）。CLAUDE.md 補上補丁啟動時的寫法規則。
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。

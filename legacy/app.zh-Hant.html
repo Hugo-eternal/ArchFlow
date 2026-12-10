@@ -4062,7 +4062,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
    for(const r of other){const c=document.createElement('span');c.className='af23-chip';c.style.setProperty('--rc',railColor(r));c.textContent=r;const x=document.createElement('button');x.type='button';x.setAttribute('aria-label',T(`移除 ${r}`,`Remove ${r}`));x.textContent='×';x.onclick=()=>set(cur.filter(y=>y!==r));c.append(x);chips.append(c)}
    body.append(chips)}
   const inp=document.createElement('input');inp.type='text';inp.className='af23-rails-input';inp.maxLength=12;
-  inp.placeholder=cur.length>=4?T('最多 4 個','Up to 4'):T('其他電壓，Enter 加入（如 2.5、-5、VBAT）','Other voltage, press Enter (e.g. 2.5, -5, VBAT)');inp.disabled=cur.length>=4;
+  inp.placeholder=cur.length>=4?T('最多 4 個','Up to 4'):T('如 2.5、-5、VBAT，Enter 加入','e.g. 2.5, -5, VBAT, then Enter');inp.disabled=cur.length>=4;
   inp.setAttribute('aria-label',T('新增電壓標示','Add a voltage'));
   inp.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.metaKey)return;if(ev.key==='Escape'){inp.blur();return}ev.stopPropagation();if(ev.key==='Enter'){ev.preventDefault();const v=normRail(inp.value);if(v&&!cur.includes(v))set([...cur,v]);else inp.select()}});
   body.append(inp);
