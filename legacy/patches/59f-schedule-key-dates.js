@@ -142,23 +142,67 @@ function kdEnsure() {
   new MutationObserver(ms => { if (ms.every(ours)) return; queue(); }).observe(document.body, { childList: true, subtree: true });
   queue();
 }
-// Gantt (57): the top row and the lines
-const KD_ROW = 30;
-function gtKdBody(rowY, X, dw, H, W) {
-  const ks = kdShown();
-  if (!ks.length) return '';
-  const items = ks.map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
-  let s = `<rect x="0" y="${rowY}" width="${W}" height="${KD_ROW}" fill="#F7F4EE"/>`;
-  items.forEach((it, i) => {
-    const next = items[i + 1], room = (next ? next.x - it.x : W - it.x) - 16, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
+// Gantt (57): the top row and the lines. KD7 (使用者 2026-12-10, 做法 C): dates a few days apart used to hide the
+// earlier name (it was drawn only with room before the next marker). Now each date goes on the first of two levels
+// where its ◆ clears the name before it; with no such level, the name in the way is shortened (to no less than about
+// four characters; to one when the date is not right next to a group) to make room; failing that, the date joins
+// the nearest group: every ◆ stays on its own date, the group is named after its last date, right after that ◆, and a
+// 「+N」 chip stands for the others (its tooltip lists them, pressing it selects the earliest; the list on the left
+// lists them all). The row is one level tall unless the second is used. The export draws the same plan (59b).
+const KD_ROW = 30, KD_LEVEL = 22, KD_MIN_LABEL = 52, KD_NEAR = 30;
+const kdChipW = n => kdMeasure('+' + n) + 14;
+// shorten with the same measure the plan used (gtxFit estimates, and cut names that fitted)
+const kdFitText = (t, px) => { if (kdMeasure(t) <= px) return t; const c = [...t]; while (c.length && kdMeasure(c.join('') + '…') > px) c.pop(); return c.join('') + '…'; };
+function kdGanttPlan(X, dw, W) {
+  const items = kdShown().map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)'), more: [] }))
+    .sort((a, b) => a.x - b.x || a.k.date.localeCompare(b.k.date));
+  const last = [null, null], chip = o => o.more.length ? 6 + kdChipW(o.more.length) : 0;
+  const end = o => o ? o.lx + o.lw + chip(o) : -1e9, fit = o => { o.lw = Math.max(0, Math.min(o.full, W - o.lx - chip(o) - 4)); };
+  for (const it of items) {
+    it.lx = it.x + 11; it.full = kdMeasure(it.t) + 8; it.short = kdMeasure([...it.t][0] + '…') + 8; it.name = it; fit(it);
+    let lv = [0, 1].find(l => end(last[l]) + 6 <= it.x - 9);
+    // the group whose last ◆ is nearest
+    const tail = o => o.more.length ? o.more[o.more.length - 1].x : o.x, l = lv === undefined ? (tail(last[0]) >= tail(last[1]) ? 0 : 1) : 0;
+    if (lv === undefined) {
+      // shorten the name in the way, on the level that keeps the longer name: to about four characters, or, when
+      // this ◆ is not right next to a group (joining it would carry a name away from its own date), to about two
+      const cut = short => [0, 1].map(k => ({ k, room: it.x - 9 - 6 - last[k].lx - chip(last[k]) })).filter(o => o.room >= Math.min(short ? last[o.k].short : KD_MIN_LABEL, last[o.k].full)).sort((a, b) => b.room - a.room)[0];
+      const c = cut(false) || (it.x - tail(last[l]) > KD_NEAR ? cut(true) : null);
+      if (c) { last[c.k].lw = c.room; lv = c.k; }
+    }
+    if (lv !== undefined) { it.level = lv; last[lv] = it; continue; }
+    // join the nearest group: the group is named after its last date, right after that ◆; 「+N」 stands for the others
+    const o = last[l];
+    it.level = l; it.owner = o; o.more.push(it);
+    o.name = it; o.full = it.full; o.short = it.short;
+    o.lx = Math.max(o.lx, it.x + 11); fit(o);
+  }
+  return { items, h: items.some(i => i.level === 1) ? KD_ROW + KD_LEVEL : KD_ROW };
+}
+function gtKdBody(r, H, W) {
+  const p = r.plan, rowY = r.y;
+  if (!p || !p.items.length) return '';
+  let s = `<rect x="0" y="${rowY}" width="${W}" height="${p.h}" fill="#F7F4EE"/>`, labels = '';
+  for (const it of p.items) {
+    const cy = rowY + 15 + it.level * KD_LEVEL, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
     s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
-      + `<line x1="${it.x}" x2="${it.x}" y1="${rowY + KD_ROW / 2}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
-      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, rowY + 15, col))   // KD5
-      + `<path d="M${it.x} ${rowY + 8}L${it.x + 7} ${rowY + 15}L${it.x} ${rowY + 22}L${it.x - 7} ${rowY + 15}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>`
-      + (room > 24 && kdHits(it.k).length ? `<rect x="${it.x + 8}" y="${rowY + 6}" width="${Math.min(room, kdMeasure(it.t) + 8)}" height="18" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')   // KD3
-      + (room > 24 ? `<text x="${it.x + 11}" y="${rowY + 19}" ${GT_TXT.lab}>${gtEsc(gtxFit(it.t, room))}</text>` : '') + '</g>';
-  });
-  return s;
+      + `<line x1="${it.x}" x2="${it.x}" y1="${cy}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
+      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, cy, col))   // KD5
+      + `<path d="M${it.x} ${cy - 7}L${it.x + 7} ${cy}L${it.x} ${cy + 7}L${it.x - 7} ${cy}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/></g>`;
+    if (it.owner || it.lw < 20) continue;
+    // the name (and the chip) on top of every line, on the row colour; the name selects its date, 「+N」 the earliest
+    const group = [it, ...it.more], nm = it.name, others = group.filter(x => x !== nm), ty = cy + 4, nh = kdHits(nm.k).length;
+    labels += `<g class="v2f-gt-kdlab" data-kd="${gtEsc(nm.k.id)}"${nm.k.status === 'done' ? ' opacity="0.5"' : ''}><title>${gtEsc(kdTitleOf(nm.k, nm.t, nm.c))}</title>`
+      + `<rect x="${it.lx - 3}" y="${cy - 9}" width="${it.lw}" height="18" rx="4" fill="${nh ? '#ffffff' : '#F7F4EE'}"${nh ? ' stroke="#B8321F" stroke-width="1.5"' : ''}/>`   // KD3: red frame
+      + `<text x="${it.lx}" y="${ty}" ${GT_TXT.lab}>${gtEsc(kdFitText(nm.t, it.lw - 8))}</text></g>`;
+    if (others.length) {
+      const cx = it.lx + it.lw + 3, cw = kdChipW(others.length), mh = others.some(x => kdHits(x.k).length);
+      labels += `<g class="v2f-gt-kdlab v2f-gt-kdmore" data-kd="${gtEsc(group[0].k.id)}"><title>${gtEsc(others.map(x => kdTitleOf(x.k, x.t, x.c)).join('\n'))}</title>`
+        + `<rect x="${cx}" y="${cy - 9}" width="${cw}" height="18" rx="9" fill="#ffffff" stroke="${mh ? '#B8321F' : '#9AA8B6'}" stroke-width="${mh ? 1.5 : 1}"/>`
+        + `<text x="${cx + cw / 2}" y="${ty}" text-anchor="middle" font-size="12" font-weight="600" fill="#33414F">+${others.length}</text></g>`;
+    }
+  }
+  return s + labels;
 }
 function kdAdd(o = {}) {
   if (!isSchedule() || !kdOk(o.date)) return null;

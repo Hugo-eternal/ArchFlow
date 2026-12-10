@@ -35,7 +35,7 @@ function kdSelect(id, focusName = false) {
   if (KDE.sel && focusName) requestAnimationFrame(() => { const i = document.querySelector('#inspector .v2f-kd-panel input[name="kdTitle"]'); if (i) { i.focus(); i.select(); } });
 }
 function kdMarkSel() {
-  for (const el of document.querySelectorAll('.v2f-kd-item, .v2f-gt-kd, .v2f-ev-kd, .v2f-ev-list tr[data-kd]')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
+  for (const el of document.querySelectorAll('.v2f-kd-item, .v2f-gt-kd, .v2f-gt-kdlab, .v2f-ev-kd, .v2f-ev-list tr[data-kd]')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
 }
 // the properties panel of the selected key date, in place of the overview
 function kdPanel() {
@@ -143,12 +143,12 @@ function kdTip(text, x, y) {
 }
 window.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
-  const el = e.target.closest?.('#edges .v2f-kd-item, #view > .v2f-gantt .v2f-gt-kd');
+  const el = e.target.closest?.('#edges .v2f-kd-item, #view > .v2f-gantt .v2f-gt-kd, #view > .v2f-gantt .v2f-gt-kdlab');
   if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd], #v2fKdCats')) kdSelect(null); return; }
   const k = kdFind(el.dataset.kd);
   if (!k) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  KDE.drag = { id: k.id, from: k.date, x0: e.clientX, moved: false, gantt: el.classList.contains('v2f-gt-kd') };
+  KDE.drag = { id: k.id, from: k.date, x0: e.clientX, moved: false, gantt: !el.classList.contains('v2f-kd-item') };
   kdSelect(k.id);
 }, true);
 window.addEventListener('pointermove', e => {
@@ -199,7 +199,7 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 .v2f-kd-del{margin:4px 0 0!important;width:100%!important;background:transparent!important;border:1px solid #E3C4C0!important;color:#A33A32!important}
 #edges .v2f-kd-item{cursor:ew-resize}#edges .v2f-kd-item path,#edges .v2f-kd-item text{pointer-events:visiblePainted}#edges .v2f-kd-item .v2f-kd-hit{pointer-events:stroke}
 #edges .v2f-kd-item.sel path,#view>.v2f-gantt .v2f-gt-kd.sel path{stroke:#14202C;stroke-width:2.5}
-#view>.v2f-gantt .v2f-gt-kd{cursor:ew-resize}
+#view>.v2f-gantt :is(.v2f-gt-kd,.v2f-gt-kdlab){cursor:ew-resize}#view>.v2f-gantt .v2f-gt-kdlab.sel text{font-weight:700}
 .v2f-kd-tip{position:fixed;z-index:4000;pointer-events:none;background:#14202C;color:#fff;font:500 12px var(--af-ui,system-ui);padding:4px 8px;border-radius:6px;white-space:nowrap}`;
   document.head.append(css);
 }
