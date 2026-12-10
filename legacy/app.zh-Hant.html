@@ -249,7 +249,7 @@ header>#toggleInspector{display:none!important}header>.project-tools .project-to
 <div class="layout"><nav class="navigator"><div class="navtitle">專案內容</div><div class="navsection">功能方塊 <span class="navcount" id="nodeCount"></span></div><div id="nodeList"></div><div class="navsection">分支接點 <span class="navcount" id="junctionCount"></span></div><div id="junctionList"></div><div hidden="" id="workspaceNote"></div></nav><main id="view"><div class="empty-canvas" id="emptyCanvas"><strong>建立你的 IC 架構圖</strong><span>新增第一個方塊，或載入可編輯範例。</span><div class="empty-actions"><button class="primary" id="emptyAdd">＋ 新增方塊</button><button id="emptyExample">載入範例</button></div></div><div id="world"><svg id="wires"><defs><marker id="arrow" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0L10 5L0 10z" fill="#536b8c"></path></marker></defs><g id="edges"></g><path fill="none" id="preview" stroke="#2563eb" stroke-dasharray="5 4" stroke-width="2"></path></svg><div id="blocks"></div></div><div class="zoomtools"><button id="minus">−</button><button id="zoom">100%</button><button id="plus">＋</button></div><div hidden="" id="hint"></div></main><aside><div class="eyebrow">屬性面板</div><h3>選取項目</h3><div id="inspector"></div></aside></div>
 <footer><span id="stats"></span><span id="notice">就緒</span></footer>
 <dialog id="headingDialog"><div class="dialog-head"><strong>工作區標題</strong><button aria-label="關閉標題設定" id="closeHeading">✕</button></div><div class="dialog-body"><label class="export-label">標題文字<input id="headingText" maxlength="180" placeholder="System Architecture" type="text"/></label><div class="settings-grid"><label>字級（px）<input id="headingSize" max="64" min="16" type="number" value="30"/></label><label>文字顏色<input id="headingColor" type="color" value="#173451"/></label><label>X 位置<input id="headingX" type="number" value="60"/></label><label>Y 位置<input id="headingY" type="number" value="0"/></label></div><p class="export-note">標題可在畫布上拖曳。文字留空即移除，匯出 PNG／SVG 與 JSON 均會保留。</p><button class="primary export-action" id="applyHeading">套用標題</button></div></dialog><dialog id="designDialog"><div class="dialog-head"><strong>版面與字體</strong><button aria-label="關閉設計設定" id="closeDesign">✕</button></div><div class="dialog-body"><div class="settings-grid"><label>英文字體<select id="englishFont"><option value="Noto Sans">Noto Sans</option><option value="Arial">Arial</option><option value="Aptos">Aptos</option><option value="Segoe UI">Segoe UI</option><option value="Calibri">Calibri</option></select></label><label>中文字體<select id="chineseFont"><option value="Microsoft JhengHei">微軟正黑體</option><option value="Noto Sans TC">思源黑體／Noto Sans TC</option><option value="PingFang TC">蘋方繁體</option></select></label><label>IC 型號字級（pt）<input id="icFontSize" max="36" min="9" step="0.5" type="number"/></label><label>功能名稱字級（pt）<input id="subtitleSize" max="24" min="7" step="0.5" type="number"/></label><label>接腳／線路字級（pt）<input id="labelSize" max="21" min="6" step="0.5" type="number"/></label><label>數值字級（pt）<input id="metricSize" max="24" min="7" step="0.5" type="number"/></label></div><div class="font-sample" id="fontSample">CONTROLLER-IC<br/><span>控制模組 · 訊號介面</span></div><p class="export-note">套用於目前工作區。使用電腦已安裝的字體；未安裝時自動替代。PNG 會固定目前電腦呈現的字形；SVG 勾選「內嵌字型」時在其他電腦字形相同，未勾選則可能替代字體。</p><button class="primary export-action" id="applyDesign">套用到目前工作區</button></div></dialog><dialog id="previewDialog"><div class="dialog-head"><strong>輸出預覽</strong><button aria-label="關閉預覽" id="closePreview">✕</button></div><div class="preview-stage"><img alt="架構圖輸出預覽" id="exportPreview"/></div><div class="preview-report" id="previewReadability"></div></dialog><dialog id="examplesDialog"><div class="dialog-head"><strong>工作區範例</strong><button aria-label="關閉範例" id="closeExamples">✕</button></div><div class="dialog-body"><p class="example-description">載入目前設計的可編輯範例，不影響其他設計。載入後可用「復原」還原。</p><div class="example-card"><strong id="exampleTitle"></strong><p id="exampleDescription"></p><span>示意型號，非真實 IC 規格或接線建議</span></div><button class="primary export-action" id="loadExample">載入目前工作區範例</button></div></dialog><dialog id="exportDialog"><div class="dialog-head"><strong>匯出與預覽</strong><button aria-label="關閉匯出" id="closeExport">✕</button></div><div class="dialog-body"><label class="export-label">匯出格式<select id="exportFormat"><option value="png">PNG 圖片</option><option value="svg">SVG 向量圖</option><option value="json">JSON 專案（所有設計）</option></select></label><label class="export-label">輸出版面<select id="exportPage"><option selected="" value="2560x1440">PPT 投影片 · 2560 × 1440（16:9 高解析）</option><option value="1600x900">電腦閱讀 · 1600 × 900（16:9）</option><option value="1920x1080">簡報投影 · 1920 × 1080（16:9）</option><option value="1366x768">筆電閱讀 · 1366 × 768</option><option value="native">原始圖面大小</option></select></label><label class="export-label" id="scaleRow">圖片解析度<select id="exportScale"><option value="1">1×</option><option selected="" value="2">2×（高解析度）</option><option value="3">3×</option></select></label><label class="export-check"><input id="transparentExport" type="checkbox"/>透明背景</label><div class="readability" id="readability"></div><button id="previewExport">放大預覽</button><p class="export-note">圖片匯出目前工作區的完整圖面，不含工具列、屬性面板或選取把手。JSON 保留所有設計供後續編輯。</p><div id="exportStatus" role="status"></div></div><div class="dialog-foot export-foot"><button id="cancelExport" type="button">取消</button><button class="primary export-action" id="doExport">下載 PNG</button></div></dialog><dialog id="helpDialog"><div class="dialog-head"><strong>使用說明</strong><button aria-label="關閉說明" id="closeHelp">✕</button></div><div class="dialog-body"><h3>配線規則</h3><div class="info">只允許水平與垂直線段。<br/>接腳先垂直於方塊邊緣出線。<br/>拖曳方形把手，平移整段線。<br/>不提供任意拖斜的轉角。</div><h3>操作說明</h3><p>雙擊線路名稱可直接改名。格線關閉時，雙擊線段可插入一組直角繞線；格線開啟時，拖曳線段即可調整路徑。拖曳時紅線表示路徑碰到方塊，放開後會回復原路徑。</p><p>Shift＋拖曳接腳可沿邊移動。一般拖曳接腳建立連線。新增接腳模式下，點擊方塊邊緣。</p><p>線條交叉不代表相連。實心圓才是共用接點。從轉角空心圓拖曳可建立分支；從接腳也可連到既有實心接點。</p><p>兩個工作區獨立保存。電流、電壓為手動標註，不會自動計算或驗證。此工具不模擬電路，也不檢查元件或線材額定值。相同標籤不會自動相連。</p><h3>範例</h3><p>兩個工作區預設各有一份可編輯示意範例。可從「範例」按鈕重新載入目前工作區，另一個工作區不受影響；可復原。示意型號與數值不是實際 IC 規格。</p><h3>自動編排</h3><p>依線路來源與目的分層排列，支援左至右、上至下。迴路會視為同一群組，分支接點一併編排。會清除手動繞線，重新計算直角路徑；可用復原還原。自動編排為啟發式整理，不保證最少交叉。</p><h3>輸入／輸出鎖點</h3><p>選取方塊，在右側設定輸入、輸出是否啟用與上／中／下位置。預設左側輸入在上、右側輸出在中；負載可關閉輸出。每側只顯示已選的一個鎖點，連接後隱藏。停用已連接鎖點會先提示，確認後移除相連線路，可復原。舊圖多接腳會合併至輸入／輸出鎖點並保留連接關係。</p><h3>緊湊與對齊</h3><p>方塊寬度可在右側設定，或按「依內容縮合」清除舊高度與多餘寬度。接腳方形縮小但保留較大的可點擊範圍。「對齊」可依參考方塊讓左右接腳同高，也可頂端、中心線、左側或寬度對齊。箭頭大小在選取線路後設定，單位為圖面 px。左上角 ☰ 收折 Project Explorer。</p><h3>簡報設計</h3><p>「版面與字體」設定目前工作區的中英文字體與字級。選取方塊可改底色、框線、頂線與文字色，並個別調整 IC 型號字級。深色底會自動選擇白色文字。</p><h3>螢幕閱讀</h3><p>匯出預設 1600×900、1×，完整圖面置中留白。可讀性檢查以 1366 px 寬螢幕估算縮放後的 IC 與標籤字級；圖面太大時會警告，不會宣稱只增加解析度就能改善閱讀。請用緊湊編排、縮短名稱或分成多張圖。</p><h3>圖片匯出</h3><p>PNG 支援 1×／2×／3× 與透明背景；SVG 為可縮放向量圖。匯出完整圖面，不含編輯介面。空白圖面不可匯出圖片。</p><h3>方塊標註</h3><p>選取方塊後，在右側分別勾選電壓、電流、功率與效率。未填數值時顯示 —。取消勾選只隱藏標註，不會清除數值。方塊不提供備註欄位。工作區標題可從工具列新增。</p><h3>線條色彩</h3><p>選取線路後，可選預設色或自訂色。紅色仍保留給路徑碰撞警示；選取狀態以外框提示，不覆蓋自訂線色。</p></div></dialog><script>
-const AF_VERSION='V2.18.0';var projectMeta={name:"新專案",type:"function",started:false,dirty:false};
+const AF_VERSION='V2.18.1';var projectMeta={name:"新專案",type:"function",started:false,dirty:false};
 'use strict';
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',view=$('#view'),world=$('#world');
 const uid=()=> 'x'+Math.random().toString(36).slice(2,11),clone=o=>JSON.parse(JSON.stringify(o));
@@ -10632,7 +10632,7 @@ try{render()}catch(e){}
 })();
 </script><script id="v2-fix">(()=>{
 /* GENERATED by tools/patches.mjs from legacy/patches/*.js: edit those files, not this block (npm run v2:check fails when they differ). */
-const afPatchList=[{"file":"00-core.js","id":"CORE","title":"共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字；殼層內嵌編輯器的原始碼修正清單（FRAME_SRC_FIXES）","layer":"engine","anchors":[]},{"file":"10-view-switch.js","id":"M6","title":"設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）；「同時顯示電源與功能」開關（VB1）","layer":"engine","anchors":[]},{"file":"20-tool-esc.js","id":"B16","title":"Esc 關閉內建小工具視窗（焦點在小工具內也可以）","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"30-clipboard.js","id":"N2","title":"複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿）；同名方塊加序號（FB7）","layer":"engine","anchors":[]},{"file":"31-zoom-fit.js","id":"DS3","title":"「適合畫面」從工具列移到右下縮放控制（− 87% ＋ ⛶）；F 鍵不變","layer":"shell","anchors":[{"when":"editor","selector":".zoomtools"}]},{"file":"32-selbar-placement.js","id":"S2","title":"浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"},{"when":"selected","selector":".zoomtools"}]},{"file":"33-context-menu.js","id":"S3","title":"右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布）","layer":"shell","anchors":[{"when":"menu","selector":"[role=menu].af2-ctx"},{"when":"menu","selector":"[role=menu].af2-ctx .af2-menu-item .af2-menu-label"}]},{"file":"34-shortcut-sheet.js","id":"S4","title":"快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V","layer":"shell","anchors":[{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd"}]},{"file":"35-start-preview.js","id":"S5","title":"起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替","layer":"shell","anchors":[{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"start","selector":".af2-board figcaption"}]},{"file":"36-selbar-wire-kind.js","id":"AD1b","title":"選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"37-status-kind.js","id":"AD3b","title":"狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-kind"}]},{"file":"38-credit-help.js","id":"R17i","title":"作者姓名從狀態列移到「使用說明」底部的「關於」（狀態列不再顯示）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-who"}]},{"file":"38b-notice-clear.js","id":"CQ5","title":"狀態列訊息只說明上一個動作：下一次在畫面上操作（點按、按鍵）時清除，之後的動作再寫自己的訊息","layer":"engine","anchors":[]},{"file":"39-status-quiet.js","id":"DS4","title":"架構圖的狀態列不再重複方塊、接腳、線路數量（左側「專案內容」已列出）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-stats"}]},{"file":"39c-frame-clipboard.js","id":"EX1","title":"上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39d-flow-zoom.js","id":"FC1","title":"流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39e-flow-tidy.js","id":"FC2","title":"流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180）","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39f-flow-units.js","id":"FC3","title":"流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39g-flow-export-title.js","id":"FC4","title":"流程圖匯出的 PNG／SVG 上方加標題（流程圖名稱）與「流程圖 · 日期」","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"40-autosave.js","id":"N3","title":"自動暫存到瀏覽器與下次開啟時恢復","layer":"engine","anchors":[]},{"file":"41-start-top-fit.js","id":"UX1","title":"起始畫面上方列放不下時，先藏標語、再把小工具改成只顯示圖示；「開啟 JSON 專案」「返回編輯」永遠完整可見","layer":"shell","anchors":[{"when":"start","selector":".af2-start-top .af2-tool-entry"}]},{"file":"42-project-choice.js","id":"UX2","title":"有專案開著時按「建立專案」：對話框選「加入目前專案」（新增一張設計）、先儲存再取代、或直接取代；設計名稱旁多一個「＋ 新增設計」","layer":"shell","anchors":[{"when":"editor","selector":".af2-crumbs .af2-design-trigger"}]},{"file":"42-start-inert.js","id":"AC1","title":"起始畫面顯示時，被蓋住的編輯器上方列、工具列與狀態列設為 inert：Tab 與螢幕閱讀器不再走進 25 個看不見的按鈕","layer":"shell","anchors":[{"when":"start","selector":"#af2-layer .af2-start"},{"when":"start","selector":"#af2-appbar"},{"when":"start","selector":"#af2-cmdbar"}]},{"file":"43-editor-tools.js","id":"UX3","title":"編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到","layer":"shell","anchors":[{"when":"editor","selector":".af2-appbar .af2-actions"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}]},{"file":"44-wire-hint.js","id":"UX4","title":"架構圖怎麼連線一看就懂：滑過或選取方塊時接點加上外圈；有兩個以上方塊但還沒有線路時，畫布上方提示「從接點拖曳到另一個接點」（可關閉，連出第一條線後不再出現）；接點提示文字寫明連線方式","layer":"engine","anchors":[]},{"file":"45-flow-images.js","id":"UX6","title":"流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"46-export-foot.js","id":"UX8","title":"架構圖匯出對話框：「預覽輸出」與匯出結果移到底部按鈕列，不必捲動就看得到；匯出後顯示「已匯出…」","layer":"engine","anchors":[]},{"file":"47-export-unify.js","id":"UX9","title":"匯出介面一致：架構圖匯出改為「左邊選項、右邊即時預覽」（與專案時程、上電時序相同）；各設計的匯出用同樣的名稱（匯出格式、輸出版面、1×／2×、JSON 專案（所有設計））；流程圖選單的 JSON 註明只含這張流程圖","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"47b-export-consistent.js","id":"AC3","title":"四種設計的匯出對話框一致：標題「匯出與預覽」、右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×，會修改設計的按鈕移到「版面與字體」（匯出裡改為連結）；時程匯出按鈕移到頁尾；本檔只改上電時序對話框的標題","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"48-seq-rail-names.js","id":"UX11","title":"上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"49-seq-table.js","id":"UX12","title":"上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"49b-seq-hint-contrast.js","id":"AC2","title":"上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px）","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"50-diagram-check.js","id":"N8","title":"未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符","layer":"engine","anchors":[]},{"file":"50-start-simplify.js","id":"UX13","title":"起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本","layer":"shell","anchors":[{"when":"start","selector":".af2-start-top"},{"when":"start","selector":".af2-tools-home .af2-tool-tile"}]},{"file":"51-arrange-apply.js","id":"UX14","title":"「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到","layer":"engine","anchors":[]},{"file":"52-schedule-toolbar.js","id":"UX17","title":"專案時程：工具列多一個「依日期比例」（任務位置依開始日期，21 天的間隔是 7 天的三倍寬；隨專案儲存、可復原）；空白時程的主要按鈕叫「新增任務」；「新增分支」停用時提示要先選取任務","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar"}]},{"file":"53-flow-ime.js","id":"UX18","title":"流程圖「選取步驟後直接打字命名」也能用中文輸入法：選取一個步驟時有一個看不見的輸入框接住輸入法的文字（組字時顯示在步驟上），選好字後開啟命名並帶入","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"54-flow-export.js","id":"UX19","title":"流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"54b-flow-polish.js","id":"CR4","title":"流程圖編輯器與殼層一致：工具列主要動作（整理版面、插入圖片、分欄）在左，復原／重做改為圖示放在後面；選取框、＋把手、拖曳連線與改名框由亮藍改為藍曬圖墨色 #1E4A73","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"55-edid-hex-import.js","id":"ED1","title":"EDID Generator 匯入 Intel HEX 更嚴格：資料長度欄位與實際長度不符、位址有空洞、資料超出 64 KB 時都會報錯；延伸位址記錄（02／04）照規格計算位址，不再忽略","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"56-schedule-view.js","id":"GT1","title":"專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄","layer":"engine","anchors":[]},{"file":"56b-schedule-gantt-settings.js","id":"GT6","title":"甘特設定存在設計層（刻度，之後的收折）：存檔、開檔、複製設計、自動暫存都保留，不進復原紀錄；預設值不寫入檔案","layer":"engine","anchors":[]},{"file":"56c-fishbone-core.js","id":"IS1","title":"新設計類型「魚骨圖」：資料驗證（afFishDiagram）、空白與 8D 範例、起始畫面卡片與新增設計選項；編輯器（iframe）經 window.afFishHost 讀寫目前的魚骨圖","layer":"engine","anchors":[]},{"file":"56d-fishbone-frame.js","id":"IS1b","title":"魚骨圖在殼層的位置：編輯時以 iframe 蓋住編輯區（比照流程圖），起始畫面卡片圖示、預覽與範本說明，狀態列顯示魚骨圖與原因數","layer":"shell","anchors":[{"when":"start","selector":".af2-types"},{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"editor","selector":".layout"}],"embeds":["legacy/tools/fishbone.html"]},{"file":"56e-fishbone-polish.js","id":"IS4","title":"魚骨圖的圖示與說明：應用列設計名稱、設計選單、狀態列用魚骨圖示（選單另註「魚骨圖」）；快速鍵清單多一節「魚骨圖」；在魚骨圖編輯器按 ? 也會開快速鍵清單","layer":"shell","anchors":[{"when":"editor","selector":".af2-crumbs .af2-design-trigger .af2-kind-dot"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"}]},{"file":"57-schedule-gantt.js","id":"GT2","title":"專案時程甘特檢視（顯示）：工具列「時間軸｜甘特」切換；甘特依主線／分支分組、週（預設）／日縮放、今天線、里程碑、依賴箭頭、衝突與逾期標示、未設日期的任務一列；點選與時間軸、屬性面板同步","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar"},{"when":"editor","selector":"#view"}]},{"file":"57b-schedule-gantt-fold.js","id":"GT7","title":"甘特收折空白期：工具列「收折空白期」開關與門檻（預設 4 週，可調 1–52）；連續沒有任務進行的期間收成斷軸「⋯ N 週」，點一下展開或收起；今天所在的期間不收；拖曳不會落在收折區；匯出與畫面一致並註明","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar"}]},{"file":"57c-schedule-gantt-lanes.js","id":"GT8","title":"甘特分支收折：分支的分組標題列 ▾／▸ 收起整條分支，只剩一列摘要色條（最早開始到最晚結束、任務數與天數）；連到收起分支的箭頭接在摘要列；選取收起分支內的任務時自動展開；存在甘特設定，匯出一致","layer":"shell","anchors":[{"when":"editor","selector":"#view"}]},{"file":"57d-schedule-gantt-long.js","id":"CR3","title":"甘特長計畫：「適合畫面」（F、刻度旁的 ⛶、命令面板）自動挑放得下全部任務的刻度；畫面外的色條在可見範圍邊緣顯示「→ 日期」「← 日期」（點一下捲過去）；進甘特時收起左欄、回時間軸再打開；沒有任務時顯示空白狀態卡；格線鋪滿；底層時間軸設 inert","layer":"shell","anchors":[{"when":"editor","selector":"#fit"},{"when":"editor","selector":".af2-cmdbar [data-cmd=\"explorer\"]"},{"when":"editor","selector":"#view"}]},{"file":"58-schedule-gantt-edit.js","id":"GT3","title":"甘特檢視可直接編輯：拖曳色條移動日期、拖左右邊緣改開始／結束、拖 ◆ 改截止日、在未設日期的列點一下設定日期（5 天）；←／→ 移動一天、Shift＋←／→ 改結束日、↑／↓ 選上下一個任務；每次一個復原步驟、Esc 取消拖曳；不推後後續任務","layer":"shell","anchors":[{"when":"editor","selector":"#view"}]},{"file":"59-schedule-start-view.js","id":"GT4","title":"建立專案時程時選擇起始檢視：起始畫面「範本／空白設計」旁加「起始檢視：時間軸｜甘特」（選甘特時預覽改成甘特圖），新增設計對話框加「起始檢視」；建立後就以該檢視開啟，之後隨時切換","layer":"shell","anchors":[{"when":"start","selector":".af2-start-form .af2-step > .af2-seg"},{"when":"start","selector":".af2-board .af2-board-stage"}]},{"file":"59b-schedule-gantt-export.js","id":"GT5","title":"甘特檢視時匯出甘特圖：匯出與預覽（PNG／SVG）、複製圖片都輸出甘特圖（標題、任務名稱欄、月份與週、色條、依賴箭頭、里程碑），刻度依目前的日／週／月／季；色條左緣與列標是分支色，圖下有狀態與分支圖例（CR2）；時間軸檢視照舊","layer":"engine","anchors":[]},{"file":"59c-schedule-inspector.js","id":"SD1","title":"專案時程的任務屬性整理：順序改為名稱→進度（狀態、類型）→時間→任務說明→前後關係，位置與對齊、刪除在底；狀態／類型／工期的標籤改到上方；第一區不再重複「任務」標題；換選另一個任務時面板回到頂端","layer":"shell","anchors":[{"when":"selected","selector":"#inspector"}]},{"file":"59d-schedule-milestone.js","id":"SD2","title":"專案時程的里程碑只有一種：時間區的「◆ 標為里程碑（取結束日）」勾選（SD7，取代 SD2 的類型分段），隱藏舊的「未設定／截止日期／日期區間」；舊檔的截止日期任務是單日里程碑，只有一個「里程碑日期」","layer":"shell","anchors":[{"when":"selected","selector":"#inspector"}]},{"file":"59e-schedule-stream.js","id":"SD3","title":"工作流成為任務屬性：任務名稱下方「工作流 ● 名稱」可改名（存在該分支第一個任務），分支可選色並套用到後續任務；名稱用在甘特分組、匯出圖例與時間軸起點","layer":"shell","anchors":[{"when":"selected","selector":"#inspector"}]},{"file":"59f-schedule-key-dates.js","id":"KD1","title":"時程的關鍵日期（客戶 Gate、送件、出貨、展覽…）：與任務分開存在設計（keyDates／keyDateCats，存檔、開檔、復原都保留），時間軸畫貫穿的標記線、標籤在卡片上方錯開、不佔列；甘特最上方一列「關鍵日期」；匯出帶標記與類別圖例","layer":"engine","anchors":[]},{"file":"59g-schedule-key-date-edit.js","id":"KD2","title":"關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在甘特日期列雙擊新增；點選標記開啟專屬屬性（名稱、日期 ±1 天、類別、狀態、範圍、刪除）；在時間軸與甘特拖曳 ◆ 改日期（即時提示、Esc 取消、一次一個復原步驟）；Del 刪除、Esc 取消選取","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar [data-cmd=\"text\"]"}]},{"file":"59h-schedule-key-date-links.js","id":"KD3","title":"關鍵日期與任務的關係：任務在某個關鍵日期當天仍在進行（越過 Gate）時列入「需注意」、該關鍵日期標籤加紅框、屬性列出受影響的任務（只提醒、不阻擋）；總覽加「關鍵日期」一節（倒數、依類別顯示／隱藏）；左欄清單加「關鍵日期」組","layer":"shell","anchors":[{"when":"editor","selector":"#inspector"}]},{"file":"59i-schedule-events.js","id":"KD4","title":"事件時程檢視：「時間軸｜甘特｜事件」的事件檢視依類別分泳道畫關鍵日期，標籤上下錯開、太近的合併成「+N」（滑過列出全部），已過且完成淡化、已過未完成標紅、14 天內加粗；可切換成清單、匯出 CSV 與圖片；沒有關鍵日期時可「載入範例事件」","layer":"shell","anchors":[{"when":"editor","selector":"#view"}]},{"file":"59j-schedule-key-date-moved.js","id":"KD5","title":"關鍵日期延期紀錄：狀態「已延期」保留原日期，原日期畫空心 ◆、箭頭指到新日期（時間軸、甘特、事件與匯出都有，圖例註明）；屬性顯示原日期與延後天數、可改回原日期；總覽加「未來 14 天」（關鍵日期與里程碑）","layer":"shell","anchors":[{"when":"editor","selector":"#inspector"}]},{"file":"60-multi-select.js","id":"N9a","title":"多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7）","layer":"engine","anchors":[]},{"file":"61-multi-move.js","id":"N9b","title":"多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10）","layer":"engine","anchors":[]},{"file":"62-align.js","id":"N10","title":"多選方塊的對齊與平均分配","layer":"engine","anchors":[]},{"file":"63-multi-head.js","id":"S1","title":"多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」","layer":"shell","anchors":[{"when":"editor","selector":".af2-insp-head .af2-insp-title"}]},{"file":"64-keyboard-canvas.js","id":"AU4","title":"不用滑鼠也能操作圖面：左側清單列出線路、清單重建後焦點留在同一項、選取與移動用螢幕報讀唸出","layer":"engine","anchors":[]},{"file":"66-metric-units.js","id":"FB7u","title":"方塊標註數值欄接受單位：3.3V、500mA、1.2W、90%、-5 V（原本是數字欄，打單位會被清空）；逗號是千分位（CR8）；不收 M（CR11）；收希臘字母 μ（CR12）","layer":"engine","anchors":[]},{"file":"67-hit-areas.js","id":"FB7h","title":"接點與方塊縮放把手的點擊範圍在螢幕上至少 16 px（縮小畫面時不再難點）","layer":"engine","anchors":[]},{"file":"68-pin-order.js","id":"FB5o","title":"接腳排序：屬性面板拖曳接腳列，或 Alt＋↑↓ 移動選取的接腳（同一邊內換位置；鎖定的接腳不動；一次復原）","layer":"engine","anchors":[]},{"file":"70-wire-legend.js","id":"AD1c","title":"畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈）","layer":"engine","anchors":[]},{"file":"71-view-emphasis.js","id":"AD2","title":"兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視；「同時顯示電源與功能」開啟時都不淡化、數值都顯示（VB1）","layer":"engine","anchors":[]},{"file":"72-new-block-name.js","id":"AD4","title":"新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點","layer":"engine","anchors":[]},{"file":"73-power-first.js","id":"AD7","title":"電源檢視選取方塊時，屬性面板的「電源設定」排在最上方","layer":"shell","anchors":[{"when":"selected","selector":"#inspector > .af2-arranged-mark"},{"when":"selected","selector":"#inspector > details"}]},{"file":"74-export-legend.js","id":"AD8","title":"匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇）","layer":"engine","anchors":[]},{"file":"75-vertical-text.js","id":"E1","title":"方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI","layer":"engine","anchors":[]},{"file":"76-parts-scroll.js","id":"E7","title":"元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方","layer":"shell","anchors":[{"when":"editor","selector":"[data-cmd=\"parts\"]"}]},{"file":"77-wire-kind-colors.js","id":"W1","title":"統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線","layer":"engine","anchors":[]},{"file":"78-wire-multi.js","id":"W2","title":"多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有","layer":"engine","anchors":[]},{"file":"79-svg-fonts.js","id":"AU5","title":"SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同；AU14：下載的 SVG 有 <title>（專案 - 設計）","layer":"engine","anchors":[]},{"file":"80-gamma-tuner.js","id":"T1","title":"小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC）","layer":"shell","anchors":[{"when":"start","selector":".af2-tools-home .af2-tool-tile"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}],"embeds":["legacy/tools/gamma-tuner.html"]},{"file":"81-tips-compact.js","id":"U2","title":"首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉","layer":"shell","anchors":[{"when":"tips","selector":".af2-tips"},{"when":"tips","selector":".af2-tips-head"}]},{"file":"81b-tips-place.js","id":"CQ4","title":"首次提示卡不蓋住方塊：放在畫布左下、右上或右下（縮放控制上方）中沒有遮到圖的位置；三處都會遮到時直接收成「操作提示」小按鈕","layer":"shell","anchors":[{"when":"tips","selector":".af2-tips"}]},{"file":"82-type-scale.js","id":"U9","title":"殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題","layer":"shell","anchors":[{"when":"editor","selector":".af2-ver"},{"when":"editor","selector":".af2-insp-kind"},{"when":"editor","selector":".af2-insp-hint"},{"when":"selected","selector":".af2-insp-name"},{"when":"selected","selector":".af2-sb-btn.has-label"}]},{"file":"83-selbar-swatches.js","id":"U6","title":"浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍 24 px（AU12：以置中的 ::after 計，不受外框粗細影響）","layer":"shell","anchors":[{"when":"selected","selector":".af2-sb-swatches"},{"when":"selected","selector":".af2-sb-sw"}]},{"file":"83b-selbar-wire-trim.js","id":"CQ1","title":"線路的浮動選取列拿掉讀錯欄位的「線型」與「箭頭」按鈕（粗細、樣式、箭頭只在右側面板設定）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"83c-selbar-wire-colour.js","id":"CQ2","title":"線路的浮動選取列：9 個顏色點收成一顆「線路顏色」按鈕，點開才顯示色盤","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"},{"when":"selected","selector":".af2-sb-swatches"}]},{"file":"84-narrow-window.js","id":"AU8","title":"窄視窗：支援 1024 px 以上；更窄時狀態列提示「建議至少 1024 px」，720 px 以下應用列縮減，儲存／開啟／匯出不被擠出畫面","layer":"shell","anchors":[{"when":"editor","selector":".af2-appbar .af2-actions"},{"when":"editor","selector":".af2-appbar .af2-crumbs"},{"when":"editor","selector":".af2-status"}]},{"file":"85-slide-frame.js","id":"SF1","title":"投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」","layer":"engine","anchors":[]},{"file":"86-compact-arrange.js","id":"SF9","title":"緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟）","layer":"engine","anchors":[]},{"file":"87-block-pins.js","id":"BD3","title":"方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟）","layer":"engine","anchors":[]},{"file":"88-slide-export-guard.js","id":"FB2","title":"實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉）；整張圖用同尺寸頁面或原始大小（CR14）","layer":"engine","anchors":[]},{"file":"89-toolbox.js","id":"TB1","title":"Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）","layer":"shell","anchors":[{"when":"start","selector":".af2-tools-home .af2-tool-tile"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}],"embeds":["legacy/tools/pcb-trace-width.html","legacy/tools/resistor-divider.html","legacy/tools/unit-converter.html","legacy/tools/delay-softstart.html"]},{"file":"90-lcd-module.js","id":"LM1","title":"LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd","layer":"engine","anchors":[]},{"file":"91-lcd-drivers.js","id":"LM2","title":"LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊）","layer":"engine","anchors":[]},{"file":"92-lcd-fpc-lvds.js","id":"LM3","title":"LCD 模組：合併一條 FPC（電源共用、LVDS 依 IC 編號）、LVDS 2 Port（Odd／Even）、Cascade SYNC 連線","layer":"engine","anchors":[]},{"file":"93-lcd-backlight.js","id":"LM4","title":"LCD 模組背光：無／直下式（LED Driver 在模組內，BLU 連接器 VIN／EN／PWM）／側入式（外部 Driver，LED+／LED−）；疊層錯位、燈板評估、BLU 腳位可新增改名設類型","layer":"engine","anchors":[]},{"file":"94-lcd-drag.js","id":"LM9b","title":"LCD 模組的連接器可沿玻璃邊拖曳（預設對齊 IC，可還原對齊）；背光模塊可拖到任一非 IC 邊（LM12b）","layer":"engine","anchors":[]},{"file":"95-lcd-cn-names.js","id":"LM9d","title":"LCD 模組連接器名稱可編輯（CN1、CN2、CN3・BLU 的 CN# 部分，例如改成 TDDI1_CN 對應 IC）","layer":"engine","anchors":[]},{"file":"96-lcd-summary.js","id":"LM5","title":"LCD 模組背光：模塊上的摘要（型式・區數、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫）","layer":"engine","anchors":[]},{"file":"97-lcd-goa.js","id":"LM6","title":"LCD 模組 GOA：在與 IC 邊垂直的玻璃邊畫淡紫色斜線帶並標「GOA」，可選無／單側／雙側（示意，不能接線）","layer":"engine","anchors":[]},{"file":"98-lcd-head.js","id":"LM10","title":"選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」","layer":"shell","anchors":[{"when":"selected","selector":".af2-insp-head .af2-insp-kind"}]},{"file":"99-lcd-panel.js","id":"LM12c","title":"LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方","layer":"engine","anchors":[]}];
+const afPatchList=[{"file":"00-core.js","id":"CORE","title":"共用小工具：語系文字 T／tr、目前是否為功能／電源設計、是否正在輸入文字；殼層內嵌編輯器的原始碼修正清單（FRAME_SRC_FIXES）","layer":"engine","anchors":[]},{"file":"10-view-switch.js","id":"M6","title":"設計檢視：功能檢視與電源檢視就地切換（面板＋Shift＋V）；「同時顯示電源與功能」開關（VB1）","layer":"engine","anchors":[]},{"file":"20-tool-esc.js","id":"B16","title":"Esc 關閉內建小工具視窗（焦點在小工具內也可以）","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"30-clipboard.js","id":"N2","title":"複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿）；同名方塊加序號（FB7）","layer":"engine","anchors":[]},{"file":"31-zoom-fit.js","id":"DS3","title":"「適合畫面」從工具列移到右下縮放控制（− 87% ＋ ⛶）；F 鍵不變","layer":"shell","anchors":[{"when":"editor","selector":".zoomtools"}]},{"file":"32-selbar-placement.js","id":"S2","title":"浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"},{"when":"selected","selector":".zoomtools"}]},{"file":"33-context-menu.js","id":"S3","title":"右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布）","layer":"shell","anchors":[{"when":"menu","selector":"[role=menu].af2-ctx"},{"when":"menu","selector":"[role=menu].af2-ctx .af2-menu-item .af2-menu-label"}]},{"file":"34-shortcut-sheet.js","id":"S4","title":"快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V","layer":"shell","anchors":[{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd"}]},{"file":"35-start-preview.js","id":"S5","title":"起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替","layer":"shell","anchors":[{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"start","selector":".af2-board figcaption"}]},{"file":"36-selbar-wire-kind.js","id":"AD1b","title":"選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"37-status-kind.js","id":"AD3b","title":"狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-kind"}]},{"file":"38-credit-help.js","id":"R17i","title":"作者姓名從狀態列移到「使用說明」底部的「關於」（狀態列不再顯示）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-who"}]},{"file":"38b-notice-clear.js","id":"CQ5","title":"狀態列訊息只說明上一個動作：下一次在畫面上操作（點按、按鍵）時清除，之後的動作再寫自己的訊息","layer":"engine","anchors":[]},{"file":"39-status-quiet.js","id":"DS4","title":"架構圖的狀態列不再重複方塊、接腳、線路數量（左側「專案內容」已列出）","layer":"shell","anchors":[{"when":"editor","selector":".af2-status .af2-status-stats"}]},{"file":"39c-frame-clipboard.js","id":"EX1","title":"上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39d-flow-zoom.js","id":"FC1","title":"流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39e-flow-tidy.js","id":"FC2","title":"流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180）","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39f-flow-units.js","id":"FC3","title":"流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"39g-flow-export-title.js","id":"FC4","title":"流程圖匯出的 PNG／SVG 上方加標題（流程圖名稱）與「流程圖 · 日期」","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"40-autosave.js","id":"N3","title":"自動暫存到瀏覽器與下次開啟時恢復","layer":"engine","anchors":[]},{"file":"41-start-top-fit.js","id":"UX1","title":"起始畫面上方列放不下時，先藏標語、再把小工具改成只顯示圖示；「開啟 JSON 專案」「返回編輯」永遠完整可見","layer":"shell","anchors":[{"when":"start","selector":".af2-start-top .af2-tool-entry"}]},{"file":"42-project-choice.js","id":"UX2","title":"有專案開著時按「建立專案」：對話框選「加入目前專案」（新增一張設計）、先儲存再取代、或直接取代；設計名稱旁多一個「＋ 新增設計」","layer":"shell","anchors":[{"when":"editor","selector":".af2-crumbs .af2-design-trigger"}]},{"file":"42-start-inert.js","id":"AC1","title":"起始畫面顯示時，被蓋住的編輯器上方列、工具列與狀態列設為 inert：Tab 與螢幕閱讀器不再走進 25 個看不見的按鈕","layer":"shell","anchors":[{"when":"start","selector":"#af2-layer .af2-start"},{"when":"start","selector":"#af2-appbar"},{"when":"start","selector":"#af2-cmdbar"}]},{"file":"43-editor-tools.js","id":"UX3","title":"編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到","layer":"shell","anchors":[{"when":"editor","selector":".af2-appbar .af2-actions"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}]},{"file":"44-wire-hint.js","id":"UX4","title":"架構圖怎麼連線一看就懂：滑過或選取方塊時接點加上外圈；有兩個以上方塊但還沒有線路時，畫布上方提示「從接點拖曳到另一個接點」（可關閉，連出第一條線後不再出現）；接點提示文字寫明連線方式","layer":"engine","anchors":[]},{"file":"45-flow-images.js","id":"UX6","title":"流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"46-export-foot.js","id":"UX8","title":"架構圖匯出對話框：「預覽輸出」與匯出結果移到底部按鈕列，不必捲動就看得到；匯出後顯示「已匯出…」","layer":"engine","anchors":[]},{"file":"47-export-unify.js","id":"UX9","title":"匯出介面一致：架構圖匯出改為「左邊選項、右邊即時預覽」（與專案時程、上電時序相同）；各設計的匯出用同樣的名稱（匯出格式、輸出版面、1×／2×、JSON 專案（所有設計））；流程圖選單的 JSON 註明只含這張流程圖","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"47b-export-consistent.js","id":"AC3","title":"四種設計的匯出對話框一致：標題「匯出與預覽」、右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×，會修改設計的按鈕移到「版面與字體」（匯出裡改為連結）；時程匯出按鈕移到頁尾；本檔只改上電時序對話框的標題","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"48-seq-rail-names.js","id":"UX11","title":"上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"49-seq-table.js","id":"UX12","title":"上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"49b-seq-hint-contrast.js","id":"AC2","title":"上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px）","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"50-diagram-check.js","id":"N8","title":"未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符","layer":"engine","anchors":[]},{"file":"50-start-simplify.js","id":"UX13","title":"起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本","layer":"shell","anchors":[{"when":"start","selector":".af2-start-top"},{"when":"start","selector":".af2-tools-home .af2-tool-tile"}]},{"file":"51-arrange-apply.js","id":"UX14","title":"「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到","layer":"engine","anchors":[]},{"file":"52-schedule-toolbar.js","id":"UX17","title":"專案時程：工具列多一個「依日期比例」（任務位置依開始日期，21 天的間隔是 7 天的三倍寬；隨專案儲存、可復原）；空白時程的主要按鈕叫「新增任務」；「新增分支」停用時提示要先選取任務","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar"}]},{"file":"53-flow-ime.js","id":"UX18","title":"流程圖「選取步驟後直接打字命名」也能用中文輸入法：選取一個步驟時有一個看不見的輸入框接住輸入法的文字（組字時顯示在步驟上），選好字後開啟命名並帶入","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"54-flow-export.js","id":"UX19","title":"流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"54b-flow-polish.js","id":"CR4","title":"流程圖編輯器與殼層一致：工具列主要動作（整理版面、插入圖片、分欄）在左，復原／重做改為圖示放在後面；選取框、＋把手、拖曳連線與改名框由亮藍改為藍曬圖墨色 #1E4A73","layer":"shell","anchors":[{"when":"editor","selector":".layout"}]},{"file":"55-edid-hex-import.js","id":"ED1","title":"EDID Generator 匯入 Intel HEX 更嚴格：資料長度欄位與實際長度不符、位址有空洞、資料超出 64 KB 時都會報錯；延伸位址記錄（02／04）照規格計算位址，不再忽略","layer":"shell","anchors":[{"when":"tool","selector":".af2-tool-scrim:not([hidden]) [role=dialog]"}]},{"file":"56-schedule-view.js","id":"GT1","title":"專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄","layer":"engine","anchors":[]},{"file":"56b-schedule-gantt-settings.js","id":"GT6","title":"甘特設定存在設計層（刻度，之後的收折）：存檔、開檔、複製設計、自動暫存都保留，不進復原紀錄；預設值不寫入檔案","layer":"engine","anchors":[]},{"file":"56c-fishbone-core.js","id":"IS1","title":"新設計類型「魚骨圖」：資料驗證（afFishDiagram）、空白與 8D 範例、起始畫面卡片與新增設計選項；編輯器（iframe）經 window.afFishHost 讀寫目前的魚骨圖","layer":"engine","anchors":[]},{"file":"56d-fishbone-frame.js","id":"IS1b","title":"魚骨圖在殼層的位置：編輯時以 iframe 蓋住編輯區（比照流程圖），起始畫面卡片圖示、預覽與範本說明，狀態列顯示魚骨圖與原因數","layer":"shell","anchors":[{"when":"start","selector":".af2-types"},{"when":"start","selector":".af2-board .af2-board-stage"},{"when":"editor","selector":".layout"}],"embeds":["legacy/tools/fishbone.html"]},{"file":"56e-fishbone-polish.js","id":"IS4","title":"魚骨圖的圖示與說明：應用列設計名稱、設計選單、狀態列用魚骨圖示（選單另註「魚骨圖」）；快速鍵清單多一節「魚骨圖」；在魚骨圖編輯器按 ? 也會開快速鍵清單","layer":"shell","anchors":[{"when":"editor","selector":".af2-crumbs .af2-design-trigger .af2-kind-dot"},{"when":"keys","selector":"[role=dialog].af2-keys .af2-keys-grid section dl"}]},{"file":"57-schedule-gantt.js","id":"GT2","title":"專案時程甘特檢視（顯示）：工具列「時間軸｜甘特」切換；甘特依主線／分支分組、週（預設）／日縮放、今天線、里程碑、依賴箭頭、衝突與逾期標示、未設日期的任務一列；點選與時間軸、屬性面板同步","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar"},{"when":"editor","selector":"#view"}]},{"file":"57b-schedule-gantt-fold.js","id":"GT7","title":"甘特收折空白期：工具列「收折空白期」開關與門檻（預設 4 週，可調 1–52）；連續沒有任務進行的期間收成斷軸「⋯ N 週」，點一下展開或收起；今天所在的期間不收；拖曳不會落在收折區；匯出與畫面一致並註明","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar"}]},{"file":"57c-schedule-gantt-lanes.js","id":"GT8","title":"甘特分支收折：分支的分組標題列 ▾／▸ 收起整條分支，只剩一列摘要色條（最早開始到最晚結束、任務數與天數）；連到收起分支的箭頭接在摘要列；選取收起分支內的任務時自動展開；存在甘特設定，匯出一致","layer":"shell","anchors":[{"when":"editor","selector":"#view"}]},{"file":"57d-schedule-gantt-long.js","id":"CR3","title":"甘特長計畫：「適合畫面」（F、刻度旁的 ⛶、命令面板）自動挑放得下全部任務的刻度；畫面外的色條在可見範圍邊緣顯示「→ 日期」「← 日期」（點一下捲過去）；進甘特時收起左欄、回時間軸再打開；沒有任務時顯示空白狀態卡；格線鋪滿；底層時間軸設 inert","layer":"shell","anchors":[{"when":"editor","selector":"#fit"},{"when":"editor","selector":".af2-cmdbar [data-cmd=\"explorer\"]"},{"when":"editor","selector":"#view"}]},{"file":"58-schedule-gantt-edit.js","id":"GT3","title":"甘特檢視可直接編輯：拖曳色條移動日期、拖左右邊緣改開始／結束、拖 ◆ 改截止日、在未設日期的列點一下設定日期（5 天）；←／→ 移動一天、Shift＋←／→ 改結束日、↑／↓ 選上下一個任務；每次一個復原步驟、Esc 取消拖曳；不推後後續任務","layer":"shell","anchors":[{"when":"editor","selector":"#view"}]},{"file":"59-schedule-start-view.js","id":"GT4","title":"建立專案時程時選擇起始檢視：起始畫面「範本／空白設計」旁加「起始檢視：時間軸｜甘特」（選甘特時預覽改成甘特圖），新增設計對話框加「起始檢視」；建立後就以該檢視開啟，之後隨時切換","layer":"shell","anchors":[{"when":"start","selector":".af2-start-form .af2-step > .af2-seg"},{"when":"start","selector":".af2-board .af2-board-stage"}]},{"file":"59b-schedule-gantt-export.js","id":"GT5","title":"甘特檢視時匯出甘特圖：匯出與預覽（PNG／SVG）、複製圖片都輸出甘特圖（標題、任務名稱欄、月份與週、色條、依賴箭頭、里程碑），刻度依目前的日／週／月／季；色條左緣與列標是分支色，圖下有狀態與分支圖例（CR2）；時間軸檢視照舊","layer":"engine","anchors":[]},{"file":"59c-schedule-inspector.js","id":"SD1","title":"專案時程的任務屬性整理：順序改為名稱→進度（狀態、類型）→時間→任務說明→前後關係，位置與對齊、刪除在底；狀態／類型／工期的標籤改到上方；第一區不再重複「任務」標題；換選另一個任務時面板回到頂端","layer":"shell","anchors":[{"when":"selected","selector":"#inspector"}]},{"file":"59d-schedule-milestone.js","id":"SD2","title":"專案時程的里程碑只有一種：時間區的「◆ 標為里程碑（取結束日）」勾選（SD7，取代 SD2 的類型分段），隱藏舊的「未設定／截止日期／日期區間」；舊檔的截止日期任務是單日里程碑，只有一個「里程碑日期」","layer":"shell","anchors":[{"when":"selected","selector":"#inspector"}]},{"file":"59e-schedule-stream.js","id":"SD3","title":"工作流成為任務屬性：任務名稱下方「工作流 ● 名稱」可改名（存在該分支第一個任務），分支可選色並套用到後續任務；名稱用在甘特分組、匯出圖例與時間軸起點","layer":"shell","anchors":[{"when":"selected","selector":"#inspector"}]},{"file":"59f-schedule-key-dates.js","id":"KD1","title":"時程的關鍵日期（客戶 Gate、送件、出貨、展覽…）：與任務分開存在設計（keyDates／keyDateCats，存檔、開檔、復原都保留），時間軸畫貫穿的標記線、標籤在卡片上方錯開、不佔列；甘特最上方一列「關鍵日期」；匯出帶標記與類別圖例","layer":"engine","anchors":[]},{"file":"59g-schedule-key-date-edit.js","id":"KD2","title":"關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在甘特日期列雙擊新增；點選標記開啟專屬屬性（名稱、日期 ±1 天、類別、狀態、範圍、刪除）；在時間軸與甘特拖曳 ◆ 改日期（即時提示、Esc 取消、一次一個復原步驟）；Del 刪除、Esc 取消選取","layer":"shell","anchors":[{"when":"editor","selector":".af2-cmdbar [data-cmd=\"text\"]"}]},{"file":"59h-schedule-key-date-links.js","id":"KD3","title":"關鍵日期與任務的關係：任務在某個關鍵日期當天仍在進行（越過 Gate）時列入「需注意」、該關鍵日期標籤加紅框、屬性列出受影響的任務（只提醒、不阻擋）；總覽加「關鍵日期」一節（倒數、依類別顯示／隱藏）；左欄清單加「關鍵日期」組","layer":"shell","anchors":[{"when":"editor","selector":"#inspector"}]},{"file":"59i-schedule-events.js","id":"KD4","title":"事件時程檢視：「時間軸｜甘特｜事件」的事件檢視依類別分泳道畫關鍵日期，標籤上下錯開、太近的合併成「+N」（滑過列出全部），已過且完成淡化、已過未完成標紅、14 天內加粗；可切換成清單、匯出 CSV 與圖片；沒有關鍵日期時可「載入範例事件」","layer":"shell","anchors":[{"when":"editor","selector":"#view"}]},{"file":"59j-schedule-key-date-moved.js","id":"KD5","title":"關鍵日期延期紀錄：狀態「已延期」保留原日期，原日期畫空心 ◆、箭頭指到新日期（時間軸、甘特、事件與匯出都有，圖例註明）；屬性顯示原日期與延後天數、可改回原日期；總覽加「未來 14 天」（關鍵日期與里程碑）","layer":"shell","anchors":[{"when":"editor","selector":"#inspector"}]},{"file":"59k-schedule-key-date-cats.js","id":"KD6","title":"關鍵日期類別：預設改為客戶、生產、出貨、正式驗證；「關鍵日期類別」視窗可新增類別（名稱＋顏色，8 色或自訂）、改名、改色、刪除沒有使用的類別；從關鍵日期屬性、總覽與事件檢視開啟","layer":"shell","anchors":[{"when":"editor","selector":"#inspector"}]},{"file":"60-multi-select.js","id":"N9a","title":"多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7）","layer":"engine","anchors":[]},{"file":"61-multi-move.js","id":"N9b","title":"多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10）","layer":"engine","anchors":[]},{"file":"62-align.js","id":"N10","title":"多選方塊的對齊與平均分配","layer":"engine","anchors":[]},{"file":"63-multi-head.js","id":"S1","title":"多選時，屬性面板標題顯示「多選／已選取 N 個方塊」而不是「未選取」","layer":"shell","anchors":[{"when":"editor","selector":".af2-insp-head .af2-insp-title"}]},{"file":"64-keyboard-canvas.js","id":"AU4","title":"不用滑鼠也能操作圖面：左側清單列出線路、清單重建後焦點留在同一項、選取與移動用螢幕報讀唸出","layer":"engine","anchors":[]},{"file":"66-metric-units.js","id":"FB7u","title":"方塊標註數值欄接受單位：3.3V、500mA、1.2W、90%、-5 V（原本是數字欄，打單位會被清空）；逗號是千分位（CR8）；不收 M（CR11）；收希臘字母 μ（CR12）","layer":"engine","anchors":[]},{"file":"67-hit-areas.js","id":"FB7h","title":"接點與方塊縮放把手的點擊範圍在螢幕上至少 16 px（縮小畫面時不再難點）","layer":"engine","anchors":[]},{"file":"68-pin-order.js","id":"FB5o","title":"接腳排序：屬性面板拖曳接腳列，或 Alt＋↑↓ 移動選取的接腳（同一邊內換位置；鎖定的接腳不動；一次復原）","layer":"engine","anchors":[]},{"file":"70-wire-legend.js","id":"AD1c","title":"畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈）","layer":"engine","anchors":[]},{"file":"71-view-emphasis.js","id":"AD2","title":"兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視；「同時顯示電源與功能」開啟時都不淡化、數值都顯示（VB1）","layer":"engine","anchors":[]},{"file":"72-new-block-name.js","id":"AD4","title":"新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字）；用 A 快捷鍵連續新增時不搶焦點","layer":"engine","anchors":[]},{"file":"73-power-first.js","id":"AD7","title":"電源檢視選取方塊時，屬性面板的「電源設定」排在最上方","layer":"shell","anchors":[{"when":"selected","selector":"#inspector > .af2-arranged-mark"},{"when":"selected","selector":"#inspector > details"}]},{"file":"74-export-legend.js","id":"AD8","title":"匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇）","layer":"engine","anchors":[]},{"file":"75-vertical-text.js","id":"E1","title":"方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI","layer":"engine","anchors":[]},{"file":"76-parts-scroll.js","id":"E7","title":"元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方","layer":"shell","anchors":[{"when":"editor","selector":"[data-cmd=\"parts\"]"}]},{"file":"77-wire-kind-colors.js","id":"W1","title":"統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線","layer":"engine","anchors":[]},{"file":"78-wire-multi.js","id":"W2","title":"多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有","layer":"engine","anchors":[]},{"file":"79-svg-fonts.js","id":"AU5","title":"SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同；AU14：下載的 SVG 有 <title>（專案 - 設計）","layer":"engine","anchors":[]},{"file":"80-gamma-tuner.js","id":"T1","title":"小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC）","layer":"shell","anchors":[{"when":"start","selector":".af2-tools-home .af2-tool-tile"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}],"embeds":["legacy/tools/gamma-tuner.html"]},{"file":"81-tips-compact.js","id":"U2","title":"首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉","layer":"shell","anchors":[{"when":"tips","selector":".af2-tips"},{"when":"tips","selector":".af2-tips-head"}]},{"file":"81b-tips-place.js","id":"CQ4","title":"首次提示卡不蓋住方塊：放在畫布左下、右上或右下（縮放控制上方）中沒有遮到圖的位置；三處都會遮到時直接收成「操作提示」小按鈕","layer":"shell","anchors":[{"when":"tips","selector":".af2-tips"}]},{"file":"82-type-scale.js","id":"U9","title":"殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題","layer":"shell","anchors":[{"when":"editor","selector":".af2-ver"},{"when":"editor","selector":".af2-insp-kind"},{"when":"editor","selector":".af2-insp-hint"},{"when":"selected","selector":".af2-insp-name"},{"when":"selected","selector":".af2-sb-btn.has-label"}]},{"file":"83-selbar-swatches.js","id":"U6","title":"浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍 24 px（AU12：以置中的 ::after 計，不受外框粗細影響）","layer":"shell","anchors":[{"when":"selected","selector":".af2-sb-swatches"},{"when":"selected","selector":".af2-sb-sw"}]},{"file":"83b-selbar-wire-trim.js","id":"CQ1","title":"線路的浮動選取列拿掉讀錯欄位的「線型」與「箭頭」按鈕（粗細、樣式、箭頭只在右側面板設定）","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"}]},{"file":"83c-selbar-wire-colour.js","id":"CQ2","title":"線路的浮動選取列：9 個顏色點收成一顆「線路顏色」按鈕，點開才顯示色盤","layer":"shell","anchors":[{"when":"selected","selector":".af2-selbar"},{"when":"selected","selector":".af2-sb-swatches"}]},{"file":"84-narrow-window.js","id":"AU8","title":"窄視窗：支援 1024 px 以上；更窄時狀態列提示「建議至少 1024 px」，720 px 以下應用列縮減，儲存／開啟／匯出不被擠出畫面","layer":"shell","anchors":[{"when":"editor","selector":".af2-appbar .af2-actions"},{"when":"editor","selector":".af2-appbar .af2-crumbs"},{"when":"editor","selector":".af2-status"}]},{"file":"85-slide-frame.js","id":"SF1","title":"投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」","layer":"engine","anchors":[]},{"file":"86-compact-arrange.js","id":"SF9","title":"緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟）","layer":"engine","anchors":[]},{"file":"87-block-pins.js","id":"BD3","title":"方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟）","layer":"engine","anchors":[]},{"file":"88-slide-export-guard.js","id":"FB2","title":"實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉）；整張圖用同尺寸頁面或原始大小（CR14）","layer":"engine","anchors":[]},{"file":"89-toolbox.js","id":"TB1","title":"Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）","layer":"shell","anchors":[{"when":"start","selector":".af2-tools-home .af2-tool-tile"},{"when":"start","selector":".af2-start-top .af2-tool-entry"}],"embeds":["legacy/tools/pcb-trace-width.html","legacy/tools/resistor-divider.html","legacy/tools/unit-converter.html","legacy/tools/delay-softstart.html"]},{"file":"90-lcd-module.js","id":"LM1","title":"LCD 模組（常用方塊）：面板外框、有效區與對角尺寸、可編輯名稱與副標題、尺寸、直式／橫式、R 旋轉、等比例縮放；存檔 afLcd","layer":"engine","anchors":[]},{"file":"91-lcd-drivers.js","id":"LM2","title":"LCD 模組驅動 IC 1–3 顆（位置、名稱 TDDI／DDI／Source IC）＋每顆 IC 的 FPC 與連接器（預設腳位 VDD／AVDD／AVEE／VGH／VGL／LVDS，只顯示已接線，連接器錯開不重疊）","layer":"engine","anchors":[]},{"file":"92-lcd-fpc-lvds.js","id":"LM3","title":"LCD 模組：合併一條 FPC（電源共用、LVDS 依 IC 編號）、LVDS 2 Port（Odd／Even）、Cascade SYNC 連線","layer":"engine","anchors":[]},{"file":"93-lcd-backlight.js","id":"LM4","title":"LCD 模組背光：無／直下式（LED Driver 在模組內，BLU 連接器 VIN／EN／PWM）／側入式（外部 Driver，LED+／LED−）；疊層錯位、燈板評估、BLU 腳位可新增改名設類型","layer":"engine","anchors":[]},{"file":"94-lcd-drag.js","id":"LM9b","title":"LCD 模組的連接器可沿玻璃邊拖曳（預設對齊 IC，可還原對齊）；背光模塊可拖到任一非 IC 邊（LM12b）","layer":"engine","anchors":[]},{"file":"95-lcd-cn-names.js","id":"LM9d","title":"LCD 模組連接器名稱可編輯（CN1、CN2、CN3・BLU 的 CN# 部分，例如改成 TDDI1_CN 對應 IC）","layer":"engine","anchors":[]},{"file":"96-lcd-summary.js","id":"LM5","title":"LCD 模組背光：模塊上的摘要（型式・區數、LED Driver、串並與顆數、電壓電流功耗）與展開說明卡（串並圖例＋文字，不逐顆畫）","layer":"engine","anchors":[]},{"file":"97-lcd-goa.js","id":"LM6","title":"LCD 模組 GOA：在與 IC 邊垂直的玻璃邊畫淡紫色斜線帶並標「GOA」，可選無／單側／雙側（示意，不能接線）","layer":"engine","anchors":[]},{"file":"98-lcd-head.js","id":"LM10","title":"選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」","layer":"shell","anchors":[{"when":"selected","selector":".af2-insp-head .af2-insp-kind"}]},{"file":"99-lcd-panel.js","id":"LM12c","title":"LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方","layer":"engine","anchors":[]}];
 window.afPatches={list:()=>afPatchList.map(p=>({...p,anchors:p.anchors.map(a=>({...a}))})),missing:(when)=>afPatchList.flatMap(p=>p.anchors.filter(a=>(!when||a.when===when)&&!document.querySelector(a.selector)).map(a=>({patch:p.id,...a})))};
 // ── 00-core.js ──
 /**
@@ -12696,7 +12696,7 @@ function gtChart(opts = {}) {
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
   const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0, colorOf = new Map(groups.map(g => [g.lane, g.color]));
   const used = { status: new Set(), mile: false, bad: false, late: false, kd: kdShown().length > 0 };   // CR2: what the export legend lists
-  if (used.kd) { layout.push({ kd: true, y }); y += KD_ROW; }   // KD1: the key-date row on top
+  if (used.kd) { const plan = kdGanttPlan(X, dw, W); layout.push({ kd: true, y, h: plan.h, plan }); y += plan.h; }   // KD1: the key-date row on top (KD7: one or two levels)
   for (const g of groups) {
     const closed = shut.has(g.lane);
     layout.push({ g, y, closed }); y += GH;
@@ -12741,7 +12741,7 @@ function gtChart(opts = {}) {
     else if (opts.zoom === 'day') g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#F0F3F7"/>`;
   }
   for (const r of layout) g += r.kd ? '' : r.g ? `<rect x="0" y="${r.y}" width="${W}" height="${GH}" fill="#EEF2F7"/>` : `<line x1="0" x2="${W}" y1="${r.y + RH}" y2="${r.y + RH}" stroke="#EEF1F5"/>`;
-  if (used.kd) g += gtKdBody(layout.find(r => r.kd).y, X, dw, H, W);   // KD1: behind the arrows and bars
+  if (used.kd) g += gtKdBody(layout.find(r => r.kd), H, W);   // KD1: behind the arrows and bars
   // dependency arrows (behind the bars)
   const issuesOf = n => { try { return window.afScheduleIssues?.(n) || []; } catch (e) { return []; } };
   for (const e of model.edges) {
@@ -12805,7 +12805,7 @@ function gtDraw() {
   if (selN && selN.graphLane && st?.collapsed.includes(selN.graphLane)) { gtToggleLane(selN.graphLane); return; }
   const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, minW: (box.clientWidth || 900) - NAMES - 2, lock: GT.lock });
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
-  const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${KD_ROW}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
+  const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${r.h}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
@@ -13547,7 +13547,7 @@ function afGanttSvg(transparent = false) {
   let names = `<text x="${M + 12}" y="${TOP + c.HH - 14}" font-size="12" font-weight="600" fill="#4F6175">${tr('任務', 'Task')}</text>`;
   for (const r of c.layout) {
     const y = TOP + c.HH + r.y;
-    if (r.kd) { names += `<rect x="${M}" y="${y}" width="${NW}" height="${KD_ROW}" fill="#F7F4EE"/><text x="${M + 12}" y="${y + 19}" font-size="12" font-weight="600" fill="#4F6175">${tr('關鍵日期', 'Key dates')}</text>`; continue; }   // KD1
+    if (r.kd) { names += `<rect x="${M}" y="${y}" width="${NW}" height="${r.h}" fill="#F7F4EE"/><text x="${M + 12}" y="${y + 19}" font-size="12" font-weight="600" fill="#4F6175">${tr('關鍵日期', 'Key dates')}</text>`; continue; }   // KD1
     if (r.g) {
       const sw = r.g.color ? `<rect x="${M + 12}" y="${y + 8}" width="10" height="10" rx="2" fill="${gtEsc(r.g.color)}"/>` : '', tx = M + (r.g.color ? 28 : 12);
       names += `<rect x="${M}" y="${y}" width="${NW}" height="${c.GH}" fill="#EEF2F7"/>${sw}<text x="${tx}" y="${y + 17}" font-size="12" font-weight="600" fill="#4F6175">${gtEsc(gtxFit(r.g.name, NW - (tx - M) - 8 - (r.closed ? 72 : 0)) + (r.closed ? tr('（已收起）', ' (folded)') : ''))}</text>`;   // the name is shortened, never 已收起
@@ -13735,7 +13735,7 @@ function sdStream() {
  * without a predecessor is a work stream of its own (layout L685), so ten separate dates were ten rows. A key date is
  * not a task: a date, a name, a category, a status — kept in model.keyDates beside the tasks (not in nodes), so the
  * layout, the work streams and older files are unchanged; undo, save and copy carry it with the design. Categories:
- * model.keyDateCats, or the default five the user chose (客戶、法規、出貨、內部審查、展覽).
+ * model.keyDateCats, or the defaults (KD6: 客戶、生產、出貨、正式驗證; first 客戶、法規、出貨、內部審查、展覽).
  * Timeline: a dashed line in the category colour through all the cards, ◆ just above them and the name above that, in
  * up to two rows so names do not overlap. The timeline is not to date scale (equal steps, or 依日期比例 with pushed-apart
  * tasks), so a date's x is interpolated between the tasks' start dates and their points on the axis, and extended at
@@ -13743,10 +13743,14 @@ function sdStream() {
  * for folding. Export: the timeline picture (engine L754) adds the group and a category legend and makes room for
  * them; the Gantt legend lists the categories (59b). Adding and editing them on screen is KD2; this item gives
  * window.afKeyDates for that and for tests. */
-const KD_DEFAULT = () => [
-  { id: 'customer', name: tr('客戶', 'Customer'), color: '#2B5C8A' }, { id: 'reg', name: tr('法規', 'Regulatory'), color: '#2E6E62' },
-  { id: 'ship', name: tr('出貨', 'Shipping'), color: '#C7832F' }, { id: 'review', name: tr('內部審查', 'Internal review'), color: '#4F6175' },
-  { id: 'show', name: tr('展覽', 'Trade show'), color: '#6A5A9A' }];
+// KD6 (使用者 2026-12-10): the defaults are 客戶、生產、出貨、正式驗證, and the categories can be added to, renamed and
+// recoloured (59k). A built-in category keeps an empty stored name and is named in the current language; the V2.18.0
+// defaults (法規、內部審查、展覽) stay named, and are listed while a key date still uses them.
+const KD_BUILTIN = {
+  customer: ['客戶', 'Customer', '#2B5C8A'], prod: ['生產', 'Production', '#2E6E62'], ship: ['出貨', 'Shipping', '#C7832F'], verify: ['正式驗證', 'Qualification', '#8E3B6E'],
+  reg: ['法規', 'Regulatory', '#5B6B2E'], review: ['內部審查', 'Internal review', '#4F6175'], show: ['展覽', 'Trade show', '#6A5A9A'] };
+const KD_DEFAULT_IDS = ['customer', 'prod', 'ship', 'verify'];
+const KD_MAX_CATS = 20;
 const KD_STATUS = ['todo', 'done', 'moved'];
 // KD5: a moved date keeps where it was (was): a hollow ◆ there and an arrow to the new date
 const kdWas = k => k.was && k.was !== k.date && kdOk(k.was) ? gtDay(k.was) : null;
@@ -13782,7 +13786,15 @@ const kdList = () => (typeof isSchedule === 'function' && isSchedule() && Array.
 // categories switched off on screen (KD3 overview chips): drawn nowhere, kept in the file
 const KD_HIDDEN = new Set();
 const kdShown = () => kdList().filter(k => !KD_HIDDEN.has(kdCat(k).id));
-const kdCats = () => (Array.isArray(model.keyDateCats) && model.keyDateCats.length ? model.keyDateCats : KD_DEFAULT());
+// the stored list (names as stored), or the defaults plus any older built-in category a key date uses
+function kdCatsRaw() {
+  if (Array.isArray(model.keyDateCats) && model.keyDateCats.length) return model.keyDateCats.map(c => ({ ...c }));
+  const ids = [...KD_DEFAULT_IDS];
+  for (const k of Array.isArray(model.keyDates) ? model.keyDates : []) if (KD_BUILTIN[k.cat] && !ids.includes(k.cat)) ids.push(k.cat);
+  return ids.map(id => ({ id, name: '', color: KD_BUILTIN[id][2] }));
+}
+const kdCatName = c => c.name || (KD_BUILTIN[c.id] ? tr(KD_BUILTIN[c.id][0], KD_BUILTIN[c.id][1]) : tr('（未命名類別）', '(untitled category)'));
+const kdCats = () => kdCatsRaw().map(c => ({ ...c, name: kdCatName(c) }));
 const kdCat = k => kdCats().find(c => c.id === k.cat) || kdCats()[0];
 const kdSpans = () => kdShown().map(k => { const d = gtDay(k.date), w = kdWas(k) ?? d; return [Math.min(d, w), Math.max(d, w)]; });   // KD5: and where a moved date was
 const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
@@ -13858,23 +13870,66 @@ function kdEnsure() {
   new MutationObserver(ms => { if (ms.every(ours)) return; queue(); }).observe(document.body, { childList: true, subtree: true });
   queue();
 }
-// Gantt (57): the top row and the lines
-const KD_ROW = 30;
-function gtKdBody(rowY, X, dw, H, W) {
-  const ks = kdShown();
-  if (!ks.length) return '';
-  const items = ks.map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
-  let s = `<rect x="0" y="${rowY}" width="${W}" height="${KD_ROW}" fill="#F7F4EE"/>`;
-  items.forEach((it, i) => {
-    const next = items[i + 1], room = (next ? next.x - it.x : W - it.x) - 16, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
+// Gantt (57): the top row and the lines. KD7 (使用者 2026-12-10, 做法 C; then 三層、最多 5 個字): dates a few days
+// apart used to hide the earlier name (it was drawn only with room before the next marker). A name shows at most five
+// characters (a letter, digit or space counts as half: 「客戶 Gate…」), the rest as 「…」 with the full name in the
+// tooltip. Each date goes on the first of three levels where its ◆ clears the name before it; with none, it joins the
+// nearest group: every ◆ stays on its own date, the group is named after its last date, right after that ◆, and a
+// 「+N」 chip stands for the others (its tooltip lists them, pressing it selects the earliest; the list on the left
+// lists them all). The row is as many levels tall as are used. The export draws the same plan (59b).
+const KD_ROW = 30, KD_LEVEL = 22, KD_LEVELS = 3, KD_NAME = 5;
+const kdChipW = n => kdMeasure('+' + n) + 14;
+// at most five characters wide: CJK and other full-width characters count 1, the rest 0.5
+function kdShortName(t) {
+  let w = 0, out = '';
+  for (const ch of t) { w += /[\u2E80-\uFFFF]/.test(ch) && !/[\uFF61-\uFF9F]/.test(ch) ? 1 : 0.5; if (w > KD_NAME) return out.trimEnd() + '…'; out += ch; }
+  return out;
+}
+// shorten with the same measure the plan used (only at the right edge of the chart)
+const kdFitText = (t, px) => { if (kdMeasure(t) <= px) return t; const c = [...t]; while (c.length && kdMeasure(c.join('') + '…') > px) c.pop(); return c.join('') + '…'; };
+function kdGanttPlan(X, dw, W) {
+  const items = kdShown().map(k => { const t = k.title || tr('（未命名）', '(untitled)'); return { k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t, disp: kdShortName(t), more: [] }; })
+    .sort((a, b) => a.x - b.x || a.k.date.localeCompare(b.k.date));
+  const LV = [...Array(KD_LEVELS).keys()], last = LV.map(() => null), chip = o => o.more.length ? 6 + kdChipW(o.more.length) : 0;
+  const end = o => o ? o.lx + o.lw + chip(o) : -1e9, fit = o => { o.lw = Math.max(0, Math.min(o.full, W - o.lx - chip(o) - 4)); };
+  for (const it of items) {
+    it.lx = it.x + 11; it.full = kdMeasure(it.disp) + 8; it.name = it; fit(it);
+    const lv = LV.find(l => end(last[l]) + 6 <= it.x - 9);
+    if (lv !== undefined) { it.level = lv; last[lv] = it; continue; }
+    // the group whose last ◆ is nearest
+    const tail = o => o.more.length ? o.more[o.more.length - 1].x : o.x, l = LV.reduce((a, k) => tail(last[k]) > tail(last[a]) ? k : a, 0);
+    // join the nearest group: the group is named after its last date, right after that ◆; 「+N」 stands for the others
+    const o = last[l];
+    it.level = l; it.owner = o; o.more.push(it);
+    o.name = it; o.full = it.full;
+    o.lx = Math.max(o.lx, it.x + 11); fit(o);
+  }
+  return { items, h: KD_ROW + KD_LEVEL * Math.max(0, ...items.map(i => i.level)) };
+}
+function gtKdBody(r, H, W) {
+  const p = r.plan, rowY = r.y;
+  if (!p || !p.items.length) return '';
+  let s = `<rect x="0" y="${rowY}" width="${W}" height="${p.h}" fill="#F7F4EE"/>`, labels = '';
+  for (const it of p.items) {
+    const cy = rowY + 15 + it.level * KD_LEVEL, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
     s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
-      + `<line x1="${it.x}" x2="${it.x}" y1="${rowY + KD_ROW / 2}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
-      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, rowY + 15, col))   // KD5
-      + `<path d="M${it.x} ${rowY + 8}L${it.x + 7} ${rowY + 15}L${it.x} ${rowY + 22}L${it.x - 7} ${rowY + 15}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>`
-      + (room > 24 && kdHits(it.k).length ? `<rect x="${it.x + 8}" y="${rowY + 6}" width="${Math.min(room, kdMeasure(it.t) + 8)}" height="18" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')   // KD3
-      + (room > 24 ? `<text x="${it.x + 11}" y="${rowY + 19}" ${GT_TXT.lab}>${gtEsc(gtxFit(it.t, room))}</text>` : '') + '</g>';
-  });
-  return s;
+      + `<line x1="${it.x}" x2="${it.x}" y1="${cy}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
+      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, cy, col))   // KD5
+      + `<path d="M${it.x} ${cy - 7}L${it.x + 7} ${cy}L${it.x} ${cy + 7}L${it.x - 7} ${cy}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/></g>`;
+    if (it.owner || it.lw < 20) continue;
+    // the name (and the chip) on top of every line, on the row colour; the name selects its date, 「+N」 the earliest
+    const group = [it, ...it.more], nm = it.name, others = group.filter(x => x !== nm), ty = cy + 4, nh = kdHits(nm.k).length;
+    labels += `<g class="v2f-gt-kdlab" data-kd="${gtEsc(nm.k.id)}"${nm.k.status === 'done' ? ' opacity="0.5"' : ''}><title>${gtEsc(kdTitleOf(nm.k, nm.t, nm.c))}</title>`
+      + `<rect x="${it.lx - 3}" y="${cy - 9}" width="${it.lw}" height="18" rx="4" fill="${nh ? '#ffffff' : '#F7F4EE'}"${nh ? ' stroke="#B8321F" stroke-width="1.5"' : ''}/>`   // KD3: red frame
+      + `<text x="${it.lx}" y="${ty}" ${GT_TXT.lab}>${gtEsc(kdFitText(nm.disp, it.lw - 8))}</text></g>`;
+    if (others.length) {
+      const cx = it.lx + it.lw + 3, cw = kdChipW(others.length), mh = others.some(x => kdHits(x.k).length);
+      labels += `<g class="v2f-gt-kdlab v2f-gt-kdmore" data-kd="${gtEsc(group[0].k.id)}"><title>${gtEsc(others.map(x => kdTitleOf(x.k, x.t, x.c)).join('\n'))}</title>`
+        + `<rect x="${cx}" y="${cy - 9}" width="${cw}" height="18" rx="9" fill="#ffffff" stroke="${mh ? '#B8321F' : '#9AA8B6'}" stroke-width="${mh ? 1.5 : 1}"/>`
+        + `<text x="${cx + cw / 2}" y="${ty}" text-anchor="middle" font-size="12" font-weight="600" fill="#33414F">+${others.length}</text></g>`;
+    }
+  }
+  return s + labels;
 }
 function kdAdd(o = {}) {
   if (!isSchedule() || !kdOk(o.date)) return null;
@@ -13892,6 +13947,46 @@ function kdUpdate(id, patch) {
   render(); commit();
   return true;
 }
+// categories (KD6): every change is one undo step; the list is stored from the first change on
+function kdCatsSet(list, keyDates) {
+  model.keyDateCats = kdCatsClean(list);
+  if (keyDates) model.keyDates = keyDates;
+  render(); commit();
+}
+const kdCatUsed = id => (model.keyDates || []).filter(k => k.cat === id).length;
+function kdCatAdd(o = {}, forKey = null) {
+  const list = kdCatsRaw();
+  if (list.length >= KD_MAX_CATS || !kdHex(o.color)) return null;
+  const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  list.push({ id, name: String(o.name ?? '').trim().slice(0, 20) || tr('新類別', 'New category'), color: o.color.toLowerCase() });
+  // added from a key date's panel: that key date takes the new category in the same step
+  kdCatsSet(list, forKey ? (model.keyDates || []).map(k => k.id === forKey ? { ...k, cat: id } : k) : null);
+  return id;
+}
+function kdCatUpdate(id, patch) {
+  const list = kdCatsRaw(), c = list.find(x => x.id === id);
+  if (!c) return false;
+  const next = { name: c.name, color: c.color };
+  if (patch.color !== undefined && kdHex(patch.color)) next.color = patch.color.toLowerCase();
+  if (patch.name !== undefined) {
+    let n = String(patch.name).trim().slice(0, 20);
+    if (KD_BUILTIN[id] && n === kdCatName({ id, name: '' })) n = '';   // back to the built-in name (and its translation)
+    if (!n && !KD_BUILTIN[id]) n = c.name;                              // a category of its own keeps a name
+    next.name = n;
+  }
+  if (next.name === c.name && next.color.toLowerCase() === c.color.toLowerCase()) return false;
+  Object.assign(c, next);
+  kdCatsSet(list);
+  return true;
+}
+// only a category no key date uses, and never the last one
+function kdCatRemove(id) {
+  const list = kdCatsRaw();
+  if (list.length < 2 || kdCatUsed(id) || !list.some(c => c.id === id)) return false;
+  KD_HIDDEN.delete(id);
+  kdCatsSet(list.filter(c => c.id !== id));
+  return true;
+}
 function kdRemove(id) {
   const before = (model.keyDates || []).length;
   model.keyDates = (model.keyDates || []).filter(k => k.id !== id);
@@ -13902,7 +13997,7 @@ function kdRemove(id) {
 }
 window.afKeyDates = {
   list: () => kdList().map(k => ({ ...k })), cats: () => kdCats().map(c => ({ ...c })),
-  add: kdAdd, update: kdUpdate, remove: kdRemove,
+  add: kdAdd, update: kdUpdate, remove: kdRemove, addCat: kdCatAdd, updateCat: kdCatUpdate, removeCat: kdCatRemove,
   svg: legend => kdTimelineSvg(!!legend)?.g || null, bounds: legend => kdTimelineSvg(!!legend)?.box || null,
 };
 // ── 59g-schedule-key-date-edit.js ──
@@ -13943,7 +14038,7 @@ function kdSelect(id, focusName = false) {
   if (KDE.sel && focusName) requestAnimationFrame(() => { const i = document.querySelector('#inspector .v2f-kd-panel input[name="kdTitle"]'); if (i) { i.focus(); i.select(); } });
 }
 function kdMarkSel() {
-  for (const el of document.querySelectorAll('.v2f-kd-item, .v2f-gt-kd, .v2f-ev-kd, .v2f-ev-list tr[data-kd]')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
+  for (const el of document.querySelectorAll('.v2f-kd-item, .v2f-gt-kd, .v2f-gt-kdlab, .v2f-ev-kd, .v2f-ev-list tr[data-kd]')) el.classList.toggle('sel', el.dataset.kd === KDE.sel);
 }
 // the properties panel of the selected key date, in place of the overview
 function kdPanel() {
@@ -13964,7 +14059,7 @@ function kdPanel() {
   p.innerHTML = `<div class="v2f-kd-head"><div><span>${tr('關鍵日期', 'Key date')}</span><strong>${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</strong></div><button type="button" class="v2f-kd-x" data-act="close" aria-label="${tr('取消選取', 'Deselect')}">✕</button></div>`
     + `<label class="v2f-kd-f"><span>${tr('名稱', 'Name')}</span><input name="kdTitle" maxlength="60" value="${gtEsc(k.title)}"></label>`
     + `<div class="v2f-kd-f"><span>${tr('日期', 'Date')}</span><div class="v2f-kd-date"><button type="button" data-act="prev" aria-label="${tr('提前一天', 'One day earlier')}">−1</button><input type="date" name="kdDate" aria-label="${tr('日期', 'Date')}" value="${k.date}"><button type="button" data-act="next" aria-label="${tr('延後一天', 'One day later')}">+1</button></div><small>${gtEsc(left)}</small></div>`
-    + `<div class="v2f-kd-f"><span>${tr('類別', 'Category')}</span><div class="v2f-kd-cats" role="radiogroup" aria-label="${tr('類別', 'Category')}">${kdCats().map(c => `<button type="button" role="radio" data-cat="${gtEsc(c.id)}" aria-checked="${kdCat(k).id === c.id}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}</div></div>`
+    + `<div class="v2f-kd-f"><span>${tr('類別', 'Category')}</span><div class="v2f-kd-cats" role="radiogroup" aria-label="${tr('類別', 'Category')}">${kdCats().map(c => `<button type="button" role="radio" data-cat="${gtEsc(c.id)}" aria-checked="${kdCat(k).id === c.id}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}<button type="button" class="v2f-kd-catadd" data-act="cats" aria-haspopup="dialog">${tr('＋ 新增／編輯類別', '+ Add or edit categories')}</button></div></div>`
     + `<div class="v2f-kd-f"><span>${tr('狀態', 'Status')}</span>${seg(tr('狀態', 'Status'), k.status, kdStatusOptions())}</div>`
     + `<label class="v2f-kd-f"><span>${tr('範圍', 'Applies to')}</span><select name="kdScope"><option value="all"${k.scope === 'all' ? ' selected' : ''}>${tr('整張時程', 'The whole schedule')}</option>${lanes.map(h => { const s = window.afStreamOf?.(h); return `<option value="${gtEsc(h.id)}"${k.scope === h.id ? ' selected' : ''}>${gtEsc(tr('只在工作流：', 'Only the work stream: ') + (s?.name || s?.auto || h.title))}</option>`; }).join('')}</select></label>`
     + `<div class="v2f-kd-extra"></div>`
@@ -14008,7 +14103,7 @@ function kdToolbar() {
   if (!b) return;
   const sched = typeof isSchedule === 'function' && isSchedule() && !document.querySelector('#startScreen:not([hidden])');
   if (b.hidden !== !sched) b.hidden = !sched;
-  const label = tr('新增關鍵日期', 'Add key date'), tip = tr('新增關鍵日期（K）：客戶 Gate、送件、出貨、展覽…', 'Add a key date (K): a customer gate, a submission, a shipment, a show…');
+  const label = tr('新增關鍵日期', 'Add key date'), tip = tr('新增關鍵日期（K）：客戶 Gate、生產、出貨、正式驗證…', 'Add a key date (K): a customer gate, production, a shipment, a qualification…');
   const sp = b.querySelector('.lbl'); if (sp.textContent !== label) sp.textContent = label;
   if (b.dataset.tip !== tip) b.dataset.tip = tip;
 }
@@ -14051,12 +14146,12 @@ function kdTip(text, x, y) {
 }
 window.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
-  const el = e.target.closest?.('#edges .v2f-kd-item, #view > .v2f-gantt .v2f-gt-kd');
-  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd]')) kdSelect(null); return; }
+  const el = e.target.closest?.('#edges .v2f-kd-item, #view > .v2f-gantt .v2f-gt-kd, #view > .v2f-gantt .v2f-gt-kdlab');
+  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd], #v2fKdCats')) kdSelect(null); return; }
   const k = kdFind(el.dataset.kd);
   if (!k) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  KDE.drag = { id: k.id, from: k.date, x0: e.clientX, moved: false, gantt: el.classList.contains('v2f-gt-kd') };
+  KDE.drag = { id: k.id, from: k.date, x0: e.clientX, moved: false, gantt: !el.classList.contains('v2f-kd-item') };
   kdSelect(k.id);
 }, true);
 window.addEventListener('pointermove', e => {
@@ -14107,7 +14202,7 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 .v2f-kd-del{margin:4px 0 0!important;width:100%!important;background:transparent!important;border:1px solid #E3C4C0!important;color:#A33A32!important}
 #edges .v2f-kd-item{cursor:ew-resize}#edges .v2f-kd-item path,#edges .v2f-kd-item text{pointer-events:visiblePainted}#edges .v2f-kd-item .v2f-kd-hit{pointer-events:stroke}
 #edges .v2f-kd-item.sel path,#view>.v2f-gantt .v2f-gt-kd.sel path{stroke:#14202C;stroke-width:2.5}
-#view>.v2f-gantt .v2f-gt-kd{cursor:ew-resize}
+#view>.v2f-gantt :is(.v2f-gt-kd,.v2f-gt-kdlab){cursor:ew-resize}#view>.v2f-gantt .v2f-gt-kdlab.sel text{font-weight:700}
 .v2f-kd-tip{position:fixed;z-index:4000;pointer-events:none;background:#14202C;color:#fff;font:500 12px var(--af-ui,system-ui);padding:4px 8px;border-radius:6px;white-space:nowrap}`;
   document.head.append(css);
 }
@@ -14174,7 +14269,7 @@ function kdOverview() {
   sec.className = 'v2f-kd-ov'; sec.dataset.sig = sig;
   const cats = [...new Map(all.map(k => [kdCat(k).id, kdCat(k)])).values()], shown = all.filter(k => !KD_HIDDEN.has(kdCat(k).id)).sort((a, b) => a.date.localeCompare(b.date));
   sec.innerHTML = `<p class="af15-sub">${tr('關鍵日期', 'Key dates')} · ${all.length}</p>`
-    + `<div class="v2f-kd-chips" role="group" aria-label="${tr('顯示的類別', 'Categories shown')}">${cats.map(c => `<button type="button" data-cat="${gtEsc(c.id)}" aria-pressed="${!KD_HIDDEN.has(c.id)}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}</div>`
+    + `<div class="v2f-kd-chips" role="group" aria-label="${tr('顯示的類別', 'Categories shown')}">${cats.map(c => `<button type="button" data-cat="${gtEsc(c.id)}" aria-pressed="${!KD_HIDDEN.has(c.id)}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}<button type="button" class="v2f-kd-catman" data-act="cats" aria-haspopup="dialog">${tr('管理類別', 'Categories…')}</button></div>`
     + `<div class="af16-list">${shown.map(k => `<button type="button" data-kd="${gtEsc(k.id)}" class="${k.status === 'done' ? 'done' : ''}"><span><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${k.date.replace(/-/g, '/')} · ${kdLeft(k)}${kdHits(k).length ? tr(' · ' + kdHits(k).length + ' 個任務越過', ' · ' + kdHits(k).length + ' tasks run across') : ''}</small></button>`).join('')}</div>`;
   const warn = [...ov.querySelectorAll(':scope > .af15-sub')].find(p => /^(需注意|Needs attention)/.test(p.textContent.trim()));
   if (warn) warn.before(sec); else ov.append(sec);
@@ -14281,9 +14376,11 @@ function evCsv() {
 const evFile = () => ([projectMeta?.name, currentDesign()?.name].filter(Boolean).join(' - ') || tr('事件時程', 'Event schedule')).replace(/[\\/:*?"<>|]/g, '_').slice(0, 100);
 function evSample() {
   const t = gtToday(), add = (n, title, en, cat, st = 'todo') => ({ id: 'k' + t.toString(36) + n, title: tr(title, en), date: kdIso(t + n), cat, status: st, was: null, scope: 'all' });
-  model.keyDates = [...(model.keyDates || []), ...kdClean([add(-12, '客戶 Kickoff', 'Customer kickoff', 'customer', 'done'), add(6, '法規預審', 'Regulatory pre-check', 'reg'), add(13, '內部設計審查', 'Internal design review', 'review'),
-    add(20, '樣品 A 寄出', 'Sample A ships', 'ship'), add(21, '樣品 B 寄出', 'Sample B ships', 'ship'), add(34, '客戶 Gate 2', 'Customer gate 2', 'customer'), add(48, '認證送件', 'Certification submitted', 'reg'),
-    add(62, 'Touch Taiwan 展覽', 'Touch Taiwan show', 'show'), add(76, '試產品出貨', 'Pilot units ship', 'ship'), add(90, '客戶 Gate 3', 'Customer gate 3', 'customer')])];
+  model.keyDates = [...(model.keyDates || []), ...kdClean([add(-12, '客戶 Kickoff', 'Customer kickoff', 'customer', 'done'), add(6, '試產開始', 'Pilot run starts', 'prod'), add(13, '正式驗證送樣', 'Qualification samples sent', 'verify'),
+    add(20, '樣品 A 寄出', 'Sample A ships', 'ship'), add(21, '樣品 B 寄出', 'Sample B ships', 'ship'), add(34, '客戶 Gate 2', 'Customer gate 2', 'customer'), add(48, '可靠度驗證完成', 'Reliability qualification done', 'verify'),
+    add(62, '量產開始', 'Mass production starts', 'prod'), add(76, '量產品出貨', 'First production units ship', 'ship'), add(90, '客戶 Gate 3', 'Customer gate 3', 'customer')])];
+  // KD6: a schedule with categories of its own gets the built-in ones the sample uses
+  if (Array.isArray(model.keyDateCats) && model.keyDateCats.length) for (const id of KD_DEFAULT_IDS) if (!model.keyDateCats.some(c => c.id === id)) model.keyDateCats.push({ id, name: '', color: KD_BUILTIN[id][2] });
   render(); commit();
   notify(tr('已載入範例事件（10 個關鍵日期）；可復原。', 'Sample events loaded (10 key dates); you can undo.'));
 }
@@ -14342,9 +14439,9 @@ function evDraw(force = false) {
   if (!force && box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   const all = kdList(), c = EV.mode === 'chart' ? evChart(W) : null, rows = evRows();
-  const bar = `<div class="v2f-ev-bar"><div class="af2-seg" role="radiogroup" aria-label="${tr('呈現方式', 'Show as')}"><button type="button" role="radio" data-evmode="chart" aria-checked="${EV.mode === 'chart'}">${tr('圖', 'Chart')}</button><button type="button" role="radio" data-evmode="list" aria-checked="${EV.mode === 'list'}">${tr('清單', 'List')}</button></div><span>${tr(all.length + ' 個關鍵日期', all.length + ' key dates')}</span><button type="button" class="af2-tool" data-evact="csv"${rows.length ? '' : ' disabled'}>${tr('匯出 CSV', 'Export CSV')}</button></div>`;
+  const bar = `<div class="v2f-ev-bar"><div class="af2-seg" role="radiogroup" aria-label="${tr('呈現方式', 'Show as')}"><button type="button" role="radio" data-evmode="chart" aria-checked="${EV.mode === 'chart'}">${tr('圖', 'Chart')}</button><button type="button" role="radio" data-evmode="list" aria-checked="${EV.mode === 'list'}">${tr('清單', 'List')}</button></div><span>${tr(all.length + ' 個關鍵日期', all.length + ' key dates')}</span><button type="button" class="af2-tool" data-act="cats" aria-haspopup="dialog">${tr('類別', 'Categories')}</button><button type="button" class="af2-tool" data-evact="csv"${rows.length ? '' : ' disabled'}>${tr('匯出 CSV', 'Export CSV')}</button></div>`;
   let body;
-  if (!all.length) body = `<div class="v2f-ev-empty"><strong>${tr('事件時程還沒有關鍵日期', 'No key dates in this event schedule yet')}</strong><p>${tr('事件時程把出貨、送件、審查、展覽這類獨立的日子依類別排在一條時間軸上，不需要前後關係。也可以在時間軸或甘特圖上和任務一起看。', 'An event schedule puts separate dates — shipments, submissions, reviews, shows — on one time scale by category, with no dependencies. They also show with the tasks in the timeline and the Gantt chart.')}</p><div><button type="button" class="af2-tool is-primary" data-evact="add">${tr('＋ 新增關鍵日期', '+ Add a key date')}</button><button type="button" class="af2-tool" data-evact="sample">${tr('載入範例事件', 'Load sample events')}</button></div></div>`;
+  if (!all.length) body = `<div class="v2f-ev-empty"><strong>${tr('事件時程還沒有關鍵日期', 'No key dates in this event schedule yet')}</strong><p>${tr('事件時程把客戶 Gate、生產、出貨、正式驗證這類獨立的日子依類別排在一條時間軸上，不需要前後關係。也可以在時間軸或甘特圖上和任務一起看。', 'An event schedule puts separate dates — customer gates, production, shipments, qualification — on one time scale by category, with no dependencies. They also show with the tasks in the timeline and the Gantt chart.')}</p><div><button type="button" class="af2-tool is-primary" data-evact="add">${tr('＋ 新增關鍵日期', '+ Add a key date')}</button><button type="button" class="af2-tool" data-evact="sample">${tr('載入範例事件', 'Load sample events')}</button></div></div>`;
   else if (EV.mode === 'chart') body = c ? `<svg class="v2f-ev-svg" width="${c.W}" height="${c.H}" role="img" aria-label="${tr('事件時程', 'Event schedule')}" font-family="Arial, Microsoft JhengHei, sans-serif">${c.svg}</svg>` : `<p class="v2f-ev-none">${tr('所有類別都已隱藏（在總覽的「關鍵日期」切換）。', 'Every category is hidden (switch them in the overview, under Key dates).')}</p>`;
   else body = `<div class="v2f-ev-list"><table><thead><tr>${evHead().map(h => `<th>${gtEsc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-kd="${gtEsc(r[5])}" class="${r[5] === KDE.sel ? 'sel' : ''}${r[6] ? ' late' : ''}">${r.slice(0, 5).map(v => `<td>${gtEsc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   box.innerHTML = bar + body;
@@ -14438,6 +14535,182 @@ document.addEventListener('click', e => {
   document.head.append(css);
 }
 window.afKeyDateSoon = () => kdSoonItems().map(i => ({ date: kdIso(i.d), title: i.t, kind: i.kd ? 'key' : 'milestone' }));
+// ── 59k-schedule-key-date-cats.js ──
+/**
+ * @patch KD6
+ * @title 關鍵日期類別：預設改為客戶、生產、出貨、正式驗證；「關鍵日期類別」視窗可新增類別（名稱＋顏色，8 色或自訂）、改名、改色、刪除沒有使用的類別；從關鍵日期屬性、總覽與事件檢視開啟
+ * @layer shell
+ * @anchor editor #inspector
+ */
+/* KD6 (使用者 2026-12-10: 類別太受限; 先分為客戶、生產、出貨、正式驗證，要能追加項目，包含顏色). The defaults are in 59f
+ * (KD_BUILTIN); this dialog edits model.keyDateCats through kdCatAdd / kdCatUpdate / kdCatRemove, each change one undo
+ * step. It opens from 「＋ 新增／編輯類別」 in a key date's properties (a category added there is given to that key
+ * date), 「管理類別」 in the overview and 「類別」 in the event view.
+ * A row per category reads as a list, not a form: its colour (pressing it opens the palette under the row), its name
+ * (plain text until pointed at or focused; saved on Enter or leaving the field), how many key dates use it, and a quiet
+ * delete icon — red only on hover, greyed out with the reason as its tooltip while key dates use the category or it
+ * is the last one. The list takes the height the window has; 新增類別 and 完成 stay in view. The new category row
+ * mirrors a list row: its colour, its name and 新增, with the same eight colours (they read on white and with the ◆
+ * markers; the first one not in use is chosen) and 自訂 for any colour. */
+const KD_PALETTE = ['#2B5C8A', '#2E6E62', '#C7832F', '#8E3B6E', '#4F6175', '#6A5A9A', '#5B6B2E', '#23798A'];
+const KDC = { forKey: null, color: null, row: null };
+const KD_TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
+// the eight colours and 自訂; `kind` is 'new' (the category to add) or 'row' (the open row)
+function kdCatPalette(cur, kind) {
+  const used = new Set(kdCatsRaw().map(c => c.color.toLowerCase())), lc = cur.toLowerCase(), custom = !KD_PALETTE.some(c => c.toLowerCase() === lc);
+  return `<div class="v2f-kc-pal" role="radiogroup" aria-label="${kind === 'new' ? tr('新類別的顏色', 'Colour of the new category') : tr('顏色', 'Colour')}">`
+    + KD_PALETTE.map(c => `<button type="button" role="radio" data-kc="swatch" data-for="${kind}" data-color="${c}" aria-checked="${c.toLowerCase() === lc}" aria-label="${c}${used.has(c.toLowerCase()) && c.toLowerCase() !== lc ? tr('（已有類別使用）', ' (used by a category)') : ''}" style="--c:${c}"></button>`).join('')
+    + `<label class="v2f-kc-custom${custom ? ' on' : ''}"><input type="color" name="${kind === 'new' ? 'kcNewColor' : 'kcRowColor'}" value="${gtEsc(lc)}" aria-label="${tr('自訂顏色', 'Custom colour')}">${tr('自訂', 'Custom')}</label></div>`;
+}
+function kdCatDialog(forKey = null) {
+  let d = document.getElementById('v2fKdCats');
+  if (!d) {
+    d = document.createElement('dialog'); d.id = 'v2fKdCats'; d.setAttribute('aria-labelledby', 'v2fKdCatsTitle');
+    document.body.append(d);
+    d.addEventListener('click', e => {
+      if (e.target === d || e.target.closest('[data-kc="close"]')) { d.close(); return; }
+      const row = e.target.closest('[data-id]')?.dataset.id, kc = e.target.closest('[data-kc]')?.dataset.kc;
+      if (kc === 'del') { const n = kdCatName(kdCatsRaw().find(c => c.id === row) || {}); if (kdCatRemove(row)) { notify(tr('已刪除類別「' + n + '」；可復原。', 'Deleted the category “' + n + '”; you can undo.')); kdCatFill(); d.querySelector('[name="kcNewName"]')?.focus(); } return; }
+      if (kc === 'pick') { KDC.row = KDC.row === row ? null : row; kdCatFill(); d.querySelector(KDC.row ? `[data-id="${CSS.escape(row)}"] .v2f-kc-pal [aria-checked="true"], [data-id="${CSS.escape(row)}"] .v2f-kc-custom input` : `[data-id="${CSS.escape(row)}"] [data-kc="pick"]`)?.focus(); return; }
+      const sw = e.target.closest('[data-kc="swatch"]');
+      if (sw && sw.dataset.for === 'row') { kdCatRowColor(sw.dataset.color); return; }
+      if (sw) { KDC.color = sw.dataset.color; kdCatFillNew(); d.querySelector(`.v2f-kc-new [data-color="${sw.dataset.color}"]`)?.focus(); return; }
+      if (kc === 'add') kdCatAddNew();
+    });
+    d.addEventListener('change', e => {
+      const row = e.target.closest('[data-id]');
+      if (row && e.target.name === 'kcName') { kdCatUpdate(row.dataset.id, { name: e.target.value }); kdCatFill(); }
+      else if (e.target.name === 'kcRowColor') kdCatRowColor(e.target.value);
+      else if (e.target.name === 'kcNewColor') { KDC.color = e.target.value; kdCatFillNew(); }
+    });
+    d.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      if (e.target.name === 'kcNewName') { e.preventDefault(); kdCatAddNew(); }
+      else if (e.target.name === 'kcName') { e.preventDefault(); e.target.blur(); }
+    });
+    // Esc closes an open palette first, then the dialog
+    d.addEventListener('cancel', e => { if (KDC.row) { e.preventDefault(); const r = KDC.row; KDC.row = null; kdCatFill(); d.querySelector(`[data-id="${CSS.escape(r)}"] [data-kc="pick"]`)?.focus(); } });
+    d.addEventListener('close', () => { KDC.forKey = null; KDC.row = null; });
+  }
+  KDC.forKey = forKey && kdFind(forKey) ? forKey : null;
+  KDC.color = null; KDC.row = null;
+  d.innerHTML = `<div class="dialog-head"><strong id="v2fKdCatsTitle">${tr('關鍵日期類別', 'Key date categories')}</strong><button type="button" class="v2f-kc-x" data-kc="close" aria-label="${tr('關閉', 'Close')}">✕</button></div>`
+    + `<div class="dialog-body"><p class="v2f-kc-lead">${tr('名稱與顏色會套用到這個類別的所有關鍵日期，包含匯出的圖。', 'The name and colour apply to every key date in the category, exports included.')}</p>`
+    + `<ul class="v2f-kc-list" aria-label="${tr('類別', 'Categories')}"></ul>`
+    + `<div class="v2f-kc-new"><p class="v2f-kc-h" id="v2fKdCatsNew">${tr('新增類別', 'New category')}</p>`
+    + `<div class="v2f-kc-newrow"><span class="v2f-kc-sw is-preview" aria-hidden="true"></span><input name="kcNewName" maxlength="20" placeholder="${tr('例如：EVT、客戶稽核', 'e.g. EVT, customer audit')}" aria-label="${tr('新類別名稱', 'New category name')}"><button type="button" class="af2-tool is-primary" data-kc="add">${tr('新增', 'Add')}</button></div>`
+    + `<div class="v2f-kc-newpal"></div>`
+    + `${KDC.forKey ? `<p class="v2f-kc-note">${tr('新增的類別會直接套用到目前選取的關鍵日期。', 'The new category is given to the selected key date.')}</p>` : ''}</div></div>`
+    + `<div class="v2f-kc-foot"><button type="button" class="af2-tool" data-kc="close">${tr('完成', 'Done')}</button></div>`;
+  kdCatFill();
+  if (!d.open) d.showModal();
+  d.querySelector('[name="kcNewName"]').focus();
+}
+function kdCatRowColor(color) {
+  const d = document.getElementById('v2fKdCats'), r = KDC.row;
+  if (!r) return;
+  kdCatUpdate(r, { color });
+  KDC.row = null;
+  kdCatFill();
+  d?.querySelector(`[data-id="${CSS.escape(r)}"] [data-kc="pick"]`)?.focus();
+}
+function kdCatFill() {
+  const d = document.getElementById('v2fKdCats'), ul = d?.querySelector('.v2f-kc-list');
+  if (!ul) return;
+  // the list is redrawn after each change: keep the focus on the same control of the same row
+  const a = document.activeElement, keep = ul.contains(a) && a.closest('[data-id]') ? [a.closest('[data-id]').dataset.id, a.name ? `[name="${a.name}"]` : a.dataset.kc ? `[data-kc="${a.dataset.kc}"]` : null] : null;
+  const list = kdCats(), full = list.length >= KD_MAX_CATS;
+  if (KDC.row && !list.some(c => c.id === KDC.row)) KDC.row = null;
+  ul.innerHTML = list.map(c => {
+    const n = kdCatUsed(c.id), open = KDC.row === c.id;
+    const why = list.length < 2 ? tr('至少要保留一個類別', 'At least one category stays') : n ? tr('有 ' + n + ' 個關鍵日期使用這個類別，先把它們改到其他類別才能刪除', n + ' key date' + (n > 1 ? 's use' : ' uses') + ' this category: move ' + (n > 1 ? 'them' : 'it') + ' to another one first') : '';
+    return `<li data-id="${gtEsc(c.id)}"${open ? ' class="open"' : ''}>`
+      + `<button type="button" class="v2f-kc-sw" data-kc="pick" aria-expanded="${open}" aria-label="${gtEsc(tr('變更「' + c.name + '」的顏色', 'Change the colour of “' + c.name + '”'))}" style="--c:${gtEsc(c.color)}"></button>`
+      + `<input name="kcName" maxlength="20" value="${gtEsc(c.name)}" aria-label="${gtEsc(tr('類別名稱', 'Category name'))}" spellcheck="false">`
+      + `<small${n ? ' class="used"' : ''}>${n ? tr(n + ' 個關鍵日期', n + ' key date' + (n > 1 ? 's' : '')) : tr('未使用', 'Unused')}</small>`
+      + `<button type="button" class="v2f-kc-del" data-kc="del"${why ? ` disabled title="${gtEsc(why)}"` : ` title="${gtEsc(tr('刪除', 'Delete'))}"`} aria-label="${gtEsc(tr('刪除「' + c.name + '」', 'Delete “' + c.name + '”'))}">${KD_TRASH}</button>`
+      + (open ? `<div class="v2f-kc-rowpal">${kdCatPalette(c.color, 'row')}</div>` : '') + '</li>';
+  }).join('');
+  if (keep && keep[1]) ul.querySelector(`[data-id="${CSS.escape(keep[0])}"] ${keep[1]}`)?.focus();
+  const nw = d.querySelector('.v2f-kc-new');
+  nw.hidden = full;
+  kdCatFillNew();
+}
+function kdCatFillNew() {
+  const d = document.getElementById('v2fKdCats'), box = d?.querySelector('.v2f-kc-newpal');
+  if (!box) return;
+  const used = new Set(kdCatsRaw().map(c => c.color.toLowerCase()));
+  if (!KDC.color) KDC.color = KD_PALETTE.find(c => !used.has(c.toLowerCase())) || KD_PALETTE[0];
+  box.innerHTML = kdCatPalette(KDC.color, 'new');
+  d.querySelector('.v2f-kc-new .is-preview').style.setProperty('--c', KDC.color);
+}
+function kdCatAddNew() {
+  const d = document.getElementById('v2fKdCats'), inp = d?.querySelector('[name="kcNewName"]');
+  if (!inp) return;
+  const name = inp.value.trim();
+  if (!name) { inp.focus(); notify(tr('請先輸入類別名稱。', 'Type a name for the category first.')); return; }
+  if (kdCats().some(c => c.name === name)) { inp.focus(); inp.select(); notify(tr('已經有「' + name + '」這個類別。', 'There is already a category “' + name + '”.')); return; }
+  const forKey = KDC.forKey, id = kdCatAdd({ name, color: KDC.color }, forKey);
+  if (!id) return;
+  notify(forKey ? tr('已新增類別「' + name + '」並套用到這個關鍵日期；可復原。', 'Added the category “' + name + '” and gave it to this key date; you can undo.') : tr('已新增類別「' + name + '」；可復原。', 'Added the category “' + name + '”; you can undo.'));
+  KDC.forKey = null; KDC.color = null;
+  d.querySelector('.v2f-kc-note')?.remove();
+  inp.value = '';
+  kdCatFill();
+  d.querySelector(`.v2f-kc-list [data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
+  inp.focus();
+}
+// the ways in: the key-date panel, the overview, the event view
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-act="cats"]');
+  if (!b || !(typeof isSchedule === 'function' && isSchedule())) return;
+  e.stopPropagation();
+  kdCatDialog(b.closest('.v2f-kd-panel') ? KDE.sel : null);
+}, true);
+{
+  const css = document.createElement('style');
+  css.textContent = `#v2fKdCats{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);flex-direction:column;overflow:hidden}#v2fKdCats[open]{display:flex}
+#v2fKdCats .dialog-head{flex:none}
+#v2fKdCats .dialog-body{flex:1 1 auto;min-height:0;max-height:none;display:flex;flex-direction:column;gap:14px;padding:16px 20px 4px;overflow:hidden}
+.v2f-kc-x{border:0;background:none;width:32px;height:32px;border-radius:6px;color:#4F6175;cursor:pointer}.v2f-kc-x:hover{background:#EEF2F6;color:#14202C}.v2f-kc-x:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}
+.v2f-kc-lead{flex:none;margin:0;font-size:13px;line-height:1.55;color:#4F6175}
+.v2f-kc-note{margin:0;font-size:12px;line-height:1.5;color:#4F6175}
+.v2f-kc-h{margin:0;font-size:12px;font-weight:600;color:#33414F}
+.v2f-kc-list{flex:0 1 auto;min-height:96px;overflow:auto;list-style:none;margin:0 -8px;padding:0 8px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:#C5CFD9 transparent}
+.v2f-kc-list li{flex:none;display:grid;grid-template-columns:28px minmax(0,1fr) auto 32px;align-items:center;column-gap:10px;padding:4px 0;border-bottom:1px solid #EEF1F5}
+.v2f-kc-list li:last-child{border-bottom:0}
+.v2f-kc-sw{width:28px!important;height:28px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0;border-radius:7px;background:var(--c,#4F6175);box-shadow:inset 0 0 0 1px rgba(20,32,44,.14);cursor:pointer}
+button.v2f-kc-sw:hover{box-shadow:inset 0 0 0 1px rgba(20,32,44,.14),0 0 0 3px #E4EAF1}
+.v2f-kc-sw:focus-visible{outline:2px solid #2B5C8A;outline-offset:2px}
+.v2f-kc-list li.open .v2f-kc-sw{box-shadow:inset 0 0 0 1px rgba(20,32,44,.14),0 0 0 2px #fff,0 0 0 4px #14202C}
+.v2f-kc-list input[name=kcName]{height:32px;margin:0 -8px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;font:500 14px var(--af-ui);color:#14202C;min-width:0;text-overflow:ellipsis}
+.v2f-kc-list input[name=kcName]:hover{background:#F3F6FA}
+.v2f-kc-list input[name=kcName]:focus,.v2f-kc-list input[name=kcName]:focus-visible{background:#fff;border-color:#2B5C8A;outline:none!important;box-shadow:0 0 0 2px rgba(43,92,138,.18)}
+.v2f-kc-list small{font-size:12px;color:#607386;white-space:nowrap;font-variant-numeric:tabular-nums}.v2f-kc-list small.used{color:#33414F}
+.v2f-kc-del{display:grid;place-items:center;width:32px!important;height:32px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0;border-radius:6px;background:none;color:#607386;cursor:pointer}
+.v2f-kc-del:hover:not(:disabled){background:#FCEFED;color:#B4362B}.v2f-kc-del:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}
+.v2f-kc-del:disabled{color:#607386;opacity:.35;cursor:not-allowed}
+.v2f-kc-rowpal{grid-column:1/-1;padding:8px 0 6px}
+.v2f-kc-new{flex:none;display:flex;flex-direction:column;gap:10px;padding:14px 0 12px;border-top:1px solid #DCE3EC}
+.v2f-kc-newrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;column-gap:10px}
+.v2f-kc-newrow input{height:34px;padding:0 10px;border:1px solid #C9D3DD;border-radius:7px;background:#fff;font:500 14px var(--af-ui);color:#14202C;min-width:0}
+.v2f-kc-newrow input::placeholder{color:#607386}
+.v2f-kc-newrow input:focus,.v2f-kc-newrow input:focus-visible{border-color:#2B5C8A;outline:none!important;box-shadow:0 0 0 2px rgba(43,92,138,.18)}
+.v2f-kc-pal{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.v2f-kc-pal [data-kc=swatch]{width:24px!important;height:24px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0;flex:none;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(20,32,44,.14);cursor:pointer}
+.v2f-kc-pal [data-kc=swatch]:hover{box-shadow:inset 0 0 0 1px rgba(20,32,44,.14),0 0 0 3px #E4EAF1}
+.v2f-kc-pal [aria-checked=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #14202C!important}
+.v2f-kc-pal [data-kc=swatch]:focus-visible{outline:2px solid #2B5C8A;outline-offset:4px}
+.v2f-kc-custom{display:inline-flex;align-items:center;gap:6px;height:28px;margin-left:4px;padding:0 10px 0 3px;border:1px solid #DCE3EC;border-radius:999px;font-size:12px;color:#33414F;cursor:pointer}
+.v2f-kc-custom:hover{background:#F3F6FA}.v2f-kc-custom.on{border-color:#14202C;box-shadow:inset 0 0 0 1px #14202C}
+.v2f-kc-custom input[type=color]{width:20px!important;height:20px!important;min-height:0!important;margin:0!important;padding:0!important;border:0;border-radius:50%;background:none;cursor:pointer}
+.v2f-kc-custom input[type=color]::-webkit-color-swatch-wrapper{padding:0}.v2f-kc-custom input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.v2f-kc-custom:focus-within{outline:2px solid #2B5C8A;outline-offset:2px}
+.v2f-kc-foot{flex:none;display:flex;justify-content:flex-end;padding:10px 20px 14px;border-top:1px solid #EEF1F5}
+.v2f-kd-cats .v2f-kd-catadd{border-style:dashed!important;color:#2B5C8A!important}.v2f-kd-chips .v2f-kd-catman{border-style:dashed!important;color:#2B5C8A!important;text-decoration:none!important}`;
+  document.head.append(css);
+}
+window.afKeyDateCats = { open: kdCatDialog, palette: () => [...KD_PALETTE] };
 // ── 60-multi-select.js ──
 /**
  * @patch N9a

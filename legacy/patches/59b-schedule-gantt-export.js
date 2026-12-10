@@ -55,7 +55,7 @@ function afGanttSvg(transparent = false) {
   let names = `<text x="${M + 12}" y="${TOP + c.HH - 14}" font-size="12" font-weight="600" fill="#4F6175">${tr('任務', 'Task')}</text>`;
   for (const r of c.layout) {
     const y = TOP + c.HH + r.y;
-    if (r.kd) { names += `<rect x="${M}" y="${y}" width="${NW}" height="${KD_ROW}" fill="#F7F4EE"/><text x="${M + 12}" y="${y + 19}" font-size="12" font-weight="600" fill="#4F6175">${tr('關鍵日期', 'Key dates')}</text>`; continue; }   // KD1
+    if (r.kd) { names += `<rect x="${M}" y="${y}" width="${NW}" height="${r.h}" fill="#F7F4EE"/><text x="${M + 12}" y="${y + 19}" font-size="12" font-weight="600" fill="#4F6175">${tr('關鍵日期', 'Key dates')}</text>`; continue; }   // KD1
     if (r.g) {
       const sw = r.g.color ? `<rect x="${M + 12}" y="${y + 8}" width="10" height="10" rx="2" fill="${gtEsc(r.g.color)}"/>` : '', tx = M + (r.g.color ? 28 : 12);
       names += `<rect x="${M}" y="${y}" width="${NW}" height="${c.GH}" fill="#EEF2F7"/>${sw}<text x="${tx}" y="${y + 17}" font-size="12" font-weight="600" fill="#4F6175">${gtEsc(gtxFit(r.g.name, NW - (tx - M) - 8 - (r.closed ? 72 : 0)) + (r.closed ? tr('（已收起）', ' (folded)') : ''))}</text>`;   // the name is shortened, never 已收起

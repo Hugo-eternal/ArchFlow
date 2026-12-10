@@ -7,7 +7,7 @@
  * without a predecessor is a work stream of its own (layout L685), so ten separate dates were ten rows. A key date is
  * not a task: a date, a name, a category, a status — kept in model.keyDates beside the tasks (not in nodes), so the
  * layout, the work streams and older files are unchanged; undo, save and copy carry it with the design. Categories:
- * model.keyDateCats, or the default five the user chose (客戶、法規、出貨、內部審查、展覽).
+ * model.keyDateCats, or the defaults (KD6: 客戶、生產、出貨、正式驗證; first 客戶、法規、出貨、內部審查、展覽).
  * Timeline: a dashed line in the category colour through all the cards, ◆ just above them and the name above that, in
  * up to two rows so names do not overlap. The timeline is not to date scale (equal steps, or 依日期比例 with pushed-apart
  * tasks), so a date's x is interpolated between the tasks' start dates and their points on the axis, and extended at
@@ -15,10 +15,14 @@
  * for folding. Export: the timeline picture (engine L754) adds the group and a category legend and makes room for
  * them; the Gantt legend lists the categories (59b). Adding and editing them on screen is KD2; this item gives
  * window.afKeyDates for that and for tests. */
-const KD_DEFAULT = () => [
-  { id: 'customer', name: tr('客戶', 'Customer'), color: '#2B5C8A' }, { id: 'reg', name: tr('法規', 'Regulatory'), color: '#2E6E62' },
-  { id: 'ship', name: tr('出貨', 'Shipping'), color: '#C7832F' }, { id: 'review', name: tr('內部審查', 'Internal review'), color: '#4F6175' },
-  { id: 'show', name: tr('展覽', 'Trade show'), color: '#6A5A9A' }];
+// KD6 (使用者 2026-12-10): the defaults are 客戶、生產、出貨、正式驗證, and the categories can be added to, renamed and
+// recoloured (59k). A built-in category keeps an empty stored name and is named in the current language; the V2.18.0
+// defaults (法規、內部審查、展覽) stay named, and are listed while a key date still uses them.
+const KD_BUILTIN = {
+  customer: ['客戶', 'Customer', '#2B5C8A'], prod: ['生產', 'Production', '#2E6E62'], ship: ['出貨', 'Shipping', '#C7832F'], verify: ['正式驗證', 'Qualification', '#8E3B6E'],
+  reg: ['法規', 'Regulatory', '#5B6B2E'], review: ['內部審查', 'Internal review', '#4F6175'], show: ['展覽', 'Trade show', '#6A5A9A'] };
+const KD_DEFAULT_IDS = ['customer', 'prod', 'ship', 'verify'];
+const KD_MAX_CATS = 20;
 const KD_STATUS = ['todo', 'done', 'moved'];
 // KD5: a moved date keeps where it was (was): a hollow ◆ there and an arrow to the new date
 const kdWas = k => k.was && k.was !== k.date && kdOk(k.was) ? gtDay(k.was) : null;
@@ -54,7 +58,15 @@ const kdList = () => (typeof isSchedule === 'function' && isSchedule() && Array.
 // categories switched off on screen (KD3 overview chips): drawn nowhere, kept in the file
 const KD_HIDDEN = new Set();
 const kdShown = () => kdList().filter(k => !KD_HIDDEN.has(kdCat(k).id));
-const kdCats = () => (Array.isArray(model.keyDateCats) && model.keyDateCats.length ? model.keyDateCats : KD_DEFAULT());
+// the stored list (names as stored), or the defaults plus any older built-in category a key date uses
+function kdCatsRaw() {
+  if (Array.isArray(model.keyDateCats) && model.keyDateCats.length) return model.keyDateCats.map(c => ({ ...c }));
+  const ids = [...KD_DEFAULT_IDS];
+  for (const k of Array.isArray(model.keyDates) ? model.keyDates : []) if (KD_BUILTIN[k.cat] && !ids.includes(k.cat)) ids.push(k.cat);
+  return ids.map(id => ({ id, name: '', color: KD_BUILTIN[id][2] }));
+}
+const kdCatName = c => c.name || (KD_BUILTIN[c.id] ? tr(KD_BUILTIN[c.id][0], KD_BUILTIN[c.id][1]) : tr('（未命名類別）', '(untitled category)'));
+const kdCats = () => kdCatsRaw().map(c => ({ ...c, name: kdCatName(c) }));
 const kdCat = k => kdCats().find(c => c.id === k.cat) || kdCats()[0];
 const kdSpans = () => kdShown().map(k => { const d = gtDay(k.date), w = kdWas(k) ?? d; return [Math.min(d, w), Math.max(d, w)]; });   // KD5: and where a moved date was
 const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
@@ -130,23 +142,66 @@ function kdEnsure() {
   new MutationObserver(ms => { if (ms.every(ours)) return; queue(); }).observe(document.body, { childList: true, subtree: true });
   queue();
 }
-// Gantt (57): the top row and the lines
-const KD_ROW = 30;
-function gtKdBody(rowY, X, dw, H, W) {
-  const ks = kdShown();
-  if (!ks.length) return '';
-  const items = ks.map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
-  let s = `<rect x="0" y="${rowY}" width="${W}" height="${KD_ROW}" fill="#F7F4EE"/>`;
-  items.forEach((it, i) => {
-    const next = items[i + 1], room = (next ? next.x - it.x : W - it.x) - 16, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
+// Gantt (57): the top row and the lines. KD7 (使用者 2026-12-10, 做法 C; then 三層、最多 5 個字): dates a few days
+// apart used to hide the earlier name (it was drawn only with room before the next marker). A name shows at most five
+// characters (a letter, digit or space counts as half: 「客戶 Gate…」), the rest as 「…」 with the full name in the
+// tooltip. Each date goes on the first of three levels where its ◆ clears the name before it; with none, it joins the
+// nearest group: every ◆ stays on its own date, the group is named after its last date, right after that ◆, and a
+// 「+N」 chip stands for the others (its tooltip lists them, pressing it selects the earliest; the list on the left
+// lists them all). The row is as many levels tall as are used. The export draws the same plan (59b).
+const KD_ROW = 30, KD_LEVEL = 22, KD_LEVELS = 3, KD_NAME = 5;
+const kdChipW = n => kdMeasure('+' + n) + 14;
+// at most five characters wide: CJK and other full-width characters count 1, the rest 0.5
+function kdShortName(t) {
+  let w = 0, out = '';
+  for (const ch of t) { w += /[\u2E80-\uFFFF]/.test(ch) && !/[\uFF61-\uFF9F]/.test(ch) ? 1 : 0.5; if (w > KD_NAME) return out.trimEnd() + '…'; out += ch; }
+  return out;
+}
+// shorten with the same measure the plan used (only at the right edge of the chart)
+const kdFitText = (t, px) => { if (kdMeasure(t) <= px) return t; const c = [...t]; while (c.length && kdMeasure(c.join('') + '…') > px) c.pop(); return c.join('') + '…'; };
+function kdGanttPlan(X, dw, W) {
+  const items = kdShown().map(k => { const t = k.title || tr('（未命名）', '(untitled)'); return { k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t, disp: kdShortName(t), more: [] }; })
+    .sort((a, b) => a.x - b.x || a.k.date.localeCompare(b.k.date));
+  const LV = [...Array(KD_LEVELS).keys()], last = LV.map(() => null), chip = o => o.more.length ? 6 + kdChipW(o.more.length) : 0;
+  const end = o => o ? o.lx + o.lw + chip(o) : -1e9, fit = o => { o.lw = Math.max(0, Math.min(o.full, W - o.lx - chip(o) - 4)); };
+  for (const it of items) {
+    it.lx = it.x + 11; it.full = kdMeasure(it.disp) + 8; it.name = it; fit(it);
+    const lv = LV.find(l => end(last[l]) + 6 <= it.x - 9);
+    if (lv !== undefined) { it.level = lv; last[lv] = it; continue; }
+    // the group whose last ◆ is nearest
+    const tail = o => o.more.length ? o.more[o.more.length - 1].x : o.x, l = LV.reduce((a, k) => tail(last[k]) > tail(last[a]) ? k : a, 0);
+    // join the nearest group: the group is named after its last date, right after that ◆; 「+N」 stands for the others
+    const o = last[l];
+    it.level = l; it.owner = o; o.more.push(it);
+    o.name = it; o.full = it.full;
+    o.lx = Math.max(o.lx, it.x + 11); fit(o);
+  }
+  return { items, h: KD_ROW + KD_LEVEL * Math.max(0, ...items.map(i => i.level)) };
+}
+function gtKdBody(r, H, W) {
+  const p = r.plan, rowY = r.y;
+  if (!p || !p.items.length) return '';
+  let s = `<rect x="0" y="${rowY}" width="${W}" height="${p.h}" fill="#F7F4EE"/>`, labels = '';
+  for (const it of p.items) {
+    const cy = rowY + 15 + it.level * KD_LEVEL, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
     s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
-      + `<line x1="${it.x}" x2="${it.x}" y1="${rowY + KD_ROW / 2}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
-      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, rowY + 15, col))   // KD5
-      + `<path d="M${it.x} ${rowY + 8}L${it.x + 7} ${rowY + 15}L${it.x} ${rowY + 22}L${it.x - 7} ${rowY + 15}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>`
-      + (room > 24 && kdHits(it.k).length ? `<rect x="${it.x + 8}" y="${rowY + 6}" width="${Math.min(room, kdMeasure(it.t) + 8)}" height="18" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')   // KD3
-      + (room > 24 ? `<text x="${it.x + 11}" y="${rowY + 19}" ${GT_TXT.lab}>${gtEsc(gtxFit(it.t, room))}</text>` : '') + '</g>';
-  });
-  return s;
+      + `<line x1="${it.x}" x2="${it.x}" y1="${cy}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
+      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, cy, col))   // KD5
+      + `<path d="M${it.x} ${cy - 7}L${it.x + 7} ${cy}L${it.x} ${cy + 7}L${it.x - 7} ${cy}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/></g>`;
+    if (it.owner || it.lw < 20) continue;
+    // the name (and the chip) on top of every line, on the row colour; the name selects its date, 「+N」 the earliest
+    const group = [it, ...it.more], nm = it.name, others = group.filter(x => x !== nm), ty = cy + 4, nh = kdHits(nm.k).length;
+    labels += `<g class="v2f-gt-kdlab" data-kd="${gtEsc(nm.k.id)}"${nm.k.status === 'done' ? ' opacity="0.5"' : ''}><title>${gtEsc(kdTitleOf(nm.k, nm.t, nm.c))}</title>`
+      + `<rect x="${it.lx - 3}" y="${cy - 9}" width="${it.lw}" height="18" rx="4" fill="${nh ? '#ffffff' : '#F7F4EE'}"${nh ? ' stroke="#B8321F" stroke-width="1.5"' : ''}/>`   // KD3: red frame
+      + `<text x="${it.lx}" y="${ty}" ${GT_TXT.lab}>${gtEsc(kdFitText(nm.disp, it.lw - 8))}</text></g>`;
+    if (others.length) {
+      const cx = it.lx + it.lw + 3, cw = kdChipW(others.length), mh = others.some(x => kdHits(x.k).length);
+      labels += `<g class="v2f-gt-kdlab v2f-gt-kdmore" data-kd="${gtEsc(group[0].k.id)}"><title>${gtEsc(others.map(x => kdTitleOf(x.k, x.t, x.c)).join('\n'))}</title>`
+        + `<rect x="${cx}" y="${cy - 9}" width="${cw}" height="18" rx="9" fill="#ffffff" stroke="${mh ? '#B8321F' : '#9AA8B6'}" stroke-width="${mh ? 1.5 : 1}"/>`
+        + `<text x="${cx + cw / 2}" y="${ty}" text-anchor="middle" font-size="12" font-weight="600" fill="#33414F">+${others.length}</text></g>`;
+    }
+  }
+  return s + labels;
 }
 function kdAdd(o = {}) {
   if (!isSchedule() || !kdOk(o.date)) return null;
@@ -164,6 +219,46 @@ function kdUpdate(id, patch) {
   render(); commit();
   return true;
 }
+// categories (KD6): every change is one undo step; the list is stored from the first change on
+function kdCatsSet(list, keyDates) {
+  model.keyDateCats = kdCatsClean(list);
+  if (keyDates) model.keyDates = keyDates;
+  render(); commit();
+}
+const kdCatUsed = id => (model.keyDates || []).filter(k => k.cat === id).length;
+function kdCatAdd(o = {}, forKey = null) {
+  const list = kdCatsRaw();
+  if (list.length >= KD_MAX_CATS || !kdHex(o.color)) return null;
+  const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  list.push({ id, name: String(o.name ?? '').trim().slice(0, 20) || tr('新類別', 'New category'), color: o.color.toLowerCase() });
+  // added from a key date's panel: that key date takes the new category in the same step
+  kdCatsSet(list, forKey ? (model.keyDates || []).map(k => k.id === forKey ? { ...k, cat: id } : k) : null);
+  return id;
+}
+function kdCatUpdate(id, patch) {
+  const list = kdCatsRaw(), c = list.find(x => x.id === id);
+  if (!c) return false;
+  const next = { name: c.name, color: c.color };
+  if (patch.color !== undefined && kdHex(patch.color)) next.color = patch.color.toLowerCase();
+  if (patch.name !== undefined) {
+    let n = String(patch.name).trim().slice(0, 20);
+    if (KD_BUILTIN[id] && n === kdCatName({ id, name: '' })) n = '';   // back to the built-in name (and its translation)
+    if (!n && !KD_BUILTIN[id]) n = c.name;                              // a category of its own keeps a name
+    next.name = n;
+  }
+  if (next.name === c.name && next.color.toLowerCase() === c.color.toLowerCase()) return false;
+  Object.assign(c, next);
+  kdCatsSet(list);
+  return true;
+}
+// only a category no key date uses, and never the last one
+function kdCatRemove(id) {
+  const list = kdCatsRaw();
+  if (list.length < 2 || kdCatUsed(id) || !list.some(c => c.id === id)) return false;
+  KD_HIDDEN.delete(id);
+  kdCatsSet(list.filter(c => c.id !== id));
+  return true;
+}
 function kdRemove(id) {
   const before = (model.keyDates || []).length;
   model.keyDates = (model.keyDates || []).filter(k => k.id !== id);
@@ -174,6 +269,6 @@ function kdRemove(id) {
 }
 window.afKeyDates = {
   list: () => kdList().map(k => ({ ...k })), cats: () => kdCats().map(c => ({ ...c })),
-  add: kdAdd, update: kdUpdate, remove: kdRemove,
+  add: kdAdd, update: kdUpdate, remove: kdRemove, addCat: kdCatAdd, updateCat: kdCatUpdate, removeCat: kdCatRemove,
   svg: legend => kdTimelineSvg(!!legend)?.g || null, bounds: legend => kdTimelineSvg(!!legend)?.box || null,
 };

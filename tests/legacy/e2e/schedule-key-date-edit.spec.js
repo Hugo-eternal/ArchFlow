@@ -35,11 +35,11 @@ test('KD2: add from the toolbar and with K; edit name, date, category, status an
   await expect.poll(async () => (await kds(f))[0]).toMatchObject({ title: '客戶 Gate 3', date: end, cat: 'customer', status: 'todo', scope: 'all' });
   // date ±1, category, status, scope
   await panel.getByRole('button', { name: '延後一天' }).click();
-  await panel.getByRole('radio', { name: '法規' }).click();
+  await panel.getByRole('radio', { name: '正式驗證' }).click();
   await panel.getByRole('radiogroup', { name: '狀態' }).getByRole('radio', { name: '已完成' }).click();
   const lane = await f.evaluate(() => model.nodes.find(n => n.title === '韌體架構').id);
   await panel.getByLabel('範圍').selectOption(lane);
-  await expect.poll(async () => (await kds(f))[0]).toMatchObject({ date: await f.evaluate(e => new Date((Date.parse(e + 'T00:00:00Z') / 864e5 + 1) * 864e5).toISOString().slice(0, 10), end), cat: 'reg', status: 'done', scope: lane });
+  await expect.poll(async () => (await kds(f))[0]).toMatchObject({ date: await f.evaluate(e => new Date((Date.parse(e + 'T00:00:00Z') / 864e5 + 1) * 864e5).toISOString().slice(0, 10), end), cat: 'verify', status: 'done', scope: lane });
   // K adds another (today when nothing is selected); Esc deselects; pressing a marker selects it
   await panel.getByRole('button', { name: '取消選取' }).click();
   await expect(panel).toHaveCount(0);
@@ -70,7 +70,7 @@ test('KD2: add from the toolbar and with K; edit name, date, category, status an
 
 test('KD2: drag ◆ on the timeline and in the Gantt chart; Esc puts it back; a double-click on the Gantt dates adds one', async ({ page }) => {
   const { app, errors, f } = await plan(page);
-  const id = await f.evaluate(() => window.afKeyDates.add({ title: '送件', date: '2026-11-20', cat: 'reg' }));
+  const id = await f.evaluate(() => window.afKeyDates.add({ title: '送件', date: '2026-11-20', cat: 'verify' }));
   const date = () => f.evaluate(id => model.keyDates.find(k => k.id === id).date, id);
   const undoDepth = () => f.evaluate(() => past.length);
   // timeline: drag right moves it later, one undo step

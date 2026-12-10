@@ -33,7 +33,7 @@ test('KD4: empty state, sample events, lanes by category, list, CSV, selection, 
   // chart: one lane per category in use, the merged pair 樣品 A / B (one day apart) shows +1
   const svg = box.locator('svg.v2f-ev-svg');
   await expect(svg).toBeVisible();
-  for (const c of ['客戶', '法規', '出貨', '內部審查', '展覽']) await expect(svg.locator('text', { hasText: new RegExp('^' + c + '$') })).toHaveCount(1);
+  for (const c of ['客戶', '生產', '出貨', '正式驗證']) await expect(svg.locator('text', { hasText: new RegExp('^' + c + '$') })).toHaveCount(1);
   await expect(svg.locator('text', { hasText: /^\+1$/ })).toHaveCount(1);
   await expect(svg.locator('text', { hasText: /^今天/ })).toHaveCount(1);
   // the past and done kickoff is faded
@@ -52,7 +52,7 @@ test('KD4: empty state, sample events, lanes by category, list, CSV, selection, 
   await expect(rows.first().locator('td').nth(3)).toHaveText('已完成');
   await expect(box.locator(`tr[data-kd="${gate}"]`)).toHaveClass(/sel/);
   await rows.nth(1).click();
-  await expect(app.locator('#inspector .v2f-kd-panel strong')).toHaveText('法規預審');
+  await expect(app.locator('#inspector .v2f-kd-panel strong')).toHaveText('試產開始');
   // CSV
   await f.evaluate(() => { const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__e2eLastDownload = this.download; return click.call(this); }; });
   const [dl] = await Promise.all([page.waitForEvent('download'), box.getByRole('button', { name: '匯出 CSV' }).click()]);
@@ -90,7 +90,7 @@ test('KD4: export in the event view: the dialog says so and the SVG has the lane
   const svg = fs.readFileSync(await dl.path(), 'utf8');
   expect(svg).toContain('v2f-ev-chart');
   expect(svg).toContain('v2f-ev-legend');
-  for (const t of ['10 個關鍵日期', '客戶 Gate 2', 'Touch Taiwan 展覽', '內部審查']) expect(svg).toContain(t);
+  for (const t of ['10 個關鍵日期', '客戶 Gate 2', '量產開始', '正式驗證']) expect(svg).toContain(t);
   expect(svg).not.toContain('axis-task');
   expect(errors).toEqual([]);
 });

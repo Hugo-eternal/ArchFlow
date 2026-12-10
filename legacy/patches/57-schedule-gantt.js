@@ -91,7 +91,7 @@ function gtChart(opts = {}) {
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
   const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0, colorOf = new Map(groups.map(g => [g.lane, g.color]));
   const used = { status: new Set(), mile: false, bad: false, late: false, kd: kdShown().length > 0 };   // CR2: what the export legend lists
-  if (used.kd) { layout.push({ kd: true, y }); y += KD_ROW; }   // KD1: the key-date row on top
+  if (used.kd) { const plan = kdGanttPlan(X, dw, W); layout.push({ kd: true, y, h: plan.h, plan }); y += plan.h; }   // KD1: the key-date row on top (KD7: one or two levels)
   for (const g of groups) {
     const closed = shut.has(g.lane);
     layout.push({ g, y, closed }); y += GH;
@@ -136,7 +136,7 @@ function gtChart(opts = {}) {
     else if (opts.zoom === 'day') g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#F0F3F7"/>`;
   }
   for (const r of layout) g += r.kd ? '' : r.g ? `<rect x="0" y="${r.y}" width="${W}" height="${GH}" fill="#EEF2F7"/>` : `<line x1="0" x2="${W}" y1="${r.y + RH}" y2="${r.y + RH}" stroke="#EEF1F5"/>`;
-  if (used.kd) g += gtKdBody(layout.find(r => r.kd).y, X, dw, H, W);   // KD1: behind the arrows and bars
+  if (used.kd) g += gtKdBody(layout.find(r => r.kd), H, W);   // KD1: behind the arrows and bars
   // dependency arrows (behind the bars)
   const issuesOf = n => { try { return window.afScheduleIssues?.(n) || []; } catch (e) { return []; } };
   for (const e of model.edges) {
@@ -200,7 +200,7 @@ function gtDraw() {
   if (selN && selN.graphLane && st?.collapsed.includes(selN.graphLane)) { gtToggleLane(selN.graphLane); return; }
   const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, minW: (box.clientWidth || 900) - NAMES - 2, lock: GT.lock });
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
-  const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${KD_ROW}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
+  const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${r.h}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;

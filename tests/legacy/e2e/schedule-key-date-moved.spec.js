@@ -80,13 +80,13 @@ test('KD5: the overview lists the key dates and milestones of the next 14 days; 
   await expect(soon.locator('xpath=following-sibling::p[1]')).toHaveText('里程碑');
   await f.evaluate(([a, b, c, d]) => {
     window.afKeyDates.add({ title: '樣品寄出', date: a, cat: 'ship' });
-    window.afKeyDates.add({ title: '太遠的展覽', date: b, cat: 'show' });
-    window.afKeyDates.add({ title: '已完成的審查', date: c, cat: 'review', status: 'done' });
-    window.afKeyDates.add({ title: '今天送件', date: d, cat: 'reg' });
+    window.afKeyDates.add({ title: '太遠的量產', date: b, cat: 'prod' });
+    window.afKeyDates.add({ title: '已完成的驗證', date: c, cat: 'verify', status: 'done' });
+    window.afKeyDates.add({ title: '今天送件', date: d, cat: 'verify' });
   }, [await iso(f, 5), await iso(f, 30), await iso(f, 3), await iso(f, 0)]);
   const keys = await f.evaluate(() => window.afKeyDateSoon().filter(i => i.kind === 'key').map(i => i.title));
   expect(keys).toEqual(['今天送件', '樣品寄出']);
-  await expect(soon.locator('button', { hasText: '今天送件' }).locator('small')).toContainText('今天 · 法規');
+  await expect(soon.locator('button', { hasText: '今天送件' }).locator('small')).toContainText('今天 · 正式驗證');
   await expect(soon.locator('button', { hasText: '樣品寄出' }).locator('small')).toContainText('剩 5 天 · 出貨');
   await soon.locator('button', { hasText: '樣品寄出' }).click();
   await expect(insp.locator('.v2f-kd-panel strong')).toHaveText('樣品寄出');
