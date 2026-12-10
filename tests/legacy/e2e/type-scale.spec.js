@@ -4,6 +4,7 @@
 // Allowed: 11, 12, 13, 14, 15, 18 (icon glyphs), 24 (diagram title); contrast ≥ 4.5:1 except
 // the decorative "/" between the project and design names.
 // VS7a (2026-12-10): the start screen too (it was on 21, 23, 13.5, 14.5 and 12.5 px).
+// VS7c: the project schedule (dates in the left list on a hovered row, the unselected 外觀 tab: 4.2–4.4:1).
 // VS7b: the export dialog (close glyph 16 px) and the multi-select panel title, drawn by ::before/::after (11.5, 14.5 px).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, settle } from './helpers.js';
@@ -18,7 +19,8 @@ const probe = () => {
     const cs = getComputedStyle(el); if (cs.visibility === 'hidden') continue;
     (sizes[cs.fontSize] ||= []).push((el.className || el.tagName) + ' ' + el.textContent.trim().slice(0, 12));
     const a = lum(cs.color), b = lum(bg(el)), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-    if (ratio < 4.5 && !el.classList.contains('af2-slash')) low.push(el.className + ' "' + el.textContent.trim().slice(0, 12) + '" ' + ratio.toFixed(2));
+    // WCAG 1.4.3 exempts disabled controls (e.g. 新增分支 with no task selected).
+    if (ratio < 4.5 && !el.classList.contains('af2-slash') && !el.closest(':disabled,[aria-disabled="true"]')) low.push(el.className + ' "' + el.textContent.trim().slice(0, 12) + '" ' + ratio.toFixed(2));
   }
   return { sizes, low };
 };
@@ -53,6 +55,18 @@ test('one type scale and readable text on the start screen', async ({ page }) =>
   const r = await engine(page).evaluate(probe);
   const off = Object.entries(r.sizes).filter(([k]) => !SCALE.includes(k)).map(([k, v]) => k + ': ' + v.slice(0, 3).join(' | '));
   expect(off).toEqual([]);
+  expect(r.low).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('readable secondary text in the project schedule', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { type: '專案時程設計', start: '產品開發流程' });
+  const f = engine(page);
+  await f.locator('.navigator .schedule-navitem').nth(2).hover();
+  const r = await f.evaluate(probe);
+  expect(Object.keys(r.sizes).filter(k => !SCALE.includes(k))).toEqual([]);
   expect(r.low).toEqual([]);
   expect(errors).toEqual([]);
 });
