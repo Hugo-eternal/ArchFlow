@@ -57,9 +57,12 @@ test('context menu: cut, copy, paste for blocks, text, canvas and a multi-select
 
   // multi-selection: the menu acts on all selected blocks; the shell's single delete is hidden
   await f.evaluate(ids => { window.afMulti.set([ids[0], ids[1]], { quiet: true }); fit(); }, ids);
+  // as above: let the view settle, and wait for the items 33-context-menu adds after the shell draws the menu
+  const at1 = () => f.evaluate(id => { const r = document.querySelector('#' + id + ' .head').getBoundingClientRect(); return Math.round(r.left) + ',' + Math.round(r.top); }, ids[1]);
+  await expect.poll(async () => { const a = await at1(); await page.waitForTimeout(50); return a === await at1(); }).toBe(true);
   await app.locator('#' + ids[1] + ' .head').click({ button: 'right' });
   await expect(menu).toBeVisible();
-  expect(await items()).toEqual(expect.arrayContaining(['剪下 2 個方塊Ctrl+X', '複製 2 個方塊Ctrl+C', '刪除 2 個方塊Del']));
+  await expect.poll(items).toEqual(expect.arrayContaining(['剪下 2 個方塊Ctrl+X', '複製 2 個方塊Ctrl+C', '刪除 2 個方塊Del']));
   expect(await items()).not.toContain('刪除方塊Del');
   await page.keyboard.press('Escape');
   await expect.poll(st).toMatchObject({ sel: null, multi: 2 });
