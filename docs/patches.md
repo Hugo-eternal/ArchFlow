@@ -59,6 +59,7 @@
 | GT3 | 殼層 | 甘特檢視可直接編輯：拖曳色條移動日期、拖左右邊緣改開始／結束、拖 ◆ 改截止日、在未設日期的列點一下設定日期（5 天）；←／→ 移動一天、Shift＋←／→ 改結束日、↑／↓ 選上下一個任務；每次一個復原步驟、Esc 取消拖曳；不推後後續任務 | `legacy/patches/58-schedule-gantt-edit.js` | editor: `#view` |
 | GT4 | 殼層 | 建立專案時程時選擇起始檢視：起始畫面「範本／空白設計」旁加「起始檢視：時間軸｜甘特」（選甘特時預覽改成甘特圖），新增設計對話框加「起始檢視」；建立後就以該檢視開啟，之後隨時切換 | `legacy/patches/59-schedule-start-view.js` | start: `.af2-start-form .af2-step > .af2-seg`<br>start: `.af2-board .af2-board-stage` |
 | GT5 | 引擎 | 甘特檢視時匯出甘特圖：匯出與預覽（PNG／SVG）、複製圖片都輸出甘特圖（標題、任務名稱欄、月份與週、色條、依賴箭頭、里程碑），刻度依目前的日／週／月／季；色條左緣與列標是分支色，圖下有狀態與分支圖例（CR2）；時間軸檢視照舊 | `legacy/patches/59b-schedule-gantt-export.js` | — |
+| SD1 | 殼層 | 專案時程的任務屬性整理：順序改為名稱→進度（狀態、類型）→時間→任務說明→前後關係，位置與對齊、刪除在底；狀態／類型／工期的標籤改到上方；第一區不再重複「任務」標題；換選另一個任務時面板回到頂端 | `legacy/patches/59c-schedule-inspector.js` | selected: `#inspector` |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
