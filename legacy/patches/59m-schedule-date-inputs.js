@@ -65,6 +65,7 @@ document.addEventListener('focusin', e => {
   if (!sdField(el)) return;
   sdPrepare(el);
   if (!el.dataset.sdPending) el.dataset.sdOld = el.value;
+  delete el.dataset.sdTyped;
 }, true);
 // the calendar opens on a click: the field must already carry its range
 document.addEventListener('pointerdown', e => { if (sdField(e.target)) sdPrepare(e.target); }, true);
@@ -74,19 +75,22 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing) {
     const bad = sdProblem(el);
     if (bad) { e.preventDefault(); e.stopImmediatePropagation(); sdMark(el); notify(bad + tr('。', '.')); return; }
+    delete el.dataset.sdTyped;
     if (el.dataset.sdPending) { delete el.dataset.sdPending; e.preventDefault(); if (el.value !== el.dataset.sdOld) { sdCommit(el); el.dataset.sdOld = el.value; } }
     // the card editor (engine L3631) saves on its own Enter
   } else if (e.key === 'Escape') {
+    delete el.dataset.sdTyped;
     if (el.dataset.sdPending || el.value !== el.dataset.sdOld) { delete el.dataset.sdPending; sdRevert(el); if (!el.classList.contains('af16-date-edit')) { e.preventDefault(); e.stopImmediatePropagation(); } }
-  } else if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) el.dataset.sdTyped = String(Date.now());
+  } else if (!['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) el.dataset.sdTyped = '1';
 }, true);
 document.addEventListener('input', e => { if (sdField(e.target)) { sdMark(e.target); sdKdLeft(e.target); } }, true);
 document.addEventListener('change', e => {
   const el = e.target;
   if (!sdField(el) || el.dataset.sdPass) return;
-  // typed: hold it until Enter or leaving the field. Not by the focus: when one part is done and the next one takes
-  // the keys, the browser sends `change` while document.activeElement is the body for a moment
-  if (Date.now() - +(el.dataset.sdTyped || 0) < 1500) { e.stopImmediatePropagation(); el.dataset.sdPending = '1'; return; }
+  // typed into since it took the focus: hold it until Enter or leaving the field. Not by the focus: when one part is
+  // done and the next one takes the keys, the browser sends `change` while document.activeElement is the body for a
+  // moment (and not by time either: a busy page can take longer between a key and its change)
+  if (el.dataset.sdTyped) { e.stopImmediatePropagation(); el.dataset.sdPending = '1'; return; }
   // picked from the calendar (or the field was left): only a whole date inside the range
   const bad = sdProblem(el);
   if (bad) { e.stopImmediatePropagation(); sdRevert(el, bad); return; }
@@ -96,6 +100,7 @@ document.addEventListener('blur', e => {
   const el = e.target;
   if (!sdField(el)) return;
   const bad = sdProblem(el);
+  delete el.dataset.sdTyped;
   if (bad) { delete el.dataset.sdPending; sdRevert(el, el.value !== el.dataset.sdOld ? bad : ''); return; }   // the card editor then saves the old date: nothing changes
   if (el.dataset.sdPending) { delete el.dataset.sdPending; if (el.value !== el.dataset.sdOld) { sdCommit(el); el.dataset.sdOld = el.value; } }
 }, true);
