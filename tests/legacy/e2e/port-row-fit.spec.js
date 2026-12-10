@@ -60,3 +60,26 @@ test('VS19: name position buttons are not cut at 1024 px (all ports and per port
   }
   expect(errors).toEqual([]);
 });
+
+// VS20: the inspector's segmented choices (wire type, width, pattern, label position, task status…) were equal
+// widths with 6 px side padding, so English cut "Normal" (selected, bold), "Heavy", "Near start", "Near end" and
+// "In progress" at 1024 px. Each button now keeps at least its text width (3 px padding) and the group still fits.
+test('VS20: segmented choices in the inspector are not cut at 1024 px in English (wire, block, task)', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '範本' });
+  await app.getByRole('radio', { name: 'EN' }).first().click();
+  await expect(app.getByRole('button', { name: 'Save', exact: true })).toBeVisible({ timeout: 20000 });
+  await settle(page);
+  const check = () => engine(page).evaluate(() => {
+    const segs = [...document.querySelectorAll('#inspector .af15-seg')].filter(g => g.getClientRects().length);
+    return { n: segs.length, cut: segs.flatMap(g => [...g.children].filter(b => b.textContent.trim() && b.scrollWidth > b.clientWidth).map(b => b.textContent.trim())),
+      over: segs.filter(g => g.scrollWidth > g.clientWidth + 1).map(g => g.getAttribute('aria-label')) };
+  });
+  for (const sel of [() => select({ type: 'edge', id: model.edges[0].id }), () => select({ type: 'node', id: model.nodes[1].id })]) {
+    await engine(page).evaluate(sel);
+    await expect.poll(async () => (await check()).n).toBeGreaterThan(0);
+    expect(await check()).toMatchObject({ cut: [], over: [] });
+  }
+  expect(errors).toEqual([]);
+});
