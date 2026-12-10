@@ -99,6 +99,7 @@
 | CQ1 | 殼層 | 線路的浮動選取列拿掉讀錯欄位的「線型」與「箭頭」按鈕（粗細、樣式、箭頭只在右側面板設定） | `legacy/patches/83b-selbar-wire-trim.js` | selected: `.af2-selbar` |
 | CQ2 | 殼層 | 線路的浮動選取列：9 個顏色點收成一顆「線路顏色」按鈕，點開才顯示色盤 | `legacy/patches/83c-selbar-wire-colour.js` | selected: `.af2-selbar`<br>selected: `.af2-sb-swatches` |
 | AU8 | 殼層 | 窄視窗：支援 1024 px 以上；更窄時狀態列提示「建議至少 1024 px」，720 px 以下應用列縮減，儲存／開啟／匯出不被擠出畫面 | `legacy/patches/84-narrow-window.js` | editor: `.af2-appbar .af2-actions`<br>editor: `.af2-appbar .af2-crumbs`<br>editor: `.af2-status` |
+| VS10 | 殼層 | 應用列太擠時先縮搜尋框、再縮專案名稱與設計名稱；英文版按鈕文字較長，存檔狀態文字 1440 px、按鈕文字 1340 px 起收起（中文都是 1100 px） | `legacy/patches/84b-appbar-crumbs.js` | editor: `.af2-appbar .af2-crumbs`<br>editor: `.af2-appbar .af2-search` |
 | SF1 | 引擎 | 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」 | `legacy/patches/85-slide-frame.js` | — |
 | SF9 | 引擎 | 緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟） | `legacy/patches/86-compact-arrange.js` | — |
 | BD3 | 引擎 | 方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟） | `legacy/patches/87-block-pins.js` | — |
