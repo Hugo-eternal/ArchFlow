@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-10 時程設計評審**（`/impeccable critique` 屬性面板＋編輯區，雙代理）：26/40。使用者選先做屬性面板整理，範圍三個 P1，負責組與階段先不加；排成 SD1–SD3。**下一步**：SD1→SD2→SD3。
 - **2026-12-09 新功能評審**（`/impeccable critique`，雙代理：A 設計評審、B 偵測器＋注入）：27/40。使用者選先做匯出正確性，範圍 P0＋兩個 P1，甘特「狀態色＋分支色邊」；排成 CR1–CR4。PR #15 已合併。**CR1 完成**（快速檢查 patches、locales、pack；E2E fishbone-start、-edit、-export（新增 CR1）、-polish；unit fishbone.io；golden fishbone 匯出黃金檔有意更新：字級、折行、標題）。**CR2 完成**（快速檢查 patches、locales、pack；E2E schedule-*（含 schedule-gantt-export 新增 CR2）、shortcut-sheet、patch-anchors；unit schedule.view、schedule.gantt-settings；golden gantt 有意更新：`color` 欄位與圖例）。**CR3 完成**（快速檢查 patches、locales、pack；E2E schedule-gantt-long（新增，3 個；重複 8 次全過）、19 個時程／甘特／縮放相關 spec、patch-anchors；unit schedule.view、schedule.gantt-settings；golden gantt）。**CR4 完成**（快速檢查 patches、locales、pack；E2E editor-consistency（新增 2 個）、fishbone-*、flow-*、patch-anchors、shortcut-sheet；unit fishbone.io；golden fishbone）。**完整驗證**：第一次 unit＋golden 全過、E2E 167 過 1 失敗（`context-menu` 多選那段：選單開啟後立刻讀項目，`33-context-menu` 還沒加上「剪下 2 個方塊」；也沒等 fit 後畫面停穩）。修改前的基準 commit 重複 30 次也失敗 2 次，是既有的測試時序問題，與 CR1–CR4 無關；改為等畫面停穩並輪詢項目，重複 40 次全過，再跑 E2E 全部：168 全過。**完整驗證通過**（unit＋golden 全過、E2E 168）並推送 `v2-fix`（未發版）。**下一步**：等使用者驗證 CR1–CR4、決定是否發版；評審範圍外的 P2／P3 與 DESIGN.md 字級表待使用者決定。
 - **2026-12-09 發佈 V2.17.0**（使用者要求）：AF_VERSION V2.17.0，CHANGELOG 版本節，含 GT1–GT8、IS1–IS5、自動暫存失焦掉字與右鍵選單兩項修正。PR [Hugo-eternal/ArchFlow#15](https://github.com/Hugo-eternal/ArchFlow/pull/15)（v2-fix → release）待使用者合併。完整驗證通過於版本 commit（unit＋golden 424、E2E 161；第一次 core.render-perf 因負載 113＞100，單獨量 41，重跑全過）。**下一步**：等使用者合併 PR #15。
 - **2026-12-09 IS5、右鍵選單修正與兩個測試時序修正，完整驗證通過並推送 `v2-fix`**（unit＋golden 424、E2E 161，339 秒；未發版）。**下一步**：等使用者決定是否發版。
@@ -805,6 +806,12 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 使用者回報（2026-12-07：瀏覽器放大後，從起始畫面「開啟 JSON 專案」開檔，字被縮得很小）
 - [ ] ~~ZM1 開啟 JSON 專案比照範本以可讀縮放開啟（至少 75%）~~（使用者 2026-12-07：不更新黃金檔，退回；開檔仍是整張圖塞進畫布）
+
+### 時程設計評審（使用者 2026-12-10：`/impeccable critique` 專案時程設計的屬性面板與編輯區 26/40；報告 `.impeccable/critique/2026-12-10T02-06-48Z__legacy-app-zh-hant-html.md`；先做屬性面板整理，範圍三個 P1；負責組、階段先不加新欄位）
+- [ ] SD1（P1，/impeccable layout＋typeset）屬性面板整理：分段開關統一為輕型樣式（「時間」不再用實心主色），標籤一律在上方；順序改為名稱→狀態→時間（類型、`[開始] → [結束] = N 天` 一行）→說明→前後關係，「位置與對齊」「刪除任務」折疊在底；換選任務時面板回到頂端；字級 11.5／12.5／22 px 改回字級表（11/12/13/14/15/18/24）；工期「天」字對齊；面板標頭與第一區標題不重複
+- [ ] SD2（P1，/impeccable clarify＋harden）里程碑與截止日期合併：「類型」改為「一般任務｜◆ 里程碑（單日）」，里程碑日期收成一個欄位；「未設定」改為任務的空狀態提示，不再是時間類型；舊檔的 deadline／afMilestone 組合要對應且不遺失資料（開檔、存檔、總覽、甘特、匯出一致）
+- [ ] SD3（P1，/impeccable shape）工作流成為屬性：屬性分頁加「工作流：● 名稱」，可改名、選色並套用到該分支後續任務；名稱存檔（新欄位，舊檔沒有時沿用 CR2 的「分支 N · 第一個任務」），用在甘特分組、匯出圖例與時間軸；選任務時直接看到所屬工作流
+- 未排入（使用者 2026-12-10 選範圍外）：P2 移除屬性面板重複的接續任務／新增分支、左欄清單加狀態與分支並分組、新增起點改名；編輯區細節（標題被工具列切掉、提示卡遮圖、季刻度右側空白、今天線改中性色）；負責組與階段欄位
 
 ### 新功能評審（使用者 2026-12-09：`/impeccable critique` 首頁、甘特、流程圖、魚骨圖 27/40；報告 `.impeccable/critique/2026-12-09T16-52-04Z__legacy-app-zh-hant-html.md`；先做匯出正確性，範圍 P0＋兩個 P1，甘特顏色「狀態色＋分支色邊」）
 - [x] CR1（P0，/impeccable harden）魚骨圖匯出正確性：依實際字寬（或匯出後量測）算邊界，不再出現 x < 0 的文字並在匯出時檢查超界；原因標籤折兩行、不截斷數字與單位；已排除原因改 #607386＋刪除線；匯出標題用問題敘述（設計名放副標）。**實作**：主因是匯出的 SVG 沒有字級（編輯器靠 CSS `.canvas text{font-size:13px}`），匯出時變成預設 16px；根元素改帶 `font-size="13"` 並刪掉那條 CSS（編輯器與匯出同字級）。字寬改用 canvas `measureText`（多留 5%）；原因、子原因依所在高度的可用寬度折行（最多 3 行，平衡各行長度，數字與單位不拆開，結尾標點不放行首），各行順著魚骨斜線對齊；骨長依折行後的高度反覆求出；魚頭問題同樣量寬折行；匯出時量一次實際範圍，超出就位移或加寬（`legacy/tools/fishbone.html`）
