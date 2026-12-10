@@ -38,7 +38,8 @@ function gtSpan(n) {
   if (n.timeType === 'deadline') { const e = gtDay(n.deadline); return e === null ? null : [e, e]; }
   return null;
 }
-// CR2: a branch is named after its first task (「分支 1 · EVT 驗證」; 「分支 1」 when that task has no title) and has one
+// CR2: a branch is named after its first task (「分支 1 · EVT 驗證」; 「分支 1」 when that task has no title), or by the
+// name given to its work stream (SD3), and has one
 // colour: the branch colour set on the timeline, or the default branch green. The colour marks the branch header, its
 // rows in the task list and the left edge of its bars; the bar itself stays in its status colour.
 const GT_LANE = '#497B78';
@@ -49,7 +50,8 @@ function gtRows() {
     const first = String(tasks[0]?.title || '').trim();
     return {
       lane, tasks,
-      name: lane === 0 ? tr('主線', 'Main line') : tr('分支 ' + i, 'Branch ' + i) + (first ? ' · ' + first : ''),
+      // SD3: a work stream named in the task panel (afStream on its first task) keeps that name
+      name: String(tasks[0]?.afStream || '').trim() || (lane === 0 ? tr('主線', 'Main line') : tr('分支 ' + i, 'Branch ' + i) + (first ? ' · ' + first : '')),
       color: lane === 0 ? null : tasks.find(n => n.branchColor)?.branchColor || GT_LANE,
     };
   });
