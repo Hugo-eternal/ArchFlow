@@ -1,13 +1,13 @@
 {
   "width": 1440,
-  "height": 262,
+  "height": 247,
   "elements": [
     {
       "depth": 0,
       "tag": "svg",
       "width": "1440",
-      "height": "262",
-      "viewBox": "40 5 1440 262"
+      "height": "247",
+      "viewBox": "40 5 1440 247"
     },
     {
       "depth": 1,
@@ -15,7 +15,7 @@
       "x": "40",
       "y": "5",
       "width": "1440",
-      "height": "262",
+      "height": "247",
       "fill": "#fff"
     },
     {
@@ -25,7 +25,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M190,203 H475",
+      "d": "M190,188 H475",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "2"
@@ -33,7 +33,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M458,199 L465,203 L458,207",
+      "d": "M458,184 L465,188 L458,192",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "1.5"
@@ -46,7 +46,7 @@
       "depth": 3,
       "tag": "rect",
       "x": "288.5",
-      "y": "189",
+      "y": "174",
       "rx": "7",
       "width": "88",
       "height": "28",
@@ -56,17 +56,22 @@
     {
       "depth": 3,
       "tag": "text",
-      "text": "14 天",
+      "text": "+14 天",
       "x": "332.5",
-      "y": "207",
+      "y": "192",
       "fill": "#172b46",
       "font-size": "12",
       "text-anchor": "middle"
     },
     {
+      "depth": 3,
+      "tag": "title",
+      "text": "前一個任務的開始日 → 這個任務的開始日：相隔 14 天（不是工期）"
+    },
+    {
       "depth": 2,
       "tag": "path",
-      "d": "M475,203 H760",
+      "d": "M475,188 H760",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "2"
@@ -74,7 +79,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M743,199 L750,203 L743,207",
+      "d": "M743,184 L750,188 L743,192",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "1.5"
@@ -87,7 +92,7 @@
       "depth": 3,
       "tag": "rect",
       "x": "573.5",
-      "y": "189",
+      "y": "174",
       "rx": "7",
       "width": "88",
       "height": "28",
@@ -97,17 +102,22 @@
     {
       "depth": 3,
       "tag": "text",
-      "text": "3 天",
+      "text": "+3 天",
       "x": "617.5",
-      "y": "207",
+      "y": "192",
       "fill": "#172b46",
       "font-size": "12",
       "text-anchor": "middle"
     },
     {
+      "depth": 3,
+      "tag": "title",
+      "text": "自行輸入的天數：3 天"
+    },
+    {
       "depth": 2,
       "tag": "path",
-      "d": "M760,203 H1045",
+      "d": "M760,188 H1045",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "2"
@@ -115,7 +125,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M1028,199 L1035,203 L1028,207",
+      "d": "M1028,184 L1035,188 L1028,192",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "1.5"
@@ -128,7 +138,7 @@
       "depth": 3,
       "tag": "rect",
       "x": "858.5",
-      "y": "189",
+      "y": "174",
       "rx": "7",
       "width": "88",
       "height": "28",
@@ -138,17 +148,22 @@
     {
       "depth": 3,
       "tag": "text",
-      "text": "14 天",
+      "text": "+14 天",
       "x": "902.5",
-      "y": "207",
+      "y": "192",
       "fill": "#172b46",
       "font-size": "12",
       "text-anchor": "middle"
     },
     {
+      "depth": 3,
+      "tag": "title",
+      "text": "前一個任務的開始日 → 這個任務的開始日：相隔 14 天（不是工期）"
+    },
+    {
       "depth": 2,
       "tag": "path",
-      "d": "M1045,203 H1330",
+      "d": "M1045,188 H1330",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "2"
@@ -156,7 +171,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M1313,199 L1320,203 L1313,207",
+      "d": "M1313,184 L1320,188 L1313,192",
       "fill": "none",
       "stroke": "#52677e",
       "stroke-width": "1.5"
@@ -169,7 +184,7 @@
       "depth": 3,
       "tag": "rect",
       "x": "1143.5",
-      "y": "189",
+      "y": "174",
       "rx": "7",
       "width": "88",
       "height": "28",
@@ -179,17 +194,22 @@
     {
       "depth": 3,
       "tag": "text",
-      "text": "21 天",
+      "text": "+21 天",
       "x": "1187.5",
-      "y": "207",
+      "y": "192",
       "fill": "#172b46",
       "font-size": "12",
       "text-anchor": "middle"
     },
     {
+      "depth": 3,
+      "tag": "title",
+      "text": "前一個任務的開始日 → 這個任務的開始日：相隔 21 天（不是工期）"
+    },
+    {
       "depth": 2,
       "tag": "path",
-      "d": "M190,203 V186 H190 V169",
+      "d": "M190,188 V171 H190 V154",
       "fill": "none",
       "stroke": "#245b88",
       "stroke-width": "1.5"
@@ -198,9 +218,9 @@
       "depth": 2,
       "tag": "line",
       "x1": "130",
-      "y1": "203",
+      "y1": "188",
       "x2": "180",
-      "y2": "203",
+      "y2": "188",
       "stroke": "#64748b",
       "stroke-width": "2"
     },
@@ -208,7 +228,7 @@
       "depth": 2,
       "tag": "circle",
       "cx": "190",
-      "cy": "203",
+      "cy": "188",
       "r": "7",
       "fill": "#245b88",
       "stroke": "#fff",
@@ -217,7 +237,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M475,203 V186 H475 V169",
+      "d": "M475,188 V171 H475 V154",
       "fill": "none",
       "stroke": "#245b88",
       "stroke-width": "1.5"
@@ -226,7 +246,7 @@
       "depth": 2,
       "tag": "circle",
       "cx": "475",
-      "cy": "203",
+      "cy": "188",
       "r": "7",
       "fill": "#245b88",
       "stroke": "#fff",
@@ -235,7 +255,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M760,203 V186 H760 V169",
+      "d": "M760,188 V171 H760 V154",
       "fill": "none",
       "stroke": "#245b88",
       "stroke-width": "1.5"
@@ -244,7 +264,7 @@
       "depth": 2,
       "tag": "circle",
       "cx": "760",
-      "cy": "203",
+      "cy": "188",
       "r": "7",
       "fill": "#245b88",
       "stroke": "#fff",
@@ -253,7 +273,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M1045,203 V186 H1045 V169",
+      "d": "M1045,188 V171 H1045 V154",
       "fill": "none",
       "stroke": "#245b88",
       "stroke-width": "1.5"
@@ -262,7 +282,7 @@
       "depth": 2,
       "tag": "circle",
       "cx": "1045",
-      "cy": "203",
+      "cy": "188",
       "r": "7",
       "fill": "#245b88",
       "stroke": "#fff",
@@ -271,7 +291,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M1330,203 V186 H1330 V169",
+      "d": "M1330,188 V171 H1330 V154",
       "fill": "none",
       "stroke": "#245b88",
       "stroke-width": "1.5"
@@ -280,9 +300,9 @@
       "depth": 2,
       "tag": "line",
       "x1": "1340",
-      "y1": "203",
+      "y1": "188",
       "x2": "1385",
-      "y2": "203",
+      "y2": "188",
       "stroke": "#64748b",
       "stroke-width": "2",
       "stroke-dasharray": "4 4"
@@ -291,7 +311,7 @@
       "depth": 2,
       "tag": "circle",
       "cx": "1330",
-      "cy": "203",
+      "cy": "188",
       "r": "7",
       "fill": "#245b88",
       "stroke": "#fff",
@@ -300,7 +320,7 @@
     {
       "depth": 2,
       "tag": "path",
-      "d": "M1330 194L1339 203L1330 212L1321 203Z",
+      "d": "M1330 179L1339 188L1330 197L1321 188Z",
       "fill": "#9A6A26",
       "stroke": "#ffffff",
       "stroke-width": "2"
@@ -312,7 +332,7 @@
       "y": "35",
       "rx": "4",
       "width": "240",
-      "height": "134",
+      "height": "119",
       "fill": "#f8fafc",
       "stroke": "#64748b",
       "stroke-width": "1.5"
@@ -373,7 +393,7 @@
       "y": "35",
       "rx": "4",
       "width": "240",
-      "height": "134",
+      "height": "119",
       "fill": "#f8fafc",
       "stroke": "#64748b",
       "stroke-width": "1.5"
@@ -434,7 +454,7 @@
       "y": "35",
       "rx": "4",
       "width": "240",
-      "height": "134",
+      "height": "119",
       "fill": "#f8fafc",
       "stroke": "#64748b",
       "stroke-width": "1.5"
@@ -495,7 +515,7 @@
       "y": "35",
       "rx": "4",
       "width": "240",
-      "height": "134",
+      "height": "119",
       "fill": "#f8fafc",
       "stroke": "#64748b",
       "stroke-width": "1.5"
@@ -553,7 +573,7 @@
       "depth": 1,
       "tag": "rect",
       "x": "1210",
-      "y": "50",
+      "y": "35",
       "rx": "4",
       "width": "240",
       "height": "119",
@@ -566,7 +586,7 @@
       "tag": "text",
       "text": "發行",
       "x": "1223",
-      "y": "81.5",
+      "y": "66.5",
       "fill": "#172b46",
       "font-size": "16",
       "font-weight": "700"
@@ -576,7 +596,7 @@
       "tag": "text",
       "text": "專案經理",
       "x": "1223",
-      "y": "116",
+      "y": "101",
       "fill": "#64748b",
       "font-size": "12",
       "font-weight": "400"
@@ -585,9 +605,9 @@
       "depth": 1,
       "tag": "line",
       "x1": "1222",
-      "y1": "128",
+      "y1": "113",
       "x2": "1438",
-      "y2": "128",
+      "y2": "113",
       "stroke": "#64748b"
     },
     {
@@ -595,7 +615,7 @@
       "tag": "text",
       "text": "截止  2026/03/09",
       "x": "1223",
-      "y": "150",
+      "y": "135",
       "fill": "#172b46",
       "font-size": "12",
       "font-weight": "500"
