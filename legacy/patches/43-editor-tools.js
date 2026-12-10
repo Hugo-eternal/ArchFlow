@@ -96,7 +96,7 @@ document.addEventListener('input', e => { if (e.target.closest?.('.af2-palette')
 
 {
   const css = document.createElement('style');
-  css.textContent = '.v2f-tools-menu{min-width:220px}.v2f-tools-sec{padding:8px 10px 4px;font-size:11.5px;font-weight:600;color:#5B6B7C}' +
+  css.textContent = '.v2f-tools-menu{min-width:220px}.v2f-tools-sec{padding:8px 10px 4px;font-size:12px;font-weight:600;color:#5B6B7C}' +
     '.v2f-pal-tools{padding:0 8px 8px}.v2f-pal-tool:hover,.v2f-pal-tool.is-active{background:#EEF2F6}';
   document.head.append(css);
 }

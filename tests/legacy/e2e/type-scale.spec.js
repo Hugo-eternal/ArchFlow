@@ -6,6 +6,7 @@
 // VS7a (2026-12-10): the start screen too (it was on 21, 23, 13.5, 14.5 and 12.5 px).
 // VS7c: the project schedule (dates in the left list on a hovered row, the unselected 外觀 tab: 4.2–4.4:1).
 // VS7d: the flow, power-sequence and fishbone editors (frames): 12.5, 20, 26 px; the sequence table title 2.6:1.
+// VS12: menus and dialogs opened from the editor (menu heads 11.5, palette 13.5, shortcut sheet 16, parts 12.5 px).
 // VS7b: the export dialog (close glyph 16 px) and the multi-select panel title, drawn by ::before/::after (11.5, 14.5 px).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, settle } from './helpers.js';
@@ -86,3 +87,30 @@ for (const [type, frame] of [['流程圖設計', 'af2-flow-frame'], ['上電時�
     expect(errors).toEqual([]);
   });
 }
+
+test('one type scale in the menus and dialogs opened from the editor', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '範本' });
+  const f = engine(page);
+  const off = async () => Object.entries((await f.evaluate(probe)).sizes).filter(([k]) => !SCALE.includes(k)).map(([k, v]) => k + ': ' + v.slice(0, 3).join(' | '));
+  const close = async () => { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await settle(page); };
+  const id = await f.evaluate(() => model.nodes[1].id);
+  await app.locator('#' + id + ' .head').click({ button: 'right' });
+  await expect(app.locator('[role=menu]')).toBeVisible();
+  expect(await off(), 'context menu').toEqual([]);
+  await close();
+  for (const [name, sel, ready] of [['design menu', '.af2-design-trigger', '[role=menu]'], ['command palette', '.af2-search', '.af2-pal-row'],
+    ['tools menu', '.af2-appbar .af2-btn.ghost >> nth=0', '.v2f-tools-sec'], ['shortcut sheet', '.af2-appbar .af2-btn.icon', '.af2-sheet-head h2'], ['parts', '[data-cmd=parts]', '.af2-tile b']]) {
+    await app.locator(sel).first().click();
+    await expect(app.locator(ready).first(), name).toBeVisible();
+    await settle(page);
+    expect(await off(), name).toEqual([]);
+    await close();
+  }
+  // the typography dialog's sample and preview are diagram text; its scale buttons are interface
+  await app.locator('[data-cmd=typography]').click();
+  await expect(app.locator('.af-text-scale button').first()).toBeVisible();
+  expect(await f.evaluate(() => [...document.querySelectorAll('.af-text-scale button')].map(b => getComputedStyle(b).fontSize).filter(s => s !== '12px'))).toEqual([]);
+  expect(errors).toEqual([]);
+});
