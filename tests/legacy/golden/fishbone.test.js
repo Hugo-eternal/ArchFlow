@@ -13,7 +13,10 @@ describe('golden: fishbone design', () => {
   beforeAll(async () => {
     app = await openApp({ now: new Date('2026-12-09T10:00:00') });
     project = await loadGolden(app, TYPE);
-    await app.page.waitForFunction(() => !!document.getElementById('af2-fish-frame')?.contentWindow?.afFishApi?.state()?.doc);
+    // the editor frame can still show a freshly made example (new ids) for a moment after the fixture opens: wait for
+    // the fixture's own ids (under load the export was read too early about one run in twenty)
+    const first = project.designs[0].diagram.fishbone.cats[0].id;
+    await app.page.waitForFunction(id => document.getElementById('af2-fish-frame')?.contentWindow?.afFishApi?.state()?.doc?.cats?.[0]?.id === id, first);
   });
   afterAll(async () => { await app?.close(); });
   const inEditor = fn => app.page.evaluate(src => (0, eval)('(' + src + ')')(document.getElementById('af2-fish-frame').contentWindow), fn.toString());
