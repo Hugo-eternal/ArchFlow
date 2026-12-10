@@ -1,0 +1,222 @@
+<title>時程關鍵日期提案</title>
+<meta name="claude:search" content="A design proposal for showing schedules made of separate dates rather than continuous tasks. It compares today's one-row-per-event layout with a key-date layer drawn as vertical markers across the timeline and Gantt chart, and an event schedule with category swimlanes. Drawn mock-ups, a properties panel, interactions, data format and a phased plan.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design proposal for engineers
+   IDEA ArchFlow's own drafting table: the proposal is drawn in the product's schedule language
+   PICTURE before / after of one schedule: ten lonely rows vs one axis with key-date markers
+   COLOUR white ground, graphite ink, blueprint ink #2B5C8A, copper #C7832F as the key-date signal
+   TYPE Noto Sans TC (Source Han family) + JetBrains Mono for dates
+   LAYOUT title and verdict on top, the before/after drawing full width, then sections with drawing beside text */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161d);--ink:light-dark(#14202C,#e6ecf2);--muted:light-dark(#4F6175,#a3b1bf);--hint:light-dark(#607386,#8696a6);--line:light-dark(#DCE3EC,#2a3642);--soft:light-dark(#F3F6FA,#17202a);--blue:light-dark(#2B5C8A,#7fb0de);--copper:light-dark(#C7832F,#d99a4c);--green:light-dark(#2E6E62,#6fb3a4);--purple:light-dark(#6A5A9A,#a898d6);--red:light-dark(#B8321F,#e2735f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;font-weight:700}
+h2{font-size:clamp(22px,2.6vw,28px);line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--muted);max-width:62ch}
+.verdict{display:flex;flex-wrap:wrap;gap:10px 28px;margin:18px 0 6px}
+.verdict div{border-left:3px solid var(--blue);padding:2px 0 2px 12px;max-width:34ch}
+.verdict b{display:block;font-size:15px}
+.verdict span{font-size:14px;color:var(--muted)}
+.scroll{overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:460px}
+.fig{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:14px}
+svg text{font-family:"Noto Sans TC",system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.cap{font-size:14px;color:var(--muted);margin:8px 2px 0}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;margin-right:6px}
+.bad{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.good{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}
+section+section{border-top:1px solid var(--line)}
+ul{margin:0 0 12px;padding-left:20px}li{margin:4px 0;max-width:66ch}
+.panel{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg);max-width:340px}
+.panel h4{margin:0 0 2px;font-size:13px;color:var(--muted);font-weight:500}
+.panel .t{font-size:17px;font-weight:700;margin-bottom:12px}
+.f{margin-bottom:12px}.f label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.box{border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:14px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:8px;background:var(--soft)}
+.seg span{flex:1;text-align:center;font-size:12px;padding:5px 2px;border-radius:6px;color:var(--muted)}
+.seg .on{background:var(--bg);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(20,32,44,.14)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}
+.chip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.chip.on{border-color:var(--ink);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td:first-child{white-space:nowrap;font-weight:700}
+kbd{font:12px "JetBrains Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px;font:13px/1.55 "JetBrains Mono",monospace;margin:0}
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ph{border:1px solid var(--line);border-radius:10px;padding:14px}
+.ph b{display:block;font-size:13px;color:var(--blue)}
+.ph strong{display:block;font-size:17px;margin:2px 0 6px}
+.ph p{font-size:14px;color:var(--muted);margin:0}
+.q li{margin:8px 0}
+@media(max-width:860px){.two,.pair,.phases{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--muted);font-weight:400}}
+</style>
+
+<section class="band"><div class="wrap">
+<h1>把「獨立的時間點」變成時程的一級公民</h1>
+<p class="lead">硬體專案的時程常是兩種東西疊在一起：連續的工作（EVT、DVT、PVT）和一串彼此無關的日子（客戶 Gate、認證送件、樣品寄出、展覽）。現在 ArchFlow 只懂前者，後者每一個都被當成一條新的工作流。</p>
+<div class="verdict">
+<div><b>建議一：關鍵日期圖層</b><span>不佔列、不需要前置任務，畫成貫穿整張圖的標記線，時間軸與甘特共用。</span></div>
+<div><b>建議二：事件時程</b><span>整份都是時間點時，依類別分泳道，標籤自動錯開，擠在一起時合併成「+N」。</span></div>
+<div><b>先做一，再做二</b><span>一不改現有排版與存檔，二建立在一之上。</span></div>
+</div>
+<div class="pair" style="margin-top:18px">
+<div class="fig"><div class="scroll"><svg id="before" viewBox="0 0 560 300" role="img" aria-label="現在：每個獨立日期各佔一列"></svg></div><p class="cap"><span class="tag bad">現在</span>六個獨立日期＝六條「分支」，各只有一個 ◆，畫面八成是空的。</p></div>
+<div class="fig"><div class="scroll"><svg id="after" viewBox="0 0 560 300" role="img" aria-label="建議：工作流一列，關鍵日期畫成標記線"></svg></div><p class="cap"><span class="tag good">建議</span>工作流照舊；六個日期變成標記線，標籤在頂端錯開，佔用零列。</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+<h2>先分清楚兩種情境</h2>
+<h3>情境 A：工作流＋零星關鍵日期（多數專案）</h3>
+<p>主線與分支照舊用任務鏈；客戶 Gate、法規送件、展覽、凍結日這類「不是工作、只是日子」的東西放到關鍵日期圖層。它們影響判斷（某任務是否趕得上 Gate），但不屬於任何任務鏈。</p>
+<h3>情境 B：整份都是時間點</h3>
+<p>出貨排程、送樣清單、會議與審查日程。沒有前後關係，也沒有工期。需要的是「依類別一眼看完、密集時不重疊、能列成表」，而不是連線。</p>
+<h3>判斷原則</h3>
+<ul><li>有工期、會被拖延、有前置 → 任務。</li><li>只有一個日期、別人決定的、不能拖 → 關鍵日期。</li><li>任務的結束點本身是 Gate → 任務上的 ◆ 里程碑（SD7 已有）。</li></ul>
+</div>
+<div class="fig"><div class="scroll"><svg id="gantt" viewBox="0 0 520 330" role="img" aria-label="甘特圖加上關鍵日期列"></svg></div><p class="cap">甘特：最上方一列「關鍵日期」放 ◆ 與名稱，虛線貫穿所有任務列；銅色只當標記，不當文字色。任務若越過某個 Gate，該 Gate 標籤加紅框。</p></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div class="fig"><div class="scroll"><svg id="events" viewBox="0 0 560 330" role="img" aria-label="事件時程：依類別分泳道"></svg></div><p class="cap">事件時程：每個類別一條泳道，標籤在線上下交錯；兩天內的事件合併成「+2」，滑過展開；右端可切換「圖｜清單」。</p></div>
+<div>
+<h2>事件時程的排版規則</h2>
+<ul>
+<li><b>泳道依類別，不依事件。</b>四個類別就四列，不管有幾十個事件。</li>
+<li><b>標籤避讓。</b>同一泳道內依序放在線上、線下；仍重疊時改放兩層，最後才合併。</li>
+<li><b>密集合併。</b>在目前刻度下相距小於標籤寬的事件合成一個帶數字的點，滑過或點擊展開成清單；放大刻度自然散開。</li>
+<li><b>今天之後才是重點。</b>已過且完成的事件淡化；已過未完成的標紅；未來 14 天內的加粗。</li>
+<li><b>圖與清單一體兩面。</b>清單依日期排序、可依類別篩選，與圖共用選取；匯出時可選圖或表（類似魚骨圖的 8D 表）。</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+<h2>屬性面板：一個關鍵日期只需要五件事</h2>
+<p>和任務面板分開，不出現工期、前置、工作流，避免把「日子」誤當成「工作」。</p>
+<ul>
+<li><b>名稱與日期</b>放最前面；日期可鍵盤 ±1 天（<kbd>←</kbd><kbd>→</kbd>）。</li>
+<li><b>類別</b>是可自訂的色塊清單（預設：客戶、法規、出貨、內部審查、展覽），顏色只用在標記與圖例。</li>
+<li><b>狀態</b>沿用任務三態，加一個「已延期」以保留原日期（顯示為空心 ◆ 與箭頭到新日期）。</li>
+<li><b>範圍</b>：整張時程（預設，貫穿全部列）或只標在指定工作流（只畫在那一列）。</li>
+<li><b>重複</b>（第三階段）：不重複／每週／每月，單次例外可另改日期。</li>
+</ul>
+</div>
+<div class="panel" aria-label="關鍵日期屬性面板示意">
+<h4>關鍵日期</h4><div class="t">客戶 Gate 3（DVT 允收）</div>
+<div class="f"><label>名稱</label><div class="box">客戶 Gate 3（DVT 允收）</div></div>
+<div class="f"><label>日期</label><div class="box" style="font-family:'JetBrains Mono',monospace">2027/02/08　（剩 60 天）</div></div>
+<div class="f"><label>類別</label><div class="chips"><span class="chip on"><i style="background:var(--blue)"></i>客戶</span><span class="chip"><i style="background:var(--green)"></i>法規</span><span class="chip"><i style="background:var(--copper)"></i>出貨</span><span class="chip"><i style="background:var(--purple)"></i>展覽</span><span class="chip">＋</span></div></div>
+<div class="f"><label>狀態</label><div class="seg"><span class="on">未到</span><span>已完成</span><span>已延期</span></div></div>
+<div class="f"><label>範圍</label><div class="seg"><span class="on">整張時程</span><span>只在一條工作流</span></div></div>
+<div class="f" style="margin:0"><label>會受影響的任務</label><div class="box" style="font-size:13px;color:var(--red)">DVT 驗證結束於 02/12，晚於此日 4 天</div></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>操作：比照現有習慣，不新增學習成本</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>要做的事</th><th>操作</th><th>理由</th></tr></thead><tbody>
+<tr><td data-l="要做的事">新增</td><td data-l="操作">工具列「新增關鍵日期」、快速鍵 <kbd>K</kbd>、在時間刻度上雙擊（日期即點擊位置）</td><td data-l="理由">與「接續任務 A／分支 B」並列，雙擊刻度最直覺</td></tr>
+<tr><td data-l="要做的事">改日期</td><td data-l="操作">拖曳標記線頂端的 ◆，吸附到整天；拖曳中顯示「02/08 → 02/15 · 延 7 天」</td><td data-l="理由">與甘特拖曳色條一致，一次拖曳一個復原步驟</td></tr>
+<tr><td data-l="要做的事">看衝突</td><td data-l="操作">任務越過「整張時程」範圍的 Gate：Gate 標籤紅框、任務列入「需注意」</td><td data-l="理由">重用現有 issues()，不新增一套警示</td></tr>
+<tr><td data-l="要做的事">隱藏</td><td data-l="操作">圖例點類別切換顯示；工具列「關鍵日期」開關</td><td data-l="理由">標記多時不干擾任務編輯</td></tr>
+<tr><td data-l="要做的事">匯出</td><td data-l="操作">時間軸、甘特匯出都帶標記與類別圖例；事件時程另可匯出 CSV 表</td><td data-l="理由">放進客戶報告時不必手寫圖例</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+<div>
+<h2>資料格式：與任務分開存</h2>
+<p>關鍵日期放在設計的 <code>keyDates</code>，不放進 <code>nodes</code>，因此不影響工作流推算、連線與既有黃金檔；舊檔沒有這個欄位就等於空陣列。類別清單存在設計層，可沿用到同專案的其他時程。</p>
+<p>情境 B 的「事件時程」只是一個沒有任務、以關鍵日期為主體的時程設計，加上「依類別分泳道」的檢視，不需要新的設計類型。</p>
+</div>
+<pre>"keyDates": [
+  { "id": "k1", "title": "客戶 Gate 3（DVT 允收）",
+    "date": "2027-02-08", "cat": "customer",
+    "status": "todo",          // todo | done | moved
+    "was": null,               // 延期前的日期
+    "scope": "all",            // all | 工作流第一個任務的 id
+    "repeat": null }           // 第三階段：{ every: "week", until }
+],
+"keyDateCats": [
+  { "id": "customer", "name": "客戶", "color": "#2B5C8A" },
+  { "id": "reg", "name": "法規", "color": "#2E6E62" }
+]</pre>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>分三階段，每階段都能單獨發版</h2>
+<div class="phases">
+<div class="ph"><b>第一階段</b><strong>關鍵日期圖層</strong><p>資料欄位、時間軸與甘特的標記線、屬性面板、K 新增、拖曳改日期、衝突進「需注意」、匯出圖例。現有檔案與排版不變。</p></div>
+<div class="ph"><b>第二階段</b><strong>事件時程檢視</strong><p>依類別分泳道、標籤避讓與「+N」合併、圖｜清單切換、CSV 匯出、起始畫面「事件時程」範本（出貨與送件日程）。</p></div>
+<div class="ph"><b>第三階段</b><strong>延期紀錄</strong><p>已延期保留原日期與箭頭；總覽的「未來 14 天」清單。重複事件依決定先不做。</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>已決定（2026-12-10）</h2>
+<ol class="q">
+<li><b>預設類別</b>：客戶、法規、出貨、內部審查、展覽（之後可自訂、增刪）。</li>
+<li><b>Gate 衝突</b>：只提醒。Gate 標籤紅框、任務列入「需注意」，不阻擋拖曳，與「不自動順延」的原則一致。</li>
+<li><b>已延期</b>：保留原日期。空心 ◆ 標在原日期，箭頭指到新日期，匯出也看得到。</li>
+<li><b>重複事件</b>：先不做；第三階段只做延期紀錄與「未來 14 天」清單。</li>
+</ol>
+<p class="cap">圖中日期與名稱為示意資料。</p>
+</div></section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dia=(x,y,r,fill,extra='')=>`<path d="M${x} ${y-r}L${x+r} ${y}L${x} ${y+r}L${x-r} ${y}Z" fill="${fill}" ${extra}/>`;
+const months=(x0,x1,y,labels)=>labels.map((m,i)=>{const x=x0+(x1-x0)*i/(labels.length-1);return `<line x1="${x}" x2="${x}" y1="${y}" y2="${y+6}" stroke="var(--line)"/><text x="${x}" y="${y+20}" font-size="12" text-anchor="middle" fill="var(--hint)">${m}</text>`}).join('');
+const ev=[['客戶 Gate 2',.18],['認證送件',.34],['樣品寄出',.47],['客戶 Gate 3',.62],['展覽',.78],['量產凍結',.9]];
+// before
+{const s=document.getElementById('before'),x0=120,x1=540;let g=`<text x="16" y="22" font-size="13" fill="var(--muted)" font-weight="700">甘特（現在）</text>`;
+ ev.forEach(([t,p],i)=>{const y=46+i*38,x=x0+(x1-x0)*p,left=p>.55;g+=`<rect x="12" y="${y-14}" width="${x1-4}" height="28" fill="${i%2?'transparent':'var(--soft)'}"/><text x="18" y="${y+4}" font-size="12" fill="var(--muted)">分支 ${i+1}</text>`+dia(x,y,7,'#9A6A26')+`<text x="${left?x-12:x+12}" y="${y+4}" font-size="12" text-anchor="${left?'end':'start'}">${esc(t)}</text>`});
+ g+=months(x0,x1,272,['10 月','12 月','2 月','4 月','6 月']);s.innerHTML=g}
+// after
+{const s=document.getElementById('after'),x0=40,x1=520,bot=250;let g=`<text x="16" y="22" font-size="13" fill="var(--muted)" font-weight="700">時間軸＋關鍵日期（建議）</text>`;
+ ev.forEach(([t,p],i)=>{const x=x0+(x1-x0)*p,ly=i%2?72:52,anc=p>.85?'end':p<.1?'start':'middle';g+=`<line x1="${x}" x2="${x}" y1="${ly+6}" y2="${bot}" stroke="var(--copper)" stroke-dasharray="4 4"/>`+dia(x,ly+2,6,'var(--copper)')+`<text x="${anc==='end'?x+6:x}" y="${ly-8}" font-size="12" text-anchor="${anc}" font-weight="700">${esc(t)}</text>`});
+ const tasks=[['EVT',.05,.3],['DVT',.32,.6],['PVT',.62,.85],['量產',.87,.98]];
+ g+=`<line x1="${x0}" x2="${x1}" y1="150" y2="150" stroke="var(--ink)" stroke-width="2"/>`;
+ tasks.forEach(([t,a,b])=>{const xa=x0+(x1-x0)*a,xb=x0+(x1-x0)*b;g+=`<rect x="${xa}" y="100" width="${xb-xa-6}" height="36" rx="7" fill="var(--bg)" stroke="var(--blue)"/><text x="${xa+10}" y="123" font-size="13" font-weight="700">${t}</text><circle cx="${xa}" cy="150" r="5" fill="var(--blue)"/>`});
+ g+=`<text x="${x0}" y="186" font-size="12" fill="var(--muted)">主線：硬體開發</text><rect x="${x0+(x1-x0)*.4}" y="196" width="${(x1-x0)*.25}" height="30" rx="7" fill="var(--bg)" stroke="var(--green)"/><text x="${x0+(x1-x0)*.4+10}" y="216" font-size="12" font-weight="700">韌體整合</text>`;
+ g+=months(x0,x1,262,['10 月','12 月','2 月','4 月','6 月']);s.innerHTML=g}
+// gantt
+{const s=document.getElementById('gantt'),x0=118,x1=470;const rows=[['EVT 打樣',.02,.22],['EVT 驗證',.22,.36],['DVT 打樣',.36,.52],['DVT 驗證',.52,.68,1],['PVT',.7,.86],['量產準備',.86,.98]];
+ let g=`<rect x="0" y="0" width="520" height="54" fill="var(--soft)"/><text x="12" y="32" font-size="12" font-weight="700" fill="var(--muted)">關鍵日期</text>`;
+ const keys=[['Gate 2',.2],['送件',.42],['Gate 3',.64],['展覽',.8]];
+ keys.forEach(([t,p],i)=>{const x=x0+(x1-x0)*p;const hit=t==='Gate 3';g+=`<line x1="${x}" x2="${x}" y1="40" y2="300" stroke="var(--copper)" stroke-dasharray="4 4"/>`+dia(x,40,6,'var(--copper)')+(hit?`<rect x="${x-26}" y="8" width="52" height="20" rx="5" fill="none" stroke="var(--red)" stroke-width="1.5"/>`:'')+`<text x="${x}" y="22" font-size="12" text-anchor="middle" font-weight="700">${t}</text>`});
+ rows.forEach(([t,a,b,late],i)=>{const y=74+i*36,xa=x0+(x1-x0)*a,xb=x0+(x1-x0)*b;g+=`<line x1="0" x2="520" y1="${y+18}" y2="${y+18}" stroke="var(--line)"/><text x="12" y="${y+4}" font-size="12">${t}</text><rect x="${xa}" y="${y-9}" width="${xb-xa}" height="18" rx="4" fill="var(--blue)" ${late?'stroke="var(--red)" stroke-width="2.5"':''}/>`});
+ g+=`<line x1="${x0}" x2="${x0}" y1="0" y2="300" stroke="var(--line)"/>`+months(x0,x1,302,['12 月','1 月','2 月','3 月','4 月']);s.innerHTML=g}
+// events
+{const s=document.getElementById('events'),x0=86,x1=540;const lanes=[['客戶','var(--blue)',[['Kickoff',.06],['Gate 2',.3],['Gate 3',.62],['Gate 4',.88]]],['法規','var(--green)',[['預審',.2],['送件',.42],['證書',.75]]],['出貨','var(--copper)',[['樣品 A',.36],['樣品 B',.38],['樣品 C',.395],['試產品',.7]]],['展覽','var(--purple)',[['CES',.12],['Touch Taiwan',.83]]]];
+ let g='';const today=x0+(x1-x0)*.33;
+ lanes.forEach(([name,col,items],li)=>{const y=58+li*66;g+=`<text x="10" y="${y+4}" font-size="13" font-weight="700">${name}</text><line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>`;
+  // events closer than a label merge into one marker with a count
+  const groups=[];items.forEach(([t,p])=>{const x=x0+(x1-x0)*p,last=groups[groups.length-1];if(last&&x-last.x<14)last.n.push(t);else groups.push({x,n:[t]})});
+  groups.forEach(({x,n},k)=>{const past=x<today,anc=x>x1-40?'end':'middle',ty=k%2?y+24:y-14,tx=anc==='end'?x+8:x;
+   g+=dia(x,y,7,past?'none':col,past?`stroke="${col}" stroke-width="1.5"`:'');
+   if(n.length>1)g+=`<rect x="${x+10}" y="${y-10}" width="30" height="20" rx="10" fill="var(--bg)" stroke="${col}"/><text x="${x+25}" y="${y+4}" font-size="12" text-anchor="middle" font-weight="700">+${n.length-1}</text>`;
+   g+=`<text x="${tx}" y="${ty}" font-size="12" text-anchor="${anc}" ${past?'fill="var(--hint)"':''}>${esc(n[0])}</text>`})});
+ g+=`<line x1="${today}" x2="${today}" y1="22" y2="300" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${today+5}" y="20" font-size="12" font-weight="700">今天</text>`+months(x0,x1,300,['10 月','12 月','2 月','4 月','6 月']);s.innerHTML=g}
+}
+</script>

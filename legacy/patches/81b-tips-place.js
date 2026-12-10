@@ -8,10 +8,11 @@
  * starter diagram's 電源 block at 1440 px and hid it completely at 1280 and 1024. The card keeps its React position;
  * this moves it with the CSS `translate` property (which the shell does not set) to the corner that covers no block,
  * wire label or diagram text, and collapses it to the U2 pill when every corner would. Re-placed when the view moves
- * (camera, window size). */
+ * (camera, window size). SD6 (時程設計評審 P2): the Gantt chart fills the view, so in the Gantt view every corner covers
+ * it and the card collapses to the pill. */
 function textRect(el){const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return b.width||b.height?b:el.getBoundingClientRect()}
 function tipsObstacles(){return[...[...document.querySelectorAll('#view .block')].map(e=>[e.getBoundingClientRect(),1]),...[...document.querySelectorAll('#edges .netlabel')].map(e=>[e.getBoundingClientRect(),1]),
- ...[...document.querySelectorAll('#view .free-text')].map(e=>[textRect(e),1]),...[...document.querySelectorAll('#v2fLegend,.zoomtools')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),1])].filter(([r])=>r.width>0&&r.height>0)}
+ ...[...document.querySelectorAll('#view .free-text')].map(e=>[textRect(e),1]),...[...document.querySelectorAll('html[data-af-gantt] #view > .v2f-gantt')].map(e=>[e.getBoundingClientRect(),1]),...[...document.querySelectorAll('#v2fLegend,.zoomtools')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),1])].filter(([r])=>r.width>0&&r.height>0)}
 function tipsPlace(){const card=document.querySelector('.af2-tips'),v=document.getElementById('view')?.getBoundingClientRect();if(!card||!v||!v.width)return;
  if(card.classList.contains('v2f-tips-mini')){if(card.style.translate)card.style.translate='';return}
  const m=/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(card.style.translate||''),tx=m?+m[1]:0,ty=m?+m[2]:0,r=card.getBoundingClientRect(),W=r.width,H=r.height,x0=r.left-tx,y0=r.top-ty;if(!W||!H)return;
