@@ -29,7 +29,7 @@ test('KD6: defaults; add a category with a colour from a key date; rename, recol
   const dlg = app.locator('#v2fKdCats');
   await expect(dlg).toBeVisible();
   expect(await dlg.locator('.v2f-kc-list li input[name="kcName"]').evaluateAll(l => l.map(i => i.value))).toEqual(['客戶', '生產', '出貨', '正式驗證']);
-  await expect(dlg.locator('.v2f-kc-list li small')).toHaveText(['未使用', '1 個', '未使用', '未使用']);
+  await expect(dlg.locator('.v2f-kc-list li small')).toHaveText(['未使用', '1 個關鍵日期', '未使用', '未使用']);
   await expect(dlg.locator('li[data-id="prod"] .v2f-kc-del')).toBeDisabled();       // in use
   const name = dlg.getByRole('textbox', { name: '新類別名稱' });
   await expect(name).toBeFocused();
@@ -59,7 +59,19 @@ test('KD6: defaults; add a category with a colour from a key date; rename, recol
   const ship = dlg.locator('li[data-id="ship"]');
   await ship.locator('input[name="kcName"]').fill('出貨／交樣');
   await ship.locator('input[name="kcName"]').press('Enter');
-  await ship.locator('input[type="color"]').evaluate(i => { i.value = '#b06a10'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+  // its colour: the swatch opens the palette under the row; Esc closes the palette, not the dialog
+  await ship.getByRole('button', { name: '變更「出貨／交樣」的顏色' }).click();
+  await expect(ship.locator('.v2f-kc-rowpal [aria-checked="true"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(ship.locator('.v2f-kc-rowpal')).toHaveCount(0);
+  await expect(dlg).toBeVisible();
+  await expect(ship.locator('[data-kc="pick"]')).toBeFocused();
+  await ship.locator('[data-kc="pick"]').click();
+  await ship.locator('.v2f-kc-rowpal [data-color="#6A5A9A"]').click();
+  await expect.poll(() => cats(f)).toContainEqual(['出貨／交樣', '#6a5a9a']);
+  await expect(ship.locator('.v2f-kc-rowpal')).toHaveCount(0);
+  await ship.locator('[data-kc="pick"]').click();
+  await ship.locator('.v2f-kc-rowpal input[type="color"]').evaluate(i => { i.value = '#b06a10'; i.dispatchEvent(new Event('change', { bubbles: true })); });
   await expect.poll(() => cats(f)).toContainEqual(['出貨／交樣', '#b06a10']);
   // delete an unused category
   await dlg.locator('li[data-id="verify"] .v2f-kc-del').click();
