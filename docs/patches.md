@@ -62,6 +62,11 @@
 | SD1 | 殼層 | 專案時程的任務屬性整理：順序改為名稱→進度（狀態、類型）→時間→任務說明→前後關係，位置與對齊、刪除在底；狀態／類型／工期的標籤改到上方；第一區不再重複「任務」標題；換選另一個任務時面板回到頂端 | `legacy/patches/59c-schedule-inspector.js` | selected: `#inspector` |
 | SD2 | 殼層 | 專案時程的里程碑只有一種：時間區的「◆ 標為里程碑（取結束日）」勾選（SD7，取代 SD2 的類型分段），隱藏舊的「未設定／截止日期／日期區間」；舊檔的截止日期任務是單日里程碑，只有一個「里程碑日期」 | `legacy/patches/59d-schedule-milestone.js` | selected: `#inspector` |
 | SD3 | 殼層 | 工作流成為任務屬性：任務名稱下方「工作流 ● 名稱」可改名（存在該分支第一個任務），分支可選色並套用到後續任務；名稱用在甘特分組、匯出圖例與時間軸起點 | `legacy/patches/59e-schedule-stream.js` | selected: `#inspector` |
+| KD1 | 引擎 | 時程的關鍵日期（客戶 Gate、送件、出貨、展覽…）：與任務分開存在設計（keyDates／keyDateCats，存檔、開檔、復原都保留），時間軸畫貫穿的標記線、標籤在卡片上方錯開、不佔列；甘特最上方一列「關鍵日期」；匯出帶標記與類別圖例 | `legacy/patches/59f-schedule-key-dates.js` | — |
+| KD2 | 殼層 | 關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在甘特日期列雙擊新增；點選標記開啟專屬屬性（名稱、日期 ±1 天、類別、狀態、範圍、刪除）；在時間軸與甘特拖曳 ◆ 改日期（即時提示、Esc 取消、一次一個復原步驟）；Del 刪除、Esc 取消選取 | `legacy/patches/59g-schedule-key-date-edit.js` | editor: `.af2-cmdbar [data-cmd="text"]` |
+| KD3 | 殼層 | 關鍵日期與任務的關係：任務在某個關鍵日期當天仍在進行（越過 Gate）時列入「需注意」、該關鍵日期標籤加紅框、屬性列出受影響的任務（只提醒、不阻擋）；總覽加「關鍵日期」一節（倒數、依類別顯示／隱藏）；左欄清單加「關鍵日期」組 | `legacy/patches/59h-schedule-key-date-links.js` | editor: `#inspector` |
+| KD4 | 殼層 | 事件時程檢視：「時間軸｜甘特｜事件」的事件檢視依類別分泳道畫關鍵日期，標籤上下錯開、太近的合併成「+N」（滑過列出全部），已過且完成淡化、已過未完成標紅、14 天內加粗；可切換成清單、匯出 CSV 與圖片；沒有關鍵日期時可「載入範例事件」 | `legacy/patches/59i-schedule-events.js` | editor: `#view` |
+| KD5 | 殼層 | 關鍵日期延期紀錄：狀態「已延期」保留原日期，原日期畫空心 ◆、箭頭指到新日期（時間軸、甘特、事件與匯出都有，圖例註明）；屬性顯示原日期與延後天數、可改回原日期；總覽加「未來 14 天」（關鍵日期與里程碑） | `legacy/patches/59j-schedule-key-date-moved.js` | editor: `#inspector` |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |

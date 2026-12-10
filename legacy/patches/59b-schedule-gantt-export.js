@@ -27,6 +27,9 @@ function gtxLegend(c, x0, x1) {
   if (c.used.mile) items.push({ t: tr('里程碑／期限', 'Milestone / deadline'), m: x => `<path d="M${x + 8} -6L${x + 14} 0L${x + 8} 6L${x + 2} 0Z" fill="${GT_COL.mile}"/>` });
   if (c.used.bad) items.push({ t: tr('日期衝突', 'Date conflict'), m: x => `<rect x="${x + 1}" y="-5" width="14" height="10" rx="2" fill="none" stroke="${GT_COL.bad}" stroke-width="2"/>` });
   if (c.used.late) items.push({ t: tr('逾期', 'Overdue'), m: x => `<rect x="${x + 1}" y="-5" width="14" height="10" rx="2" fill="none" stroke="${GT_COL.late}" stroke-width="2"/>` });
+  // KD1: the key-date categories in use
+  if (c.used.kd) for (const cat of [...new Map(kdShown().map(k => [kdCat(k).id, kdCat(k)])).values()]) items.push({ t: tr('關鍵日期 · ', 'Key date · ') + cat.name, m: x => `<path d="M${x + 8} -6L${x + 14} 0L${x + 8} 6L${x + 2} 0Z" fill="${gtEsc(cat.color)}"/>` });
+  if (c.used.kd && kdShown().some(k => kdWas(k) !== null)) items.push({ t: tr('原日期（已延期）', 'Original date (moved)'), m: x => `<path d="M${x + 8} -6L${x + 14} 0L${x + 8} 6L${x + 2} 0Z" fill="#ffffff" stroke="#4F6175" stroke-width="1.5"/>` });   // KD5
   for (const r of c.layout) if (r.g?.color) items.push({ t: r.g.name, m: x => `<rect x="${x}" y="-5" width="16" height="10" rx="2" fill="#E3E8EF"/><rect x="${x}" y="-5" width="4" height="10" rx="1" fill="${gtEsc(r.g.color)}"/>` });
   if (!items.length) return { svg: '', h: 0 };
   let x = x0, y = 22, svg = '';
@@ -52,6 +55,7 @@ function afGanttSvg(transparent = false) {
   let names = `<text x="${M + 12}" y="${TOP + c.HH - 14}" font-size="12" font-weight="600" fill="#4F6175">${tr('任務', 'Task')}</text>`;
   for (const r of c.layout) {
     const y = TOP + c.HH + r.y;
+    if (r.kd) { names += `<rect x="${M}" y="${y}" width="${NW}" height="${KD_ROW}" fill="#F7F4EE"/><text x="${M + 12}" y="${y + 19}" font-size="12" font-weight="600" fill="#4F6175">${tr('關鍵日期', 'Key dates')}</text>`; continue; }   // KD1
     if (r.g) {
       const sw = r.g.color ? `<rect x="${M + 12}" y="${y + 8}" width="10" height="10" rx="2" fill="${gtEsc(r.g.color)}"/>` : '', tx = M + (r.g.color ? 28 : 12);
       names += `<rect x="${M}" y="${y}" width="${NW}" height="${c.GH}" fill="#EEF2F7"/>${sw}<text x="${tx}" y="${y + 17}" font-size="12" font-weight="600" fill="#4F6175">${gtEsc(gtxFit(r.g.name, NW - (tx - M) - 8 - (r.closed ? 72 : 0)) + (r.closed ? tr('（已收起）', ' (folded)') : ''))}</text>`;   // the name is shortened, never 已收起

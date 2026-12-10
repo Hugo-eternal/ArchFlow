@@ -67,7 +67,8 @@ const GT_TXT = {
  * opts: { zoom, sel (selected task id), minH (body at least this tall), fit (export: the scale covers the tasks only, and
  * today only when it falls inside), lock (GT3: hold the start of the scale) }. */
 function gtChart(opts = {}) {
-  const groups = gtRows(), spans = model.nodes.map(gtSpan).filter(Boolean), today = gtToday();
+  // KD1: key dates (59f) count for the range and the folds like one-day tasks
+  const groups = gtRows(), spans = model.nodes.map(gtSpan).filter(Boolean).concat(kdSpans()), today = gtToday();
   const zoom = GT_DW[opts.zoom] ? opts.zoom : 'week', dw = GT_DW[zoom], wide = zoom === 'month' || zoom === 'quarter', RH = 34, GH = 26, HH = 44, sel = opts.sel || null;
   let a, b;
   if (opts.fit && spans.length) { a = Math.min(...spans.map(s => s[0])) - 3; b = Math.max(...spans.map(s => s[1])) + Math.max(3, Math.ceil(64 / dw)); }   // room for the last label
@@ -89,7 +90,8 @@ function gtChart(opts = {}) {
   let y = 0; const layout = [];
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
   const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0, colorOf = new Map(groups.map(g => [g.lane, g.color]));
-  const used = { status: new Set(), mile: false, bad: false, late: false };   // CR2: what the export legend lists
+  const used = { status: new Set(), mile: false, bad: false, late: false, kd: kdShown().length > 0 };   // CR2: what the export legend lists
+  if (used.kd) { layout.push({ kd: true, y }); y += KD_ROW; }   // KD1: the key-date row on top
   for (const g of groups) {
     const closed = shut.has(g.lane);
     layout.push({ g, y, closed }); y += GH;
@@ -133,7 +135,8 @@ function gtChart(opts = {}) {
     if (wd === 1) g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#E3E8EF"/>`;
     else if (opts.zoom === 'day') g += `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#F0F3F7"/>`;
   }
-  for (const r of layout) g += r.g ? `<rect x="0" y="${r.y}" width="${W}" height="${GH}" fill="#EEF2F7"/>` : `<line x1="0" x2="${W}" y1="${r.y + RH}" y2="${r.y + RH}" stroke="#EEF1F5"/>`;
+  for (const r of layout) g += r.kd ? '' : r.g ? `<rect x="0" y="${r.y}" width="${W}" height="${GH}" fill="#EEF2F7"/>` : `<line x1="0" x2="${W}" y1="${r.y + RH}" y2="${r.y + RH}" stroke="#EEF1F5"/>`;
+  if (used.kd) g += gtKdBody(layout.find(r => r.kd).y, X, dw, H, W);   // KD1: behind the arrows and bars
   // dependency arrows (behind the bars)
   const issuesOf = n => { try { return window.afScheduleIssues?.(n) || []; } catch (e) { return []; } };
   for (const e of model.edges) {
@@ -197,7 +200,7 @@ function gtDraw() {
   if (selN && selN.graphLane && st?.collapsed.includes(selN.graphLane)) { gtToggleLane(selN.graphLane); return; }
   const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, minW: (box.clientWidth || 900) - NAMES - 2, lock: GT.lock });
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
-  const names = c.layout.map(r => r.g ? gtLaneHead(r, c.GH)
+  const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${KD_ROW}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
@@ -245,7 +248,7 @@ function gtSeg() {
     const after = bar.querySelector('[data-cmd="explorer"]');
     if (!after) return;
     seg = document.createElement('div'); seg.className = 'af2-seg v2f-viewseg'; seg.setAttribute('role', 'radiogroup');
-    seg.innerHTML = '<button type="button" role="radio" data-view="timeline"></button><button type="button" role="radio" data-view="gantt"></button>';
+    seg.innerHTML = '<button type="button" role="radio" data-view="timeline"></button><button type="button" role="radio" data-view="gantt"></button><button type="button" role="radio" data-view="events"></button>';   // KD4: 事件 (59i)
     seg.addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) gtSetView(b.dataset.view); });
     after.after(seg);
   }
@@ -254,10 +257,10 @@ function gtSeg() {
   if (seg.hidden !== !sched) seg.hidden = !sched;
   const label = tr('檢視', 'View'); if (seg.getAttribute('aria-label') !== label) seg.setAttribute('aria-label', label);
   for (const b of seg.children) {
-    const t = b.dataset.view === 'gantt' ? tr('甘特', 'Gantt') : tr('時間軸', 'Timeline'), on = String(view === b.dataset.view);
+    const t = b.dataset.view === 'gantt' ? tr('甘特', 'Gantt') : b.dataset.view === 'events' ? tr('事件', 'Events') : tr('時間軸', 'Timeline'), on = String(view === b.dataset.view);
     if (b.textContent !== t) b.textContent = t;
     if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
-    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
+    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : b.dataset.view === 'events' ? tr('事件：關鍵日期依類別分列，可切換成清單', 'Events: key dates by category, or as a list') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
     if (b.dataset.tip !== tip) b.dataset.tip = tip;
   }
 }
@@ -279,7 +282,7 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 .v2f-gt-head{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #DCE3EC}
 .v2f-gt-names{position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #DCE3EC}
 .v2f-gt-names .grp{display:flex;align-items:center;gap:6px;padding:0 12px;background:#EEF2F7;color:#4F6175;font-size:12px;font-weight:600;white-space:nowrap}
-.v2f-gt-names .grp span{overflow:hidden;text-overflow:ellipsis}.v2f-gt-names .grp b{width:10px;height:10px;border-radius:2px;flex:none}
+.v2f-gt-names .grp span{overflow:hidden;text-overflow:ellipsis}.v2f-gt-names .grp.kd{background:#F7F4EE}.v2f-gt-names .grp b{width:10px;height:10px;border-radius:2px;flex:none}
 .v2f-gt-names .row{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #EEF1F5;cursor:pointer;white-space:nowrap}
 .v2f-gt-names .row span{overflow:hidden;text-overflow:ellipsis}
 .v2f-gt-names .row i{width:8px;height:8px;border-radius:50%;flex:none}
