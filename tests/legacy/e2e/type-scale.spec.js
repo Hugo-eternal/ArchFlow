@@ -4,6 +4,7 @@
 // Allowed: 11, 12, 13, 14, 15, 18 (icon glyphs), 24 (diagram title); contrast ≥ 4.5:1 except
 // the decorative "/" between the project and design names.
 // VS7a (2026-12-10): the start screen too (it was on 21, 23, 13.5, 14.5 and 12.5 px).
+// VS7b: the export dialog (close glyph 16 px) and the multi-select panel title, drawn by ::before/::after (11.5, 14.5 px).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, settle } from './helpers.js';
 
@@ -35,6 +36,14 @@ test('one type scale and readable secondary text in the editor', async ({ page }
     expect(off, `sizes with ${sel}`).toEqual([]);
     expect(r.low, `contrast with ${sel}`).toEqual([]);
   }
+  await f.evaluate(() => { select(null); window.afMulti.set(model.nodes.slice(0, 2).map(n => n.id), { quiet: true }); render(); });
+  await settle(page);
+  expect(await f.evaluate(() => { const t = document.querySelector('.af2-insp-title'); return [getComputedStyle(t, '::before').fontSize, getComputedStyle(t, '::after').fontSize, document.body.classList.contains('v2f-multi-head')]; })).toEqual(['12px', '15px', true]);
+  await f.evaluate(() => { window.afMulti.clear(); document.getElementById('exportBtn').click(); });
+  await expect(app.locator('#exportDialog')).toBeVisible();
+  const ex = await f.evaluate(probe);
+  expect(Object.keys(ex.sizes).filter(k => !SCALE.includes(k)), 'export dialog').toEqual([]);
+  expect(ex.low, 'export dialog contrast').toEqual([]);
   expect(errors).toEqual([]);
 });
 
