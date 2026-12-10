@@ -7,7 +7,7 @@
  * without a predecessor is a work stream of its own (layout L685), so ten separate dates were ten rows. A key date is
  * not a task: a date, a name, a category, a status — kept in model.keyDates beside the tasks (not in nodes), so the
  * layout, the work streams and older files are unchanged; undo, save and copy carry it with the design. Categories:
- * model.keyDateCats, or the default five the user chose (客戶、法規、出貨、內部審查、展覽).
+ * model.keyDateCats, or the defaults (KD6: 客戶、生產、出貨、正式驗證; first 客戶、法規、出貨、內部審查、展覽).
  * Timeline: a dashed line in the category colour through all the cards, ◆ just above them and the name above that, in
  * up to two rows so names do not overlap. The timeline is not to date scale (equal steps, or 依日期比例 with pushed-apart
  * tasks), so a date's x is interpolated between the tasks' start dates and their points on the axis, and extended at
@@ -15,10 +15,14 @@
  * for folding. Export: the timeline picture (engine L754) adds the group and a category legend and makes room for
  * them; the Gantt legend lists the categories (59b). Adding and editing them on screen is KD2; this item gives
  * window.afKeyDates for that and for tests. */
-const KD_DEFAULT = () => [
-  { id: 'customer', name: tr('客戶', 'Customer'), color: '#2B5C8A' }, { id: 'reg', name: tr('法規', 'Regulatory'), color: '#2E6E62' },
-  { id: 'ship', name: tr('出貨', 'Shipping'), color: '#C7832F' }, { id: 'review', name: tr('內部審查', 'Internal review'), color: '#4F6175' },
-  { id: 'show', name: tr('展覽', 'Trade show'), color: '#6A5A9A' }];
+// KD6 (使用者 2026-12-10): the defaults are 客戶、生產、出貨、正式驗證, and the categories can be added to, renamed and
+// recoloured (59k). A built-in category keeps an empty stored name and is named in the current language; the V2.18.0
+// defaults (法規、內部審查、展覽) stay named, and are listed while a key date still uses them.
+const KD_BUILTIN = {
+  customer: ['客戶', 'Customer', '#2B5C8A'], prod: ['生產', 'Production', '#2E6E62'], ship: ['出貨', 'Shipping', '#C7832F'], verify: ['正式驗證', 'Qualification', '#8E3B6E'],
+  reg: ['法規', 'Regulatory', '#5B6B2E'], review: ['內部審查', 'Internal review', '#4F6175'], show: ['展覽', 'Trade show', '#6A5A9A'] };
+const KD_DEFAULT_IDS = ['customer', 'prod', 'ship', 'verify'];
+const KD_MAX_CATS = 20;
 const KD_STATUS = ['todo', 'done', 'moved'];
 // KD5: a moved date keeps where it was (was): a hollow ◆ there and an arrow to the new date
 const kdWas = k => k.was && k.was !== k.date && kdOk(k.was) ? gtDay(k.was) : null;
@@ -54,7 +58,15 @@ const kdList = () => (typeof isSchedule === 'function' && isSchedule() && Array.
 // categories switched off on screen (KD3 overview chips): drawn nowhere, kept in the file
 const KD_HIDDEN = new Set();
 const kdShown = () => kdList().filter(k => !KD_HIDDEN.has(kdCat(k).id));
-const kdCats = () => (Array.isArray(model.keyDateCats) && model.keyDateCats.length ? model.keyDateCats : KD_DEFAULT());
+// the stored list (names as stored), or the defaults plus any older built-in category a key date uses
+function kdCatsRaw() {
+  if (Array.isArray(model.keyDateCats) && model.keyDateCats.length) return model.keyDateCats.map(c => ({ ...c }));
+  const ids = [...KD_DEFAULT_IDS];
+  for (const k of Array.isArray(model.keyDates) ? model.keyDates : []) if (KD_BUILTIN[k.cat] && !ids.includes(k.cat)) ids.push(k.cat);
+  return ids.map(id => ({ id, name: '', color: KD_BUILTIN[id][2] }));
+}
+const kdCatName = c => c.name || (KD_BUILTIN[c.id] ? tr(KD_BUILTIN[c.id][0], KD_BUILTIN[c.id][1]) : tr('（未命名類別）', '(untitled category)'));
+const kdCats = () => kdCatsRaw().map(c => ({ ...c, name: kdCatName(c) }));
 const kdCat = k => kdCats().find(c => c.id === k.cat) || kdCats()[0];
 const kdSpans = () => kdShown().map(k => { const d = gtDay(k.date), w = kdWas(k) ?? d; return [Math.min(d, w), Math.max(d, w)]; });   // KD5: and where a moved date was
 const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
@@ -164,6 +176,46 @@ function kdUpdate(id, patch) {
   render(); commit();
   return true;
 }
+// categories (KD6): every change is one undo step; the list is stored from the first change on
+function kdCatsSet(list, keyDates) {
+  model.keyDateCats = kdCatsClean(list);
+  if (keyDates) model.keyDates = keyDates;
+  render(); commit();
+}
+const kdCatUsed = id => (model.keyDates || []).filter(k => k.cat === id).length;
+function kdCatAdd(o = {}, forKey = null) {
+  const list = kdCatsRaw();
+  if (list.length >= KD_MAX_CATS || !kdHex(o.color)) return null;
+  const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  list.push({ id, name: String(o.name ?? '').trim().slice(0, 20) || tr('新類別', 'New category'), color: o.color.toLowerCase() });
+  // added from a key date's panel: that key date takes the new category in the same step
+  kdCatsSet(list, forKey ? (model.keyDates || []).map(k => k.id === forKey ? { ...k, cat: id } : k) : null);
+  return id;
+}
+function kdCatUpdate(id, patch) {
+  const list = kdCatsRaw(), c = list.find(x => x.id === id);
+  if (!c) return false;
+  const next = { name: c.name, color: c.color };
+  if (patch.color !== undefined && kdHex(patch.color)) next.color = patch.color.toLowerCase();
+  if (patch.name !== undefined) {
+    let n = String(patch.name).trim().slice(0, 20);
+    if (KD_BUILTIN[id] && n === kdCatName({ id, name: '' })) n = '';   // back to the built-in name (and its translation)
+    if (!n && !KD_BUILTIN[id]) n = c.name;                              // a category of its own keeps a name
+    next.name = n;
+  }
+  if (next.name === c.name && next.color.toLowerCase() === c.color.toLowerCase()) return false;
+  Object.assign(c, next);
+  kdCatsSet(list);
+  return true;
+}
+// only a category no key date uses, and never the last one
+function kdCatRemove(id) {
+  const list = kdCatsRaw();
+  if (list.length < 2 || kdCatUsed(id) || !list.some(c => c.id === id)) return false;
+  KD_HIDDEN.delete(id);
+  kdCatsSet(list.filter(c => c.id !== id));
+  return true;
+}
 function kdRemove(id) {
   const before = (model.keyDates || []).length;
   model.keyDates = (model.keyDates || []).filter(k => k.id !== id);
@@ -174,6 +226,6 @@ function kdRemove(id) {
 }
 window.afKeyDates = {
   list: () => kdList().map(k => ({ ...k })), cats: () => kdCats().map(c => ({ ...c })),
-  add: kdAdd, update: kdUpdate, remove: kdRemove,
+  add: kdAdd, update: kdUpdate, remove: kdRemove, addCat: kdCatAdd, updateCat: kdCatUpdate, removeCat: kdCatRemove,
   svg: legend => kdTimelineSvg(!!legend)?.g || null, bounds: legend => kdTimelineSvg(!!legend)?.box || null,
 };

@@ -59,7 +59,7 @@ function kdOverview() {
   sec.className = 'v2f-kd-ov'; sec.dataset.sig = sig;
   const cats = [...new Map(all.map(k => [kdCat(k).id, kdCat(k)])).values()], shown = all.filter(k => !KD_HIDDEN.has(kdCat(k).id)).sort((a, b) => a.date.localeCompare(b.date));
   sec.innerHTML = `<p class="af15-sub">${tr('關鍵日期', 'Key dates')} · ${all.length}</p>`
-    + `<div class="v2f-kd-chips" role="group" aria-label="${tr('顯示的類別', 'Categories shown')}">${cats.map(c => `<button type="button" data-cat="${gtEsc(c.id)}" aria-pressed="${!KD_HIDDEN.has(c.id)}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}</div>`
+    + `<div class="v2f-kd-chips" role="group" aria-label="${tr('顯示的類別', 'Categories shown')}">${cats.map(c => `<button type="button" data-cat="${gtEsc(c.id)}" aria-pressed="${!KD_HIDDEN.has(c.id)}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}<button type="button" class="v2f-kd-catman" data-act="cats" aria-haspopup="dialog">${tr('管理類別', 'Categories…')}</button></div>`
     + `<div class="af16-list">${shown.map(k => `<button type="button" data-kd="${gtEsc(k.id)}" class="${k.status === 'done' ? 'done' : ''}"><span><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${k.date.replace(/-/g, '/')} · ${kdLeft(k)}${kdHits(k).length ? tr(' · ' + kdHits(k).length + ' 個任務越過', ' · ' + kdHits(k).length + ' tasks run across') : ''}</small></button>`).join('')}</div>`;
   const warn = [...ov.querySelectorAll(':scope > .af15-sub')].find(p => /^(需注意|Needs attention)/.test(p.textContent.trim()));
   if (warn) warn.before(sec); else ov.append(sec);

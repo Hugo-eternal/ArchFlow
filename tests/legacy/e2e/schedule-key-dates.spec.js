@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { openIndex, engine } from './helpers.js';
 
-const DATES = [['客戶 Gate 2', '2026-10-30', 'customer'], ['認證送件', '2026-11-20', 'reg'], ['樣品寄出', '2026-11-24', 'ship'], ['客戶 Gate 3', '2027-01-26', 'customer'], ['Touch Taiwan', '2027-06-30', 'show']];
+const DATES = [['客戶 Gate 2', '2026-10-30', 'customer'], ['認證送件', '2026-11-20', 'verify'], ['樣品寄出', '2026-11-24', 'ship'], ['客戶 Gate 3', '2027-01-26', 'customer'], ['Touch Taiwan', '2027-06-30', 'prod']];
 
 test('KD1: key dates on the timeline, in the Gantt chart and in both exports; undo, save and open keep them', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -15,7 +15,7 @@ test('KD1: key dates on the timeline, in the Gantt chart and in both exports; un
   const f = engine(page);
   await expect(app.locator('#inspector .af16-overview')).toBeVisible();
   const lanes = await f.evaluate(() => new Set(model.nodes.map(n => n.graphLane || 0)).size);
-  expect(await f.evaluate(() => window.afKeyDates.cats().map(c => c.name))).toEqual(['客戶', '法規', '出貨', '內部審查', '展覽']);
+  expect(await f.evaluate(() => window.afKeyDates.cats().map(c => c.name))).toEqual(['客戶', '生產', '出貨', '正式驗證']);
   await f.evaluate(ds => { for (const [title, date, cat] of ds) window.afKeyDates.add({ title, date, cat }); }, DATES);
   // timeline: one line per date, names above the cards, no new rows (work streams unchanged)
   const items = app.locator('#edges g.v2f-kd .v2f-kd-item');
@@ -46,7 +46,7 @@ test('KD1: key dates on the timeline, in the Gantt chart and in both exports; un
   // timeline export: the lines, the names and the legend, all inside the picture
   const tl = await f.evaluate(() => exportSvgDocument(false));
   expect(tl.source).toContain('v2f-kd');
-  for (const n of ['客戶 Gate 2', '關鍵日期', '客戶', '法規', '出貨', '展覽']) expect(tl.source).toContain('>' + n + '</text>');
+  for (const n of ['客戶 Gate 2', '關鍵日期', '客戶', '正式驗證', '出貨', '生產']) expect(tl.source).toContain('>' + n + '</text>');
   const inside = await page.evaluate(src => {
     const d = document.createElement('div'); d.innerHTML = src; document.body.append(d);
     const svg = d.querySelector('svg'), vb = svg.viewBox.baseVal, b = svg.querySelector('g.v2f-kd').getBBox(); d.remove();
@@ -61,7 +61,7 @@ test('KD1: key dates on the timeline, in the Gantt chart and in both exports; un
   await expect(gantt.locator('g.v2f-gt-kd')).toHaveCount(5);
   const gx = await f.evaluate(() => exportSvgDocument(false).source);
   expect(gx).toContain('6 月');                                  // Touch Taiwan (06/30) is after every task
-  for (const n of ['關鍵日期 · 客戶', '關鍵日期 · 展覽']) expect(gx.slice(gx.indexOf('v2f-gx-legend'))).toContain('>' + n + '</text>');
+  for (const n of ['關鍵日期 · 客戶', '關鍵日期 · 生產']) expect(gx.slice(gx.indexOf('v2f-gx-legend'))).toContain('>' + n + '</text>');
   // without key dates nothing changes
   await f.evaluate(() => { for (const k of window.afKeyDates.list()) window.afKeyDates.remove(k.id); });
   await expect(gantt.locator('.v2f-gt-names .grp.kd')).toHaveCount(0);
