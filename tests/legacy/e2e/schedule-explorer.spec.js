@@ -1,7 +1,7 @@
 // SD5 (時程設計評審 P2): the task list on the left reads like the Gantt chart — grouped by work stream (a header with
 // the stream's colour and name), a status dot on each task; searching keeps the header of a stream with a match.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 test('SD5: the task list is grouped by work stream with status dots; search keeps the matching groups', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -10,9 +10,8 @@ test('SD5: the task list is grouped by work stream with status dots; search keep
   await app.getByRole('radio', { name: /產品開發流程/ }).click();
   await app.getByRole('button', { name: '建立專案' }).click();
   const f = engine(page), list = app.locator('#nodeList');
-  // the shell focuses the project name just after creating; let that happen before typing anywhere
   await expect(app.locator('#inspector .af16-overview')).toBeVisible();
-  await expect.poll(() => f.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)).not.toBe('專案名稱');
+  await settle(page);   // the shell keeps rebuilding the panel for about 0.5 s after creating
   const rows = await f.evaluate(() => window.afGantt.rows().map(r => ({ name: r.name, color: r.color, titles: r.tasks.map(t => t.title) })));
   // the same groups and order as the Gantt chart
   await expect(list.locator('.schedule-navgroup')).toHaveText(rows.map(r => r.name));

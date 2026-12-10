@@ -1,7 +1,7 @@
 // UX4 (critique 2026-12-08 A1): a blank architecture design gave no clue how to draw a wire. Pins get a ring on
 // hover / selection, their tooltip says how to connect, and a hint shows until the first wire is drawn.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject, centre } from './helpers.js';
+import { openIndex, engine, createProject, centre, settle } from './helpers.js';
 
 test('connect hint: shown with two unconnected blocks, gone for good after the first wire', async ({ page }) => {
   const { app, errors } = await openIndex(page);
@@ -31,7 +31,7 @@ test('connect hint: shown with two unconnected blocks, gone for good after the f
   await expect(hint).toBeHidden();
   await app.getByRole('button', { name: '復原' }).click();               // no wire again, but the user knows how
   await expect.poll(() => engine(page).evaluate(() => model.edges.length)).toBe(0);
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(hint).toBeHidden();
   expect(errors).toEqual([]);
 });

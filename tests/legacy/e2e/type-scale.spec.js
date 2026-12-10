@@ -4,7 +4,7 @@
 // Allowed: 11, 12, 13, 14, 15, 18 (icon glyphs), 24 (diagram title); contrast ≥ 4.5:1 except
 // the decorative "/" between the project and design names.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 const SCALE = ['11px', '12px', '13px', '14px', '15px', '18px', '24px'];
 const probe = () => {
@@ -28,7 +28,7 @@ test('one type scale and readable secondary text in the editor', async ({ page }
   const f = engine(page);
   for (const sel of [null, 'node', 'edge']) {
     await f.evaluate(s => { select(s === 'node' ? { type: 'node', id: model.nodes[1].id } : s === 'edge' ? { type: 'edge', id: model.edges[0].id } : null); render(); }, sel);
-    await page.waitForTimeout(400);
+    await settle(page);
     const r = await f.evaluate(probe);
     const off = Object.entries(r.sizes).filter(([k]) => !SCALE.includes(k)).map(([k, v]) => k + ': ' + v.slice(0, 3).join(' | '));
     expect(off, `sizes with ${sel}`).toEqual([]);

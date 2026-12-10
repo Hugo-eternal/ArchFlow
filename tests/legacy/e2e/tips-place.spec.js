@@ -3,7 +3,7 @@
 // block, wire label or diagram text, or collapses to the 操作提示 pill when every corner would. The floating selection
 // bar also keeps off the diagram's text.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
@@ -30,7 +30,7 @@ test('selection bar keeps off the diagram text', async ({ page }) => {
   const f = engine(page);
   for (const i of [0, 1, 2]) {
     await f.evaluate(i => { select({ type: 'node', id: model.nodes[i].id }); render(); }, i);
-    await page.waitForTimeout(400);
+    await settle(page);
     const r = await f.evaluate(() => { const b = document.querySelector('.af2-selbar').getBoundingClientRect();
       return { bar: { left: b.left, top: b.top, right: b.right, bottom: b.bottom }, text: [...document.querySelectorAll('#view .free-text')].map(e => { const g = document.createRange(); g.selectNodeContents(e); const x = g.getBoundingClientRect(); return { left: x.left, top: x.top, right: x.right, bottom: x.bottom }; }) }; });
     for (const t of r.text) expect(overlap(r.bar, t)).toBe(0);

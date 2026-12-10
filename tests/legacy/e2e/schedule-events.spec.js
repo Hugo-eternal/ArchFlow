@@ -3,7 +3,7 @@
 // the dates outside named at the row's ends; 時間刻度, 月份格 and 清單; CSV and a picture of the window.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 async function plan(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -14,7 +14,7 @@ async function plan(page) {
   const f = engine(page);
   await expect(app.locator('#inspector .af16-overview')).toBeVisible();
   await expect(app.locator('#af2-layer .af2-start')).toHaveCount(0);
-  await expect.poll(() => f.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)).not.toBe('專案名稱');
+  await settle(page);   // the shell keeps rebuilding the panel for about 0.5 s after creating
   return { app, errors, f };
 }
 const iso = n => new Date((Math.floor(Date.now() / 864e5) + n) * 864e5).toISOString().slice(0, 10);

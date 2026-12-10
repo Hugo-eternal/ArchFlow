@@ -3,7 +3,7 @@
 // (18 px; U6's ::after was measured inside their 6 px border, so it added nothing), 個別設定 (52 × 17),
 // 還原預設 (60 × 23) and 看全部快速鍵 (143 × 19).
 import { test, expect } from '@playwright/test';
-import { openIndex, createProject, engine } from './helpers.js';
+import { openIndex, createProject, engine, settle } from './helpers.js';
 
 const small = () => {
   const out = [];
@@ -23,7 +23,7 @@ test('AU12: buttons outside the canvas are at least 24 px', async ({ page }) => 
   await createProject(page, app, { start: '範本' });
   for (const sel of [null, 'node', 'edge']) {
     await engine(page).evaluate(s => { select(s === 'node' ? { type: 'node', id: model.nodes[1].id } : s === 'edge' ? { type: 'edge', id: model.edges[0].id } : null); render(); }, sel);
-    await page.waitForTimeout(400);
+    await settle(page);
     expect(await engine(page).evaluate(small), `with ${sel}`).toEqual([]);
   }
   expect(errors).toEqual([]);

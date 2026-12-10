@@ -1,13 +1,13 @@
 // AU2: a focused field in the properties panel shows a clear ring (border + 1 px ring in the trace colour),
 // not only the pale 3 px halo the more specific unfocused rule used to leave.
 import { test, expect } from '@playwright/test';
-import { openIndex, createProject, engine } from './helpers.js';
+import { openIndex, createProject, engine, settle } from './helpers.js';
 
 test('AU2: inspector fields show a 2 px trace-coloured focus ring', async ({ page }) => {
   const { app, errors } = await openIndex(page);
   await createProject(page, app);
   await engine(page).evaluate(() => document.querySelector('#emptyCanvas .empty-actions button').click());
-  await page.waitForTimeout(500);
+  await settle(page);
   const r = await engine(page).evaluate(() => {
     const els = [...document.querySelectorAll('#inspector input:not([type=checkbox]):not([type=radio]):not([type=color]), #inspector select')]
       .filter(e => e.getBoundingClientRect().width).slice(0, 5);

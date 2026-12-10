@@ -2,7 +2,7 @@
 // where it was, so the diagram slid under the properties panel. The point in the middle of the canvas now stays
 // in the middle when the canvas changes size.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 test('the view centre stays put when the canvas is resized', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -15,14 +15,14 @@ test('the view centre stays put when the canvas is resized', async ({ page }) =>
   await app.getByRole('button', { name: '適合畫面' }).first().click();
   await f.evaluate(() => { camera.z *= 0.6; applyCamera(); });
   const c0 = await centre();
-  await page.setViewportSize({ width: 1280, height: 720 }); await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 1280, height: 720 }); await settle(page);
   const c1 = await centre();
   expect(Math.abs(c1.x - c0.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(c1.y - c0.y)).toBeLessThanOrEqual(1);
   // a fitted diagram that no longer fits is fitted again
-  await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 1440, height: 900 }); await settle(page);
   await app.getByRole('button', { name: '適合畫面' }).first().click();
-  await page.setViewportSize({ width: 1280, height: 720 }); await page.waitForTimeout(300);
+  await page.setViewportSize({ width: 1280, height: 720 }); await settle(page);
   expect(await inView()).toBe(true);
   expect(errors).toEqual([]);
 });
