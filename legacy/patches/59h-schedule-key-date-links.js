@@ -1,0 +1,100 @@
+/**
+ * @patch KD3
+ * @title 關鍵日期與任務的關係：任務在某個關鍵日期當天仍在進行（越過 Gate）時列入「需注意」、該關鍵日期標籤加紅框、屬性列出受影響的任務（只提醒、不阻擋）；總覽加「關鍵日期」一節（倒數、依類別顯示／隱藏）；左欄清單加「關鍵日期」組
+ * @layer shell
+ * @anchor editor #inspector
+ */
+/* KD3 (使用者 2026-12-10: 任務越過 Gate 只提醒). A key date that applies to the whole schedule (or to a task's work
+ * stream) and is still upcoming is a gate: a task that has started but not ended by that day (start < day < end) runs
+ * across it. That task is listed in 需注意 with the gate's name and how many days it runs past (engine issues() L3393
+ * asks window.afKeyDateIssues, so the timeline cards, the Gantt outline and the overview count it like the other
+ * issues); the gate's name gets a red frame (59f); the key-date panel (59g) lists the tasks, each a button to select
+ * it. Nothing moves and nothing is blocked (the user chose: 只提醒).
+ * The overview gets a 「關鍵日期」 section: a chip per category to show or hide it on screen (the file keeps them all)
+ * and the dates in order with 剩 N 天 / 已過 / 已完成; pressing one selects it. The task list on the left ends with a
+ * 「關鍵日期」 group, searched like the tasks. */
+const kdHeadOf = n => { const l = n.graphLane || 0; return model.nodes.filter(x => (x.graphLane || 0) === l).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0))[0] || n; };
+function kdHits(k) {
+  if (!k || k.status === 'done') return [];
+  const d = gtDay(k.date), out = [];
+  for (const n of model.nodes) {
+    const sp = n.timeType === 'range' ? gtSpan(n) : null;
+    if (!sp || !(sp[0] < d && sp[1] > d)) continue;
+    if (k.scope !== 'all' && kdHeadOf(n).id !== k.scope) continue;
+    out.push({ n, late: sp[1] - d });
+  }
+  return out;
+}
+window.afKeyDateIssues = n => {
+  const out = [], sp = n.timeType === 'range' ? gtSpan(n) : null;
+  if (!sp) return out;
+  for (const k of kdList()) if (kdHits(k).some(h => h.n === n)) out.push({ kind: 'gate', text: tr('跨過關鍵日期「' + k.title + '」（' + k.date.slice(5).replace('-', '/') + '），結束日晚 ' + (sp[1] - gtDay(k.date)) + ' 天', 'Runs across the key date “' + k.title + '” (' + k.date.slice(5).replace('-', '/') + '), ending ' + (sp[1] - gtDay(k.date)) + ' days later') });
+  return out;
+};
+// the key-date panel (59g): the tasks that run across it
+function kdHitsHtml(k) {
+  const h = kdHits(k);
+  if (!h.length) return '';
+  return `<div class="v2f-kd-f"><span>${tr('會受影響的任務', 'Tasks running across it')}</span><div class="v2f-kd-hits">${h.map(x => `<button type="button" data-task="${gtEsc(x.n.id)}">${gtEsc(x.n.title || tr('（未命名）', '(untitled)'))}<small>${tr('結束於 ' + x.n.endDate.slice(5).replace('-', '/') + '，晚 ' + x.late + ' 天', 'ends ' + x.n.endDate.slice(5).replace('-', '/') + ', ' + x.late + ' days later')}</small></button>`).join('')}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('#inspector .v2f-kd-hits [data-task]');
+  if (t) { kdSelect(null); select({ type: 'node', id: t.dataset.task }); return; }
+  const kd = e.target.closest?.('#inspector .v2f-kd-ov [data-kd], #nodeList .v2f-kd-nav');
+  if (kd) { e.stopPropagation(); kdSelect(kd.dataset.kd); return; }
+  const cat = e.target.closest?.('#inspector .v2f-kd-ov [data-cat]');
+  if (cat) { const id = cat.dataset.cat; if (KD_HIDDEN.has(id)) KD_HIDDEN.delete(id); else KD_HIDDEN.add(id); render(); }
+}, true);
+const kdLeft = k => { const d = gtDay(k.date) - gtToday(); return k.status === 'done' ? tr('已完成', 'done') : d === 0 ? tr('今天', 'today') : d > 0 ? tr('剩 ' + d + ' 天', d + ' days left') : tr('已過 ' + -d + ' 天', -d + ' days ago'); };
+// overview: the section, before 需注意
+function kdOverview() {
+  const ov = document.querySelector('#inspector .af16-overview');
+  if (!ov) return;
+  const all = kdList(), sig = all.length ? JSON.stringify(all) + [...KD_HIDDEN].join() + gtToday() : '';
+  let sec = ov.querySelector('.v2f-kd-ov');
+  if (!sig) { sec?.remove(); return; }
+  if (sec && sec.dataset.sig === sig) return;
+  sec?.remove();
+  sec = document.createElement('div');
+  sec.className = 'v2f-kd-ov'; sec.dataset.sig = sig;
+  const cats = [...new Map(all.map(k => [kdCat(k).id, kdCat(k)])).values()], shown = all.filter(k => !KD_HIDDEN.has(kdCat(k).id)).sort((a, b) => a.date.localeCompare(b.date));
+  sec.innerHTML = `<p class="af15-sub">${tr('關鍵日期', 'Key dates')} · ${all.length}</p>`
+    + `<div class="v2f-kd-chips" role="group" aria-label="${tr('顯示的類別', 'Categories shown')}">${cats.map(c => `<button type="button" data-cat="${gtEsc(c.id)}" aria-pressed="${!KD_HIDDEN.has(c.id)}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}</div>`
+    + `<div class="af16-list">${shown.map(k => `<button type="button" data-kd="${gtEsc(k.id)}" class="${k.status === 'done' ? 'done' : ''}"><span><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${k.date.replace(/-/g, '/')} · ${kdLeft(k)}${kdHits(k).length ? tr(' · ' + kdHits(k).length + ' 個任務越過', ' · ' + kdHits(k).length + ' tasks run across') : ''}</small></button>`).join('')}</div>`;
+  const warn = [...ov.querySelectorAll(':scope > .af15-sub')].find(p => /^(需注意|Needs attention)/.test(p.textContent.trim()));
+  if (warn) warn.before(sec); else ov.append(sec);
+}
+// task list: a 關鍵日期 group at the end
+function kdNav() {
+  const list = document.getElementById('nodeList');
+  if (!list || !(typeof isSchedule === 'function' && isSchedule())) return;
+  const all = kdList().slice().sort((a, b) => a.date.localeCompare(b.date)), sig = all.length ? JSON.stringify(all) + KDE.sel : '';
+  const old = [...list.querySelectorAll(':scope > .v2f-kd-navpart')];
+  if (old.length && old[0].dataset.sig === sig && list.lastElementChild === old[old.length - 1]) return;
+  old.forEach(x => x.remove());
+  if (!sig) return;
+  const head = document.createElement('div');
+  head.className = 'schedule-navgroup v2f-kd-navpart'; head.dataset.sig = sig;
+  head.innerHTML = `<i style="background:#C7832F;transform:rotate(45deg) scale(.8)"></i>${tr('關鍵日期', 'Key dates')}`;
+  const items = all.map(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'navitem schedule-navitem v2f-kd-nav v2f-kd-navpart' + (KDE.sel === k.id ? ' active' : ''); b.dataset.kd = k.id; b.dataset.sig = sig;
+    b.innerHTML = `<span class="schedule-navtitle">${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><span class="schedule-navdate"><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${k.date.replace(/-/g, '/')}</span>`;
+    return b;
+  });
+  list.append(head, ...items);
+}
+{
+  let q = 0;
+  const run = () => { q = 0; kdOverview(); kdNav(); };
+  const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-ov') || n.classList?.contains('v2f-kd-navpart')));
+  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  run();
+  const css = document.createElement('style');
+  css.textContent = `#inspector .af16-issue-gate{background:#FDF2E3;color:#7A4B12}
+.v2f-kd-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.v2f-kd-chips button{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-height:26px!important;margin:0!important;padding:0 9px!important;border:1px solid #DCE3EC!important;border-radius:999px!important;background:#fff!important;font:500 12px var(--af-ui)!important;color:#14202C!important}
+.v2f-kd-chips button i{width:8px;height:8px;border-radius:2px}.v2f-kd-chips button[aria-pressed=false]{color:#607386!important;text-decoration:line-through}.v2f-kd-chips button[aria-pressed=false] i{opacity:.35}
+.v2f-kd-hits{display:flex;flex-direction:column;gap:6px}.v2f-kd-hits button{display:flex!important;flex-direction:column;align-items:flex-start!important;width:100%!important;margin:0!important;padding:7px 10px!important;border:1px solid #F0D2CC!important;border-radius:7px!important;background:#FCF3F1!important;color:#14202C!important;font:600 13px var(--af-ui)!important;text-align:left!important}
+.v2f-kd-hits small{font:500 12px var(--af-ui);color:#8E2A21}`;
+  document.head.append(css);
+}

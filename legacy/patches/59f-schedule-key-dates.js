@@ -82,6 +82,8 @@ function kdTimelineSvg(legend = false) {
       + `<line x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`
       + (legend ? '' : `<line class="v2f-kd-hit" x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="#ffffff" stroke-opacity="0" stroke-width="12"/>`)   // KD2: a wider target to press, on screen only
       + `<path d="M${it.x} ${dy - 7}L${it.x + 7} ${dy}L${it.x} ${dy + 7}L${it.x - 7} ${dy}Z" fill="${col}" stroke="#ffffff" stroke-width="1.5"/>`
+      // KD3 (59h): a task still runs on this day: the name in a red frame
+      + (kdHits(it.k).length ? `<rect x="${it.x - w / 2 + 1}" y="${ly - 13}" width="${w - 2}" height="17" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')
       + `<text x="${it.x}" y="${ly}" text-anchor="middle" font-size="12" font-weight="600" fill="#14202C" stroke="#ffffff" stroke-width="4" paint-order="stroke">${gtEsc(it.t)}</text></g>`;
   }
   let box = { left: Math.min(...items.map(i => i.x - (kdMeasure(i.t) + 10) / 2)), right: Math.max(...items.map(i => i.x + (kdMeasure(i.t) + 10) / 2)), top: top - 24 - (items.some(i => i.row) ? 16 : 0) - 14, bottom: bot + 10 };
@@ -130,6 +132,7 @@ function gtKdBody(rowY, X, dw, H, W) {
     s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(it.t + ' · ' + it.k.date.replace(/-/g, '/') + ' · ' + it.c.name)}</title>`
       + `<line x1="${it.x}" x2="${it.x}" y1="${rowY + KD_ROW / 2}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
       + `<path d="M${it.x} ${rowY + 8}L${it.x + 7} ${rowY + 15}L${it.x} ${rowY + 22}L${it.x - 7} ${rowY + 15}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>`
+      + (room > 24 && kdHits(it.k).length ? `<rect x="${it.x + 8}" y="${rowY + 6}" width="${Math.min(room, kdMeasure(it.t) + 8)}" height="18" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')   // KD3
       + (room > 24 ? `<text x="${it.x + 11}" y="${rowY + 19}" ${GT_TXT.lab}>${gtEsc(gtxFit(it.t, room))}</text>` : '') + '</g>';
   });
   return s;

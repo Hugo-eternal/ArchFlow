@@ -66,7 +66,7 @@ function kdPanel() {
 }
 // statuses (KD5 adds 已延期) and anything else that sits under 範圍 (KD3, KD5)
 function kdStatusOptions() { return [['todo', tr('未到', 'Upcoming')], ['done', tr('已完成', 'Done')]]; }
-function kdPanelExtra(p, k) { /* KD3 / KD5 */ }
+function kdPanelExtra(p, k) { p.querySelector('.v2f-kd-extra').innerHTML = kdHitsHtml(k); }   // KD3 (59h): the tasks that run across it
 document.addEventListener('click', e => {
   const p = e.target.closest?.('#inspector .v2f-kd-panel');
   if (!p || !KDE.sel) return;
