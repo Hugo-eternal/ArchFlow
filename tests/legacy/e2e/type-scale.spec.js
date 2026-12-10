@@ -3,6 +3,7 @@
 // V2.12.1 had 15 sizes (10–24 px with half-pixel steps) and hint text at about 3:1 contrast on white.
 // Allowed: 11, 12, 13, 14, 15, 18 (icon glyphs), 24 (diagram title); contrast ≥ 4.5:1 except
 // the decorative "/" between the project and design names.
+// VS7a (2026-12-10): the start screen too (it was on 21, 23, 13.5, 14.5 and 12.5 px).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, settle } from './helpers.js';
 
@@ -34,5 +35,15 @@ test('one type scale and readable secondary text in the editor', async ({ page }
     expect(off, `sizes with ${sel}`).toEqual([]);
     expect(r.low, `contrast with ${sel}`).toEqual([]);
   }
+  expect(errors).toEqual([]);
+});
+
+test('one type scale and readable text on the start screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { errors } = await openIndex(page);
+  const r = await engine(page).evaluate(probe);
+  const off = Object.entries(r.sizes).filter(([k]) => !SCALE.includes(k)).map(([k, v]) => k + ': ' + v.slice(0, 3).join(' | '));
+  expect(off).toEqual([]);
+  expect(r.low).toEqual([]);
   expect(errors).toEqual([]);
 });
