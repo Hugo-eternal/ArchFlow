@@ -11,7 +11,7 @@ async function open(page, type) {
   const f = engine(page);
   await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
   const tip = app.getByRole('button', { name: '知道了' });
-  if (await tip.isVisible().catch(() => false)) await tip.click();
+  if (await tip.isVisible().catch(() => false)) await tip.click({ timeout: 2000 }).catch(() => {}); // the card can close by itself
   return { app, errors, f };
 }
 /** 新增文字 → click the canvas at (x, y) → type. */

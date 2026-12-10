@@ -318,7 +318,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 最新發佈 **V2.18.2**（`release`＝PR Hugo-eternal/ArchFlow#20 合併 6671b8a）。`v2-fix` 之後只有 VS 系列（驗證加速與 UI／UX 修正，未發版）。
-- **2026-12-10 驗證加速（VS 系列，使用者要求 5 小時自動執行）**：清單見「驗證加速、省 token 與 UI／UX 修正」。VS1 完成（快速檢查 patches、locales、pack；E2E 改動的 23 個 spec 連跑 2 次 38/38；完整 E2E 196/196）。VS2 完成（改動的 7 檔＋vendor 連跑 2 次 99/99；完整 unit＋golden 424/424）。**結論**：完整驗證兩段都受 CPU 總量限制，減少等待或少量開頁都不會縮短；有效的是開發中少跑（VS4）與輸出精簡（VS5）。VS2 修正：lcd.backlight 共用頁面後對話框處理器重複（vitest 1 unhandled error），已修。VS3 不做（理由見清單）。VS4、VS5 完成（同一個檔案，一個 commit；`--quick` 實跑 unit＋golden 424/424）。VS6 完成（只改文件）。下一項 VS7（UI／UX 評審與修正）。
+- **2026-12-10 驗證加速（VS 系列，使用者要求 5 小時自動執行）**：清單見「驗證加速、省 token 與 UI／UX 修正」。VS1 完成（快速檢查 patches、locales、pack；E2E 改動的 23 個 spec 連跑 2 次 38/38；完整 E2E 196/196）。VS2 完成（改動的 7 檔＋vendor 連跑 2 次 99/99；完整 unit＋golden 424/424）。**結論**：完整驗證兩段都受 CPU 總量限制，減少等待或少量開頁都不會縮短；有效的是開發中少跑（VS4）與輸出精簡（VS5）。VS2 修正：lcd.backlight 共用頁面後對話框處理器重複（vitest 1 unhandled error），已修。VS3 不做（理由見清單）。VS4、VS5 完成（同一個檔案，一個 commit；`--quick` 實跑 unit＋golden 424/424）。VS6 完成（只改文件）。推送前完整驗證第一次 E2E 失敗 2 項（皆由 VS1 造成）：① `createProject` 等起始標題隱藏，但已有專案時會先跳出「加入目前專案／取代」對話框，標題仍在 → 改為「標題隱藏或對話框出現」即完成（export-consistent:69）；② 提示卡在設定 tips-seen 後會自己關閉，isVisible 與 click 之間消失 → click 加 2 秒逾時並忽略（rename-inplace、text-box）。修正後 4 個相關 spec 連跑 3 次 60/60，**完整驗證通過**（unit＋golden 424/424、E2E 196/196，143 s＋169 s）並推送。下一項 VS7（UI／UX 評審與修正）。
 
 **下一步**：下方「驗證加速、省 token 與 UI／UX 修正」清單中第一個未勾選的 VS 項目。
 

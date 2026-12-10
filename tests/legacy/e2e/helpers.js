@@ -83,7 +83,11 @@ export async function createProject(page, app, { name = 'E2E 專案', type = '�
   await app.getByRole('radio', { name: new RegExp('^' + type) }).click();
   if (start) await app.getByRole('radio', { name: start }).first().click();
   await app.getByRole('button', { name: '建立專案' }).click();
-  await expect(app.getByRole('heading', { level: 1, name: '建立新專案' })).toBeHidden();
+  // Done when the start screen closes, or when the 加入目前專案 / 取代 dialog asks first (a project is already open;
+  // the caller answers it).
+  const heading = app.getByRole('heading', { level: 1, name: '建立新專案' });
+  const choice = app.getByRole('button', { name: /^加入目前專案/ });
+  await expect.poll(async () => !(await heading.isVisible()) || await choice.isVisible()).toBe(true);
   await settle(page);
 }
 
