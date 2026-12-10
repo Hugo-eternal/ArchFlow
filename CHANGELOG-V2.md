@@ -10,6 +10,7 @@
 - **VS2（單元測試共用 App）**：7 個單元測試檔內預設語系的 describe 共用一個頁面（少 15 次開頁）；`frames` 單檔 38 s → 24 s。vendor 兩組會互相影響，維持各自開頁。
 - **VS4（--changed 對應引擎改動）**：改到 `legacy/app.*.html` 時，`v2:check --changed` 依改動處所在的函式與名稱自動選出相關測試（之前只提示手動補跑）；`--changed --dry` 只列出會跑的測試。
 - **VS5（精簡輸出）**：`v2:check` 預設以 dot 輸出，失敗才印完整報告；`--verbose` 恢復逐項列出。
+- **VS6（交接封存）**：`docs/v2-fix-plan.md` 接手指南的舊紀錄原文移到 `docs/archive/`，接手指南約 98 KB → 2.5 KB（每個 session 開始少讀約 3 萬 token）；CLAUDE.md 同步更新。
 
 ## V2.18.2（2026-12-10）
 
