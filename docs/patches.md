@@ -68,6 +68,7 @@
 | KD4 | 殼層 | 事件時程檢視：「時間軸｜甘特｜事件」的事件檢視依類別分泳道畫關鍵日期，標籤上下錯開、太近的合併成「+N」（滑過列出全部），已過且完成淡化、已過未完成標紅、14 天內加粗；可切換成清單、匯出 CSV 與圖片；沒有關鍵日期時可「載入範例事件」 | `legacy/patches/59i-schedule-events.js` | editor: `#view` |
 | KD5 | 殼層 | 關鍵日期延期紀錄：狀態「已延期」保留原日期，原日期畫空心 ◆、箭頭指到新日期（時間軸、甘特、事件與匯出都有，圖例註明）；屬性顯示原日期與延後天數、可改回原日期；總覽加「未來 14 天」（關鍵日期與里程碑） | `legacy/patches/59j-schedule-key-date-moved.js` | editor: `#inspector` |
 | KD6 | 殼層 | 關鍵日期類別：預設改為客戶、生產、出貨、正式驗證；「關鍵日期類別」視窗可新增類別（名稱＋顏色，8 色或自訂）、改名、改色、刪除沒有使用的類別；從關鍵日期屬性、總覽與事件檢視開啟 | `legacy/patches/59k-schedule-key-date-cats.js` | editor: `#inspector` |
+| KD8 | 殼層 | 事件檢視自成一套：左欄改列事件（依類別分組）、右欄改為事件總覽（數量、未來 14 天、類別、操作說明），不顯示任務與範圍；圖上雙擊泳道新增、拖曳 ◆ 改日期或上下拖換類別、方向鍵微調；清單逐列編輯 | `legacy/patches/59l-schedule-events-edit.js` | editor: `#inspector`<br>editor: `#nodeList` |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |

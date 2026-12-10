@@ -48,10 +48,10 @@ test('KD4: empty state, sample events, lanes by category, list, CSV, selection, 
   await box.getByRole('radio', { name: '清單' }).click();
   const rows = box.locator('.v2f-ev-list tbody tr');
   await expect(rows).toHaveCount(10);
-  await expect(rows.first().locator('td').nth(1)).toHaveText('客戶 Kickoff');
-  await expect(rows.first().locator('td').nth(3)).toHaveText('已完成');
+  await expect(rows.first().locator('[name="evTitle"]')).toHaveValue('客戶 Kickoff');
+  await expect(rows.first().locator('[name="evStatus"]')).toHaveValue('done');
   await expect(box.locator(`tr[data-kd="${gate}"]`)).toHaveClass(/sel/);
-  await rows.nth(1).click();
+  await rows.nth(1).locator('.v2f-ev-left').click();
   await expect(app.locator('#inspector .v2f-kd-panel strong')).toHaveText('試產開始');
   // CSV
   await f.evaluate(() => { const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__e2eLastDownload = this.download; return click.call(this); }; });

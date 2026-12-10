@@ -107,6 +107,7 @@ function kdToolbar() {
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || editingText(e) || !(typeof isSchedule === 'function' && isSchedule())) return;
   if (document.querySelector('[role=dialog]:not([hidden]), dialog[open]') || document.querySelector('#startScreen:not([hidden])')) return;
+  if (document.documentElement.dataset.v2fEvDrag) return;   // KD8: a drag on the event chart takes its own keys (59l)
   if (KDE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdDragEnd(false); } return; }
   if (e.key === 'k' || e.key === 'K') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
   if (!KDE.sel) return;

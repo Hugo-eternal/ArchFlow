@@ -68,21 +68,24 @@ function kdOverview() {
 function kdNav() {
   const list = document.getElementById('nodeList');
   if (!list || !(typeof isSchedule === 'function' && isSchedule())) return;
-  const all = kdList().slice().sort((a, b) => a.date.localeCompare(b.date)), sig = all.length ? JSON.stringify(all) + KDE.sel : '';
+  // KD8: in the event view the list is the key dates only, grouped by category (every category, empty ones too)
+  const ev = typeof evActive === 'function' && evActive();
+  const all = kdList().slice().sort((a, b) => a.date.localeCompare(b.date)), sig = all.length || ev ? JSON.stringify(all) + KDE.sel + (ev ? '|ev' + JSON.stringify(kdCats()) : '') : '';
   const old = [...list.querySelectorAll(':scope > .v2f-kd-navpart')];
   if (old.length && old[0].dataset.sig === sig && list.lastElementChild === old[old.length - 1]) return;
   old.forEach(x => x.remove());
   if (!sig) return;
-  const head = document.createElement('div');
-  head.className = 'schedule-navgroup v2f-kd-navpart'; head.dataset.sig = sig;
-  head.innerHTML = `<i style="background:#C7832F;transform:rotate(45deg) scale(.8)"></i>${tr('關鍵日期', 'Key dates')}`;
-  const items = all.map(k => {
+  const item = k => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'navitem schedule-navitem v2f-kd-nav v2f-kd-navpart' + (KDE.sel === k.id ? ' active' : ''); b.dataset.kd = k.id; b.dataset.sig = sig;
-    b.innerHTML = `<span class="schedule-navtitle">${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><span class="schedule-navdate"><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${k.date.replace(/-/g, '/')}</span>`;
+    b.innerHTML = `<span class="schedule-navtitle">${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><span class="schedule-navdate"><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${k.date.replace(/-/g, '/')}${k.status === 'done' ? tr(' · 已完成', ' · done') : k.status === 'moved' ? tr(' · 已延期', ' · moved') : ''}</span>`;
     return b;
-  });
-  list.append(head, ...items);
+  };
+  const head = (color, text) => { const h = document.createElement('div'); h.className = 'schedule-navgroup v2f-kd-navpart'; h.dataset.sig = sig; h.innerHTML = `<i style="background:${gtEsc(color)};transform:rotate(45deg) scale(.8)"></i>${gtEsc(text)}`; return h; };
+  if (!ev) { list.append(head('#C7832F', tr('關鍵日期', 'Key dates')), ...all.map(item)); return; }
+  const parts = [];
+  for (const c of kdCats()) { const ks = all.filter(k => kdCat(k).id === c.id); parts.push(head(c.color, c.name + ' · ' + ks.length), ...ks.map(item)); }
+  list.append(...parts);
 }
 {
   let q = 0;
