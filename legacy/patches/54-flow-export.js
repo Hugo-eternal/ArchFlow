@@ -23,11 +23,11 @@ const flowExportPrefs = () => { try { return { format: 'png', scale: 2, bg: 'whi
 const flowExportRemember = o => { try { localStorage.setItem(FLOW_EXPORT_KEY, JSON.stringify(o)); } catch { /* storage off */ } };
 const FLOW_EXPORT_CSS = '#afFlowExport{width:min(1040px,94vw);max-height:min(820px,92vh);padding:0;border:0;border-radius:12px;box-shadow:0 18px 48px rgba(20,32,44,.24);color:#14202C;font:14px/1.45 system-ui,"Noto Sans TC",sans-serif;overflow:hidden}' +
   '#afFlowExport::backdrop{background:rgba(20,32,44,.32)}#afFlowExport[open]{display:flex;flex-direction:column}#afFlowExport form{display:contents}' +
-  '.afx-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;border-bottom:1px solid #E1E7EE}.afx-head strong{font-size:16px;font-weight:650}' +
-  '.afx-x{width:32px;height:32px;border:0;border-radius:6px;background:none;color:#4A5B6C;cursor:pointer;font-size:14px}.afx-x:hover{background:#EEF2F6;color:#14202C}' +
+  '.afx-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;border-bottom:1px solid #E1E7EE}.afx-head strong{font-size:15px;font-weight:650}' +
+  '.afx-x{width:32px;height:32px;border:0;border-radius:6px;background:none;color:#4A5B6C;cursor:pointer;font-size:13px}.afx-x:hover{background:#EEF2F6;color:#14202C}' +
   '.afx-main{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0;flex:1}' +
   '.afx-opts{display:flex;flex-direction:column;gap:18px;padding:18px 20px;overflow:auto}.afx-opts fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}' +
-  '.afx-opts legend{padding:0 0 8px;font-size:12.5px;font-weight:600;color:#33414F}' +
+  '.afx-opts legend{padding:0 0 8px;font-size:12px;font-weight:600;color:#33414F}' +
   '.afx-fmt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid #D5DEE7;border-radius:8px;cursor:pointer}.afx-fmt:hover{border-color:#9FB3C8;background:#F7F9FB}' +
   '.afx-fmt:has(input:checked){border-color:#2B5C8A;box-shadow:inset 0 0 0 1px #2B5C8A;background:#F5F8FB}.afx-fmt input{margin:3px 0 0;accent-color:#2B5C8A}' +
   '.afx-fmt b{display:block;font-weight:600}.afx-fmt small{display:block;font-size:12px;color:#5B6B7C;line-height:1.4}' +
@@ -40,8 +40,8 @@ const FLOW_EXPORT_CSS = '#afFlowExport{width:min(1040px,94vw);max-height:min(820
   '.afx-stage{flex:1;min-height:280px;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;background-color:#EEF2F6;' +
   'background-image:linear-gradient(45deg,#E3E8EE 25%,transparent 25%),linear-gradient(-45deg,#E3E8EE 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E3E8EE 75%),linear-gradient(-45deg,transparent 75%,#E3E8EE 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}' +
   '.afx-stage img{max-width:100%;max-height:100%;box-shadow:0 1px 4px rgba(20,32,44,.14)}.afx-stage pre{align-self:stretch;margin:0;width:100%;padding:12px 14px;border:1px solid #D5DEE7;border-radius:8px;background:#fff;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow:auto}' +
-  '.afx-foot{display:flex;align-items:center;gap:10px;padding:12px 16px 12px 20px;border-top:1px solid #E1E7EE}.afx-note{flex:1;font-size:12.5px;color:#5B6B7C}' +
-  '.afx-btn{height:34px;padding:0 14px;border:1px solid #D5DEE7;border-radius:8px;background:#fff;color:#14202C;font:inherit;font-size:13.5px;cursor:pointer}.afx-btn:hover{background:#F3F5F8}' +
+  '.afx-foot{display:flex;align-items:center;gap:10px;padding:12px 16px 12px 20px;border-top:1px solid #E1E7EE}.afx-note{flex:1;font-size:12px;color:#5B6B7C}' +
+  '.afx-btn{height:34px;padding:0 14px;border:1px solid #D5DEE7;border-radius:8px;background:#fff;color:#14202C;font:inherit;font-size:13px;cursor:pointer}.afx-btn:hover{background:#F3F5F8}' +
   '.afx-btn.is-primary{border-color:#2B5C8A;background:#2B5C8A;color:#fff;font-weight:600}.afx-btn.is-primary:hover{background:#244E76}.afx-btn:focus-visible,.afx-x:focus-visible{outline:2px solid #2B5C8A;outline-offset:2px}' +
   '@media (max-width:760px){.afx-main{grid-template-columns:1fr}.afx-pane{display:none}}';
 

@@ -32,8 +32,8 @@ test('start screen: the fishbone card, its preview and what 範本 / 空白設�
   const frame = app.locator('#af2-fish-frame');
   await expect(frame).toBeVisible();
   const fish = page.frameLocator('#app').frameLocator('#af2-fish-frame');
-  await expect(fish.locator('#title')).toHaveText('魚骨圖設計');
-  await expect(fish.locator('svg')).toContainText('低溫（−30 °C）冷啟動時');
+  await expect.poll(() => frame.evaluate(f => f.contentWindow.afFishApi.state().name)).toBe('魚骨圖設計');   // CR4: the name is in the top bar, not the editor toolbar
+  await expect(fish.locator('#canvas svg')).toContainText('低溫（−30 °C）冷啟動時');
   await expect(fish.locator('aside')).toContainText('14 個原因');
   await expect(app.locator('#af2-cmdbar')).toBeHidden();
   await expect(app.locator('.af2-status-kind')).toContainText('魚骨圖');
@@ -56,7 +56,7 @@ test('a fishbone next to other designs: switching shows the right editor; save a
   await app.getByRole('button', { name: '儲存設計' }).click();
   const frame = app.locator('#af2-fish-frame'), fish = page.frameLocator('#app').frameLocator('#af2-fish-frame');
   await expect(frame).toBeVisible();
-  await expect(fish.locator('#title')).toHaveText('客訴 A');
+  await expect.poll(() => frame.evaluate(f => f.contentWindow.afFishApi.state().name)).toBe('客訴 A');   // CR4: the name is in the top bar, not the editor toolbar
   await expect(fish.locator('aside')).toContainText('0 個原因');
   // back to the architecture design: its canvas and toolbar, no fishbone
   await engine(page).evaluate(() => activateDesign(designs[0].id));
@@ -74,6 +74,6 @@ test('a fishbone next to other designs: switching shows the right editor; save a
   await expect.poll(() => engine(page).evaluate(() => designs.map(d => d.type))).toEqual(['function', 'fishbone']);
   await engine(page).evaluate(() => activateDesign(designs[1].id));
   await expect(frame).toBeVisible();
-  await expect(fish.locator('svg')).toContainText('螢幕偶發黑屏');
+  await expect(fish.locator('#canvas svg')).toContainText('螢幕偶發黑屏');
   expect(errors).toEqual([]);
 });

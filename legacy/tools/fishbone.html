@@ -19,7 +19,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:6px 12px;min-height:44px}
-.bar .title{font-weight:600;margin-right:6px}
+.bar .grow{flex:1}
+.btn.ico{width:32px;padding:0;justify-content:center;color:#33414F}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .btn{border:1px solid transparent;background:none;border-radius:7px;padding:5px 10px;min-height:32px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{background:var(--soft)}.btn:disabled{opacity:.4;cursor:default;background:none}
@@ -57,41 +58,52 @@ aside h3:first-child{margin-top:0}
 kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff}
 @media(max-width:860px){.work{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 /* IS3 export dialog: the same layout as the other designs' 匯出與預覽 (options left, live preview right, actions bottom right) */
+/* CR4: the same dialog as the flowchart's 匯出與預覽 (UX19, 54-flow-export.js): format cards, segmented choices, a
+   preview pane with its size, the note at the bottom; sizes from the type scale (15 / 13 / 12) */
 #exp{width:min(1040px,94vw);max-height:min(820px,92vh);padding:0;border:0;border-radius:12px;box-shadow:0 18px 48px rgba(20,32,44,.24);color:var(--ink);overflow:hidden}
 #exp::backdrop{background:rgba(20,32,44,.32)}
 #exp[open]{display:flex;flex-direction:column}
+#exp [hidden]{display:none!important}
 .ex-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;border-bottom:1px solid #E1E7EE}
-.ex-head strong{font-size:16px;font-weight:650}
-.ex-main{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0;flex:1}
-.ex-opts{display:flex;flex-direction:column;gap:18px;padding:18px 20px;overflow:auto;border-right:1px solid #E1E7EE}
-.ex-opts fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:6px}
-.ex-opts legend{padding:0 0 6px;font-size:12.5px;font-weight:600;color:#33414F}
-.ex-opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.ex-opts .ex-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
-.ex-prev{display:flex;flex-direction:column;min-height:0;background:#F3F5F8}
-.ex-prev-head{display:flex;justify-content:space-between;padding:10px 16px;font-size:12.5px;color:var(--muted)}
-.ex-prev-box{flex:1;min-height:320px;overflow:auto;padding:0 16px 16px;display:flex;align-items:flex-start;justify-content:center}
-.ex-prev-box img{max-width:100%;height:auto;background:#fff;box-shadow:0 1px 3px rgba(20,32,44,.15);background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.ex-head strong{font-size:15px;font-weight:650}
+.ex-x{width:32px;height:32px;border:0;border-radius:6px;background:none;color:#4A5B6C;cursor:pointer;font-size:13px}.ex-x:hover{background:#EEF2F6;color:var(--ink)}
+.ex-main{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0;flex:1}
+.ex-opts{display:flex;flex-direction:column;gap:18px;padding:18px 20px;overflow:auto}
+.ex-opts fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
+.ex-opts legend{padding:0 0 8px;font-size:12px;font-weight:600;color:#33414F}
+.ex-fmt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid #D5DEE7;border-radius:8px;cursor:pointer}.ex-fmt:hover{border-color:#9FB3C8;background:#F7F9FB}
+.ex-fmt:has(input:checked){border-color:#2B5C8A;box-shadow:inset 0 0 0 1px #2B5C8A;background:#F5F8FB}.ex-fmt input{margin:3px 0 0;accent-color:#2B5C8A}
+.ex-fmt b{display:block;font-weight:600}.ex-fmt small{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+.ex-seg{display:flex;border:1px solid #D5DEE7;border-radius:8px;overflow:hidden;width:max-content}.ex-seg label{position:relative;cursor:pointer}
+.ex-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.ex-seg span{display:block;padding:6px 14px;font-size:13px;border-left:1px solid #D5DEE7}.ex-seg label:first-child span{border-left:0}
+.ex-seg input:checked+span{background:#E7EEF5;color:#1F4A73;font-weight:600}.ex-seg input:focus-visible+span{outline:2px solid #2B5C8A;outline-offset:-2px}
+.ex-prev{display:flex;flex-direction:column;min-height:0;border-left:1px solid #E1E7EE;background:#F3F5F8}
+.ex-prev-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #E1E7EE;background:#fff;font-size:13px}.ex-prev-head strong{font-weight:600}
+#expSize{color:var(--muted);font-variant-numeric:tabular-nums}
+.ex-prev-box{flex:1;min-height:280px;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center;background-color:#EEF2F6;background-image:linear-gradient(45deg,#E3E8EE 25%,transparent 25%),linear-gradient(-45deg,#E3E8EE 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E3E8EE 75%),linear-gradient(-45deg,transparent 75%,#E3E8EE 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.ex-prev-box img{max-width:100%;height:auto;box-shadow:0 1px 4px rgba(20,32,44,.14)}
 .ex-prev-box table{border-collapse:collapse;background:#fff;font-size:13px;width:100%}
 .ex-prev-box caption{text-align:left;font-weight:600;padding:0 0 8px}
 .ex-prev-box th,.ex-prev-box td{border:1px solid #DCE3EC;padding:5px 8px;text-align:left;vertical-align:top}
 .ex-prev-box th{background:#EEF2F7;font-weight:600}
-.ex-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #E1E7EE}
-.ex-foot .st{margin-right:auto;font-size:13px;color:var(--muted)}
-@media(max-width:760px){.ex-main{grid-template-columns:1fr}.ex-opts{border-right:0;border-bottom:1px solid #E1E7EE}}
+.ex-foot{display:flex;align-items:center;gap:10px;padding:12px 16px 12px 20px;border-top:1px solid #E1E7EE}
+.ex-note{flex:1;font-size:12px;color:var(--muted);line-height:1.5}#expStatus:not(:empty){color:var(--ink);font-weight:500}#expStatus:not(:empty)~#expNote{display:none}
+.ex-btn{height:34px;padding:0 14px;border:1px solid #D5DEE7;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.ex-btn:hover{background:#F3F5F8}
+.ex-btn.is-primary{border-color:#2B5C8A;background:#2B5C8A;color:#fff;font-weight:600}.ex-btn.is-primary:hover{background:#244E76}.ex-btn:focus-visible,.ex-x:focus-visible{outline:2px solid #2B5C8A;outline-offset:2px}
+@media(max-width:760px){.ex-main{grid-template-columns:1fr}.ex-prev{display:none}}
 </style>
 </head>
 <body>
 <main>
-  <div class="bar" role="toolbar">
-    <span class="title" id="title"></span>
+  <!-- CR4: laid out like the app's own toolbar: the main action first, undo and redo as icons, settings on the right;
+       the design name and 匯出 are in the top bar already -->
+  <div class="bar" role="toolbar" id="bar">
     <button class="btn pri" id="add" type="button"></button>
-    <button class="btn" id="undo" type="button"></button>
-    <button class="btn" id="redo" type="button"></button>
     <span class="sep"></span>
+    <button class="btn ico" id="undo" type="button"><svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
+    <button class="btn ico" id="redo" type="button"><svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
+    <span class="grow"></span>
     <label id="presetLabel"><span></span><select id="preset"><option value="ad"></option><option value="m6"></option></select></label>
-    <span class="sep"></span>
-    <button class="btn" id="export" type="button"></button>
   </div>
   <div class="work">
     <div class="canvas" id="canvas" tabindex="0"></div>
@@ -280,16 +292,15 @@ function say(t) { const el = $('#status'); if (!el) return; el.textContent = t; 
 
 /* ---------- panels ---------- */
 function renderBar() {
-  $('#title').textContent = S.name;
+  $('#bar').setAttribute('aria-label', T('魚骨圖工具列', 'Fishbone toolbar'));
   $('#add').textContent = T('＋ 新增原因', '+ Add cause');
   $('#add').title = T('新增原因（Enter）：加在選取的分類，或選取原因的同一分類', 'Add a cause (Enter): to the selected category, or next to the selected cause');
-  $('#undo').textContent = T('↶ 復原', '↶ Undo'); $('#undo').title = T('復原（Ctrl+Z）', 'Undo (Ctrl+Z)'); $('#undo').disabled = !S.past.length;
-  $('#redo').textContent = T('↷ 重做', '↷ Redo'); $('#redo').title = T('重做（Ctrl+Y）', 'Redo (Ctrl+Y)'); $('#redo').disabled = !S.future.length;
+  $('#undo').setAttribute('aria-label', T('復原', 'Undo')); $('#undo').title = T('復原（Ctrl+Z）', 'Undo (Ctrl+Z)'); $('#undo').disabled = !S.past.length;
+  $('#redo').setAttribute('aria-label', T('重做', 'Redo')); $('#redo').title = T('重做（Ctrl+Y）', 'Redo (Ctrl+Y)'); $('#redo').disabled = !S.future.length;
   $('#presetLabel > span').textContent = T('分類範本', 'Categories');
   const o = $('#preset').options;
   o[0].textContent = T('車用顯示器（6 類）', 'Automotive display (6)'); o[1].textContent = T('6M（人機料法環測）', '6M (man, machine, …)');
   $('#preset').value = S.doc?.preset || 'ad';
-  $('#export').textContent = T('匯出', 'Export'); $('#export').title = T('匯出與預覽：PNG、SVG 或 8D 表格', 'Export and preview: PNG, SVG or the 8D table');
 }
 function renderCanvas() {
   if (!S.doc) return;
@@ -456,15 +467,15 @@ let expTicket = 0, expUrl = null;
 function openExport() {
   if (!S.doc) return;
   const dlg = $('#exp'), p = expPrefs();
-  const radio = (name, v, label, on) => `<label><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}> ${label}</label>`;
-  dlg.innerHTML = `<div class="ex-head"><strong id="expTitle">${T('匯出與預覽', 'Export and preview')}</strong><button class="x" id="expX" type="button" aria-label="${T('關閉', 'Close')}">✕</button></div>
+  const fmt = (v, label, note) => `<label class="ex-fmt"><input type="radio" name="fmt" value="${v}"${p.format === v ? ' checked' : ''}><span><b>${label}</b><small>${note}</small></span></label>`;
+  const seg = (name, v, label, on) => `<label><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${label}</span></label>`;
+  dlg.innerHTML = `<div class="ex-head"><strong id="expTitle">${T('匯出與預覽', 'Export and preview')}</strong><button class="ex-x" id="expX" type="button" aria-label="${T('關閉', 'Close')}">✕</button></div>
     <div class="ex-main"><div class="ex-opts">
-      <fieldset><legend>${T('匯出格式', 'Format')}</legend>${radio('fmt', 'png', T('PNG 圖片', 'PNG picture'), p.format === 'png')}${radio('fmt', 'svg', T('SVG 向量圖', 'SVG vector'), p.format === 'svg')}${radio('fmt', 'csv', T('8D 表格（CSV）', '8D table (CSV)'), p.format === 'csv')}</fieldset>
-      <fieldset id="fsScale"><legend>${T('解析度', 'Resolution')}</legend>${[1, 2, 3].map(k => radio('scale', k, k + '×', +p.scale === k)).join('')}</fieldset>
-      <fieldset id="fsBg"><legend>${T('背景', 'Background')}</legend>${radio('bg', 'white', T('白色', 'White'), p.bg !== 'clear')}${radio('bg', 'clear', T('透明', 'Transparent'), p.bg === 'clear')}</fieldset>
-      <p class="ex-note" id="expNote"></p>
-    </div><div class="ex-prev"><div class="ex-prev-head"><span>${T('匯出預覽', 'Preview')}</span><span id="expSize"></span></div><div class="ex-prev-box"><img id="expImg" alt="${T('匯出預覽', 'Export preview')}" hidden><div id="expTable" hidden></div></div></div></div>
-    <div class="ex-foot"><span class="st" id="expStatus" role="status"></span><button class="btn line" id="expCancel" type="button">${T('取消', 'Cancel')}</button><button class="btn line" id="expCopy" type="button">${T('複製表格', 'Copy table')}</button><button class="btn pri" id="expGo" type="button"></button></div>`;
+      <fieldset><legend>${T('匯出格式', 'Format')}</legend>${fmt('png', T('PNG 圖片', 'PNG picture'), T('貼到簡報或 8D 報告', 'For slides or an 8D report'))}${fmt('svg', T('SVG 向量圖', 'SVG vector'), T('可放大、可再編輯', 'Scales without blur; editable'))}${fmt('csv', T('8D 表格（CSV）', '8D table (CSV)'), T('Excel 直接開啟；也可複製表格貼到 Word', 'Opens in Excel; or copy the table into Word'))}</fieldset>
+      <fieldset id="fsScale"><legend>${T('解析度', 'Resolution')}</legend><div class="ex-seg">${[1, 2, 3].map(k => seg('scale', k, k + '×', +p.scale === k)).join('')}</div></fieldset>
+      <fieldset id="fsBg"><legend>${T('背景', 'Background')}</legend><div class="ex-seg">${seg('bg', 'white', T('白色', 'White'), p.bg !== 'clear')}${seg('bg', 'clear', T('透明', 'Transparent'), p.bg === 'clear')}</div></fieldset>
+    </div><section class="ex-prev"><div class="ex-prev-head"><strong>${T('預覽', 'Preview')}</strong><span id="expSize"></span></div><div class="ex-prev-box"><img id="expImg" alt="${T('匯出預覽', 'Export preview')}" hidden><div id="expTable" hidden></div></div></section></div>
+    <div class="ex-foot"><div class="ex-note"><span id="expStatus" role="status"></span><span id="expNote"></span></div><button class="ex-btn" id="expCancel" type="button">${T('取消', 'Cancel')}</button><button class="ex-btn" id="expCopy" type="button">${T('複製表格', 'Copy table')}</button><button class="ex-btn is-primary" id="expGo" type="button"></button></div>`;
   const val = n => dlg.querySelector(`input[name="${n}"]:checked`)?.value;
   const opts = () => ({ format: val('fmt'), scale: +val('scale') || 2, bg: val('bg') || 'white' });
   const refresh = async () => {
@@ -473,7 +484,7 @@ function openExport() {
     $('#fsScale').hidden = o.format !== 'png'; $('#fsBg').hidden = !pic;
     $('#expCopy').hidden = pic;
     $('#expGo').textContent = T('下載 ', 'Download ') + o.format.toUpperCase();
-    $('#expNote').textContent = pic ? T('圖面不含選取框與 ＋；上方加上設計名稱、原因數與日期。', 'The picture has no selection or ＋; the design name, counts and date are on top.')
+    $('#expNote').textContent = pic ? T('圖面不含選取框與 ＋；標題是問題敘述，下方是設計名稱、原因數與日期。', 'The picture has no selection or ＋; the problem is the title, with the design name, counts and date below it.')
       : T('每個原因一列：分類、原因、判定、子原因／證據；第一行是問題。Excel 可直接開啟；「複製表格」可貼到 Word 或 Excel。', 'One row per cause: category, cause, finding, sub-causes / evidence; the first line is the problem. Opens in Excel; Copy table pastes into Word or Excel.');
     expStatus('');
     if (expUrl) { URL.revokeObjectURL(expUrl); expUrl = null; }
@@ -511,7 +522,6 @@ function save(blob, name) {
   if (host?.download) { host.download(blob, name); return; }
   const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500);
 }
-$('#export').addEventListener('click', openExport);
 
 /* ---------- loading ---------- */
 // a design is (re)loaded only when another design is opened or a file replaces it, so its undo starts over
@@ -534,7 +544,7 @@ new ResizeObserver(() => renderCanvas()).observe(document.getElementById('canvas
 window.afFishApi = {
   load: (id, doc, name) => load(id, doc, name), reload: boot,
   svg: W => fishSvg(S.doc, W || 1200),
-  state: () => ({ id: S.id, doc: JSON.parse(JSON.stringify(S.doc)), sel: S.sel, undo: S.past.length, redo: S.future.length }),
+  state: () => ({ id: S.id, name: S.name, doc: JSON.parse(JSON.stringify(S.doc)), sel: S.sel, undo: S.past.length, redo: S.future.length }),
   select: sel => { S.sel = sel; fixSel(); renderCanvas(); renderSide(); },
   openExport, exportSvg: clear => exportSvg(!!clear), csv: csvText, tableTsv, copyTable,
 };

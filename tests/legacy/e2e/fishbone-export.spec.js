@@ -49,7 +49,7 @@ test('the top bar 匯出 opens the fishbone dialog; PNG at 3× and transparent, 
   expect(pngSize(png.data)[0]).toBe(3600);
   await expect(dlg).toBeHidden();
   // the choices are remembered; SVG with a white background
-  await fish.locator('#export').click();
+  await app.getByRole('button', { name: '匯出', exact: true }).click();   // CR4: the top bar 匯出 (the editor's own is gone)
   await expect(dlg.locator('input[name=scale][value="3"]')).toBeChecked();
   await dlg.locator('input[name=fmt][value=svg]').check();
   await dlg.locator('input[name=bg][value=white]').check();
@@ -70,8 +70,8 @@ test('the top bar 匯出 opens the fishbone dialog; PNG at 3× and transparent, 
 });
 
 test('8D table: CSV for Excel and Copy table for Word / Excel', async ({ page }) => {
-  const { errors, fish } = await fishProject(page);
-  await fish.locator('#export').click();
+  const { app, errors, fish } = await fishProject(page);
+  await app.getByRole('button', { name: '匯出', exact: true }).click();   // CR4: the top bar 匯出 (the editor's own is gone)
   const dlg = fish.locator('#exp');
   await dlg.locator('input[name=fmt][value=csv]').check();
   await expect(dlg.locator('#expTable tbody tr')).toHaveCount(14);
@@ -98,10 +98,10 @@ test('8D table: CSV for Excel and Copy table for Word / Excel', async ({ page })
 });
 
 test('editor keys are off while the dialog is open; Esc closes it', async ({ page }) => {
-  const { errors, fish } = await fishProject(page);
+  const { app, errors, fish } = await fishProject(page);
   await fish.locator('[data-cause]').first().click();
   const n = await engine(page).evaluate(() => model.fishbone.cats[0].causes.length);
-  await fish.locator('#export').click();
+  await app.getByRole('button', { name: '匯出', exact: true }).click();   // CR4: the top bar 匯出 (the editor's own is gone)
   await expect(fish.locator('#exp')).toBeVisible();
   await page.keyboard.press('Delete');
   expect(await engine(page).evaluate(() => model.fishbone.cats[0].causes.length)).toBe(n);
