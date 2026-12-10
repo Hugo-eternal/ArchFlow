@@ -5,6 +5,7 @@
 // the decorative "/" between the project and design names.
 // VS7a (2026-12-10): the start screen too (it was on 21, 23, 13.5, 14.5 and 12.5 px).
 // VS7c: the project schedule (dates in the left list on a hovered row, the unselected 外觀 tab: 4.2–4.4:1).
+// VS7d: the flow, power-sequence and fishbone editors (frames): 12.5, 20, 26 px; the sequence table title 2.6:1.
 // VS7b: the export dialog (close glyph 16 px) and the multi-select panel title, drawn by ::before/::after (11.5, 14.5 px).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, settle } from './helpers.js';
@@ -70,3 +71,18 @@ test('readable secondary text in the project schedule', async ({ page }) => {
   expect(r.low).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+for (const [type, frame] of [['流程圖設計', 'af2-flow-frame'], ['上電時序設計', 'af2-seq-frame'], ['魚骨圖設計', 'af2-fish-frame']]) {
+  test(`one type scale and readable text in the ${frame} editor`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const { app, errors } = await openIndex(page);
+    await createProject(page, app, { type, start: null });
+    await expect.poll(() => page.frame({ name: frame })?.evaluate(() => document.readyState === 'complete' && document.body.childElementCount > 0).catch(() => false) ?? false).toBe(true);
+    await settle(page);
+    const r = await page.frame({ name: frame }).evaluate(probe);
+    expect(Object.entries(r.sizes).filter(([k]) => !SCALE.includes(k)).map(([k, v]) => k + ': ' + v.slice(0, 3).join(' | '))).toEqual([]);
+    expect(r.low).toEqual([]);
+    expect(await engine(page).evaluate(fr => window.afFrameClipboard.fixes().filter(f => f.id.startsWith('VS7d') && f.frame === fr).map(f => f.state).filter(s => s !== 'applied'), frame)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
