@@ -101,7 +101,7 @@ describe('LCD module backlight (LM4)', () => {
   it('is saved and reopened with the backlight; none removes the connector and its wires', async () => {
     const before = await blu(app);
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));   // the page is shared by the file's describes (VS2): an earlier handler may have accepted it
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     const s = await blu(app); expect(s.bl).toEqual(before.bl); expect(s.pins).toEqual(before.pins);
@@ -158,7 +158,7 @@ describe('LCD module: two backlights (LM8a)', () => {
     let s = await two(); expect(s.a.slice(1, 3)).toEqual(['direct', 'edge']);
     s = await two(); expect(s.ports).toEqual([['b'], ['b']]); expect(s.spans[1][1]).toBeGreaterThanOrEqual(s.spans[0][2]);
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));   // the page is shared by the file's describes (VS2): an earlier handler may have accepted it
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     expect((await two()).ports).toEqual([['b'], ['b']]);
