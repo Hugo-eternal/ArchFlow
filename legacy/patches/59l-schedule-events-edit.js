@@ -1,30 +1,35 @@
 /**
  * @patch KD8
- * @title 事件檢視自成一套：左欄改列事件（依類別分組）、右欄改為事件總覽（數量、未來 14 天、類別、操作說明），不顯示任務與範圍；圖上雙擊泳道新增、拖曳 ◆ 改日期或上下拖換類別、方向鍵微調；清單逐列編輯
+ * @title 事件檢視自成一套：左欄改列事件（依案子或類別分組）、右欄改為事件總覽（數量、未來 14 天、案子、類別、操作說明），不顯示任務與範圍；圖上雙擊列新增、拖曳 ◆ 改日期或上下拖換列、方向鍵微調；月份格雙擊新增；清單逐列編輯
  * @layer shell
  * @anchor editor #inspector
  * @anchor editor #nodeList
  */
 /* KD8 (使用者 2026-12-10: 請優化事件的編輯，這裡通常會獨立於時間軸／甘特圖的設計; chose 事件檢視自成一套). In the event
  * view (59i) nothing of the tasks is in the way: a task or text selected in the other views is let go on entering it;
- * the task list on the left gives way to the key dates grouped by category (kdNav, 59h); the inspector shows an event
- * overview instead of the task overview — how many, by status, the next 14 days, the categories (show or hide, count,
- * 管理類別) and how to edit — and a key date's properties leave out 範圍 and the tasks it crosses (they stay in the
- * data and in the other views).
- * On the chart: double-clicking a lane (two presses: see evLanePress) adds a key date there (that day, that category; a ghost ◆ and the day follow
- * the pointer); dragging a ◆ moves it along the days and, up or down, to another category (a tip says where it goes;
- * Esc puts it back; one undo step); with a key date selected, ← → move it a day (Shift: a week) and ↑ ↓ to the
- * category above or below. The list (59i) is edited in place. */
+ * the task list on the left gives way to the key dates grouped like the rows (kdNav, 59h); the inspector shows an event
+ * overview instead of the task overview — how many, by status, the next 14 days, the projects and the categories
+ * (show or hide, count, 管理) and how to edit — and a key date's properties leave out 範圍 and the tasks it crosses
+ * (they stay in the data and in the Gantt chart).
+ * KD11: the rows are projects (or categories). On the 時間刻度 chart: double-clicking a row (two presses: see
+ * evRowPress) adds a key date there (that day, that project or category; a ghost ◆ and the day follow the pointer);
+ * dragging a ◆ moves it along the days and, up or down, to another row (a tip says where it goes; Esc puts it back;
+ * one undo step). In 月份格, double-clicking a cell adds one in that month (today in this month, else the 1st). With a
+ * key date selected, ← → move it a day (Shift: a week; the window follows) and ↑ ↓ to the row above or below. */
 const EVE = { drag: null };
 const evOn = () => typeof evActive === 'function' && evActive();
-// where the pointer is on the chart: the day (rounded) and the lane
+const evRowKeys = () => evRowsOf().map(r => r.key);
+const evRowPatch = key => EV.rows === 'cat' ? { cat: key } : { proj: key };
+const evRowName = key => EV.rows === 'cat' ? (kdCats().find(c => c.id === key)?.name || '') : (kdProjs().find(p => p.id === key)?.name || tr('未分案', 'No project'));
+const evRowOfKd = k => EV.rows === 'cat' ? kdCat(k).id : (kdProj(k) ? k.proj : '');
+// where the pointer is on the chart: the day (rounded) and the row
 function evAt(e) {
   const svg = document.querySelector('#view > .v2f-events svg.v2f-ev-svg'), g = EV.geo;
-  if (!svg || !g) return null;
+  if (!svg || !g || !g.rows.length) return null;
   const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  const day = Math.round(g.inv(Math.max(g.LW, Math.min(g.W - g.R, x)))), cats = kdCats().filter(c => !KD_HIDDEN.has(c.id));
-  const i = Math.max(0, Math.min(cats.length - 1, Math.floor((y - g.HH) / g.LH)));
-  return { day, cat: cats[i], x: g.X(day), y: g.HH + i * g.LH + g.LH / 2 + 4, inside: x >= g.LW && x <= g.W - g.R && y >= g.HH && y <= g.HH + cats.length * g.LH };
+  const day = Math.round(g.inv(Math.max(g.LW, Math.min(g.W - g.R, x)))), row = g.rows.find(o => y >= o.y && y < o.y + o.h) || (y < g.HH ? g.rows[0] : g.rows[g.rows.length - 1]);
+  const color = EV.rows === 'cat' ? kdCats().find(c => c.id === row.key)?.color : kdCats()[0].color;
+  return { day, row: row.key, rowY: row.y, x: g.X(day), y: row.y + 24, color: color || '#4F6175', inside: x >= g.LW && x <= g.W - g.R && y >= g.HH && y < g.rows[g.rows.length - 1].y + g.rows[g.rows.length - 1].h };
 }
 // the ghost ◆ under the pointer
 function evGhost(at) {
@@ -34,38 +39,47 @@ function evGhost(at) {
   if (!at) { g?.remove(); return; }
   if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'v2f-ev-ghost'); svg.append(g); }
   const t = tr('雙擊新增 · ', 'Double-click to add · ') + gtMD(at.day);
-  g.innerHTML = `<path d="M${at.x} ${at.y - 8}L${at.x + 8} ${at.y}L${at.x} ${at.y + 8}L${at.x - 8} ${at.y}Z" fill="${gtEsc(at.cat.color)}" fill-opacity=".35" stroke="${gtEsc(at.cat.color)}" stroke-dasharray="2 2"/>`
-    + `<text x="${at.x + 12}" y="${at.y + 26}" font-size="12" fill="#33414F" stroke="#ffffff" stroke-width="4" paint-order="stroke">${gtEsc(t)}</text>`;
+  g.innerHTML = `<path d="M${at.x} ${at.y - 8}L${at.x + 8} ${at.y}L${at.x} ${at.y + 8}L${at.x - 8} ${at.y}Z" fill="${gtEsc(at.color)}" fill-opacity=".35" stroke="${gtEsc(at.color)}" stroke-dasharray="2 2"/>`
+    + `<text x="${at.x + 12}" y="${at.y + 4}" font-size="12" fill="#33414F" stroke="#ffffff" stroke-width="4" paint-order="stroke">${gtEsc(t)}</text>`;
 }
 document.addEventListener('pointermove', e => {
   if (!evOn()) return;
   if (EVE.drag) { evDragMove(e); return; }
-  const lane = e.target.closest?.('#view > .v2f-events .v2f-ev-lane');
-  evGhost(lane ? evAt(e) : null);
+  const row = e.target.closest?.('#view > .v2f-events .v2f-ev-row');
+  evGhost(row ? evAt(e) : null);
 }, true);
 // a double-click, counted from two presses (the browser does not send dblclick here: the page around the chart is
 // redrawn between the clicks)
 let evLastPress = null;
-function evLanePress(e) {
-  const t = performance.now(), p = evLastPress;
-  evLastPress = { t, x: e.clientX, y: e.clientY };
-  if (!p || t - p.t > 450 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return;
-  evLastPress = null;
+const evSecondPress = e => { const t = performance.now(), p = evLastPress; evLastPress = { t, x: e.clientX, y: e.clientY }; if (!p || t - p.t > 450 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) return false; evLastPress = null; return true; };
+function evAddAt(date, row) {
+  const id = kdAdd({ title: tr('新關鍵日期', 'New key date'), date, cat: kdCats()[0].id, ...evRowPatch(row) });
+  if (id) kdSelect(id, true);
+}
+function evRowPress(e) {
+  if (!evSecondPress(e)) return;
   const at = evAt(e);
   if (!at?.inside) return;
   e.preventDefault();
   evGhost(null);
-  const id = kdAdd({ title: tr('新關鍵日期', 'New key date'), date: kdIso(at.day), cat: at.cat.id });
-  if (id) kdSelect(id, true);
+  evAddAt(kdIso(at.day), at.row);
 }
-// drag a ◆: along the days, and up or down to another category
+function evCellPress(e, cell) {
+  if (!evSecondPress(e) || e.target.closest('.v2f-ev-chip')) return;
+  e.preventDefault();
+  const m = cell.dataset.month, t = kdIso(gtToday());
+  evAddAt(t.startsWith(m) ? t : m + '-01', cell.dataset.row);
+}
+// drag a ◆ on the 時間刻度 chart: along the days, and up or down to another row
 document.addEventListener('pointerdown', e => {
   if (!evOn() || e.button !== 0) return;
-  if (e.target.closest?.('#view > .v2f-events .v2f-ev-lane')) { evLanePress(e); return; }
-  const el = e.target.closest?.('#view > .v2f-events .v2f-ev-kd'), k = el && kdFind(el.dataset.kd);
+  if (e.target.closest?.('#view > .v2f-events .v2f-ev-row')) { evRowPress(e); return; }
+  const cell = e.target.closest?.('#view > .v2f-events .v2f-ev-cell');
+  if (cell) { evCellPress(e, cell); return; }
+  const el = e.target.closest?.('#view > .v2f-events svg .v2f-ev-kd'), k = el && kdFind(el.dataset.kd);
   if (!k) return;
-  const at = evAt(e);
-  EVE.drag = { id: k.id, el, from: { date: k.date, cat: kdCat(k).id }, x0: e.clientX, y0: e.clientY, d0: gtDay(k.date), at0: at, to: null, moved: false };
+  const from = evRowOfKd(k), row0 = EV.geo?.rows.find(r => r.key === from);
+  EVE.drag = { id: k.id, els: [...document.querySelectorAll(`#view > .v2f-events svg .v2f-ev-kd[data-kd="${CSS.escape(k.id)}"]`)], from: { date: k.date, row: from }, y0row: row0 ? row0.y : 0, x0: e.clientX, y0: e.clientY, d0: gtDay(k.date), to: null, moved: false };
   evGhost(null);
 }, true);
 function evDragMove(e) {
@@ -74,29 +88,26 @@ function evDragMove(e) {
   if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return;
   d.moved = true;
   document.documentElement.dataset.v2fEvDrag = '1';
-  const at = evAt(e), dx = Math.round(g.inv(g.LW + (e.clientX - d.x0) + (g.X(d.d0) - g.LW))) - d.d0, day = d.d0 + dx, cat = at?.cat || kdCat(kdFind(d.id));
-  d.to = { date: kdIso(day), cat: cat.id };
-  const y0 = d.at0 ? d.at0.y : at.y;
-  d.el.setAttribute('transform', `translate(${g.X(day) - g.X(d.d0)},${(at ? at.y : y0) - (d.at0 ? kdLaneY(d.from.cat) : y0)})`);
-  d.el.classList.add('dragging');
-  const dif = day - d.d0, catName = cat.id !== d.from.cat ? ' · ' + tr('移到「' + cat.name + '」', 'to “' + cat.name + '”') : '';
-  kdTip(gtMD(d.d0) + ' → ' + gtMD(day) + (dif ? tr(dif > 0 ? ' · 延後 ' + dif + ' 天' : ' · 提前 ' + -dif + ' 天', dif > 0 ? ' · ' + dif + ' days later' : ' · ' + -dif + ' days earlier') : '') + catName, e.clientX, e.clientY);
+  const at = evAt(e), day = Math.round(g.inv(g.X(d.d0) + (e.clientX - d.x0))), row = at ? at.row : d.from.row;
+  d.to = { date: kdIso(day), row };
+  for (const el of d.els) { el.setAttribute('transform', `translate(${g.X(day) - g.X(d.d0)},${(at ? at.rowY : d.y0row) - d.y0row})`); el.classList.add('dragging'); }
+  const dif = day - d.d0, where = row !== d.from.row ? ' · ' + tr('移到「' + evRowName(row) + '」', 'to “' + evRowName(row) + '”') : '';
+  kdTip(gtMD(d.d0) + ' → ' + gtMD(day) + (dif ? tr(dif > 0 ? ' · 延後 ' + dif + ' 天' : ' · 提前 ' + -dif + ' 天', dif > 0 ? ' · ' + dif + ' days later' : ' · ' + -dif + ' days earlier') : '') + where, e.clientX, e.clientY);
 }
-const kdLaneY = id => { const g = EV.geo, i = kdCats().filter(c => !KD_HIDDEN.has(c.id)).findIndex(c => c.id === id); return g.HH + Math.max(0, i) * g.LH + g.LH / 2 + 4; };
 function evDragEnd(keep) {
   const d = EVE.drag;
   if (!d) return;
   EVE.drag = null;
   delete document.documentElement.dataset.v2fEvDrag;
   kdTip(null);
-  d.el.removeAttribute('transform'); d.el.classList.remove('dragging');
+  for (const el of d.els) { el.removeAttribute('transform'); el.classList.remove('dragging'); }
   if (!d.moved) return;
   // the click that ends a drag selects the date; nothing else to undo when it went nowhere
-  if (keep && d.to && (d.to.date !== d.from.date || d.to.cat !== d.from.cat)) { kdUpdate(d.id, { date: d.to.date, cat: d.to.cat }); kdSelect(d.id); }
+  if (keep && d.to && (d.to.date !== d.from.date || d.to.row !== d.from.row)) { kdUpdate(d.id, { date: d.to.date, ...(d.to.row !== d.from.row ? evRowPatch(d.to.row) : {}) }); kdSelect(d.id); }
 }
 document.addEventListener('pointerup', e => { if (EVE.drag) evDragEnd(true); }, true);
 document.addEventListener('pointercancel', () => evDragEnd(false), true);
-// keys: Esc cancels a drag; with a key date selected, ← → a day (Shift: a week), ↑ ↓ the category above or below
+// keys: Esc cancels a drag; with a key date selected, ← → a day (Shift: a week), ↑ ↓ the row above or below
 window.addEventListener('keydown', e => {
   if (!evOn()) return;
   if (EVE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); evDragEnd(false); } return; }
@@ -106,10 +117,11 @@ window.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault(); e.stopImmediatePropagation();
     kdUpdate(k.id, { date: kdIso(gtDay(k.date) + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1)) });
-  } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    evShow(k);
+  } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && EV.mode !== 'list') {
     e.preventDefault(); e.stopImmediatePropagation();
-    const cats = kdCats(), i = cats.findIndex(c => c.id === kdCat(k).id), j = i + (e.key === 'ArrowUp' ? -1 : 1);
-    if (j >= 0 && j < cats.length) kdUpdate(k.id, { cat: cats[j].id });
+    const keys = evRowKeys(), i = keys.indexOf(evRowOfKd(k)), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+    if (i >= 0 && j >= 0 && j < keys.length) kdUpdate(k.id, evRowPatch(keys[j]));
   }
 }, true);
 // the inspector: the event overview in place of the task overview
@@ -121,7 +133,7 @@ function evOverview() {
   const all = kdList(), t = gtToday(), cats = kdCats();
   const n = s => all.filter(k => k.status === s).length, late = all.filter(k => k.status !== 'done' && gtDay(k.date) < t);
   const soon = all.filter(k => k.status !== 'done' && gtDay(k.date) >= t && gtDay(k.date) - t <= KD_SOON).sort((a, b) => a.date.localeCompare(b.date));
-  const sig = JSON.stringify([all, cats, [...KD_HIDDEN], t, tr('zh', 'en'), currentDesign()?.name]);
+  const sig = JSON.stringify([all, cats, kdProjs(), [...KD_HIDDEN], t, tr('zh', 'en'), currentDesign()?.name]);
   // the rest of the inspector is hidden here, so its place does not matter: it never moves the key-date panel (59g),
   // which keeps itself first (moving a focused field would blur it)
   if (ov && ov.dataset.sig === sig) return;
@@ -134,10 +146,13 @@ function evOverview() {
     + (soon.length ? `<div class="af16-list">${soon.map(k => `<button type="button" data-kd="${gtEsc(k.id)}"><span><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${k.date.replace(/-/g, '/')} · ${left(k)} · ${gtEsc(kdCat(k).name)}</small></button>`).join('')}</div>` : `<p class="v2f-kd-none">${tr('未來兩週沒有關鍵日期。', 'No key dates in the next two weeks.')}</p>`)
     + `<p class="af15-sub">${tr('類別', 'Categories')}</p><ul class="v2f-ev-cats">${cats.map(c => { const cnt = all.filter(k => kdCat(k).id === c.id).length, hid = KD_HIDDEN.has(c.id); return `<li><i style="background:${gtEsc(c.color)}"></i><span>${gtEsc(c.name)}</span><small>${cnt}</small><button type="button" data-evcat="${gtEsc(c.id)}" aria-pressed="${!hid}" title="${hid ? tr('在圖上顯示', 'Show on the chart') : tr('在圖上隱藏', 'Hide on the chart')}">${hid ? tr('已隱藏', 'Hidden') : tr('顯示中', 'Shown')}</button></li>`; }).join('')}</ul>`
     + `<button type="button" class="v2f-ev-catbtn" data-act="cats" aria-haspopup="dialog">${tr('管理類別（新增、改名、改色）', 'Manage categories (add, rename, recolour)')}</button>`
+    // KD11: the projects, in their order
+    + `<p class="af15-sub">${tr('案子', 'Projects')} · ${kdProjs().length}</p>` + (kdProjs().length ? `<ul class="v2f-ev-cats">${kdProjs().map(p => `<li><i style="background:#4F6175"></i><span>${gtEsc(p.name)}${p.sub ? `<em>${gtEsc(p.sub)}</em>` : ''}</span><small>${kdProjUsed(p.id)}</small><b></b></li>`).join('')}</ul>` : `<p class="v2f-kd-none">${tr('還沒有案子：事件都列在「未分案」。', 'No projects yet: every date is under “No project”.')}</p>`)
+    + `<button type="button" class="v2f-ev-catbtn" data-act="projs" aria-haspopup="dialog">${tr('管理案子（新增、改名、排序）', 'Manage projects (add, rename, order)')}</button>`
     + `<p class="af15-sub">${tr('編輯方式', 'Editing')}</p><ul class="v2f-ev-help">`
-    + `<li><kbd>${tr('雙擊', 'Double-click')}</kbd>${tr('在泳道上：該日、該類別新增', 'a lane: add on that day, in that category')}</li>`
-    + `<li><kbd>${tr('拖曳 ◆', 'Drag ◆')}</kbd>${tr('左右改日期，上下換類別；Esc 取消', 'sideways for the day, up or down for the category; Esc cancels')}</li>`
-    + `<li><kbd>← →</kbd>${tr('前後一天（Shift：一週）', 'a day (Shift: a week)')}</li><li><kbd>↑ ↓</kbd>${tr('換到上、下一個類別', 'the category above or below')}</li>`
+    + `<li><kbd>${tr('雙擊', 'Double-click')}</kbd>${tr('在一列上：該日、該案子（或類別）新增；月份格中在該月新增', 'a row: add on that day, in that project (or category); in 月份格, in that month')}</li>`
+    + `<li><kbd>${tr('拖曳 ◆', 'Drag ◆')}</kbd>${tr('左右改日期，上下換到別的列；Esc 取消', 'sideways for the day, up or down for another row; Esc cancels')}</li>`
+    + `<li><kbd>← →</kbd>${tr('前後一天（Shift：一週）', 'a day (Shift: a week)')}</li><li><kbd>↑ ↓</kbd>${tr('換到上、下一列', 'the row above or below')}</li>`
     + `<li><kbd>Delete</kbd>${tr('刪除選取的關鍵日期', 'delete the selected key date')}</li><li><kbd>K</kbd>${tr('新增關鍵日期', 'add a key date')}</li></ul>`;
   insp.append(ov);
 }
@@ -172,6 +187,7 @@ html[data-af-events] #nodeList>:not(.v2f-kd-navpart),html[data-af-events] .navig
 .v2f-ev-count{margin:12px 0 0;font-size:13px;color:#33414F;line-height:1.6}.v2f-ev-count b{font-size:24px;font-weight:700;color:#14202C;margin-right:4px;font-variant-numeric:tabular-nums}
 .v2f-ev-count span{display:block;font-size:12px;color:#4F6175}.v2f-ev-count em{display:block;font-style:normal;font-size:12px;font-weight:600;color:#B4362B}
 .v2f-ev-cats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.v2f-ev-cats em{display:block;font-style:normal;font-size:12px;color:#607386}
 .v2f-ev-cats li{display:grid;grid-template-columns:10px minmax(0,1fr) auto auto;align-items:center;gap:8px;min-height:32px;border-bottom:1px solid #EEF1F5}
 .v2f-ev-cats i{width:10px;height:10px;border-radius:2px}.v2f-ev-cats span{font-size:13px;color:#14202C;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.v2f-ev-cats small{font-size:12px;color:#4F6175;font-variant-numeric:tabular-nums}
 .v2f-ev-cats button{width:auto!important;min-height:0!important;height:24px!important;margin:0!important;padding:0 8px!important;border:1px solid #DCE3EC!important;border-radius:999px!important;background:#fff!important;font:500 12px var(--af-ui)!important;color:#33414F!important;cursor:pointer}

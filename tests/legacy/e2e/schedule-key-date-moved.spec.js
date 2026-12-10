@@ -48,7 +48,7 @@ test('KD5: 已延期 keeps the original date, drawn on every view and in exports
   // event view, list and CSV
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
   await expect(app.locator('#view > .v2f-events svg .v2f-kd-was')).toHaveCount(1);
-  expect(await f.evaluate(() => window.afEvents.rows()[0][3])).toBe('已延期（原 ' + d0.replace(/-/g, '/') + '）');
+  expect(await f.evaluate(() => window.afEvents.rows()[0][4])).toBe('已延期（原 ' + d0.replace(/-/g, '/') + '）');
   expect(await f.evaluate(() => window.afEventsSvg().source)).toContain('原日期（已延期）');
   // 改回原日期: back to 未到 on the first date, one undo step
   await f.evaluate(id => window.afKeyDateEdit.select(id), id);

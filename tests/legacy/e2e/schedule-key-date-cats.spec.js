@@ -107,9 +107,9 @@ test('KD6: stored categories survive save and open; older files keep their categ
   const saved = await f.evaluate(() => { storeWorkspace(); return JSON.parse(JSON.stringify(currentDesign().state.model.keyDateCats)); });
   expect(saved.length).toBe(7);
   expect(await f.evaluate(() => validateDiagram({ schedule: true, nodes: [], edges: [], keyDateCats: [{ id: 'x', name: 'X', color: '#123456' }, { id: 'bad', name: 'B', color: 'red' }] }).keyDateCats)).toEqual([{ id: 'x', name: 'X', color: '#123456' }]);
-  // the event view's 類別 button opens it too
+  // the event view's overview opens it too
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
-  await app.locator('#view > .v2f-events').getByRole('button', { name: '類別' }).click();
+  await app.locator('#inspector .v2f-ev-ov').getByRole('button', { name: '管理類別（新增、改名、改色）' }).click();
   await expect(dlg).toBeVisible();
   await expect(dlg.locator('.v2f-kc-list li')).toHaveCount(7);
   expect(errors).toEqual([]);

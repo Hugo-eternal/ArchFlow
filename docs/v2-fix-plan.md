@@ -827,7 +827,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] KD9 事件與時間軸脫鉤（使用者 2026-12-10）：時間軸不畫關鍵日期；甘特範圍只依任務，範圍外在列尾提示
 - [x] SD11 PNG 匯出太大時自動降解析度
 - [x] KD10 事件加上「案子」（清單與管理）
-- [ ] KD11 事件檢視照 demo 重做（docs/demo/schedule-events-portfolio.html）：時間刻度／月份格、依案子／類別、3／6／12 個月
+- [x] KD11 事件檢視照 demo 重做（docs/demo/schedule-events-portfolio.html）：時間刻度／月份格、依案子／類別、3／6／12 個月
 - [ ] KD12 車用範例事件
 
 ### 時程設計評審（使用者 2026-12-10：`/impeccable critique` 專案時程設計的屬性面板與編輯區 26/40；報告 `.impeccable/critique/2026-12-10T02-06-48Z__legacy-app-zh-hant-html.md`；先做屬性面板整理，範圍三個 P1；負責組、階段先不加新欄位）

@@ -1,7 +1,7 @@
-// KD8 (使用者 2026-12-10: 事件的編輯通常獨立於時間軸／甘特圖; chose 事件檢視自成一套): in the event view the left list is
-// the key dates by category, the inspector is an event overview (no tasks, no 範圍), a selected task is let go; on the
-// chart a double-click on a lane adds a date there, a ◆ drags along the days and to another lane, arrows nudge; the list
-// is edited in place, Enter goes down and adds a row.
+// KD8 / KD11 (使用者 2026-12-10: 事件的編輯通常獨立於時間軸／甘特圖; 左側是各案子): in the event view the left list is
+// the key dates grouped like the rows, the inspector is an event overview (no tasks, no 範圍), a selected task is let
+// go; on the chart a double-click on a row adds a date there, a ◆ drags along the days and to another row, arrows
+// nudge; the list is edited in place, Enter goes down and adds a row.
 import { test, expect } from '@playwright/test';
 import { openIndex, engine } from './helpers.js';
 
@@ -19,7 +19,7 @@ async function events(page) {
 const kds = f => f.evaluate(() => (model.keyDates || []).map(k => ({ ...k })));
 const iso = (d, n) => new Date((Date.parse(d + 'T00:00:00Z') / 864e5 + n) * 864e5).toISOString().slice(0, 10);
 
-test('KD8: the event view on its own: no task selection, the event overview, the left list by category, no 範圍', async ({ page }) => {
+test('KD8: the event view on its own: no task selection, the event overview, the left list like the rows, no 範圍', async ({ page }) => {
   const { app, errors, f, box, insp } = await events(page);
   await f.evaluate(() => select({ type: 'node', id: model.nodes[2].id }));
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
@@ -30,14 +30,16 @@ test('KD8: the event view on its own: no task selection, the event overview, the
   await expect(ov.locator('.v2f-ev-count b')).toHaveText('10');
   await expect(insp.locator('.af16-overview')).toBeHidden();               // the task overview is not shown here
   await expect(app.locator('.layout > aside > .inspector-tabs')).toBeHidden();
-  // categories: count and show / hide
-  await expect(ov.locator('.v2f-ev-cats li')).toHaveCount(4);
-  await ov.locator('[data-evcat="ship"]').click();
-  await expect(box.locator('.v2f-ev-lane')).toHaveCount(3);
-  await ov.locator('[data-evcat="ship"]').click();
-  await expect(box.locator('.v2f-ev-lane')).toHaveCount(4);
-  // the left list: key dates only, by category
+  // the left list: key dates only, grouped like the rows (no projects yet: all under 未分案)
   const nav = app.locator('#nodeList');
+  await expect(nav.locator('.schedule-navgroup.v2f-kd-navpart')).toHaveText(['未分案 · 10']);
+  // rows by category; categories: count and show / hide
+  await box.getByRole('radio', { name: '依類別' }).click();
+  await expect(ov.locator('.v2f-ev-cats').first().locator('li')).toHaveCount(4);
+  await ov.locator('[data-evcat="ship"]').click();
+  await expect(box.locator('.v2f-ev-row')).toHaveCount(3);
+  await ov.locator('[data-evcat="ship"]').click();
+  await expect(box.locator('.v2f-ev-row')).toHaveCount(4);
   await expect(nav.locator('.schedule-navgroup.v2f-kd-navpart')).toHaveText(['客戶 · 3', '生產 · 2', '出貨 · 3', '正式驗證 · 2']);
   await expect(nav.locator('.v2f-kd-nav')).toHaveCount(10);
   await expect(nav.locator('> :not(.v2f-kd-navpart)').first()).toBeHidden();
@@ -53,52 +55,66 @@ test('KD8: the event view on its own: no task selection, the event overview, the
   expect(errors).toEqual([]);
 });
 
-test('KD8: on the chart: double-click a lane to add, drag ◆ to another day and lane (Esc cancels), arrows nudge', async ({ page }) => {
+// two projects with a few dates in this month and the next
+async function seed(f) {
+  return f.evaluate(([a, b, c]) => {
+    const A = window.afKeyDates, p1 = A.addProj({ name: '12.3" 數位儀表' }), p2 = A.addProj({ name: 'W-HUD' });
+    return { p1, p2, gate: A.add({ title: '客戶 Gate 2', date: a, cat: 'customer', proj: p1 }), b: A.add({ title: 'B 樣送樣', date: b, cat: 'ship', proj: p1 }), c: A.add({ title: 'Design review', date: c, cat: 'customer', proj: p2 }) };
+  }, [iso(new Date().toISOString().slice(0, 10), 20), iso(new Date().toISOString().slice(0, 10), 30), iso(new Date().toISOString().slice(0, 10), 25)]);
+}
+
+test('KD11: on the chart: double-click a row to add in that project, drag ◆ to another day and project (Esc cancels), arrows nudge; 月份格 double-click adds in that month', async ({ page }) => {
   const { app, errors, f, box, insp } = await events(page);
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
-  await box.getByRole('button', { name: '載入範例事件' }).click();
-  // double-click the 生產 lane
-  const lane = box.locator('.v2f-ev-lane[data-cat="prod"]'), lb = await lane.boundingBox();
-  const x = lb.x + lb.width * 0.6, y = lb.y + lb.height / 2;
+  const s = await seed(f);
+  // double-click the W-HUD row
+  const row = box.locator(`.v2f-ev-row[data-row="${s.p2}"]`), rb = await row.boundingBox();
+  const x = rb.x + rb.width * 0.7, y = rb.y + rb.height / 2;
   await page.mouse.move(x, y);
   await expect(box.locator('.v2f-ev-ghost')).toHaveCount(1);
-  const at = await f.evaluate(([x, y]) => { const fr = window.frameElement?.getBoundingClientRect() || { left: 0, top: 0 }; const a = window.afEventsEdit.at({ clientX: x - fr.left, clientY: y - fr.top }); return { day: new Date(a.day * 864e5).toISOString().slice(0, 10), cat: a.cat.id }; }, [x, y]);
+  const at = await f.evaluate(([x, y]) => { const fr = window.frameElement?.getBoundingClientRect() || { left: 0, top: 0 }; const a = window.afEventsEdit.at({ clientX: x - fr.left, clientY: y - fr.top }); return { day: new Date(a.day * 864e5).toISOString().slice(0, 10), row: a.row }; }, [x, y]);
+  expect(at.row).toBe(s.p2);
   const n0 = (await kds(f)).length, steps = await f.evaluate(() => past.length);
   await page.mouse.dblclick(x, y);
   await expect.poll(async () => (await kds(f)).length).toBe(n0 + 1);
   expect(await f.evaluate(() => past.length)).toBe(steps + 1);
-  const added = (await kds(f)).at(-1);
-  expect(added).toMatchObject({ date: at.day, cat: 'prod', title: '新關鍵日期' });
+  expect((await kds(f)).at(-1)).toMatchObject({ date: at.day, proj: s.p2, title: '新關鍵日期' });
   await expect(insp.locator('.v2f-kd-panel input[name="kdTitle"]')).toBeFocused();
   await insp.locator('.v2f-kd-panel input[name="kdTitle"]').fill('EVT 開始');
   await insp.locator('.v2f-kd-panel input[name="kdTitle"]').press('Enter');
-  // drag 客戶 Gate 2 to the right and down into 出貨; then one undo puts it back
-  const gate = (await kds(f)).find(k => k.title === '客戶 Gate 2');
-  const m = box.locator(`.v2f-ev-kd[data-kd="${gate.id}"] path`), mb = await m.boundingBox(), ship = await box.locator('.v2f-ev-lane[data-cat="ship"]').boundingBox();
+  // drag 客戶 Gate 2 ten days later and down into W-HUD; one undo puts it back
+  const gate = (await kds(f)).find(k => k.id === s.gate);
+  const pin = () => box.locator(`svg .v2f-ev-kd[data-kd="${s.gate}"] > path`).first();
+  const mb = await pin().boundingBox(), target = await box.locator(`.v2f-ev-row[data-row="${s.p2}"]`).boundingBox();
   const geo = await f.evaluate(() => window.afEventsEdit.geo()), px = (geo.W - geo.LW - geo.R) / (geo.b - geo.a);
   await page.mouse.move(mb.x + mb.width / 2, mb.y + mb.height / 2);
   await page.mouse.down();
-  await page.mouse.move(mb.x + mb.width / 2 + 10 * px, ship.y + ship.height / 2, { steps: 6 });
-  await expect(app.locator('.v2f-kd-tip')).toContainText('延後 10 天 · 移到「出貨」');
+  await page.mouse.move(mb.x + mb.width / 2 + 10 * px, target.y + target.height / 2, { steps: 6 });
+  await expect(app.locator('.v2f-kd-tip')).toContainText('延後 10 天 · 移到「W-HUD」');
   await page.mouse.up();
-  await expect.poll(async () => (await kds(f)).find(k => k.id === gate.id)).toMatchObject({ date: iso(gate.date, 10), cat: 'ship' });
+  await expect.poll(async () => (await kds(f)).find(k => k.id === s.gate)).toMatchObject({ date: iso(gate.date, 10), proj: s.p2 });
   await f.evaluate(() => undo());
-  await expect.poll(async () => (await kds(f)).find(k => k.id === gate.id)).toMatchObject({ date: gate.date, cat: 'customer' });
+  await expect.poll(async () => (await kds(f)).find(k => k.id === s.gate)).toMatchObject({ date: gate.date, proj: s.p1 });
   // Esc during a drag changes nothing
-  const mb2 = await box.locator(`.v2f-ev-kd[data-kd="${gate.id}"] path`).boundingBox();
+  const mb2 = await pin().boundingBox();
   await page.mouse.move(mb2.x + mb2.width / 2, mb2.y + mb2.height / 2);
   await page.mouse.down();
   await page.mouse.move(mb2.x + mb2.width / 2 + 40, mb2.y + mb2.height / 2, { steps: 4 });
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  expect((await kds(f)).find(k => k.id === gate.id)).toMatchObject({ date: gate.date, cat: 'customer' });
-  // arrows: a day, a week, the next category
-  await box.locator(`.v2f-ev-kd[data-kd="${gate.id}"] path`).click();
+  expect((await kds(f)).find(k => k.id === s.gate)).toMatchObject({ date: gate.date, proj: s.p1 });
+  // arrows: a day, a week back, the next row (W-HUD)
+  await pin().click();
   await expect(insp.locator('.v2f-kd-panel strong')).toHaveText('客戶 Gate 2');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Shift+ArrowLeft');
   await page.keyboard.press('ArrowDown');
-  await expect.poll(async () => (await kds(f)).find(k => k.id === gate.id)).toMatchObject({ date: iso(gate.date, -6), cat: 'prod' });
+  await expect.poll(async () => (await kds(f)).find(k => k.id === s.gate)).toMatchObject({ date: iso(gate.date, -6), proj: s.p2 });
+  // 月份格: a double-click in an empty cell adds a date in that month, in that row
+  await box.getByRole('radio', { name: '月份格', exact: true }).click();
+  const cells = box.locator(`.v2f-ev-cell[data-row="${s.p1}"]`), last = cells.last(), month = await last.getAttribute('data-month');
+  await last.dblclick({ position: { x: 20, y: 30 } });
+  await expect.poll(async () => (await kds(f)).filter(k => k.proj === s.p1 && k.date === month + '-01').length).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -129,7 +145,7 @@ test('KD8: the list is edited in place: fields save, Enter goes down, the last E
   await expect.poll(async () => (await kds(f))[1]).toMatchObject({ status: 'moved', was: ks[1].date });
   await box.locator(`tr[data-kd="${ks[1].id}"] [name="evDate"]`).fill(iso(ks[1].date, 7));
   await expect.poll(async () => (await kds(f))[1].date).toBe(iso(ks[1].date, 7));
-  await expect(box.locator(`tr[data-kd="${ks[1].id}"] td:nth-child(4) small`)).toHaveText('原 ' + ks[1].date.slice(5).replace('-', '/'));
+  await expect(box.locator(`tr[data-kd="${ks[1].id}"] td:nth-child(5) small`)).toHaveText('原 ' + ks[1].date.slice(5).replace('-', '/'));
   // delete the empty row
   await box.locator(`tr[data-kd="${ks[2].id}"] .v2f-ev-del`).click();
   await expect(box.locator('tbody tr')).toHaveCount(2);

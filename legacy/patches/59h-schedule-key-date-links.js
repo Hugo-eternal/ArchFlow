@@ -71,7 +71,7 @@ function kdNav() {
   if (!list || !(typeof isSchedule === 'function' && isSchedule())) return;
   // KD8: in the event view the list is the key dates only, grouped by category (every category, empty ones too)
   const ev = typeof evActive === 'function' && evActive();
-  const all = window.afScheduleView?.() === 'timeline' ? [] : kdList().slice().sort((a, b) => a.date.localeCompare(b.date)), sig = all.length || ev ? JSON.stringify(all) + KDE.sel + (ev ? '|ev' + JSON.stringify(kdCats()) : '') : '';
+  const all = window.afScheduleView?.() === 'timeline' ? [] : kdList().slice().sort((a, b) => a.date.localeCompare(b.date)), sig = all.length || ev ? JSON.stringify(all) + KDE.sel + (ev ? '|ev' + EV.rows + JSON.stringify(kdCats()) + JSON.stringify(kdProjs()) + [...KD_HIDDEN].join() : '') : '';
   const old = [...list.querySelectorAll(':scope > .v2f-kd-navpart')];
   if (old.length && old[0].dataset.sig === sig && list.lastElementChild === old[old.length - 1]) return;
   old.forEach(x => x.remove());
@@ -84,8 +84,9 @@ function kdNav() {
   };
   const head = (color, text) => { const h = document.createElement('div'); h.className = 'schedule-navgroup v2f-kd-navpart'; h.dataset.sig = sig; h.innerHTML = `<i style="background:${gtEsc(color)};transform:rotate(45deg) scale(.8)"></i>${gtEsc(text)}`; return h; };
   if (!ev) { list.append(head('#C7832F', tr('關鍵日期', 'Key dates')), ...all.map(item)); return; }
+  // KD11: grouped like the event view's rows (projects or categories)
   const parts = [];
-  for (const c of kdCats()) { const ks = all.filter(k => kdCat(k).id === c.id); parts.push(head(c.color, c.name + ' · ' + ks.length), ...ks.map(item)); }
+  for (const r of evRowsOf()) { const ks = all.filter(k => r.ks.includes(k)); parts.push(head(r.color || '#4F6175', r.name + ' · ' + ks.length), ...ks.map(item)); }
   list.append(...parts);
 }
 {
