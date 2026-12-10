@@ -25,6 +25,7 @@
 - **VS17 開著專案時程切換語系後補丁沒有全部載入**：切換語系時 App 會帶著目前專案重新啟動；若目前是專案時程，補丁 59h（關鍵日期清單）在啟動當下就畫任務清單，用 `typeof evActive` 判斷事件檢視，但 `evActive` 是後面 59i 的 const，尚未初始化時 `typeof` 也會拋錯（“Cannot access 'evActive' before initialization”）。所有補丁在同一個 IIFE，拋錯後 59i 之後的補丁全部沒有安裝（事件檢視、應用列窄視窗的按鈕名稱等），左欄的關鍵日期組也不見。改為等全部補丁執行完（`queueMicrotask`）再畫第一次。另以腳本檢查所有補丁：沒有其他 `typeof` 指向後面檔案的 const。`schedule-key-date-links` E2E 加測。
 
 ### 驗證工具（不影響 App 行為）
+- **VS18（補丁全部載入的檢查）**：補丁產生器在 `<script id="v2-fix">` 區塊最後設 `window.afPatches.loaded=true`；`patch-anchors` E2E 檢查它，並對五種設計各測一次開著專案切換語系（VS17 那類啟動時拋錯會讓之後的補丁無聲消失）。CLAUDE.md 補上補丁啟動時的寫法規則。
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。
 - **VS2（單元測試共用 App）**：7 個單元測試檔內預設語系的 describe 共用一個頁面（少 15 次開頁）；`frames` 單檔 38 s → 24 s。vendor 兩組會互相影響，維持各自開頁。
 - **VS4（--changed 對應引擎改動）**：改到 `legacy/app.*.html` 時，`v2:check --changed` 依改動處所在的函式與名稱自動選出相關測試（之前只提示手動補跑）；`--changed --dry` 只列出會跑的測試。

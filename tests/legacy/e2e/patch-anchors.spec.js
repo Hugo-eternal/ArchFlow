@@ -11,6 +11,8 @@ test('every shell patch finds its anchors in each state', async ({ page }) => {
   const f = engine(page);
   const list = await f.evaluate(() => window.afPatches.list());
   expect(list.length).toBeGreaterThan(0);
+  // VS18: every patch file ran to the end (an error while one starts skips all later ones)
+  expect(await f.evaluate(() => window.afPatches.loaded)).toBe(true);
   const states = new Set(list.flatMap(p => p.anchors.map(a => a.when)));
   const seen = [];
 
@@ -62,3 +64,17 @@ test('every shell patch finds its anchors in each state', async ({ page }) => {
   expect([...states].filter(s => !seen.includes(s))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// VS17 / VS18: a language switch restarts the app with the open project, so the patches start with a design already
+// drawn; for each design type they must all still run to the end
+for (const type of ['架構圖設計', '專案時程設計', '上電時序設計', '流程圖設計', '魚骨圖設計']) {
+  test(`every patch runs to the end when the app restarts with a ${type} open (language switch)`, async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    const { app, errors } = await openIndex(page);
+    await createProject(page, app, { name: 'P', type, start: '範本' });
+    await app.getByRole('radio', { name: 'EN' }).first().click();
+    await expect(app.getByRole('button', { name: 'Save', exact: true })).toBeVisible({ timeout: 20000 });
+    expect(await engine(page).evaluate(() => window.afPatches.loaded)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}

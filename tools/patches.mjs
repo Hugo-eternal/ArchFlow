@@ -55,7 +55,9 @@ export function buildBlock(patches) {
     'const afPatchList=' + JSON.stringify(list) + ';\n' +
     'window.afPatches={list:()=>afPatchList.map(p=>({...p,anchors:p.anchors.map(a=>({...a}))})),missing:(when)=>afPatchList.flatMap(p=>p.anchors.filter(a=>(!when||a.when===when)&&!document.querySelector(a.selector)).map(a=>({patch:p.id,...a})))};\n' +
     patches.map(p => `// ── ${p.file} ──\n${p.embeds.map(e => `const ${e.name}=${JSON.stringify(e.text).replace(/</g, '\\u003c')}; // embedded from ${e.rel}\n`).join('')}${p.src}`).join('\n') +
-    '\n})();' + CLOSE;
+    // VS18: set only when every file ran to the end. The files share one scope, so an error thrown while one starts
+    // skips all later files (VS17); patch-anchors.spec.js checks this flag, also after a language switch.
+    '\nwindow.afPatches.loaded=true;\n})();' + CLOSE;
 }
 
 export function buildDocs(patches) {

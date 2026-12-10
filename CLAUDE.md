@@ -58,6 +58,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
 - 一個清單項目一個檔案，檔頭必填：`@patch 編號`、`@title 一行說明`、`@layer shell|engine`；**殼層補丁必須用 `@anchor 狀態 選擇器` 列出依賴的殼層元素**（狀態：start／editor／selected／menu／keys／tool）。產生器會檢查編號不重複、殼層補丁有 anchor，並產生 `docs/patches.md` 與執行期的 `window.afPatches.list()`／`missing(狀態)`。
 - E2E `tests/legacy/e2e/patch-anchors.spec.js` 會進入每個狀態檢查所有 anchor 都存在：殼層若被更新或替換，會直接指出哪個補丁失效。新增狀態時要同時更新產生器的 `STATES` 與這個測試。
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。
+- 補丁啟動時（檔案頂層）不要同步呼叫會用到**後面檔案** `const`／`let` 的函式：全部補丁在同一個 IIFE，還沒執行到的 const 連 `typeof` 也會拋錯，之後的補丁全部不會安裝（VS17）。第一次繪製用 `queueMicrotask`／`requestAnimationFrame`；`window.afPatches.loaded` 為 true 表示全部跑完（`patch-anchors.spec.js` 檢查）。
 
 ## V2.10.1 程式注意事項
 - `index.html` 是發佈檔，第 2 行為兩份原始碼（gzip＋base64，en 只存與 zh-Hant 不同的行；格式見 `tools/sources.mjs`），不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。
