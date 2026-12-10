@@ -7,6 +7,7 @@
 // VS7c: the project schedule (dates in the left list on a hovered row, the unselected 外觀 tab: 4.2–4.4:1).
 // VS7d: the flow, power-sequence and fishbone editors (frames): 12.5, 20, 26 px; the sequence table title 2.6:1.
 // VS12: menus and dialogs opened from the editor (menu heads 11.5, palette 13.5, shortcut sheet 16, parts 12.5 px).
+// VS14: the tidy-preview dialog (a dozen texts at 3.2–4.3:1, 10 and 17 px).
 // VS13: and their secondary text (parts 4.1–4.3, grid info 4.3, templates 3.1–4.4:1 and 10 px labels).
 // VS7b: the export dialog (close glyph 16 px) and the multi-select panel title, drawn by ::before/::after (11.5, 14.5 px).
 import { test, expect } from '@playwright/test';
@@ -103,7 +104,7 @@ test('one type scale and readable text in the menus and dialogs opened from the 
   await close();
   for (const [name, sel, ready] of [['design menu', '.af2-design-trigger', '[role=menu]'], ['command palette', '.af2-search', '.af2-pal-row'],
     ['tools menu', '.af2-appbar .af2-btn.ghost >> nth=0', '.v2f-tools-sec'], ['shortcut sheet', '.af2-appbar .af2-btn.icon', '.af2-sheet-head h2'], ['parts', '[data-cmd=parts]', '.af2-tile b'],
-    ['grid', '[data-cmd=align]', '#ggInfo'], ['templates', '[data-cmd=templates]', '.example-card span']]) {
+    ['grid', '[data-cmd=align]', '#ggInfo'], ['templates', '[data-cmd=templates]', '.example-card span'], ['tidy preview', '[data-cmd=tidy]', '#v4Status']]) {
     await app.locator(sel).first().click();
     await expect(app.locator(ready).first(), name).toBeVisible();
     await settle(page);
