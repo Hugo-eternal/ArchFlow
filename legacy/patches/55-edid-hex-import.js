@@ -30,11 +30,14 @@ frameSrcFix('edid-tool', 'ED1 record checks',
   '  const gap = Array.from(mem, v => v === undefined).indexOf(true);\n' +
   '  if (gap >= 0) { let end = gap; while (end + 1 < mem.length && mem[end + 1] === undefined) end++; const h = v => \'0x\' + v.toString(16).toUpperCase().padStart(4, \'0\'); throw Error(T(`Intel HEX 的位址 ${h(gap)}–${h(end)} 沒有資料（EDID 要從 0x0000 連續）。`, `The Intel HEX file has no data at ${h(gap)}–${h(end)} (an EDID runs from 0x0000 without gaps).`)); }\n' +
   '  return mem.slice();');
-// apply the fixes as the EDID Generator's iframe is inserted, before its page runs (as 39c does for the editors)
-function edidFrameFix(f) {
+// apply the fixes as a built-in tool's iframe is inserted, before its page runs (as 39c does for the editors);
+// the frames are told apart by title: EDID Generator (this patch), Pattern Generator (VS15, 82e-tool-contrast.js)
+const TOOL_FRAME_FIX = { 'EDID Generator': 'edid-tool', 'Pattern Generator': 'pattern-tool' };
+function toolFrameFix(f) {
   if (!f || f.dataset.v2fFix) return;
   f.dataset.v2fFix = '1';
-  const src = f.getAttribute('srcdoc'), fixed = src == null ? src : applyFrameSrcFixes('edid-tool', src);
+  const src = f.getAttribute('srcdoc'), fixed = src == null ? src : applyFrameSrcFixes(TOOL_FRAME_FIX[f.title], src);
   if (src != null && fixed !== src) f.srcdoc = fixed;
 }
-new MutationObserver(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title="EDID Generator"]')) edidFrameFix(f); }).observe(document.body, { childList: true, subtree: true });
+const TOOL_FRAME_SEL = Object.keys(TOOL_FRAME_FIX).map(t => `iframe.af2-tool-frame[title="${t}"]`).join(',');
+new MutationObserver(() => { for (const f of document.querySelectorAll(TOOL_FRAME_SEL)) toolFrameFix(f); }).observe(document.body, { childList: true, subtree: true });

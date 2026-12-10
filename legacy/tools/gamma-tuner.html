@@ -1467,6 +1467,8 @@ function applyLang() {
   document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
   document.querySelectorAll('[data-t]').forEach(e => { const [zh, en] = e.dataset.t.split('|'); e.textContent = T(zh, en); });
   document.querySelectorAll('[data-tt]').forEach(e => { const [zh, en] = e.dataset.tt.split('|'); e.title = T(zh, en); e.setAttribute('aria-label', T(zh, en)); });
+  // the copy button is labelled by renderOut, which waits for data; before that it was an empty button (VS15)
+  if (!$('bCopy').classList.contains('done')) $('bCopy').textContent = FMT[st.fmt].label();
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === LANG));
   $('cIn').placeholder = T('點這裡按 Ctrl+V 貼上一欄 L0–L255\n也可以一次貼多欄（第一欄可為灰階）', 'Click here and press Ctrl+V to paste L0–L255\nSeveral columns at once also work (first may be gray)');
   $('cMsg').hidden = true; expandGrid($('dg').classList.contains('tall')); $('tIn').placeholder = T('點這裡按 Ctrl+V 貼上 x、y、Lv', 'Click here and press Ctrl+V to paste x, y, Lv'); $('tXyIn').placeholder = T('紅 0.645 0.329\n綠 0.310 0.615\n0.3127 0.3290', 'Red 0.645 0.329\nGreen 0.310 0.615\n0.3127 0.3290'); renderV(); renderC(); renderT();
