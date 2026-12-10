@@ -35,7 +35,15 @@ function kdClean(list) {
   const seen = new Set();
   return list.filter(k => k && typeof k === 'object' && kdOk(k.date) && typeof k.id === 'string' && k.id && !seen.has(k.id) && seen.add(k.id)).slice(0, 500).map(k => ({
     id: k.id.slice(0, 40), title: String(k.title ?? '').slice(0, 60), date: k.date, cat: typeof k.cat === 'string' ? k.cat.slice(0, 24) : 'customer',
-    status: KD_STATUS.includes(k.status) ? k.status : 'todo', was: kdOk(k.was) ? k.was : null, scope: typeof k.scope === 'string' && k.scope ? k.scope.slice(0, 40) : 'all' }));
+    status: KD_STATUS.includes(k.status) ? k.status : 'todo', was: kdOk(k.was) ? k.was : null, scope: typeof k.scope === 'string' && k.scope ? k.scope.slice(0, 40) : 'all',
+    proj: typeof k.proj === 'string' ? k.proj.slice(0, 40) : '' }));   // KD10: the project (案子) it belongs to; '' is 未分案
+}
+// KD10 (使用者 2026-12-10: 左側是各案子): the projects the event view lists as rows, in this order
+const KD_MAX_PROJS = 50;
+function kdProjsClean(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  return list.filter(p => p && typeof p.id === 'string' && p.id && !seen.has(p.id) && seen.add(p.id)).slice(0, KD_MAX_PROJS).map(p => ({ id: p.id.slice(0, 40), name: String(p.name ?? '').slice(0, 30) || tr('未命名案子', 'Untitled project'), sub: String(p.sub ?? '').slice(0, 30) }));
 }
 function kdCatsClean(list) {
   if (!Array.isArray(list)) return [];
@@ -44,9 +52,10 @@ function kdCatsClean(list) {
 // opening a file: keep what validation would drop (the same way as afStatus, L3387)
 afValidatePost[afValidatePost.length] = function keyDatesStep(c, raw) {
   if (raw && raw.schedule && c && typeof c === 'object') {
-    const k = kdClean(raw.keyDates), cs = kdCatsClean(raw.keyDateCats);
+    const k = kdClean(raw.keyDates), cs = kdCatsClean(raw.keyDateCats), ps = kdProjsClean(raw.keyDateProjects);
     if (k.length) c.keyDates = k;
     if (cs.length) c.keyDateCats = cs;
+    if (ps.length) c.keyDateProjects = ps;
   }
   return c;
 };
@@ -152,6 +161,45 @@ function kdUpdate(id, patch) {
   render(); commit();
   return true;
 }
+// projects (KD10): one undo step each; a project with key dates is not removed
+const kdProjs = () => Array.isArray(model.keyDateProjects) ? model.keyDateProjects : [];
+const kdProj = k => kdProjs().find(p => p.id === k.proj) || null;
+const kdProjUsed = id => (model.keyDates || []).filter(k => (k.proj || '') === id).length;
+function kdProjsSet(list, keyDates) {
+  const ps = kdProjsClean(list);
+  if (ps.length) model.keyDateProjects = ps; else delete model.keyDateProjects;
+  if (keyDates) model.keyDates = keyDates;
+  render(); commit();
+}
+function kdProjAdd(o = {}, forKey = null) {
+  const list = kdProjs().map(p => ({ ...p }));
+  if (list.length >= KD_MAX_PROJS) return null;
+  const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  list.push({ id, name: String(o.name ?? '').trim() || tr('新案子', 'New project'), sub: String(o.sub ?? '').trim() });
+  kdProjsSet(list, forKey ? (model.keyDates || []).map(k => k.id === forKey ? { ...k, proj: id } : k) : null);
+  return id;
+}
+function kdProjUpdate(id, patch) {
+  const list = kdProjs().map(p => ({ ...p })), p = list.find(x => x.id === id);
+  if (!p) return false;
+  const next = { name: patch.name !== undefined ? String(patch.name).trim() || p.name : p.name, sub: patch.sub !== undefined ? String(patch.sub).trim() : p.sub };
+  if (next.name === p.name && next.sub === p.sub) return false;
+  Object.assign(p, next);
+  kdProjsSet(list);
+  return true;
+}
+function kdProjMove(id, by) {
+  const list = kdProjs().map(p => ({ ...p })), i = list.findIndex(p => p.id === id), j = i + by;
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  [list[i], list[j]] = [list[j], list[i]];
+  kdProjsSet(list);
+  return true;
+}
+function kdProjRemove(id) {
+  if (kdProjUsed(id) || !kdProjs().some(p => p.id === id)) return false;
+  kdProjsSet(kdProjs().filter(p => p.id !== id));
+  return true;
+}
 // categories (KD6): every change is one undo step; the list is stored from the first change on
 function kdCatsSet(list, keyDates) {
   model.keyDateCats = kdCatsClean(list);
@@ -203,4 +251,5 @@ function kdRemove(id) {
 window.afKeyDates = {
   list: () => kdList().map(k => ({ ...k })), cats: () => kdCats().map(c => ({ ...c })),
   add: kdAdd, update: kdUpdate, remove: kdRemove, addCat: kdCatAdd, updateCat: kdCatUpdate, removeCat: kdCatRemove,
+  projs: () => kdProjs().map(p => ({ ...p })), addProj: kdProjAdd, updateProj: kdProjUpdate, moveProj: kdProjMove, removeProj: kdProjRemove,
 };

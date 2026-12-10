@@ -45,7 +45,7 @@ function kdPanel() {
   insp.classList.toggle('v2f-kd-mode', !!k);
   let p = insp.querySelector(':scope > .v2f-kd-panel');
   if (!k) { p?.remove(); return; }
-  const sig = JSON.stringify(k) + JSON.stringify(kdCats()) + model.nodes.length;
+  const sig = JSON.stringify(k) + JSON.stringify(kdCats()) + JSON.stringify(kdProjs()) + model.nodes.length;
   if (p && p.dataset.sig === sig) { if (insp.firstElementChild !== p) insp.prepend(p); return; }
   p?.remove();
   p = document.createElement('div');
@@ -57,6 +57,8 @@ function kdPanel() {
     + `<label class="v2f-kd-f"><span>${tr('名稱', 'Name')}</span><input name="kdTitle" maxlength="60" value="${gtEsc(k.title)}"></label>`
     + `<div class="v2f-kd-f"><span>${tr('日期', 'Date')}</span><div class="v2f-kd-date"><button type="button" data-act="prev" aria-label="${tr('提前一天', 'One day earlier')}">−1</button><input type="date" name="kdDate" aria-label="${tr('日期', 'Date')}" value="${k.date}"><button type="button" data-act="next" aria-label="${tr('延後一天', 'One day later')}">+1</button></div><small>${gtEsc(left)}</small></div>`
     + `<div class="v2f-kd-f"><span>${tr('類別', 'Category')}</span><div class="v2f-kd-cats" role="radiogroup" aria-label="${tr('類別', 'Category')}">${kdCats().map(c => `<button type="button" role="radio" data-cat="${gtEsc(c.id)}" aria-checked="${kdCat(k).id === c.id}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}<button type="button" class="v2f-kd-catadd" data-act="cats" aria-haspopup="dialog">${tr('＋ 新增／編輯類別', '+ Add or edit categories')}</button></div></div>`
+    // KD10: the project (案子) it belongs to
+    + `<div class="v2f-kd-f"><span>${tr('案子', 'Project')}</span><div class="v2f-kd-projrow"><select name="kdProj" aria-label="${tr('案子', 'Project')}"><option value=""${k.proj ? '' : ' selected'}>${tr('未分案', 'No project')}</option>${kdProjs().map(p => `<option value="${gtEsc(p.id)}"${k.proj === p.id ? ' selected' : ''}>${gtEsc(p.name)}</option>`).join('')}</select><button type="button" class="v2f-kd-catadd" data-act="projs" aria-haspopup="dialog">${tr('管理案子', 'Projects…')}</button></div></div>`
     + `<div class="v2f-kd-f"><span>${tr('狀態', 'Status')}</span>${seg(tr('狀態', 'Status'), k.status, kdStatusOptions())}</div>`
     + `<label class="v2f-kd-f"><span>${tr('範圍', 'Applies to')}</span><select name="kdScope"><option value="all"${k.scope === 'all' ? ' selected' : ''}>${tr('整張時程', 'The whole schedule')}</option>${lanes.map(h => { const s = window.afStreamOf?.(h); return `<option value="${gtEsc(h.id)}"${k.scope === h.id ? ' selected' : ''}>${gtEsc(tr('只在工作流：', 'Only the work stream: ') + (s?.name || s?.auto || h.title))}</option>`; }).join('')}</select></label>`
     + `<div class="v2f-kd-extra"></div>`
@@ -86,6 +88,7 @@ document.addEventListener('change', e => {
   if (e.target.name === 'kdTitle') { const v = e.target.value.trim(); if (v !== k.title) kdUpdate(k.id, { title: v }); }
   else if (e.target.name === 'kdDate' && scheduleDay(e.target.value) !== null && e.target.value !== k.date) kdUpdate(k.id, { date: e.target.value });
   else if (e.target.name === 'kdScope') kdUpdate(k.id, { scope: e.target.value });
+  else if (e.target.name === 'kdProj' && e.target.value !== (k.proj || '')) kdUpdate(k.id, { proj: e.target.value });
 });
 // add: toolbar, K, double-click on the Gantt date header
 function kdToolbar() {
@@ -139,7 +142,7 @@ function kdTip(text, x, y) {
 window.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   const el = e.target.closest?.('#view > .v2f-gantt .v2f-gt-kd, #view > .v2f-gantt .v2f-gt-kdlab');
-  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd], #v2fKdCats')) kdSelect(null); return; }
+  if (!el) { if (KDE.sel && !e.target.closest?.('#inspector, .af2-cmdbar, .v2f-kd-tip, .v2f-ev-bar, .v2f-events [data-kd], #v2fKdCats, #v2fKdProjs')) kdSelect(null); return; }
   const k = kdFind(el.dataset.kd);
   if (!k) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -186,6 +189,7 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 .v2f-kd-x{border:0!important;background:none!important;width:32px!important;height:32px!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:6px!important;color:#4F6175!important;cursor:pointer}.v2f-kd-x:hover{background:#EEF2F6!important}
 .v2f-kd-f{display:flex;flex-direction:column;gap:6px;margin:0!important}.v2f-kd-f>span{font:500 12px var(--af-ui);color:var(--af-muted,#607386)}.v2f-kd-f small{font-size:12px;color:#4F6175}
 .v2f-kd-date{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:6px}.v2f-kd-date button{min-height:34px!important;margin:0!important;padding:0!important}
+.v2f-kd-projrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}.v2f-kd-projrow .v2f-kd-catadd{display:inline-flex!important;width:auto!important;min-height:32px!important;margin:0!important;padding:0 10px!important;border:1px dashed #9FB3C8!important;border-radius:7px!important;background:#fff!important;font:500 12px var(--af-ui)!important;cursor:pointer}
 .v2f-kd-cats{display:flex;flex-wrap:wrap;gap:6px}.v2f-kd-cats button{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-height:28px!important;margin:0!important;padding:0 10px!important;border:1px solid #DCE3EC!important;border-radius:999px!important;background:#fff!important;font:500 12px var(--af-ui)!important;color:#14202C!important}
 .v2f-kd-cats button i{width:9px;height:9px;border-radius:2px}.v2f-kd-cats button[aria-checked=true]{border-color:#14202C!important;font-weight:700!important}
 .v2f-kd-seg{display:flex;gap:2px;padding:3px;border-radius:8px;background:#EEF2F6}.v2f-kd-seg button{flex:1;height:28px!important;min-height:0!important;margin:0!important;padding:0 4px!important;border:0!important;border-radius:6px!important;background:transparent!important;color:#405366!important;font:500 12px var(--af-ui)!important}

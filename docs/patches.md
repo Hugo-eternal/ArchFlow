@@ -70,6 +70,7 @@
 | KD6 | 殼層 | 關鍵日期類別：預設改為客戶、生產、出貨、正式驗證；「關鍵日期類別」視窗可新增類別（名稱＋顏色，8 色或自訂）、改名、改色、刪除沒有使用的類別；從關鍵日期屬性、總覽與事件檢視開啟 | `legacy/patches/59k-schedule-key-date-cats.js` | editor: `#inspector` |
 | KD8 | 殼層 | 事件檢視自成一套：左欄改列事件（依類別分組）、右欄改為事件總覽（數量、未來 14 天、類別、操作說明），不顯示任務與範圍；圖上雙擊泳道新增、拖曳 ◆ 改日期或上下拖換類別、方向鍵微調；清單逐列編輯 | `legacy/patches/59l-schedule-events-edit.js` | editor: `#inspector`<br>editor: `#nodeList` |
 | SD10 | 殼層 | 時程日期欄位：只接受今年前後 10 年；用鍵盤輸入時按 Enter 或離開欄位才存一次（Esc 還原），從月曆點選立即生效；超出範圍標紅並說明、不存；關鍵日期的「剩 N 天」跟著輸入更新 | `legacy/patches/59m-schedule-date-inputs.js` | editor: `#inspector` |
+| KD10 | 殼層 | 事件的「案子」：每個關鍵日期可屬於一個案子（未指定為「未分案」）；「案子」視窗可新增（名稱＋客戶或說明）、改名、排序、刪除沒有事件的案子；屬性面板可選案子 | `legacy/patches/59n-schedule-key-date-projects.js` | editor: `#inspector` |
 | N9a | 引擎 | 多選方塊：Shift／Ctrl 點選、Shift 拖曳框選、Ctrl＋A 全選（FB7）、一起刪除、複製與加區域框（FB7） | `legacy/patches/60-multi-select.js` | — |
 | N9b | 引擎 | 多選方塊一起拖曳與方向鍵移動（AU4：單一選取的方塊也可用方向鍵移動）；Alt＋拖曳複製方塊（FB7）；拖曳被中斷時還原（CR10） | `legacy/patches/61-multi-move.js` | — |
 | N10 | 引擎 | 多選方塊的對齊與平均分配 | `legacy/patches/62-align.js` | — |
