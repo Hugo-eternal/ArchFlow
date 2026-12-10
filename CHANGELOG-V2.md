@@ -30,6 +30,8 @@
 
 - **VS21 輸入框提示文字不再被截**：英文版左欄搜尋框提示 " Search tasks or components "（前後多空白）在 1024 與 1440 寬都被截成 "Search tasks or com"，改為 "Search the list"（無障礙名稱維持 "Search tasks or components"，去掉多餘空白）；方塊「電壓」欄提示「其他電壓，Enter 加入（如 2.5、-5、VBAT）」／"Other voltage, press Enter (e.g. 2.5, -5, VBAT)" 兩語系都放不下，改為「如 2.5、-5、VBAT，Enter 加入」／"e.g. 2.5, -5, VBAT, then Enter"（欄位名稱仍是「新增電壓標示」）。新 E2E `placeholder-fit`。
 
+- **VS23 專案時程與上電時序匯出對話框的對比與字級**：時程匯出對話框的副標、格式說明、預覽提示與「準備預覽中…」由 #77869b（3.71:1）改為 muted-ink #5F6C77，預覽提示 10 → 11 px（引擎 CSS 就地修改，兩語系）；英文版頁面選單第一項 " Crop automatically to the complete content "（前後多空白，1024 寬被截）改為 "Fit to content (auto crop)"，其他選項去掉多餘空白。上電時序匯出對話框的尺寸說明 11.5 → 12 px、預覽說明改 muted-ink（4.25:1 → 約 5:1；新補丁 `49e-seq-export-type.js`，`frameSrcFix`）。`type-scale` E2E 加測兩個對話框（中英）。
+
 ### 驗證工具（不影響 App 行為）
 - **VS18（補丁全部載入的檢查）**：補丁產生器在 `<script id="v2-fix">` 區塊最後設 `window.afPatches.loaded=true`；`patch-anchors` E2E 檢查它，並對五種設計各測一次開著專案切換語系（VS17 那類啟動時拋錯會讓之後的補丁無聲消失）。CLAUDE.md 補上補丁啟動時的寫法規則。
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。

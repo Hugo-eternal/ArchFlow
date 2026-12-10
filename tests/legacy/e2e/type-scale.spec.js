@@ -9,6 +9,8 @@
 // VS12: menus and dialogs opened from the editor (menu heads 11.5, palette 13.5, shortcut sheet 16, parts 12.5 px).
 // VS14: the tidy-preview dialog (a dozen texts at 3.2–4.3:1, 10 and 17 px).
 // VS13: and their secondary text (parts 4.1–4.3, grid info 4.3, templates 3.1–4.4:1 and 10 px labels).
+// VS23: the project schedule's and the power sequence's export dialogs (3.7 and 4.25:1, 10 and 11.5 px; English cut
+// the page menu's first choice).
 // VS7b: the export dialog (close glyph 16 px) and the multi-select panel title, drawn by ::before/::after (11.5, 14.5 px).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, settle } from './helpers.js';
@@ -117,3 +119,44 @@ test('one type scale and readable text in the menus and dialogs opened from the 
   expect(await f.evaluate(() => [...document.querySelectorAll('.af-text-scale button')].map(b => getComputedStyle(b).fontSize).filter(s => s !== '12px'))).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+for (const [type, frame] of [['專案時程設計', null], ['上電時序設計', 'af2-seq-frame']]) {
+  test(`VS23: the ${type} export dialog uses the type scale, readable text and whole menu choices`, async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const { app, errors } = await openIndex(page);
+    await createProject(page, app, { type, start: '範本' });
+    for (const lang of ['zh', 'en']) {
+      if (lang === 'en') {
+        await app.getByRole('radio', { name: 'EN' }).first().click();
+        await expect(app.getByRole('button', { name: 'Save', exact: true })).toBeVisible({ timeout: 20000 });
+        await settle(page);
+      }
+      await app.getByRole('button', { name: lang === 'en' ? 'Export' : '匯出', exact: true }).click();
+      const fr = () => frame ? page.frame({ name: frame }) : page.frame('app');
+      const dlg = frame ? '[role=dialog]:not([hidden])' : '#scheduleExportDialog[open]';
+      await expect.poll(() => fr().evaluate(d => !!document.querySelector(d)?.getClientRects().length, dlg).catch(() => false)).toBe(true);
+      await settle(page);
+      const r = await fr().evaluate(([d, scale]) => {
+        const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+        const bg = el => { for (; el; el = el.parentElement) { const c = getComputedStyle(el).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|, 0\)$/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
+        const out = [];
+        for (const el of document.querySelector(d).querySelectorAll('*')) {
+          if (!el.getClientRects().length || el.closest('svg,canvas,:disabled') || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+          const cs = getComputedStyle(el), t = el.textContent.trim().slice(0, 16);
+          if (!scale.includes(cs.fontSize)) out.push(cs.fontSize + ' ' + t);
+          const a = lum(cs.color), b = lum(bg(el)); if ((Math.max(a, b) + .05) / (Math.min(a, b) + .05) < 4.5) out.push('low ' + t);
+        }
+        for (const s of document.querySelector(d).querySelectorAll('select')) {
+          if (!s.getClientRects().length) continue;
+          const cs = getComputedStyle(s), c = document.createElement('canvas').getContext('2d'); c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          for (const o of s.options) if (c.measureText(o.text).width + parseFloat(cs.paddingLeft) + 20 > s.clientWidth) out.push('cut ' + o.text);
+        }
+        return out;
+      }, [dlg, SCALE]);
+      expect(r, type + ' ' + lang).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect.poll(() => fr().evaluate(d => !document.querySelector(d)?.getClientRects().length, dlg).catch(() => true)).toBe(true);
+    }
+    expect(errors).toEqual([]);
+  });
+}
