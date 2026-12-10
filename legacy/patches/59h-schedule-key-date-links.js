@@ -50,7 +50,8 @@ const kdLeft = k => { const d = gtDay(k.date) - gtToday(); return k.status === '
 function kdOverview() {
   const ov = document.querySelector('#inspector .af16-overview');
   if (!ov) return;
-  const all = kdList(), sig = all.length ? JSON.stringify(all) + [...KD_HIDDEN].join() + gtToday() : '';
+  // KD9: not in the timeline view, which shows no key dates
+  const all = window.afScheduleView?.() === 'timeline' ? [] : kdList(), sig = all.length ? JSON.stringify(all) + [...KD_HIDDEN].join() + gtToday() : '';
   let sec = ov.querySelector('.v2f-kd-ov');
   if (!sig) { sec?.remove(); return; }
   if (sec && sec.dataset.sig === sig) return;
@@ -70,7 +71,7 @@ function kdNav() {
   if (!list || !(typeof isSchedule === 'function' && isSchedule())) return;
   // KD8: in the event view the list is the key dates only, grouped by category (every category, empty ones too)
   const ev = typeof evActive === 'function' && evActive();
-  const all = kdList().slice().sort((a, b) => a.date.localeCompare(b.date)), sig = all.length || ev ? JSON.stringify(all) + KDE.sel + (ev ? '|ev' + JSON.stringify(kdCats()) : '') : '';
+  const all = window.afScheduleView?.() === 'timeline' ? [] : kdList().slice().sort((a, b) => a.date.localeCompare(b.date)), sig = all.length || ev ? JSON.stringify(all) + KDE.sel + (ev ? '|ev' + JSON.stringify(kdCats()) : '') : '';
   const old = [...list.querySelectorAll(':scope > .v2f-kd-navpart')];
   if (old.length && old[0].dataset.sig === sig && list.lastElementChild === old[old.length - 1]) return;
   old.forEach(x => x.remove());

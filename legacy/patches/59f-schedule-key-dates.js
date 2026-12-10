@@ -1,6 +1,6 @@
 /**
  * @patch KD1
- * @title 時程的關鍵日期（客戶 Gate、送件、出貨、展覽…）：與任務分開存在設計（keyDates／keyDateCats，存檔、開檔、復原都保留），時間軸畫貫穿的標記線、標籤在卡片上方錯開、不佔列；甘特最上方一列「關鍵日期」；匯出帶標記與類別圖例
+ * @title 時程的關鍵日期（客戶 Gate、送件、出貨、展覽…）：與任務分開存在設計（keyDates／keyDateCats，存檔、開檔、復原都保留）；甘特最上方一列「關鍵日期」，匯出帶類別圖例（KD9 起時間軸不畫）
  * @layer engine
  */
 /* KD1 (使用者 2026-12-10: 時程有時候不是連續，而是獨立時間點組成; proposal docs/demo/schedule-key-dates.html). A task
@@ -8,13 +8,9 @@
  * not a task: a date, a name, a category, a status — kept in model.keyDates beside the tasks (not in nodes), so the
  * layout, the work streams and older files are unchanged; undo, save and copy carry it with the design. Categories:
  * model.keyDateCats, or the defaults (KD6: 客戶、生產、出貨、正式驗證; first 客戶、法規、出貨、內部審查、展覽).
- * Timeline: a dashed line in the category colour through all the cards, ◆ just above them and the name above that, in
- * up to two rows so names do not overlap. The timeline is not to date scale (equal steps, or 依日期比例 with pushed-apart
- * tasks), so a date's x is interpolated between the tasks' start dates and their points on the axis, and extended at
- * the ends. Gantt: a 「關鍵日期」 row on top and the lines through every row (57); the dates widen the scale and count
- * for folding. Export: the timeline picture (engine L754) adds the group and a category legend and makes room for
- * them; the Gantt legend lists the categories (59b). Adding and editing them on screen is KD2; this item gives
- * window.afKeyDates for that and for tests. */
+ * Gantt: a 「關鍵日期」 row on top and the lines through every row (57); the Gantt legend lists the categories (59b).
+ * KD9: the timeline does not show them, and the Gantt scale follows the tasks alone (dates outside it are named at the
+ * ends of the row). Adding and editing them on screen is KD2; this item gives window.afKeyDates for that and tests. */
 // KD6 (使用者 2026-12-10): the defaults are 客戶、生產、出貨、正式驗證, and the categories can be added to, renamed and
 // recoloured (59k). A built-in category keeps an empty stored name and is named in the current language; the V2.18.0
 // defaults (法規、內部審查、展覽) stay named, and are listed while a key date still uses them.
@@ -68,80 +64,9 @@ function kdCatsRaw() {
 const kdCatName = c => c.name || (KD_BUILTIN[c.id] ? tr(KD_BUILTIN[c.id][0], KD_BUILTIN[c.id][1]) : tr('（未命名類別）', '(untitled category)'));
 const kdCats = () => kdCatsRaw().map(c => ({ ...c, name: kdCatName(c) }));
 const kdCat = k => kdCats().find(c => c.id === k.cat) || kdCats()[0];
-const kdSpans = () => kdShown().map(k => { const d = gtDay(k.date), w = kdWas(k) ?? d; return [Math.min(d, w), Math.max(d, w)]; });   // KD5: and where a moved date was
 const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
-// the timeline's x for a day: between the tasks' start dates and their points on the axis, extended at the ends
-function kdTimelineX() {
-  const pts = model.nodes.map(n => ({ d: gtSpan(n)?.[0], x: n.axisX })).filter(p => p.d != null && Number.isFinite(p.x)).sort((a, b) => a.d - b.d || a.x - b.x);
-  const m = [];
-  for (const p of pts) if (!m.length || (p.d > m[m.length - 1].d && p.x > m[m.length - 1].x)) m.push(p);
-  if (!m.length) return null;
-  const rate = (a, b) => Math.max(3, Math.min(40, (b.x - a.x) / (b.d - a.d))), L = m.length;
-  return d => {
-    if (L === 1) return m[0].x + (d - m[0].d) * 12;
-    if (d <= m[0].d) return m[0].x - (m[0].d - d) * rate(m[0], m[1]);
-    if (d >= m[L - 1].d) return m[L - 1].x + (d - m[L - 1].d) * rate(m[L - 2], m[L - 1]);
-    for (let i = 1; i < L; i++) if (d <= m[i].d) { const a = m[i - 1], b = m[i]; return a.x + (b.x - a.x) * (d - a.d) / (b.d - a.d); }
-    return m[L - 1].x;
-  };
-}
-// the timeline group: lines, ◆ and names (two rows); with `legend`, the categories under the cards (export)
-function kdTimelineSvg(legend = false) {
-  const ks = kdShown(), xOf = ks.length && model.nodes.length ? kdTimelineX() : null;
-  if (!xOf) return null;
-  // from above the cards down past the lowest card or axis line (a lower branch runs its line under its cards)
-  const top = Math.min(...model.nodes.map(n => n.y)), bot = Math.max(...model.nodes.map(n => Math.max(n.y + (n.h || 0), Number.isFinite(n.axisY) ? n.axisY + 14 : 0)));
-  const items = ks.map(k => ({ k, x: xOf(gtDay(k.date)), wx: kdWas(k) === null ? null : xOf(kdWas(k)), c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
-  const ends = [-1e9, -1e9];
-  let s = '';
-  for (const it of items) {
-    const w = kdMeasure(it.t) + 10, row = ends[0] <= it.x - w / 2 ? 0 : ends[1] <= it.x - w / 2 ? 1 : ends[0] <= ends[1] ? 0 : 1;
-    ends[row] = it.x + w / 2; it.row = row;
-    const ly = top - 24 - row * 16, dy = top - 11, op = it.k.status === 'done' ? ' opacity="0.5"' : '', col = gtEsc(it.c.color);
-    s += `<g class="v2f-kd-item" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
-      + `<line x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`
-      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, dy, col))   // KD5
-      + (legend ? '' : `<line class="v2f-kd-hit" x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="#ffffff" stroke-opacity="0" stroke-width="12"/>`)   // KD2: a wider target to press, on screen only
-      + `<path d="M${it.x} ${dy - 7}L${it.x + 7} ${dy}L${it.x} ${dy + 7}L${it.x - 7} ${dy}Z" fill="${col}" stroke="#ffffff" stroke-width="1.5"/>`
-      // KD3 (59h): a task still runs on this day: the name in a red frame
-      + (kdHits(it.k).length ? `<rect x="${it.x - w / 2 + 1}" y="${ly - 13}" width="${w - 2}" height="17" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')
-      + `<text x="${it.x}" y="${ly}" text-anchor="middle" font-size="12" font-weight="600" fill="#14202C" stroke="#ffffff" stroke-width="4" paint-order="stroke">${gtEsc(it.t)}</text></g>`;
-  }
-  let box = { left: Math.min(...items.map(i => Math.min(i.x - (kdMeasure(i.t) + 10) / 2, (i.wx ?? 1e9) - 8))), right: Math.max(...items.map(i => Math.max(i.x + (kdMeasure(i.t) + 10) / 2, (i.wx ?? -1e9) + 8))), top: top - 24 - (items.some(i => i.row) ? 16 : 0) - 14, bottom: bot + 10 };
-  if (legend) {
-    const used = [...new Map(items.map(i => [i.c.id, i.c])).values()], ly = bot + 34, lx0 = Math.min(...model.nodes.map(n => n.x));
-    let x = lx0;
-    s += `<g class="v2f-kd-legend"><text x="${x}" y="${ly + 4}" font-size="12" font-weight="600" fill="#4F6175">${tr('關鍵日期', 'Key dates')}</text>`;
-    x += kdMeasure(tr('關鍵日期', 'Key dates')) + 14;
-    for (const c of used) { s += `<path d="M${x + 6} ${ly - 6}L${x + 12} ${ly}L${x + 6} ${ly + 6}L${x} ${ly}Z" fill="${gtEsc(c.color)}"/><text x="${x + 17}" y="${ly + 4}" font-size="12" fill="#33414F">${gtEsc(c.name)}</text>`; x += 17 + kdMeasure(c.name) + 16; }
-    if (items.some(i => i.wx !== null)) { const t = tr('原日期（已延期）', 'Original date (moved)'); s += `<path d="M${x + 6} ${ly - 6}L${x + 12} ${ly}L${x + 6} ${ly + 6}L${x} ${ly}Z" fill="#ffffff" stroke="#4F6175" stroke-width="1.5"/><text x="${x + 17}" y="${ly + 4}" font-size="12" fill="#33414F">${t}</text>`; x += 17 + kdMeasure(t) + 16; }   // KD5
-    s += '</g>';
-    box = { ...box, left: Math.min(box.left, lx0), right: Math.max(box.right, x), bottom: ly + 14 };
-  }
-  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  g.setAttribute('class', 'v2f-kd');
-  g.innerHTML = s;
-  return { g, box };
-}
-// on screen: the group sits in #edges, which the engine redraws; put it back whenever it is missing or out of date
-const kdSig = () => JSON.stringify(model.keyDates || []) + JSON.stringify(model.keyDateCats || []) + model.nodes.map(n => [n.axisX, n.y, n.h, n.startDate, n.deadline]).join('|');
-function kdEnsure() {
-  const e = document.getElementById('edges');
-  if (!e) return;
-  const has = e.querySelector(':scope > g.v2f-kd'), sig = kdShown().length ? kdSig() + [...KD_HIDDEN].join() : '';
-  if (!sig) { has?.remove(); return; }
-  if (has && has.dataset.sig === sig && e.lastElementChild === has) return;
-  has?.remove();
-  const r = kdTimelineSvg(false);
-  if (r) { r.g.dataset.sig = sig; e.append(r.g); }
-}
-{
-  let q = 0;
-  const queue = () => { if (!q) q = requestAnimationFrame(() => { q = 0; kdEnsure(); }); };
-  const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-kd'));
-  new MutationObserver(ms => { if (ms.every(ours)) return; queue(); }).observe(document.body, { childList: true, subtree: true });
-  queue();
-}
+// KD9 (使用者 2026-12-10: 事件與時間軸脫鉤): the timeline no longer draws the key dates (KD1 drew dashed lines through
+// the cards); they stay in the Gantt chart (below) and the event view (59i)
 // Gantt (57): the top row and the lines. KD7 (使用者 2026-12-10, 做法 C; then 三層、最多 5 個字): dates a few days
 // apart used to hide the earlier name (it was drawn only with room before the next marker). A name shows at most five
 // characters (a letter, digit or space counts as half: 「客戶 Gate…」), the rest as 「…」 with the full name in the
@@ -159,8 +84,12 @@ function kdShortName(t) {
 }
 // shorten with the same measure the plan used (only at the right edge of the chart)
 const kdFitText = (t, px) => { if (kdMeasure(t) <= px) return t; const c = [...t]; while (c.length && kdMeasure(c.join('') + '…') > px) c.pop(); return c.join('') + '…'; };
-function kdGanttPlan(X, dw, W) {
-  const items = kdShown().map(k => { const t = k.title || tr('（未命名）', '(untitled)'); return { k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t, disp: kdShortName(t), more: [] }; })
+// KD9: only the dates inside the chart's days [a, b]; the rest are named at the ends of the row, under the levels
+const KD_HINT = 16;
+function kdGanttPlan(X, dw, W, a, b) {
+  const inside = k => { const d = gtDay(k.date); return d >= a && d <= b; }, all = kdShown();
+  const before = all.filter(k => gtDay(k.date) < a).sort((p, q) => q.date.localeCompare(p.date)), after = all.filter(k => gtDay(k.date) > b).sort((p, q) => p.date.localeCompare(q.date));
+  const items = all.filter(inside).map(k => { const t = k.title || tr('（未命名）', '(untitled)'); return { k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t, disp: kdShortName(t), more: [] }; })
     .sort((a, b) => a.x - b.x || a.k.date.localeCompare(b.k.date));
   const LV = [...Array(KD_LEVELS).keys()], last = LV.map(() => null), chip = o => o.more.length ? 6 + kdChipW(o.more.length) : 0;
   const end = o => o ? o.lx + o.lw + chip(o) : -1e9, fit = o => { o.lw = Math.max(0, Math.min(o.full, W - o.lx - chip(o) - 4)); };
@@ -176,12 +105,16 @@ function kdGanttPlan(X, dw, W) {
     o.name = it; o.full = it.full;
     o.lx = Math.max(o.lx, it.x + 11); fit(o);
   }
-  return { items, h: KD_ROW + KD_LEVEL * Math.max(0, ...items.map(i => i.level)) };
+  return { items, before, after, h: KD_ROW + KD_LEVEL * Math.max(0, ...items.map(i => i.level)) + (before.length || after.length ? KD_HINT : 0) };
 }
 function gtKdBody(r, H, W) {
   const p = r.plan, rowY = r.y;
-  if (!p || !p.items.length) return '';
+  if (!p || !(p.items.length || p.before.length || p.after.length)) return '';
   let s = `<rect x="0" y="${rowY}" width="${W}" height="${p.h}" fill="#F7F4EE"/>`, labels = '';
+  // KD9: dates outside the chart, at the foot of the row: the nearest one named, the others counted (tooltip lists all)
+  const hint = (ks, right) => { if (!ks.length) return ''; const k = ks[0], t = (right ? '→ ' : '← ') + k.date.slice(5).replace('-', '/') + ' ' + kdShortName(k.title || tr('（未命名）', '(untitled)')) + (ks.length > 1 ? ' +' + (ks.length - 1) : '');
+    return `<g class="v2f-gt-kdout"><title>${gtEsc((right ? tr('圖表範圍之後：', 'After the chart: ') : tr('圖表範圍之前：', 'Before the chart: ')) + ks.map(x => x.date.replace(/-/g, '/') + ' ' + (x.title || '')).join('、'))}</title><text x="${right ? W - 8 : 8}" y="${rowY + p.h - 5}"${right ? ' text-anchor="end"' : ''} font-size="12" font-weight="600" fill="#4F6175">${gtEsc(t)}</text></g>`; };
+  labels += hint(p.before, false) + hint(p.after, true);
   for (const it of p.items) {
     const cy = rowY + 15 + it.level * KD_LEVEL, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
     s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
@@ -270,5 +203,4 @@ function kdRemove(id) {
 window.afKeyDates = {
   list: () => kdList().map(k => ({ ...k })), cats: () => kdCats().map(c => ({ ...c })),
   add: kdAdd, update: kdUpdate, remove: kdRemove, addCat: kdCatAdd, updateCat: kdCatUpdate, removeCat: kdCatRemove,
-  svg: legend => kdTimelineSvg(!!legend)?.g || null, bounds: legend => kdTimelineSvg(!!legend)?.box || null,
 };

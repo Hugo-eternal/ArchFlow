@@ -67,8 +67,7 @@ const GT_TXT = {
  * opts: { zoom, sel (selected task id), minH (body at least this tall), fit (export: the scale covers the tasks only, and
  * today only when it falls inside), lock (GT3: hold the start of the scale) }. */
 function gtChart(opts = {}) {
-  // KD1: key dates (59f) count for the range and the folds like one-day tasks
-  const groups = gtRows(), spans = model.nodes.map(gtSpan).filter(Boolean).concat(kdSpans()), today = gtToday();
+  const groups = gtRows(), spans = model.nodes.map(gtSpan).filter(Boolean), today = gtToday();   // KD9: the tasks alone set the scale (a late key date stretched it, and the export grew past what a PNG can hold)
   const zoom = GT_DW[opts.zoom] ? opts.zoom : 'week', dw = GT_DW[zoom], wide = zoom === 'month' || zoom === 'quarter', RH = 34, GH = 26, HH = 44, sel = opts.sel || null;
   let a, b;
   if (opts.fit && spans.length) { a = Math.min(...spans.map(s => s[0])) - 3; b = Math.max(...spans.map(s => s[1])) + Math.max(3, Math.ceil(64 / dw)); }   // room for the last label
@@ -91,7 +90,7 @@ function gtChart(opts = {}) {
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
   const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0, colorOf = new Map(groups.map(g => [g.lane, g.color]));
   const used = { status: new Set(), mile: false, bad: false, late: false, kd: kdShown().length > 0 };   // CR2: what the export legend lists
-  if (used.kd) { const plan = kdGanttPlan(X, dw, W); layout.push({ kd: true, y, h: plan.h, plan }); y += plan.h; }   // KD1: the key-date row on top (KD7: one or two levels)
+  if (used.kd) { const plan = kdGanttPlan(X, dw, W, a, b); layout.push({ kd: true, y, h: plan.h, plan }); y += plan.h; }   // KD1: the key-date row on top (KD7: one or two levels)
   for (const g of groups) {
     const closed = shut.has(g.lane);
     layout.push({ g, y, closed }); y += GH;

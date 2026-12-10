@@ -19,8 +19,10 @@ const kds = f => f.evaluate(() => (model.keyDates || []).map(k => ({ ...k })));
 
 test('KD2: add from the toolbar and with K; edit name, date, category, status and scope in the panel; delete and undo', async ({ page }) => {
   const { app, errors, f, insp } = await plan(page);
-  // toolbar: after 新增文字; the new date is the selected task's end date
+  // KD9: not in the timeline view, which shows no key dates; in the Gantt view after the view switch
   const add = app.locator('.af2-cmdbar .v2f-kd-add');
+  await expect(add).toBeHidden();
+  await f.evaluate(() => window.afScheduleView('gantt'));
   await expect(add).toHaveText('新增關鍵日期');
   const end = await f.evaluate(() => { const n = model.nodes.find(n => n.title === '電路設計'); select({ type: 'node', id: n.id }); return n.endDate; });
   await add.click();
@@ -43,17 +45,18 @@ test('KD2: add from the toolbar and with K; edit name, date, category, status an
   // K adds another (today when nothing is selected); Esc deselects; pressing a marker selects it
   await panel.getByRole('button', { name: '取消選取' }).click();
   await expect(panel).toHaveCount(0);
-  await app.locator('#view').click({ position: { x: 40, y: 40 } });
+  const body = app.locator('#view > .v2f-gantt .v2f-gt-body');
+  await body.click({ position: { x: 400, y: 600 } });
   await page.keyboard.press('k');
   await expect.poll(async () => (await kds(f)).length).toBe(2);
   await expect(insp.locator('.v2f-kd-panel')).toBeVisible();
   await page.keyboard.press('Escape');                                      // the name field has the focus: Esc leaves it…
-  await app.locator('#view').click({ position: { x: 40, y: 40 } });
+  await body.click({ position: { x: 400, y: 600 } });
   await expect(insp.locator('.v2f-kd-panel')).toHaveCount(0);
   const first = (await kds(f))[0].id;
-  await app.locator(`#edges .v2f-kd-item[data-kd="${first}"] path`).click();
+  await app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${first}"] path`).click();
   await expect(insp.locator('.v2f-kd-panel strong')).toHaveText('客戶 Gate 3');
-  await expect(app.locator(`#edges .v2f-kd-item[data-kd="${first}"]`)).toHaveClass(/sel/);
+  await expect(app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${first}"]`)).toHaveClass(/sel/);
   // Del deletes, undo brings it back
   await page.keyboard.press('Delete');
   await expect.poll(async () => (await kds(f)).map(k => k.id)).not.toContain(first);
@@ -68,15 +71,16 @@ test('KD2: add from the toolbar and with K; edit name, date, category, status an
   expect(errors).toEqual([]);
 });
 
-test('KD2: drag ◆ on the timeline and in the Gantt chart; Esc puts it back; a double-click on the Gantt dates adds one', async ({ page }) => {
+test('KD2: drag ◆ in the Gantt chart; Esc puts it back; a double-click on the Gantt dates adds one', async ({ page }) => {
   const { app, errors, f } = await plan(page);
   const id = await f.evaluate(() => window.afKeyDates.add({ title: '送件', date: '2026-11-20', cat: 'verify' }));
   const date = () => f.evaluate(id => model.keyDates.find(k => k.id === id).date, id);
   const undoDepth = () => f.evaluate(() => past.length);
-  // timeline: drag right moves it later, one undo step
-  const d = app.locator(`#edges .v2f-kd-item[data-kd="${id}"] path`);
-  await expect(d).toBeVisible();
-  const b = await d.boundingBox(), before = await undoDepth();
+  await f.evaluate(() => window.afScheduleView('gantt'));
+  const marker = () => app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${id}"] path`);
+  // drag right moves it later, one undo step
+  await expect(marker()).toBeVisible();
+  const b = await marker().boundingBox(), before = await undoDepth();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
   await page.mouse.move(b.x + 80, b.y + b.height / 2, { steps: 6 });
@@ -86,15 +90,14 @@ test('KD2: drag ◆ on the timeline and in the Gantt chart; Esc puts it back; a 
   expect(moved > '2026-11-20').toBe(true);
   expect(await undoDepth()).toBe(before + 1);
   // Esc during a drag puts it back
-  const b2 = await app.locator(`#edges .v2f-kd-item[data-kd="${id}"] path`).boundingBox();
+  const b2 = await marker().boundingBox();
   await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2);
   await page.mouse.down();
   await page.mouse.move(b2.x + 120, b2.y + b2.height / 2, { steps: 6 });
   await page.keyboard.press('Escape');
   await page.mouse.up();
   expect(await date()).toBe(moved);
-  // Gantt: drag left moves it earlier
-  await f.evaluate(() => window.afScheduleView('gantt'));
+  // drag left moves it earlier
   const g = app.locator(`#view > .v2f-gantt .v2f-gt-kd[data-kd="${id}"] path`);
   await expect(g).toBeVisible();
   const gb = await g.boundingBox();

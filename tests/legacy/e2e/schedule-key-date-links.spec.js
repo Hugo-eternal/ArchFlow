@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 import { openIndex, engine } from './helpers.js';
 
-test('KD3: a gate crossed by a task warns (no blocking); overview section and category switches; task-list group', async ({ page }) => {
+test('KD3: a gate crossed by a task warns (no blocking); overview section and category switches (Gantt view); none in the timeline view', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const { app, errors } = await openIndex(page);
   await app.getByRole('radio', { name: /^專案時程設計/ }).click();
@@ -22,8 +22,9 @@ test('KD3: a gate crossed by a task warns (no blocking); overview section and ca
   await f.evaluate(id => select({ type: 'node', id }), t.id);
   await expect(insp.locator('.af16-issue-gate')).toHaveText('◆ 跨過關鍵日期「客戶 Gate 2」（' + t.gate.slice(5).replace('-', '/') + '），結束日晚 ' + t.late + ' 天');
   expect(await f.evaluate(id => model.nodes.find(n => n.id === id).endDate, t.id)).toBe(before);
-  // the gate's name framed in red on the timeline and in the Gantt chart
-  await expect(app.locator(`#edges .v2f-kd-item[data-kd="${gate}"] rect[stroke="#B8321F"]`)).toHaveCount(1);
+  // the gate's name framed in red in the Gantt chart (KD9: the timeline shows no key dates)
+  await f.evaluate(() => window.afScheduleView('gantt'));
+  await expect(app.locator(`#view > .v2f-gantt .v2f-gt-kdlab[data-kd="${gate}"] rect[stroke="#B8321F"]`)).toHaveCount(1);
   // the key-date panel lists the task; pressing it selects the task
   await f.evaluate(id => window.afKeyDateEdit.select(id), gate);
   const hits = insp.locator('.v2f-kd-hits button');
@@ -47,21 +48,17 @@ test('KD3: a gate crossed by a task warns (no blocking); overview section and ca
   await expect(sec.locator('.af15-sub')).toHaveText('關鍵日期 · 2');
   await expect(sec.locator('[data-kd]').first()).toContainText('客戶 Gate 2');
   await expect(sec.locator('[data-kd]').first()).toContainText(crossing.length + ' 個任務越過');
-  await expect(app.locator('#edges .v2f-kd-item')).toHaveCount(2);
+  const marks = app.locator('#view > .v2f-gantt :is(.v2f-gt-kd, .v2f-gt-kdout)');
+  await expect(marks).toHaveCount(2);
   await sec.getByRole('button', { name: '出貨' }).click();
-  await expect(app.locator('#edges .v2f-kd-item')).toHaveCount(1);
+  await expect(marks).toHaveCount(1);
   await expect(sec.getByRole('button', { name: '出貨' })).toHaveAttribute('aria-pressed', 'false');
   expect(await f.evaluate(() => model.keyDates.length)).toBe(2);              // hidden, not removed
   await sec.getByRole('button', { name: '出貨' }).click();
-  await expect(app.locator('#edges .v2f-kd-item')).toHaveCount(2);
-  // the task list: a 關鍵日期 group, searchable; pressing an entry selects it
-  const list = app.locator('#nodeList');
-  await expect(list.locator('.schedule-navgroup.v2f-kd-navpart')).toHaveText('關鍵日期');
-  await expect(list.locator('.v2f-kd-nav')).toHaveCount(2);
-  await list.locator(`.v2f-kd-nav[data-kd="${gate}"]`).click();
-  await expect(insp.locator('.v2f-kd-panel strong')).toHaveText('客戶 Gate 2');
-  const search = app.getByRole('searchbox', { name: '搜尋任務或元件' });
-  await expect(async () => { await search.fill('樣品'); await expect(list.locator(':scope > :visible')).toHaveCount(2, { timeout: 1000 }); }).toPass();
-  await expect(list.locator('.v2f-kd-navpart.schedule-navgroup')).toBeVisible();
+  await expect(marks).toHaveCount(2);
+  // the task list: KD9, the timeline view lists no key dates (the event view lists them by category, KD8)
+  await f.evaluate(() => window.afScheduleView('timeline'));
+  await expect(app.locator('#nodeList .v2f-kd-navpart')).toHaveCount(0);
+  await expect(insp.locator('.af16-overview .v2f-kd-ov')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
