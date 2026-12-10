@@ -107,6 +107,7 @@
 | VS10 | 殼層 | 應用列太擠時先縮搜尋框、再縮專案名稱與設計名稱；英文版按鈕文字較長，存檔狀態文字 1440 px、按鈕文字 1340 px 起收起（中文都是 1100 px） | `legacy/patches/84b-appbar-crumbs.js` | editor: `.af2-appbar .af2-crumbs`<br>editor: `.af2-appbar .af2-search` |
 | SF1 | 引擎 | 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」 | `legacy/patches/85-slide-frame.js` | — |
 | SF9 | 引擎 | 緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟） | `legacy/patches/86-compact-arrange.js` | — |
+| VS24 | 殼層 | 關閉匯出對話框後焦點回到「匯出」按鈕（流程圖、上電時序、魚骨圖的對話框在各自的編輯器框架內；專案時程在引擎 L706 修正） | `legacy/patches/86-export-focus-return.js` | editor: `.af2-appbar .af2-actions` |
 | BD3 | 引擎 | 方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟） | `legacy/patches/87-block-pins.js` | — |
 | FB2 | 引擎 | 實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉）；整張圖用同尺寸頁面或原始大小（CR14） | `legacy/patches/88-slide-export-guard.js` | — |
 | TB1 | 殼層 | Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13） | `legacy/patches/89-toolbox.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
