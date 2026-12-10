@@ -24,7 +24,7 @@
 const GT = { q: 0 };
 const GT_DW = { day: 22, week: 9, month: 3, quarter: 1 };   // px per day (GT6: month and quarter)
 const gtZoom = () => window.afGanttSettings?.()?.zoom || 'week';
-const GT_COL = { done: '#2E6E62', doing: '#2B5C8A', todo: '#5F6C77', none: '#8794A3', mile: '#9A6A26', bad: '#B8321F', late: '#B26A00', sel: '#1E4A73' };
+const GT_COL = { done: '#2E6E62', doing: '#2B5C8A', todo: '#5F6C77', none: '#8794A3', mile: '#9A6A26', bad: '#B8321F', late: '#B26A00', sel: '#1E4A73', today: '#33414F' };   // SD6: today is graphite; red is for conflicts
 const gtDay = s => { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
 const gtToday = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5; };
 const gtMD = n => { const t = new Date(n * 864e5); return String(t.getUTCMonth() + 1).padStart(2, '0') + '/' + String(t.getUTCDate()).padStart(2, '0'); };
@@ -61,7 +61,7 @@ const GT_TXT = {
   date: 'font-size="12" fill="#607386"', month: 'font-size="12" font-weight="600" fill="#14202C"',
   lab: 'class="lab" font-size="12" font-weight="500" fill="#14202C"', in: 'class="in" font-size="12" font-weight="600" fill="#fff"',
   unset: 'class="unset" font-size="12" font-style="italic" fill="#607386"',
-  today: 'class="today" font-size="12" font-weight="600" fill="#B8321F" paint-order="stroke" stroke="#fff" stroke-width="4"',
+  today: 'class="today" font-size="12" font-weight="600" fill="#33414F" paint-order="stroke" stroke="#fff" stroke-width="4"',
 };
 /* The chart for the screen (gtDraw) and for export (afGanttSvg, GT5): scale, rows and the SVG of the header and body.
  * opts: { zoom, sel (selected task id), minH (body at least this tall), fit (export: the scale covers the tasks only, and
@@ -79,7 +79,12 @@ function gtChart(opts = {}) {
   const folds = opts.lock ? opts.lock.folds || [] : gtFolds(spans, !opts.fit || (today >= a && today <= b) ? today : null, a, b, opts.fold);
   let map = gtMap(a, b, dw, folds);
   // CR3: on screen the grid runs to the right edge (more days after the last task; the folds stay as they are)
-  if (opts.minW && map.W + dw <= opts.minW && !opts.lock) { b += Math.floor((opts.minW - map.W) / dw); map = gtMap(a, b, dw, folds); }   // never past it: no sideways scrolling
+  if (opts.minW && map.W + dw <= opts.minW && !opts.lock) {
+    // SD6: but at most one period of the scale past the last task (or today): at 季 the grid ran on for years
+    const end = Math.max(today, ...spans.map(s => s[1])), cap = end + { day: 14, week: 28, month: 92, quarter: 184 }[zoom];
+    const nb = Math.min(b + Math.floor((opts.minW - map.W) / dw), Math.max(b, cap));
+    if (nb > b) { b = nb; map = gtMap(a, b, dw, folds); }
+  }   // never past it: no sideways scrolling
   const X = map.X, W = map.W, rowY = {};
   let y = 0; const layout = [];
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
@@ -170,7 +175,7 @@ function gtChart(opts = {}) {
   head += marks.head; g = marks.body + g;   // the break bands go behind everything else
   if (!opts.fit || (today >= a && today <= b)) {
     const tx = X(today) + dw / 2;
-    g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.bad}" stroke-dasharray="3 3"/>`;
+    g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.today}" stroke-dasharray="3 3"/>`;
     g += `<text x="${tx + 5}" y="${H - 8}" ${GT_TXT.today}>${tr('今天', 'Today')} ${gtMD(today)}</text>`;
   }
   const defs = ['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('');
@@ -278,7 +283,7 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 .v2f-gt-names .row span{overflow:hidden;text-overflow:ellipsis}
 .v2f-gt-names .row i{width:8px;height:8px;border-radius:50%;flex:none}
 .v2f-gt-names .row:hover{background:#F3F6FA}.v2f-gt-names .row.sel{background:#E3ECF6;font-weight:600}
-.v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.bad};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.today};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
 .v2f-gt-body svg{display:block}.v2f-gt-body g.v2f-gt-task{cursor:pointer}
 .v2f-gt-body text{font-size:12px}.v2f-gt-body text.lab{fill:#14202C;font-weight:500}.v2f-gt-body text.in{fill:#fff;font-weight:600}.v2f-gt-body text.unset{fill:#607386;font-style:italic}
 .v2f-gantt .v2f-gt-zoom button{min-width:0!important;padding:0 7px!important}

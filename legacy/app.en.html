@@ -503,7 +503,7 @@ view.addEventListener('pointerdown',e=>{if(!placingText||e.target.closest('.bloc
 view.addEventListener('dblclick',e=>{if(e.target===view){e.preventDefault();newFreeText(point(e))}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(placingText)notify('Text tool closed.');placingText=false;$('#addText').classList.remove('active');view.classList.remove('text-placement')}},{capture:true});/* v2-fix TX3: a press anywhere outside the text box being edited ends the editing (pointerdown handlers here call preventDefault, so the browser would keep the caret in the old box) */document.addEventListener('pointerdown',e=>{const a=document.activeElement;if(a?.classList?.contains('free-text-content')&&a.isContentEditable&&!a.contains(e.target))a.blur()},{capture:true});/* v2-fix TX7: arrow keys move the selected text box (not while typing), one grid step; Shift: five */document.addEventListener('keydown',e=>{if(selection?.type!=='text'||!/^Arrow(Left|Right|Up|Down)$/.test(e.key)||e.ctrlKey||e.metaKey||e.altKey)return;const a=e.target;if(a?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(a?.tagName)||document.querySelector('dialog[open]'))return;const t=(model.texts||[]).find(x=>x.id===selection.id);if(!t)return;const st=(Number(model.afGrid?.size)||10)*(e.shiftKey?5:1),d={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];e.preventDefault();e.stopImmediatePropagation();t.x+=d[0];t.y+=d[1];renderFreeTexts();refreshSelection();commit()},{capture:true});
 const oldRemove=removeSelection;removeSelection=function(){if(selection?.type==='text'){model.texts=(model.texts||[]).filter(t=>t.id!==selection.id);selection=null;render();commit();return}oldRemove()};$('#remove').onclick=removeSelection;
-function freeTextBounds(){return [...world.querySelectorAll('.free-text')].map(el=>{const t=model.texts.find(t=>t.id===el.dataset.textId);return{x:t.x,y:t.y,w:el.offsetWidth,h:el.offsetHeight}})}
+function freeTextBounds(){/* v2-fix SD6: every text of the model; a text not drawn yet (a template opening, closeStart) gets an estimated size instead of being left out, so the first view does not cut the title off */const els=new Map([...world.querySelectorAll('.free-text')].map(el=>[el.dataset.textId,el]));return (model.texts||[]).map(t=>{const el=els.get(t.id);return{x:t.x,y:t.y,w:el?el.offsetWidth:Math.max(80,String(t.text||'').length*14),h:el?el.offsetHeight:Math.max(24,(Number(t.size)||16)*1.6)}})}
 function appendFreeTextExport(content,bounds){for(const el of world.querySelectorAll('.free-text')){const t=(model.texts||[]).find(x=>x.id===el.dataset.textId),bg=t&&t.background;if(bg&&bg!=='transparent'){/* v2-fix X1: a text box with a background colour exports it */const vr=view.getBoundingClientRect(),r=el.getBoundingClientRect(),x=(r.left-vr.left-camera.x)/camera.z,y=(r.top-vr.top-camera.y)/camera.z,w=r.width/camera.z,h=r.height/camera.z;content.append(svg('rect',{x,y,width:w,height:h,rx:3,fill:bg}));bounds.push({x,y,w,h})}svgTextFromElement(el.querySelector('.free-text-content'),content,bounds)}}
 const priorRefresh=refreshSelection;refreshSelection=function(){priorRefresh();world.querySelectorAll('.free-text').forEach(el=>el.classList.toggle('selected',selection?.type==='text'&&selection.id===el.dataset.textId))};
 for(const p of $('#helpDialog').querySelectorAll('p')){if(p.textContent.includes('“Align”'))p.textContent=' Blocks automatically fit their part numbers with consistent padding. Adjustable width, Typography and colors. Auto layout remains available. ';if(p.textContent.includes(' Loads may disable output '))p.textContent=' Input / Output ports can be collapsed. One port on each side, Choose top / Middle / bottom or disable input, Output. ';}for(const h of $('#helpDialog').querySelectorAll('h3'))if(h.textContent===' Compact and align ')h.textContent=' Block proportions and free text ';
@@ -12629,7 +12629,7 @@ window.afFishPolish = { menu: fishMenu, keys: fishKeys };
 const GT = { q: 0 };
 const GT_DW = { day: 22, week: 9, month: 3, quarter: 1 };   // px per day (GT6: month and quarter)
 const gtZoom = () => window.afGanttSettings?.()?.zoom || 'week';
-const GT_COL = { done: '#2E6E62', doing: '#2B5C8A', todo: '#5F6C77', none: '#8794A3', mile: '#9A6A26', bad: '#B8321F', late: '#B26A00', sel: '#1E4A73' };
+const GT_COL = { done: '#2E6E62', doing: '#2B5C8A', todo: '#5F6C77', none: '#8794A3', mile: '#9A6A26', bad: '#B8321F', late: '#B26A00', sel: '#1E4A73', today: '#33414F' };   // SD6: today is graphite; red is for conflicts
 const gtDay = s => { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
 const gtToday = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5; };
 const gtMD = n => { const t = new Date(n * 864e5); return String(t.getUTCMonth() + 1).padStart(2, '0') + '/' + String(t.getUTCDate()).padStart(2, '0'); };
@@ -12666,7 +12666,7 @@ const GT_TXT = {
   date: 'font-size="12" fill="#607386"', month: 'font-size="12" font-weight="600" fill="#14202C"',
   lab: 'class="lab" font-size="12" font-weight="500" fill="#14202C"', in: 'class="in" font-size="12" font-weight="600" fill="#fff"',
   unset: 'class="unset" font-size="12" font-style="italic" fill="#607386"',
-  today: 'class="today" font-size="12" font-weight="600" fill="#B8321F" paint-order="stroke" stroke="#fff" stroke-width="4"',
+  today: 'class="today" font-size="12" font-weight="600" fill="#33414F" paint-order="stroke" stroke="#fff" stroke-width="4"',
 };
 /* The chart for the screen (gtDraw) and for export (afGanttSvg, GT5): scale, rows and the SVG of the header and body.
  * opts: { zoom, sel (selected task id), minH (body at least this tall), fit (export: the scale covers the tasks only, and
@@ -12684,7 +12684,12 @@ function gtChart(opts = {}) {
   const folds = opts.lock ? opts.lock.folds || [] : gtFolds(spans, !opts.fit || (today >= a && today <= b) ? today : null, a, b, opts.fold);
   let map = gtMap(a, b, dw, folds);
   // CR3: on screen the grid runs to the right edge (more days after the last task; the folds stay as they are)
-  if (opts.minW && map.W + dw <= opts.minW && !opts.lock) { b += Math.floor((opts.minW - map.W) / dw); map = gtMap(a, b, dw, folds); }   // never past it: no sideways scrolling
+  if (opts.minW && map.W + dw <= opts.minW && !opts.lock) {
+    // SD6: but at most one period of the scale past the last task (or today): at 季 the grid ran on for years
+    const end = Math.max(today, ...spans.map(s => s[1])), cap = end + { day: 14, week: 28, month: 92, quarter: 184 }[zoom];
+    const nb = Math.min(b + Math.floor((opts.minW - map.W) / dw), Math.max(b, cap));
+    if (nb > b) { b = nb; map = gtMap(a, b, dw, folds); }
+  }   // never past it: no sideways scrolling
   const X = map.X, W = map.W, rowY = {};
   let y = 0; const layout = [];
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
@@ -12775,7 +12780,7 @@ function gtChart(opts = {}) {
   head += marks.head; g = marks.body + g;   // the break bands go behind everything else
   if (!opts.fit || (today >= a && today <= b)) {
     const tx = X(today) + dw / 2;
-    g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.bad}" stroke-dasharray="3 3"/>`;
+    g += `<line x1="${tx}" x2="${tx}" y1="0" y2="${H}" stroke="${GT_COL.today}" stroke-dasharray="3 3"/>`;
     g += `<text x="${tx + 5}" y="${H - 8}" ${GT_TXT.today}>${tr('今天', 'Today')} ${gtMD(today)}</text>`;
   }
   const defs = ['', 'Bad'].map(k => `<marker id="v2fGtArrow${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${k ? GT_COL.bad : '#8C99A6'}"/></marker>`).join('');
@@ -12883,7 +12888,7 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 .v2f-gt-names .row span{overflow:hidden;text-overflow:ellipsis}
 .v2f-gt-names .row i{width:8px;height:8px;border-radius:50%;flex:none}
 .v2f-gt-names .row:hover{background:#F3F6FA}.v2f-gt-names .row.sel{background:#E3ECF6;font-weight:600}
-.v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.bad};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
+.v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.today};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
 .v2f-gt-body svg{display:block}.v2f-gt-body g.v2f-gt-task{cursor:pointer}
 .v2f-gt-body text{font-size:12px}.v2f-gt-body text.lab{fill:#14202C;font-weight:500}.v2f-gt-body text.in{fill:#fff;font-weight:600}.v2f-gt-body text.unset{fill:#607386;font-style:italic}
 .v2f-gantt .v2f-gt-zoom button{min-width:0!important;padding:0 7px!important}
@@ -14510,10 +14515,11 @@ window.afTips={collapse:tipsCollapse,expand:()=>{tipsMini=false;tipsSync()},coll
  * starter diagram's 電源 block at 1440 px and hid it completely at 1280 and 1024. The card keeps its React position;
  * this moves it with the CSS `translate` property (which the shell does not set) to the corner that covers no block,
  * wire label or diagram text, and collapses it to the U2 pill when every corner would. Re-placed when the view moves
- * (camera, window size). */
+ * (camera, window size). SD6 (時程設計評審 P2): the Gantt chart fills the view, so in the Gantt view every corner covers
+ * it and the card collapses to the pill. */
 function textRect(el){const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();return b.width||b.height?b:el.getBoundingClientRect()}
 function tipsObstacles(){return[...[...document.querySelectorAll('#view .block')].map(e=>[e.getBoundingClientRect(),1]),...[...document.querySelectorAll('#edges .netlabel')].map(e=>[e.getBoundingClientRect(),1]),
- ...[...document.querySelectorAll('#view .free-text')].map(e=>[textRect(e),1]),...[...document.querySelectorAll('#v2fLegend,.zoomtools')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),1])].filter(([r])=>r.width>0&&r.height>0)}
+ ...[...document.querySelectorAll('#view .free-text')].map(e=>[textRect(e),1]),...[...document.querySelectorAll('html[data-af-gantt] #view > .v2f-gantt')].map(e=>[e.getBoundingClientRect(),1]),...[...document.querySelectorAll('#v2fLegend,.zoomtools')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),1])].filter(([r])=>r.width>0&&r.height>0)}
 function tipsPlace(){const card=document.querySelector('.af2-tips'),v=document.getElementById('view')?.getBoundingClientRect();if(!card||!v||!v.width)return;
  if(card.classList.contains('v2f-tips-mini')){if(card.style.translate)card.style.translate='';return}
  const m=/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(card.style.translate||''),tx=m?+m[1]:0,ty=m?+m[2]:0,r=card.getBoundingClientRect(),W=r.width,H=r.height,x0=r.left-tx,y0=r.top-ty;if(!W||!H)return;
