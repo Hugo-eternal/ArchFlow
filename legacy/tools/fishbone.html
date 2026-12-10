@@ -12,14 +12,15 @@
    keeps its own undo (as the flowchart editor does) and stores every edit through afFishHost.change. */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-:root{--ink:#14202C;--muted:#5B6B7C;--line:#DCE3EC;--soft:#EEF2F7;--bg:#F5F7FB;--pri:#1E4A73;--bad:#B8321F;--todo:#8794A3;--ok:#2E6E62}
+:root{--ink:#14202C;--muted:#5B6B7C;--line:#DCE3EC;--soft:#EEF2F7;--bg:#F5F7FB;--pri:#1E4A73;--bad:#B8321F;--todo:#607386;--ok:#2E6E62}
 html,body{height:100%}
 body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:6px 12px;min-height:44px}
-.bar .title{font-weight:600;margin-right:6px}
+.bar .grow{flex:1}
+.btn.ico{width:32px;padding:0;justify-content:center;color:#33414F}
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .btn{border:1px solid transparent;background:none;border-radius:7px;padding:5px 10px;min-height:32px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{background:var(--soft)}.btn:disabled{opacity:.4;cursor:default;background:none}
@@ -30,7 +31,6 @@ main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
 .canvas{overflow:auto;background-color:var(--bg);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px;outline:none}
 .canvas svg{display:block}
-.canvas text{font-size:13px}
 .canvas .hit{fill:transparent;cursor:pointer}
 .canvas .hit:hover{fill:rgba(30,74,115,.08)}
 .canvas [data-cat],.canvas [data-head],.canvas [data-addcat]{cursor:pointer}
@@ -58,41 +58,52 @@ aside h3:first-child{margin-top:0}
 kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff}
 @media(max-width:860px){.work{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line)}}
 /* IS3 export dialog: the same layout as the other designs' 匯出與預覽 (options left, live preview right, actions bottom right) */
+/* CR4: the same dialog as the flowchart's 匯出與預覽 (UX19, 54-flow-export.js): format cards, segmented choices, a
+   preview pane with its size, the note at the bottom; sizes from the type scale (15 / 13 / 12) */
 #exp{width:min(1040px,94vw);max-height:min(820px,92vh);padding:0;border:0;border-radius:12px;box-shadow:0 18px 48px rgba(20,32,44,.24);color:var(--ink);overflow:hidden}
 #exp::backdrop{background:rgba(20,32,44,.32)}
 #exp[open]{display:flex;flex-direction:column}
+#exp [hidden]{display:none!important}
 .ex-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;border-bottom:1px solid #E1E7EE}
-.ex-head strong{font-size:16px;font-weight:650}
-.ex-main{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0;flex:1}
-.ex-opts{display:flex;flex-direction:column;gap:18px;padding:18px 20px;overflow:auto;border-right:1px solid #E1E7EE}
-.ex-opts fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:6px}
-.ex-opts legend{padding:0 0 6px;font-size:12.5px;font-weight:600;color:#33414F}
-.ex-opts label{display:flex;align-items:center;gap:8px;cursor:pointer}
-.ex-opts .ex-note{margin:0;font-size:12.5px;color:var(--muted);line-height:1.6}
-.ex-prev{display:flex;flex-direction:column;min-height:0;background:#F3F5F8}
-.ex-prev-head{display:flex;justify-content:space-between;padding:10px 16px;font-size:12.5px;color:var(--muted)}
-.ex-prev-box{flex:1;min-height:320px;overflow:auto;padding:0 16px 16px;display:flex;align-items:flex-start;justify-content:center}
-.ex-prev-box img{max-width:100%;height:auto;background:#fff;box-shadow:0 1px 3px rgba(20,32,44,.15);background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.ex-head strong{font-size:15px;font-weight:650}
+.ex-x{width:32px;height:32px;border:0;border-radius:6px;background:none;color:#4A5B6C;cursor:pointer;font-size:13px}.ex-x:hover{background:#EEF2F6;color:var(--ink)}
+.ex-main{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0;flex:1}
+.ex-opts{display:flex;flex-direction:column;gap:18px;padding:18px 20px;overflow:auto}
+.ex-opts fieldset{margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
+.ex-opts legend{padding:0 0 8px;font-size:12px;font-weight:600;color:#33414F}
+.ex-fmt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid #D5DEE7;border-radius:8px;cursor:pointer}.ex-fmt:hover{border-color:#9FB3C8;background:#F7F9FB}
+.ex-fmt:has(input:checked){border-color:#2B5C8A;box-shadow:inset 0 0 0 1px #2B5C8A;background:#F5F8FB}.ex-fmt input{margin:3px 0 0;accent-color:#2B5C8A}
+.ex-fmt b{display:block;font-weight:600}.ex-fmt small{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+.ex-seg{display:flex;border:1px solid #D5DEE7;border-radius:8px;overflow:hidden;width:max-content}.ex-seg label{position:relative;cursor:pointer}
+.ex-seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.ex-seg span{display:block;padding:6px 14px;font-size:13px;border-left:1px solid #D5DEE7}.ex-seg label:first-child span{border-left:0}
+.ex-seg input:checked+span{background:#E7EEF5;color:#1F4A73;font-weight:600}.ex-seg input:focus-visible+span{outline:2px solid #2B5C8A;outline-offset:-2px}
+.ex-prev{display:flex;flex-direction:column;min-height:0;border-left:1px solid #E1E7EE;background:#F3F5F8}
+.ex-prev-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #E1E7EE;background:#fff;font-size:13px}.ex-prev-head strong{font-weight:600}
+#expSize{color:var(--muted);font-variant-numeric:tabular-nums}
+.ex-prev-box{flex:1;min-height:280px;overflow:auto;padding:20px;display:flex;align-items:flex-start;justify-content:center;background-color:#EEF2F6;background-image:linear-gradient(45deg,#E3E8EE 25%,transparent 25%),linear-gradient(-45deg,#E3E8EE 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E3E8EE 75%),linear-gradient(-45deg,transparent 75%,#E3E8EE 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.ex-prev-box img{max-width:100%;height:auto;box-shadow:0 1px 4px rgba(20,32,44,.14)}
 .ex-prev-box table{border-collapse:collapse;background:#fff;font-size:13px;width:100%}
 .ex-prev-box caption{text-align:left;font-weight:600;padding:0 0 8px}
 .ex-prev-box th,.ex-prev-box td{border:1px solid #DCE3EC;padding:5px 8px;text-align:left;vertical-align:top}
 .ex-prev-box th{background:#EEF2F7;font-weight:600}
-.ex-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #E1E7EE}
-.ex-foot .st{margin-right:auto;font-size:13px;color:var(--muted)}
-@media(max-width:760px){.ex-main{grid-template-columns:1fr}.ex-opts{border-right:0;border-bottom:1px solid #E1E7EE}}
+.ex-foot{display:flex;align-items:center;gap:10px;padding:12px 16px 12px 20px;border-top:1px solid #E1E7EE}
+.ex-note{flex:1;font-size:12px;color:var(--muted);line-height:1.5}#expStatus:not(:empty){color:var(--ink);font-weight:500}#expStatus:not(:empty)~#expNote{display:none}
+.ex-btn{height:34px;padding:0 14px;border:1px solid #D5DEE7;border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}.ex-btn:hover{background:#F3F5F8}
+.ex-btn.is-primary{border-color:#2B5C8A;background:#2B5C8A;color:#fff;font-weight:600}.ex-btn.is-primary:hover{background:#244E76}.ex-btn:focus-visible,.ex-x:focus-visible{outline:2px solid #2B5C8A;outline-offset:2px}
+@media(max-width:760px){.ex-main{grid-template-columns:1fr}.ex-prev{display:none}}
 </style>
 </head>
 <body>
 <main>
-  <div class="bar" role="toolbar">
-    <span class="title" id="title"></span>
+  <!-- CR4: laid out like the app's own toolbar: the main action first, undo and redo as icons, settings on the right;
+       the design name and 匯出 are in the top bar already -->
+  <div class="bar" role="toolbar" id="bar">
     <button class="btn pri" id="add" type="button"></button>
-    <button class="btn" id="undo" type="button"></button>
-    <button class="btn" id="redo" type="button"></button>
     <span class="sep"></span>
+    <button class="btn ico" id="undo" type="button"><svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button>
+    <button class="btn ico" id="redo" type="button"><svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button>
+    <span class="grow"></span>
     <label id="presetLabel"><span></span><select id="preset"><option value="ad"></option><option value="m6"></option></select></label>
-    <span class="sep"></span>
-    <button class="btn" id="export" type="button"></button>
   </div>
   <div class="work">
     <div class="canvas" id="canvas" tabindex="0"></div>
@@ -108,68 +119,125 @@ const T = (zh, en) => EN ? en : zh;
 document.documentElement.lang = EN ? 'en' : 'zh-Hant';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const STATUS = { open: [T('待查證', 'To check'), '#5B6B7C'], out: [T('已排除', 'Ruled out'), '#8794A3'], root: [T('確認根因', 'Root cause'), '#B8321F'] };
+const STATUS = { open: [T('待查證', 'To check'), '#5B6B7C'], out: [T('已排除', 'Ruled out'), '#607386'], root: [T('確認根因', 'Root cause'), '#B8321F'] };
 const PRESETS = (() => { try { return parent.afFishPresets(); } catch (e) { return null; } })() || {
   ad: ['電源', '訊號／介面', '面板／背光', '韌體', '機構／環境', '製程／供應商'], m6: ['人員', '機器', '材料', '方法', '環境', '量測'] };
 const S = { id: null, name: '', doc: null, sel: null, past: [], future: [] };
-const charW = ch => /[\x00-\x7f]/.test(ch) ? 7.2 : 13;
-const width = s => Array.from(s).reduce((a, ch) => a + charW(ch), 0);
-const clip = (s, px) => { let w = 0, o = ''; for (const ch of s) { w += charW(ch); if (w > px) return o + '…'; o += ch; } return o; };
+// text widths as this browser draws them (CR1). Exported SVG files may be opened with other fonts, so 5% is kept spare.
+const FONT = 'Arial, "Microsoft JhengHei", sans-serif';
+const mctx = (() => { try { return document.createElement('canvas').getContext('2d'); } catch (e) { return null; } })();
+const wCache = new Map();
+function tw(s, size = 13, bold = false) {
+  const k = size + (bold ? 'b' : 'n') + s;
+  let v = wCache.get(k);
+  if (v == null) {
+    if (mctx) { mctx.font = (bold ? '700 ' : '') + size + 'px ' + FONT; v = mctx.measureText(s).width * 1.05; }
+    else v = Array.from(s).reduce((a, ch) => a + (/[\x00-\x7f]/.test(ch) ? .58 : 1.05) * size, 0);
+    if (wCache.size > 4000) wCache.clear();
+    wCache.set(k, v);
+  }
+  return v;
+}
+const clipW = (s, px, size, bold) => { if (tw(s, size, bold) <= px) return s; let o = ''; for (const ch of s) { if (tw(o + ch + '…', size, bold) > px) break; o += ch; } return o.trimEnd() + '…'; };
+// lines of at most px: Chinese breaks between characters, other text between words, and a number stays with its unit
+// (1.8 A, 3 ms, −30 °C). A closing mark never starts a line. Text beyond `max` lines ends with …
+const TOK = /[−-]?\d[\d.,]*(?:\s?(?:°?[A-Za-zµΩ%]+|°))?\s*|[\x21-\x7e]+\s*|\s+|[^\x00-\x7f]/g;
+const NOSTART = /^[、，。．：；！？）」』】〉》,.;:!?)\]]/;
+// Lines are balanced: the width is narrowed as long as the count stays the same, so no line is left with one character.
+function wrap(text, px, size, bold, max) {
+  const lines = wrapAt(text, px, size, bold, max);
+  if (lines.length < 2 || lines.length > max || /…$/.test(lines[lines.length - 1])) return lines;
+  let lo = px / 2, hi = px;
+  for (let k = 0; k < 7; k++) { const mid = (lo + hi) / 2; if (wrapAt(text, mid, size, bold, 99).length === lines.length) hi = mid; else lo = mid; }
+  return wrapAt(text, hi, size, bold, max);
+}
+function wrapAt(text, px, size, bold, max) {
+  const lines = [], fits = s => tw(s.trimEnd(), size, bold) <= px;
+  let cur = [], s = '';
+  const put = t => { cur.push(t); s += t; };
+  for (const tok of String(text).match(TOK) || []) {
+    if (!cur.length && !tok.trim()) continue;
+    if (fits(s + tok)) { put(tok); continue; }
+    if (cur.length) {
+      const carry = NOSTART.test(tok) && cur.length > 1 ? [cur.pop()] : [];
+      lines.push(cur.join('').trimEnd()); cur = []; s = ''; carry.forEach(put);
+      if (fits(s + tok)) { put(tok); continue; }
+    }
+    // a piece longer than a whole line breaks by character
+    for (const ch of tok) { if (s && !fits(s + ch)) { lines.push(s.trimEnd()); cur = []; s = ''; } if (s || ch.trim()) put(ch); }
+  }
+  if (s.trim()) lines.push(s.trimEnd());
+  if (!lines.length) lines.push('');
+  if (lines.length > max) lines.splice(max - 1, lines.length, clipW(lines.slice(max - 1).join(''), px, size, bold));
+  return lines;
+}
 let n = 0; const nid = p => p + Date.now().toString(36) + (n++).toString(36);
 
 /* ---------- drawing ---------- */
-// the whole diagram for a canvas W px wide (at least 1000); `ui` adds the selection, click areas and the ＋ buttons
+// the whole diagram for a canvas W px wide (at least 1000); `ui` adds the selection, click areas and the ＋ buttons.
+// Every label is wrapped to the room it has beside its bone, so no text is cut or runs past the left edge (CR1).
+const OUT = '#607386';
 function fishSvg(doc, W, ui = null) {
   const cats = doc.cats, nTop = Math.ceil(cats.length / 2), HW = 200, M = 24, sel = ui?.sel || {};
-  const rowsOf = c => c.causes.flatMap(x => [{ x, h: 28 }, ...x.subs.map(s => ({ x, s, h: 22 }))]);
-  const len = c => 40 + rowsOf(c).reduce((a, r) => a + r.h, 0) + 12;
   const top = cats.slice(0, nTop), bot = cats.slice(nTop);
-  const LT = Math.max(120, ...top.map(len)), LB = Math.max(120, ...bot.map(len));
-  const spineY = M + 40 + LT, H = spineY + LB + 40 + M, spineEnd = W - M - HW, cols = Math.max(top.length, bot.length, 1), colW = (spineEnd - M) / cols;
+  const spineEnd = W - M - HW, cols = Math.max(top.length, bot.length, 1), colW = (spineEnd - M) / cols;
+  // a bone of length L: the rows of its causes and sub-causes, each block `h` high starting `d` from the outer end
+  const bone = (c, j, L) => {
+    const ax = M + (j + 1) * colW - 16, slant = Math.min(L * .42, ax - M - 70), maxW = colW - slant * .15 - 54;
+    const bxAt = d => ax - slant + d / L * slant, rows = [];
+    let d = 34;
+    for (const x of c.causes) for (const sub of [null, ...x.subs]) {
+      const cause = !sub, root = cause && x.status === 'root', size = cause ? 13 : 12, lh = cause ? 17 : 15, off = cause ? (root ? 32 : 22) : 30;
+      // the bone leans, so the line nearest its outer end has the least room
+      const room = Math.max(60, Math.min(maxW - 26, bxAt(d + 8) - off - M));
+      const lines = wrap(cause ? x.text || T('（空白）', '(empty)') : '· ' + (sub.text || T('（空白）', '(empty)')), room, size, root, 3);
+      const h = (cause ? 28 : 22) + (lines.length - 1) * lh;
+      rows.push({ x, sub, root, size, lh, off, room, lines, d, h });
+      d += h;
+    }
+    return { ax, slant, maxW, bxAt, rows, len: d + 18 };
+  };
+  const fit = (group, shift) => { let L = 120; for (let k = 0; k < 6; k++) { const need = Math.max(120, ...group.map((c, j) => bone(c, j + shift, L).len)); if (need <= L) break; L = need; } return L; };
+  const LT = fit(top, cols - top.length), LB = fit(bot, cols - bot.length);
+  const spineY = M + 40 + LT, H = spineY + LB + 40 + M;
   let g = `<line x1="${M}" y1="${spineY}" x2="${spineEnd}" y2="${spineY}" stroke="#14202C" stroke-width="3"/><path d="M${spineEnd - 2} ${spineY - 9}L${spineEnd + 12} ${spineY}L${spineEnd - 2} ${spineY + 9}z" fill="#14202C"/>`;
-  const bone = (c, j, up) => {
-    const L = up ? LT : LB, ax = M + (j + 1) * colW - 16, slant = L * .42, ox = ax - slant, oy = up ? spineY - L : spineY + L, maxW = colW - slant * .15 - 54;
-    let s = `<line x1="${ox}" y1="${oy}" x2="${ax}" y2="${spineY}" stroke="#14202C" stroke-width="2"/>`;
-    const name = c.name || T('（未命名）', '(untitled)'), py = up ? oy - 34 : oy + 6, lw = Math.min(maxW, width(name) + 24), catSel = sel.type === 'cat' && sel.id === c.id;
-    s += `<g class="cat" data-cat="${esc(c.id)}"><rect x="${ox - lw / 2}" y="${py}" width="${lw}" height="28" rx="6" fill="#1E4A73"${catSel ? ' stroke="#C7832F" stroke-width="3"' : ''}/><text x="${ox}" y="${py + 19}" text-anchor="middle" fill="#fff" font-weight="700">${esc(clip(name, lw - 16))}</text></g>`;
+  const draw = (c, j, up) => {
+    const L = up ? LT : LB, b = bone(c, j, L), ox = b.ax - b.slant, oy = up ? spineY - L : spineY + L;
+    let s = `<line x1="${ox}" y1="${oy}" x2="${b.ax}" y2="${spineY}" stroke="#14202C" stroke-width="2"/>`;
+    const name = c.name || T('（未命名）', '(untitled)'), py = up ? oy - 34 : oy + 6, lw = Math.min(b.maxW, tw(name, 13, true) + 24), catSel = sel.type === 'cat' && sel.id === c.id;
+    s += `<g class="cat" data-cat="${esc(c.id)}"><rect x="${ox - lw / 2}" y="${py}" width="${lw}" height="28" rx="6" fill="#1E4A73"${catSel ? ' stroke="#C7832F" stroke-width="3"' : ''}/><text x="${ox}" y="${py + 19}" text-anchor="middle" fill="#fff" font-weight="700">${esc(clipW(name, lw - 16, 13, true))}</text></g>`;
     if (ui) s += `<g class="add" data-addcat="${esc(c.id)}" role="button" aria-label="${esc(T('在「' + name + '」新增原因', 'Add a cause to “' + name + '”'))}"><circle cx="${ox + lw / 2 + 16}" cy="${py + 14}" r="12" fill="#fff" stroke="#1E4A73"/><text x="${ox + lw / 2 + 16}" y="${py + 19}" text-anchor="middle" fill="#1E4A73" font-weight="700" font-size="16">+</text></g>`;
-    let acc = 34;
-    for (const r of rowsOf(c)) {
-      acc += r.h;
-      const y = up ? oy + acc - 6 : oy - acc + 12, bx = ox + (Math.abs(y - oy) / L) * slant, st = r.x.status, room = Math.min(maxW, bx - 8);   // never past the left edge
-      if (r.s) {
-        s += `<text x="${bx - 30}" y="${y + 4}" text-anchor="end" font-size="12" fill="#5B6B7C">${esc(clip('· ' + (r.s.text || T('（空白）', '(empty)')), room - 30))}</text>`;
-        if (ui) s += `<rect class="hit" data-cause="${esc(r.x.id)}" x="${bx - maxW}" y="${y - 10}" width="${maxW}" height="20"/>`;
+    for (const r of b.rows) {
+      // lines run top to bottom; on a lower bone the block sits above its distance from the outer end
+      const y0 = up ? oy + r.d : oy - r.d - r.h, base = y0 + (r.sub ? 16 : 23), ys = r.lines.map((l, i) => base + i * r.lh);
+      const lx = y => b.bxAt(Math.abs(y - 5 - oy)) - r.off;   // each line follows the bone
+      const left = Math.min(...r.lines.map((l, i) => lx(ys[i]) - tw(l, r.size, r.root))), right = Math.max(...ys.map(lx));
+      const texts = r.lines.map((l, i) => `<tspan x="${lx(ys[i])}" y="${ys[i]}">${esc(l)}</tspan>`).join('');
+      if (r.sub) {
+        s += `<text text-anchor="end" font-size="12" fill="#5B6B7C">${texts}</text>`;
+        if (ui) s += `<rect class="hit" data-cause="${esc(r.x.id)}" x="${left - 6}" y="${y0}" width="${b.bxAt(Math.abs(base - 5 - oy)) - left + 6}" height="${r.h}"/>`;
         continue;
       }
-      const col = st === 'root' ? '#B8321F' : st === 'out' ? '#8794A3' : '#14202C', on = sel.type === 'cause' && sel.id === r.x.id;
+      const st = r.x.status, col = st === 'root' ? '#B8321F' : st === 'out' ? OUT : '#14202C', on = sel.type === 'cause' && sel.id === r.x.id;
+      const ty = base - 5, tx = b.bxAt(Math.abs(ty - oy));
       s += `<g class="cause" data-cause="${esc(r.x.id)}">`
-        + (on ? `<rect x="${bx - maxW - 4}" y="${y - 13}" width="${maxW - 10}" height="25" rx="5" fill="rgba(30,74,115,.14)" stroke="#1E4A73"/>` : '')
-        + `<line x1="${bx - 16}" y1="${y}" x2="${bx}" y2="${y}" stroke="${col}" stroke-width="${st === 'root' ? 2 : 1.2}"/>`
-        + (st === 'root' ? `<circle cx="${bx - 22}" cy="${y}" r="4" fill="#B8321F"/>` : '')
-        + `<text x="${bx - (st === 'root' ? 32 : 22)}" y="${y + 5}" text-anchor="end" fill="${col}"${st === 'root' ? ' font-weight="700"' : ''}${st === 'out' ? ' text-decoration="line-through"' : ''}>${esc(clip(r.x.text || T('（空白）', '(empty)'), room - (st === 'root' ? 36 : 26)))}</text>`
-        + (ui ? `<rect class="hit" x="${bx - maxW}" y="${y - 13}" width="${maxW}" height="26" rx="5"/>` : '') + '</g>';
+        + (on ? `<rect x="${left - 6}" y="${ys[0] - 16}" width="${right - left + 14}" height="${ys[ys.length - 1] - ys[0] + 23}" rx="5" fill="rgba(30,74,115,.14)" stroke="#1E4A73"/>` : '')
+        + `<line x1="${tx - 16}" y1="${ty}" x2="${tx}" y2="${ty}" stroke="${col}" stroke-width="${st === 'root' ? 2 : 1.2}"/>`
+        + (st === 'root' ? `<circle cx="${tx - 22}" cy="${ty}" r="4" fill="#B8321F"/>` : '')
+        + `<text text-anchor="end" fill="${col}"${st === 'root' ? ' font-weight="700"' : ''}${st === 'out' ? ' text-decoration="line-through"' : ''}>${texts}</text>`
+        + (ui ? `<rect class="hit" x="${left - 6}" y="${y0}" width="${tx - left + 6}" height="${r.h}" rx="5"/>` : '') + '</g>';
     }
-    if (!c.causes.length) s += `<text x="${ox + slant * .35 - 10}" y="${up ? oy + 60 : oy - 48}" text-anchor="end" fill="#5B6B7C" font-style="italic">${ui ? T('按 ＋ 新增原因', 'Press ＋ to add a cause') : T('尚無原因', 'No causes yet')}</text>`;
+    if (!c.causes.length) s += `<text x="${ox + b.slant * .35 - 10}" y="${up ? oy + 60 : oy - 48}" text-anchor="end" fill="#5B6B7C" font-style="italic">${ui ? T('按 ＋ 新增原因', 'Press ＋ to add a cause') : T('尚無原因', 'No causes yet')}</text>`;
     return s;
   };
-  top.forEach((c, j) => g += bone(c, j + (cols - top.length), true));
-  bot.forEach((c, j) => g += bone(c, j + (cols - bot.length), false));
-  const problem = doc.problem || T('（尚未填寫問題）', '(no problem stated yet)'), lines = [];
-  // wrap Chinese by character and other text by word; a word longer than a line breaks by character
-  let cur = '';
-  for (const tok of problem.match(/[\x21-\x7e]+\s*|\s+|[^\x00-\x7f]/g) || []) {
-    if (cur && width(cur + tok.trimEnd()) > HW - 36) { lines.push(cur.trimEnd()); cur = ''; }
-    if (width(tok.trimEnd()) > HW - 36) { for (const ch of tok) { if (width(cur) + charW(ch) > HW - 36) { lines.push(cur); cur = ''; } cur += ch; } continue; }
-    if (!cur && !tok.trim()) continue;
-    cur += tok;
-  }
-  if (cur.trim()) lines.push(cur.trimEnd());
-  const shown = lines.slice(0, 4), hh = Math.max(84, shown.length * 21 + 36), hx = spineEnd + 14, headSel = sel.type === 'head';
+  top.forEach((c, j) => g += draw(c, j + (cols - top.length), true));
+  bot.forEach((c, j) => g += draw(c, j + (cols - bot.length), false));
+  const problem = doc.problem || T('（尚未填寫問題）', '(no problem stated yet)'), shown = wrap(problem, HW - 36, 14, true, 4);
+  const hh = Math.max(84, shown.length * 21 + 36), hx = spineEnd + 14, headSel = sel.type === 'head';
   g += `<g class="head" data-head="1"><rect x="${hx}" y="${spineY - hh / 2}" width="${HW - 14}" height="${hh}" rx="10" fill="#fff" stroke="${headSel ? '#1E4A73' : '#B8321F'}" stroke-width="${headSel ? 3 : 2}"/>`
     + `<text x="${hx + 14}" y="${spineY - hh / 2 + 22}" font-size="12" fill="#B8321F" font-weight="700">${T('問題（魚頭）', 'Problem (head)')}</text>`
-    + shown.map((l, i) => `<text x="${hx + 14}" y="${spineY - hh / 2 + 44 + i * 21}" font-weight="700" font-size="14"${doc.problem ? '' : ' fill="#5B6B7C"'}>${esc(i === 3 && lines.length > 4 ? l.slice(0, -1) + '…' : l)}</text>`).join('') + '</g>';
-  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Microsoft JhengHei, sans-serif" role="img" aria-label="${esc(T('魚骨圖：', 'Fishbone: ') + problem)}"><g fill="#14202C">${g}</g></svg>`, width: W, height: H };
+    + shown.map((l, i) => `<text x="${hx + 14}" y="${spineY - hh / 2 + 44 + i * 21}" font-weight="700" font-size="14"${doc.problem ? '' : ' fill="#5B6B7C"'}>${esc(l)}</text>`).join('') + '</g>';
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Microsoft JhengHei, sans-serif" font-size="13" role="img" aria-label="${esc(T('魚骨圖：', 'Fishbone: ') + problem)}"><g fill="#14202C">${g}</g></svg>`, width: W, height: H };
 }
 
 /* ---------- editing ---------- */
@@ -224,16 +292,15 @@ function say(t) { const el = $('#status'); if (!el) return; el.textContent = t; 
 
 /* ---------- panels ---------- */
 function renderBar() {
-  $('#title').textContent = S.name;
+  $('#bar').setAttribute('aria-label', T('魚骨圖工具列', 'Fishbone toolbar'));
   $('#add').textContent = T('＋ 新增原因', '+ Add cause');
   $('#add').title = T('新增原因（Enter）：加在選取的分類，或選取原因的同一分類', 'Add a cause (Enter): to the selected category, or next to the selected cause');
-  $('#undo').textContent = T('↶ 復原', '↶ Undo'); $('#undo').title = T('復原（Ctrl+Z）', 'Undo (Ctrl+Z)'); $('#undo').disabled = !S.past.length;
-  $('#redo').textContent = T('↷ 重做', '↷ Redo'); $('#redo').title = T('重做（Ctrl+Y）', 'Redo (Ctrl+Y)'); $('#redo').disabled = !S.future.length;
+  $('#undo').setAttribute('aria-label', T('復原', 'Undo')); $('#undo').title = T('復原（Ctrl+Z）', 'Undo (Ctrl+Z)'); $('#undo').disabled = !S.past.length;
+  $('#redo').setAttribute('aria-label', T('重做', 'Redo')); $('#redo').title = T('重做（Ctrl+Y）', 'Redo (Ctrl+Y)'); $('#redo').disabled = !S.future.length;
   $('#presetLabel > span').textContent = T('分類範本', 'Categories');
   const o = $('#preset').options;
   o[0].textContent = T('車用顯示器（6 類）', 'Automotive display (6)'); o[1].textContent = T('6M（人機料法環測）', '6M (man, machine, …)');
   $('#preset').value = S.doc?.preset || 'ad';
-  $('#export').textContent = T('匯出', 'Export'); $('#export').title = T('匯出與預覽：PNG、SVG 或 8D 表格', 'Export and preview: PNG, SVG or the 8D table');
 }
 function renderCanvas() {
   if (!S.doc) return;
@@ -334,16 +401,28 @@ const EXP_KEY = 'archflow-fish-export';
 const expPrefs = () => { const d = { format: 'png', scale: 2, bg: 'white' }; try { return { ...d, ...JSON.parse(localStorage.getItem(EXP_KEY) || '{}') }; } catch (e) { return d; } };
 const expRemember = o => { try { localStorage.setItem(EXP_KEY, JSON.stringify(o)); } catch (e) { /* storage off */ } };
 const today = () => { const t = new Date(); return t.getFullYear() + '/' + String(t.getMonth() + 1).padStart(2, '0') + '/' + String(t.getDate()).padStart(2, '0'); };
-// the picture: the diagram without selection or ＋, under a band with the design name, the counts and the date
+// the picture: the diagram without selection or ＋, under a band with the problem as its title and the design name,
+// counts and date below it. The drawn diagram is measured, so nothing ends up outside the picture (CR1).
+function inkBox(svg) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden';
+  box.innerHTML = svg;
+  document.body.append(box);
+  try { const b = box.firstElementChild.getBBox(); return b.width ? b : null; } catch (e) { return null; } finally { box.remove(); }
+}
 function exportSvg(clear) {
-  const W = 1200, f = fishSvg(S.doc, W), BAND = 64, H = f.height + BAND - 16;
+  const f = fishSvg(S.doc, 1200), ink = inkBox(f.svg), PAD = 16;
+  const dx = ink ? Math.max(0, PAD - ink.x) : 0, W = Math.max(f.width, ink ? Math.ceil(ink.x + ink.width + dx + PAD) : 0);
   const all = S.doc.cats.flatMap(c => c.causes), roots = all.filter(x => x.status === 'root').length;
-  const sub = T(all.length + ' 個原因 · ' + roots + ' 個確認根因 · ', all.length + ' causes · ' + roots + ' root causes · ') + today();
+  const title = S.doc.problem ? wrap(S.doc.problem, W - 48, 18, true, 2) : [S.name || T('魚骨圖', 'Fishbone')];
+  const sub = [S.doc.problem && S.name, T(all.length + ' 個原因', all.length + ' causes'), T(roots + ' 個確認根因', roots + ' root causes'), today()].filter(Boolean).join(' · ');
+  const subY = 54 + (title.length - 1) * 24, BAND = subY + 10, H = f.height + BAND - 16;
   const inner = f.svg.slice(f.svg.indexOf('>') + 1, f.svg.lastIndexOf('</svg>'));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Microsoft JhengHei, sans-serif">`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Microsoft JhengHei, sans-serif" font-size="13">`
     + (clear ? '' : `<rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/>`)
-    + `<text x="24" y="34" font-size="18" font-weight="700" fill="#14202C">${esc(S.name || T('魚骨圖', 'Fishbone'))}</text><text x="24" y="54" font-size="12" fill="#5B6B7C">${esc(sub)}</text>`
-    + `<g transform="translate(0,${BAND - 16})">${inner}</g></svg>`;
+    + title.map((l, i) => `<text x="24" y="${34 + i * 24}" font-size="18" font-weight="700" fill="#14202C">${esc(l)}</text>`).join('')
+    + `<text x="24" y="${subY}" font-size="12" fill="#5B6B7C">${esc(sub)}</text>`
+    + `<g transform="translate(${dx},${BAND - 16})">${inner}</g></svg>`;
   return { svg, width: W, height: H };
 }
 async function toPng(svg, w, h, scale) {
@@ -388,15 +467,15 @@ let expTicket = 0, expUrl = null;
 function openExport() {
   if (!S.doc) return;
   const dlg = $('#exp'), p = expPrefs();
-  const radio = (name, v, label, on) => `<label><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}> ${label}</label>`;
-  dlg.innerHTML = `<div class="ex-head"><strong id="expTitle">${T('匯出與預覽', 'Export and preview')}</strong><button class="x" id="expX" type="button" aria-label="${T('關閉', 'Close')}">✕</button></div>
+  const fmt = (v, label, note) => `<label class="ex-fmt"><input type="radio" name="fmt" value="${v}"${p.format === v ? ' checked' : ''}><span><b>${label}</b><small>${note}</small></span></label>`;
+  const seg = (name, v, label, on) => `<label><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${label}</span></label>`;
+  dlg.innerHTML = `<div class="ex-head"><strong id="expTitle">${T('匯出與預覽', 'Export and preview')}</strong><button class="ex-x" id="expX" type="button" aria-label="${T('關閉', 'Close')}">✕</button></div>
     <div class="ex-main"><div class="ex-opts">
-      <fieldset><legend>${T('匯出格式', 'Format')}</legend>${radio('fmt', 'png', T('PNG 圖片', 'PNG picture'), p.format === 'png')}${radio('fmt', 'svg', T('SVG 向量圖', 'SVG vector'), p.format === 'svg')}${radio('fmt', 'csv', T('8D 表格（CSV）', '8D table (CSV)'), p.format === 'csv')}</fieldset>
-      <fieldset id="fsScale"><legend>${T('解析度', 'Resolution')}</legend>${[1, 2, 3].map(k => radio('scale', k, k + '×', +p.scale === k)).join('')}</fieldset>
-      <fieldset id="fsBg"><legend>${T('背景', 'Background')}</legend>${radio('bg', 'white', T('白色', 'White'), p.bg !== 'clear')}${radio('bg', 'clear', T('透明', 'Transparent'), p.bg === 'clear')}</fieldset>
-      <p class="ex-note" id="expNote"></p>
-    </div><div class="ex-prev"><div class="ex-prev-head"><span>${T('匯出預覽', 'Preview')}</span><span id="expSize"></span></div><div class="ex-prev-box"><img id="expImg" alt="${T('匯出預覽', 'Export preview')}" hidden><div id="expTable" hidden></div></div></div></div>
-    <div class="ex-foot"><span class="st" id="expStatus" role="status"></span><button class="btn line" id="expCancel" type="button">${T('取消', 'Cancel')}</button><button class="btn line" id="expCopy" type="button">${T('複製表格', 'Copy table')}</button><button class="btn pri" id="expGo" type="button"></button></div>`;
+      <fieldset><legend>${T('匯出格式', 'Format')}</legend>${fmt('png', T('PNG 圖片', 'PNG picture'), T('貼到簡報或 8D 報告', 'For slides or an 8D report'))}${fmt('svg', T('SVG 向量圖', 'SVG vector'), T('可放大、可再編輯', 'Scales without blur; editable'))}${fmt('csv', T('8D 表格（CSV）', '8D table (CSV)'), T('Excel 直接開啟；也可複製表格貼到 Word', 'Opens in Excel; or copy the table into Word'))}</fieldset>
+      <fieldset id="fsScale"><legend>${T('解析度', 'Resolution')}</legend><div class="ex-seg">${[1, 2, 3].map(k => seg('scale', k, k + '×', +p.scale === k)).join('')}</div></fieldset>
+      <fieldset id="fsBg"><legend>${T('背景', 'Background')}</legend><div class="ex-seg">${seg('bg', 'white', T('白色', 'White'), p.bg !== 'clear')}${seg('bg', 'clear', T('透明', 'Transparent'), p.bg === 'clear')}</div></fieldset>
+    </div><section class="ex-prev"><div class="ex-prev-head"><strong>${T('預覽', 'Preview')}</strong><span id="expSize"></span></div><div class="ex-prev-box"><img id="expImg" alt="${T('匯出預覽', 'Export preview')}" hidden><div id="expTable" hidden></div></div></section></div>
+    <div class="ex-foot"><div class="ex-note"><span id="expStatus" role="status"></span><span id="expNote"></span></div><button class="ex-btn" id="expCancel" type="button">${T('取消', 'Cancel')}</button><button class="ex-btn" id="expCopy" type="button">${T('複製表格', 'Copy table')}</button><button class="ex-btn is-primary" id="expGo" type="button"></button></div>`;
   const val = n => dlg.querySelector(`input[name="${n}"]:checked`)?.value;
   const opts = () => ({ format: val('fmt'), scale: +val('scale') || 2, bg: val('bg') || 'white' });
   const refresh = async () => {
@@ -405,7 +484,7 @@ function openExport() {
     $('#fsScale').hidden = o.format !== 'png'; $('#fsBg').hidden = !pic;
     $('#expCopy').hidden = pic;
     $('#expGo').textContent = T('下載 ', 'Download ') + o.format.toUpperCase();
-    $('#expNote').textContent = pic ? T('圖面不含選取框與 ＋；上方加上設計名稱、原因數與日期。', 'The picture has no selection or ＋; the design name, counts and date are on top.')
+    $('#expNote').textContent = pic ? T('圖面不含選取框與 ＋；標題是問題敘述，下方是設計名稱、原因數與日期。', 'The picture has no selection or ＋; the problem is the title, with the design name, counts and date below it.')
       : T('每個原因一列：分類、原因、判定、子原因／證據；第一行是問題。Excel 可直接開啟；「複製表格」可貼到 Word 或 Excel。', 'One row per cause: category, cause, finding, sub-causes / evidence; the first line is the problem. Opens in Excel; Copy table pastes into Word or Excel.');
     expStatus('');
     if (expUrl) { URL.revokeObjectURL(expUrl); expUrl = null; }
@@ -443,7 +522,6 @@ function save(blob, name) {
   if (host?.download) { host.download(blob, name); return; }
   const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500);
 }
-$('#export').addEventListener('click', openExport);
 
 /* ---------- loading ---------- */
 // a design is (re)loaded only when another design is opened or a file replaces it, so its undo starts over
@@ -466,7 +544,7 @@ new ResizeObserver(() => renderCanvas()).observe(document.getElementById('canvas
 window.afFishApi = {
   load: (id, doc, name) => load(id, doc, name), reload: boot,
   svg: W => fishSvg(S.doc, W || 1200),
-  state: () => ({ id: S.id, doc: JSON.parse(JSON.stringify(S.doc)), sel: S.sel, undo: S.past.length, redo: S.future.length }),
+  state: () => ({ id: S.id, name: S.name, doc: JSON.parse(JSON.stringify(S.doc)), sel: S.sel, undo: S.past.length, redo: S.future.length }),
   select: sel => { S.sel = sel; fixSel(); renderCanvas(); renderSide(); },
   openExport, exportSvg: clear => exportSvg(!!clear), csv: csvText, tableTsv, copyTable,
 };

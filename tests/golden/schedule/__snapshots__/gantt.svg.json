@@ -1,13 +1,13 @@
 {
   "width": 959,
-  "height": 366,
+  "height": 398,
   "elements": [
     {
       "depth": 0,
       "tag": "svg",
       "width": "959",
-      "height": "366",
-      "viewBox": "0 0 959 366"
+      "height": "398",
+      "viewBox": "0 0 959 398"
     },
     {
       "depth": 1,
@@ -41,7 +41,7 @@
       "x": "0",
       "y": "0",
       "width": "959",
-      "height": "366",
+      "height": "398",
       "fill": "#fff"
     },
     {
@@ -1077,6 +1077,103 @@
       "x2": "224",
       "y2": "342",
       "stroke": "#DCE3EC"
+    },
+    {
+      "depth": 1,
+      "tag": "g",
+      "transform": "translate(0,342)"
+    },
+    {
+      "depth": 2,
+      "tag": "g",
+      "transform": "translate(0,22)"
+    },
+    {
+      "depth": 3,
+      "tag": "rect",
+      "x": "24",
+      "y": "-5",
+      "rx": "2",
+      "width": "16",
+      "height": "10",
+      "fill": "#2000000E62"
+    },
+    {
+      "depth": 3,
+      "tag": "text",
+      "text": "已完成",
+      "x": "46",
+      "y": "4",
+      "fill": "#33414F",
+      "font-size": "12"
+    },
+    {
+      "depth": 2,
+      "tag": "g",
+      "transform": "translate(0,22)"
+    },
+    {
+      "depth": 3,
+      "tag": "rect",
+      "x": "100",
+      "y": "-5",
+      "rx": "2",
+      "width": "16",
+      "height": "10",
+      "fill": "#2B5C8A"
+    },
+    {
+      "depth": 3,
+      "tag": "text",
+      "text": "進行中",
+      "x": "122",
+      "y": "4",
+      "fill": "#33414F",
+      "font-size": "12"
+    },
+    {
+      "depth": 2,
+      "tag": "g",
+      "transform": "translate(0,22)"
+    },
+    {
+      "depth": 3,
+      "tag": "rect",
+      "x": "176",
+      "y": "-5",
+      "rx": "2",
+      "width": "16",
+      "height": "10",
+      "fill": "#5F6C77"
+    },
+    {
+      "depth": 3,
+      "tag": "text",
+      "text": "未開始",
+      "x": "198",
+      "y": "4",
+      "fill": "#33414F",
+      "font-size": "12"
+    },
+    {
+      "depth": 2,
+      "tag": "g",
+      "transform": "translate(0,22)"
+    },
+    {
+      "depth": 3,
+      "tag": "path",
+      "d": "M260 -6L266 0L260 6L254 0Z",
+      "fill": "#9A6A26"
+    },
+    {
+      "depth": 3,
+      "tag": "text",
+      "text": "里程碑／期限",
+      "x": "274",
+      "y": "4",
+      "fill": "#33414F",
+      "font-size": "12"
     }
   ]
 }
