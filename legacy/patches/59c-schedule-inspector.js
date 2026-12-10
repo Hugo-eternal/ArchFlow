@@ -46,7 +46,7 @@ function sdArrange() {
 }
 {
   const css = document.createElement('style');
-  css.textContent = `#inspector.af2-task-insp .af16-task .af15-row{grid-template-columns:minmax(0,1fr);gap:6px}
+  css.textContent = `#inspector.af2-task-insp .af15-row{grid-template-columns:minmax(0,1fr);gap:6px}
 #inspector.af2-task-insp .af2-dur{grid-template-columns:72px auto!important;justify-content:start;row-gap:6px!important}
 #inspector.af2-task-insp .af2-dur>.v2f-tlab{grid-column:1/-1;font:500 12px var(--af-ui);color:var(--af-muted)}
 #inspector.af2-task-insp .af2-dur input{width:72px!important}
