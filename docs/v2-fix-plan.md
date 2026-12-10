@@ -316,7 +316,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
 - **2026-12-10 SD9 匯出修正**：開始 KD1 時發現時程匯出（`afScheduleSvg`，L754）另外畫卡片，仍是兩列日期，SD9 卡片變矮後第二列會超出卡片；改為與畫面相同的一行（兩份），golden schedule 有意更新（只有日期文字）。PR #17 尚未合併，修正會一起進去。
-- **2026-12-10 獨立時間點提案**（使用者：時程有時由獨立時間點組成）：提案頁 `docs/demo/schedule-key-dates.html`；使用者回答四個問題（預設五類、只提醒、保留原日期、重複先不做），排成 KD1–KD5。**下一步**：等使用者說開始，從 KD1 做起。
+- **2026-12-10 獨立時間點提案**（使用者：時程有時由獨立時間點組成）：提案頁 `docs/demo/schedule-key-dates.html`；使用者回答四個問題（預設五類、只提醒、保留原日期、重複先不做），排成 KD1–KD5。**KD1 完成**（快速檢查 patches、locales、pack；E2E schedule-key-dates（新增，重複 3 次）、schedule-*、export 相關、autosave、designs-*、patch-anchors、shortcut-sheet 共 58 項；unit＋golden 全部，既有黃金檔未變；另修 golden fishbone 負載下的讀取時機）。**下一步**：完整驗證後推送；之後 KD2（畫面上新增與編輯）。
 - **2026-12-10 發佈 V2.17.2**（使用者要求）：AF_VERSION V2.17.2，CHANGELOG 版本節，含 SD4–SD9。完整驗證通過於版本 commit（unit＋golden 424、E2E 176）。發佈 PR [Hugo-eternal/ArchFlow#17](https://github.com/Hugo-eternal/ArchFlow/pull/17)（v2-fix → release）待使用者合併。**下一步**：等使用者合併 PR #17；之後可再重評或處理重評範圍外的 P2／P3。
 - **2026-12-10 發佈 V2.17.1**（使用者要求）：AF_VERSION V2.17.1，CHANGELOG 版本節，含 CR1–CR4、SD1–SD3 與 context-menu 測試修正。完整驗證通過於版本 commit（unit＋golden 424、E2E 171）。發佈 PR [Hugo-eternal/ArchFlow#16](https://github.com/Hugo-eternal/ArchFlow/pull/16)（v2-fix → release）已由使用者合併（2026-12-10，`release` 為 8860a1f）。
 - **2026-12-10 P2 排成 SD4–SD6**（使用者「處理 P2 項目」）。**SD4 完成**（快速檢查 patches、locales、pack；E2E schedule-inspector（新增 SD4）、schedule-*、patch-anchors、shortcut-sheet、tips-*、start-* 共 49 項；golden 全部、unit schedule 相關、smoke）。**SD5 完成**（快速檢查 patches、locales、pack；E2E schedule-explorer（新增 2 個，重複 8 次全過）、讀到任務清單的 spec 與 schedule-*、patch-anchors 共 38 項；golden 全部；unit schedule 相關、smoke）。**SD6 完成**（快速檢查 patches、locales、pack；E2E schedule-details（新增）、schedule-*、tips-*、start-*、patch-anchors、keyboard-canvas、narrow-window 共 53 項；golden 全部（gantt 有意更新：今天線顏色）；unit schedule、render、smoke 相關）。**完整驗證通過**（unit＋golden 424、E2E 175）並推送 `v2-fix`（未發版）。時程設計評審的 P1、P2 全部完成（SD1–SD6）。
@@ -815,7 +815,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### 獨立時間點：關鍵日期與事件時程（使用者 2026-12-10：「時程表有時候不是連續，而是獨立時間點組成」；提案 `docs/demo/schedule-key-dates.html`，可直接用瀏覽器開）
 現況：沒有前置任務的任務各成一條工作流（排版 L685 每個根另開一列），N 個獨立日期＝N 列。使用者決定：預設類別「客戶、法規、出貨、內部審查、展覽」（可自訂）；任務越過 Gate **只提醒**（不阻擋拖曳）；延期**保留原日期**（空心 ◆＋箭頭）；**重複事件先不做**。資料放設計的 `keyDates`／`keyDateCats`，不進 `nodes`，舊檔與排版、黃金檔不受影響。順序：KD1→KD3（第一階段），KD4（第二階段），KD5（第三階段）。
-- [ ] KD1 關鍵日期資料與圖層：`keyDates`（id、title、date、cat、status、was、scope）與 `keyDateCats` 存檔／開檔／複製設計保留；時間軸與甘特畫貫穿的虛線（銅色標記，標籤在頂端錯開、不佔列）；甘特最上方一列「關鍵日期」；匯出帶標記與類別圖例
+- [x] KD1 關鍵日期資料與圖層：`keyDates`（id、title、date、cat、status、was、scope）與 `keyDateCats` 存檔／開檔／複製設計保留；時間軸與甘特畫貫穿的虛線（銅色標記，標籤在頂端錯開、不佔列）；甘特最上方一列「關鍵日期」；匯出帶標記與類別圖例。**實作**：新補丁 `59f-schedule-key-dates.js`（@patch KD1）：資料在 `model.keyDates`／`keyDateCats`（隨設計存檔、復原、複製；開檔由 `afValidatePost` 嚴格清理，日期用 `scheduleDay`）；時間軸位置依任務開始日與軸上點內插、兩端外推；標籤最多兩列錯開；`#edges` 重畫時由觀察器補回。甘特（57）：關鍵日期併入刻度範圍與收折、最上方一列與貫穿虛線；匯出（59b）圖例列出用到的類別。時程匯出（引擎 L754，兩份）明確加入群組與類別圖例並擴大圖框。`window.afKeyDates`（list／cats／add／update／remove／svg／bounds）給 KD2 與測試；畫面上新增與編輯是 KD2
 - [ ] KD2 關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在時間刻度雙擊新增；拖曳 ◆ 改日期（吸附整天、即時提示、一次一個復原步驟）；專屬屬性面板（名稱、日期 ±1 天、類別色塊、狀態、範圍：整張時程／一條工作流）；圖例點類別切換顯示
 - [ ] KD3 關鍵日期與任務的關係：任務越過「整張時程」範圍的 Gate 時 Gate 標籤紅框、任務列入「需注意」（重用 issues()，只提醒）；總覽「里程碑」清單一併列出關鍵日期（剩 N 天）；左欄清單加「關鍵日期」組
 - [ ] KD4 事件時程檢視：依類別分泳道、標籤上下錯開、靠太近合併「+N」（滑過展開）、已過完成淡化／已過未完成標紅／14 天內加粗、圖｜清單切換、CSV 匯出；起始畫面範本「事件時程」（出貨與送件日程）
