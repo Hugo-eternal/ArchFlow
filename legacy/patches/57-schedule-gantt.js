@@ -75,7 +75,10 @@ function gtChart(opts = {}) {
   if (opts.lock) { a = opts.lock.a; b = Math.max(b, opts.lock.b); }   // GT3: the scale holds still under a drag
   // GT7: empty periods folded into a narrow break (57b); a drag keeps the folds it started with
   const folds = opts.lock ? opts.lock.folds || [] : gtFolds(spans, !opts.fit || (today >= a && today <= b) ? today : null, a, b, opts.fold);
-  const map = gtMap(a, b, dw, folds), X = map.X, W = map.W, rowY = {};
+  let map = gtMap(a, b, dw, folds);
+  // CR3: on screen the grid runs to the right edge (more days after the last task; the folds stay as they are)
+  if (opts.minW && map.W + dw <= opts.minW && !opts.lock) { b += Math.floor((opts.minW - map.W) / dw); map = gtMap(a, b, dw, folds); }   // never past it: no sideways scrolling
+  const X = map.X, W = map.W, rowY = {};
   let y = 0; const layout = [];
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
   const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0, colorOf = new Map(groups.map(g => [g.lane, g.color]));
@@ -177,27 +180,30 @@ function gtDraw() {
   if (!box) return;
   const on = gtActive();
   if (on) document.documentElement.dataset.afGantt = '1'; else delete document.documentElement.dataset.afGantt;
+  gtLongMode(on);   // CR3 (57d): left panel and the timeline underneath
   gtSeg();
   if (!on) return;
-  const NAMES = (box.clientWidth || 900) < 760 ? 150 : 200;
+  const NAMES = gtNamesW(box);
   // GT8: a task selected inside a folded branch opens that branch
   const st = window.afGanttSettings?.(), selN = selection?.type === 'node' ? model.nodes.find(n => n.id === selection.id) : null;
   if (selN && selN.graphLane && st?.collapsed.includes(selN.graphLane)) { gtToggleLane(selN.graphLane); return; }
-  const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, lock: GT.lock });
+  const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, minW: (box.clientWidth || 900) - NAMES - 2, lock: GT.lock });
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   const names = c.layout.map(r => r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
-    <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'Day')], ['week', tr('週', 'Week')], ['month', tr('月', 'Month')], ['quarter', tr('季', 'Qtr')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}">${t}</button>`).join('')}</div></div>
+    <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'Day')], ['week', tr('週', 'Week')], ['month', tr('月', 'Month')], ['quarter', tr('季', 'Qtr')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
     <div class="v2f-gt-head"><svg width="${c.W}" height="${c.HH}">${c.head}</svg></div>
     <div class="v2f-gt-names">${names}</div>
     <div class="v2f-gt-body"><svg width="${c.W}" height="${c.H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${c.defs}</defs>${c.body}</svg></div></div>`;
   if (keep) [box.scrollLeft, box.scrollTop] = keep;
   else { box.dataset.drawn = '1'; box.scrollLeft = 0; }
   GT.geo = { a: c.a, b: c.b, dw: c.dw, X: c.X, inv: c.inv, folds: c.folds };
+  gtLongAfter(box, c);   // CR3 (57d): marks for bars outside the view, the empty-state card
 }
+const gtNamesW = box => (box.clientWidth || 900) < 760 ? 150 : 200;   // the task-name column
 function gtBox() {
   const view = document.getElementById('view');
   if (!view) return null;
@@ -259,7 +265,7 @@ function gtSetView(v) {
   css.textContent = `.af2-cmdbar .v2f-viewseg[hidden],.v2f-gantt{display:none!important}
 .af2-cmdbar .v2f-viewseg{margin:0 6px;flex:none}
 html[data-af-gantt] #view>.v2f-gantt{display:block!important;position:absolute;inset:0;z-index:6;overflow:auto;background:#fff;font-size:13px;color:#14202C}
-html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cmd="fit"],[data-cmd="text"],.v2f-datescale),html[data-af-gantt] #view>.zoomtools,html[data-af-gantt] #af2-layer .af2-selbar{display:none!important}
+html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cmd="text"],.v2f-datescale),html[data-af-gantt] #view>.zoomtools,html[data-af-gantt] #af2-layer .af2-selbar{display:none!important}
 .v2f-gt-grid{display:grid;min-width:100%;width:max-content}
 .v2f-gt-corner{position:sticky;top:0;left:0;z-index:3;background:#fff;border-right:1px solid #DCE3EC;border-bottom:1px solid #DCE3EC;display:flex;align-items:center;padding:0 10px}
 .v2f-gt-head{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #DCE3EC}
