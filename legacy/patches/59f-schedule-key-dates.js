@@ -43,9 +43,12 @@ afValidatePost[afValidatePost.length] = function keyDatesStep(c, raw) {
   return c;
 };
 const kdList = () => (typeof isSchedule === 'function' && isSchedule() && Array.isArray(model.keyDates) ? model.keyDates.filter(k => kdOk(k.date)) : []);
+// categories switched off on screen (KD3 overview chips): drawn nowhere, kept in the file
+const KD_HIDDEN = new Set();
+const kdShown = () => kdList().filter(k => !KD_HIDDEN.has(kdCat(k).id));
 const kdCats = () => (Array.isArray(model.keyDateCats) && model.keyDateCats.length ? model.keyDateCats : KD_DEFAULT());
 const kdCat = k => kdCats().find(c => c.id === k.cat) || kdCats()[0];
-const kdSpans = () => kdList().map(k => { const d = gtDay(k.date); return [d, d]; });
+const kdSpans = () => kdShown().map(k => { const d = gtDay(k.date); return [d, d]; });
 const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
 // the timeline's x for a day: between the tasks' start dates and their points on the axis, extended at the ends
 function kdTimelineX() {
@@ -64,7 +67,7 @@ function kdTimelineX() {
 }
 // the timeline group: lines, ◆ and names (two rows); with `legend`, the categories under the cards (export)
 function kdTimelineSvg(legend = false) {
-  const ks = kdList(), xOf = ks.length && model.nodes.length ? kdTimelineX() : null;
+  const ks = kdShown(), xOf = ks.length && model.nodes.length ? kdTimelineX() : null;
   if (!xOf) return null;
   // from above the cards down past the lowest card or axis line (a lower branch runs its line under its cards)
   const top = Math.min(...model.nodes.map(n => n.y)), bot = Math.max(...model.nodes.map(n => Math.max(n.y + (n.h || 0), Number.isFinite(n.axisY) ? n.axisY + 14 : 0)));
@@ -77,6 +80,7 @@ function kdTimelineSvg(legend = false) {
     const ly = top - 24 - row * 16, dy = top - 11, op = it.k.status === 'done' ? ' opacity="0.5"' : '', col = gtEsc(it.c.color);
     s += `<g class="v2f-kd-item" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(it.t + ' · ' + it.k.date.replace(/-/g, '/') + ' · ' + it.c.name)}</title>`
       + `<line x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`
+      + (legend ? '' : `<line class="v2f-kd-hit" x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="#ffffff" stroke-opacity="0" stroke-width="12"/>`)   // KD2: a wider target to press, on screen only
       + `<path d="M${it.x} ${dy - 7}L${it.x + 7} ${dy}L${it.x} ${dy + 7}L${it.x - 7} ${dy}Z" fill="${col}" stroke="#ffffff" stroke-width="1.5"/>`
       + `<text x="${it.x}" y="${ly}" text-anchor="middle" font-size="12" font-weight="600" fill="#14202C" stroke="#ffffff" stroke-width="4" paint-order="stroke">${gtEsc(it.t)}</text></g>`;
   }
@@ -100,7 +104,7 @@ const kdSig = () => JSON.stringify(model.keyDates || []) + JSON.stringify(model.
 function kdEnsure() {
   const e = document.getElementById('edges');
   if (!e) return;
-  const has = e.querySelector(':scope > g.v2f-kd'), sig = kdList().length ? kdSig() : '';
+  const has = e.querySelector(':scope > g.v2f-kd'), sig = kdShown().length ? kdSig() + [...KD_HIDDEN].join() : '';
   if (!sig) { has?.remove(); return; }
   if (has && has.dataset.sig === sig && e.lastElementChild === has) return;
   has?.remove();
@@ -117,7 +121,7 @@ function kdEnsure() {
 // Gantt (57): the top row and the lines
 const KD_ROW = 30;
 function gtKdBody(rowY, X, dw, H, W) {
-  const ks = kdList();
+  const ks = kdShown();
   if (!ks.length) return '';
   const items = ks.map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
   let s = `<rect x="0" y="${rowY}" width="${W}" height="${KD_ROW}" fill="#F7F4EE"/>`;

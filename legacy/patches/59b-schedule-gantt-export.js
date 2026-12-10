@@ -28,7 +28,7 @@ function gtxLegend(c, x0, x1) {
   if (c.used.bad) items.push({ t: tr('日期衝突', 'Date conflict'), m: x => `<rect x="${x + 1}" y="-5" width="14" height="10" rx="2" fill="none" stroke="${GT_COL.bad}" stroke-width="2"/>` });
   if (c.used.late) items.push({ t: tr('逾期', 'Overdue'), m: x => `<rect x="${x + 1}" y="-5" width="14" height="10" rx="2" fill="none" stroke="${GT_COL.late}" stroke-width="2"/>` });
   // KD1: the key-date categories in use
-  if (c.used.kd) for (const cat of [...new Map(kdList().map(k => [kdCat(k).id, kdCat(k)])).values()]) items.push({ t: tr('關鍵日期 · ', 'Key date · ') + cat.name, m: x => `<path d="M${x + 8} -6L${x + 14} 0L${x + 8} 6L${x + 2} 0Z" fill="${gtEsc(cat.color)}"/>` });
+  if (c.used.kd) for (const cat of [...new Map(kdShown().map(k => [kdCat(k).id, kdCat(k)])).values()]) items.push({ t: tr('關鍵日期 · ', 'Key date · ') + cat.name, m: x => `<path d="M${x + 8} -6L${x + 14} 0L${x + 8} 6L${x + 2} 0Z" fill="${gtEsc(cat.color)}"/>` });
   for (const r of c.layout) if (r.g?.color) items.push({ t: r.g.name, m: x => `<rect x="${x}" y="-5" width="16" height="10" rx="2" fill="#E3E8EF"/><rect x="${x}" y="-5" width="4" height="10" rx="1" fill="${gtEsc(r.g.color)}"/>` });
   if (!items.length) return { svg: '', h: 0 };
   let x = x0, y = 22, svg = '';

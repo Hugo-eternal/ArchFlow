@@ -90,7 +90,7 @@ function gtChart(opts = {}) {
   let y = 0; const layout = [];
   // GT8: a folded branch is its header and one summary row; its tasks' arrows end on that row
   const shut = new Set((opts.collapsed || []).filter(l => l > 0)), laneOf = n => n.graphLane || 0, colorOf = new Map(groups.map(g => [g.lane, g.color]));
-  const used = { status: new Set(), mile: false, bad: false, late: false, kd: kdList().length > 0 };   // CR2: what the export legend lists
+  const used = { status: new Set(), mile: false, bad: false, late: false, kd: kdShown().length > 0 };   // CR2: what the export legend lists
   if (used.kd) { layout.push({ kd: true, y }); y += KD_ROW; }   // KD1: the key-date row on top
   for (const g of groups) {
     const closed = shut.has(g.lane);
