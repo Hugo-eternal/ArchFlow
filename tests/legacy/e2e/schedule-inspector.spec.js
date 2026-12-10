@@ -49,3 +49,30 @@ test('SD1: the task properties in a useful order, labels on top, one segment sty
   await expect(insp.getByLabel('任務名稱')).toBeInViewport();
   expect(errors).toEqual([]);
 });
+
+// SD4 (時程設計評審 P2): one way in for each action. 接續任務／新增分支 are on the toolbar and the selection bar, no longer
+// in the panel; 「新增起點」 in the overview starts another work stream, so it says so and sits in the overview card.
+test('SD4: no second 接續任務／新增分支 in the panel; 新增獨立工作流 in the overview card adds a separate stream', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { app, errors } = await openIndex(page);
+  await app.getByRole('radio', { name: /^專案時程設計/ }).click();
+  await app.getByRole('radio', { name: /產品開發流程/ }).click();
+  await app.getByRole('button', { name: '建立專案' }).click();
+  const f = engine(page), insp = app.locator('#inspector');
+  const add = insp.locator('.af16-overview').getByRole('button', { name: '＋ 新增獨立工作流' });
+  await expect(add).toBeVisible();
+  await expect(insp.getByRole('button', { name: '新增起點' })).toHaveCount(0);
+  const before = await f.evaluate(() => ({ n: model.nodes.length, lanes: new Set(model.nodes.map(n => n.graphLane || 0)).size }));
+  await add.click();
+  await expect.poll(() => f.evaluate(() => model.nodes.length)).toBe(before.n + 1);
+  expect(await f.evaluate(() => new Set(model.nodes.map(n => n.graphLane || 0)).size)).toBe(before.lanes + 1);
+  // a task: the toolbar has 接續任務, the panel does not repeat it
+  await f.evaluate(() => select({ type: 'node', id: model.nodes[1].id }));
+  await expect(insp).toHaveClass(/af2-task-insp/);
+  await expect(app.locator('.af2-cmdbar [data-cmd="add"]')).toHaveText('接續任務');
+  await expect(insp.getByRole('button', { name: '接續任務' })).toHaveCount(0);
+  await expect(insp.getByRole('button', { name: '新增分支' })).toHaveCount(0);
+  await expect(insp.locator('.is-links .af2-tacts')).toBeHidden();               // the empty action row takes no room
+  await expect(insp.getByLabel('前置任務').locator('option').first()).toHaveText('無（獨立工作流的起點）');
+  expect(errors).toEqual([]);
+});
