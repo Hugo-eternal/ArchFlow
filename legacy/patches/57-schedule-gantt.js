@@ -163,7 +163,8 @@ function gtChart(opts = {}) {
       continue;
     }
     const st = GT_COL[n.afStatus] ? n.afStatus : 'none', light = st === 'todo' || st === 'none', x = X(sp[0]), w = (sp[1] - sp[0] + 1) * dw, days = sp[1] - sp[0] + 1;
-    const label = tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46;
+    // SD7: a milestone reads as its date (◆ at the end of the bar), not as a duration
+    const label = n.afMilestone ? gtMD(sp[1]) : tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46 && !n.afMilestone;
     used.status.add(st); if (n.afMilestone) used.mile = true;
     g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x}" y="${cy - 10}" width="${w}" height="20" rx="4" fill="${GT_COL[st]}" fill-opacity="${light ? 0.32 : 1}" stroke="${isSel ? GT_COL.sel : out || 'none'}" stroke-width="${isSel || out ? 2.5 : 0}"/>`
       + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${gtEsc(colorOf.get(n.graphLane) || GT_LANE)}"/>` : '')

@@ -26,7 +26,7 @@ test('SD1: the task properties in a useful order, labels on top, one segment sty
   const status = insp.getByRole('group', { name: '任務狀態' });
   await expect(status).toBeInViewport();
   // labels on top of their controls
-  for (const [label, ctrl] of [['狀態', status], ['類型', insp.getByRole('group', { name: '任務類型' })]]) {
+  for (const [label, ctrl] of [['狀態', status]]) {   // (SD7 removed the 類型 segment)
     const l = await insp.locator('.af15-row-label', { hasText: new RegExp('^' + label + '$') }).boundingBox(), c = await ctrl.boundingBox();
     expect(l.y + l.height, label).toBeLessThanOrEqual(c.y + 1);
   }

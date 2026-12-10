@@ -62,7 +62,13 @@ describe('project contents list (N1)', () => {
       await app.createProject('schedule');
       const t = await app.eval(() => [...document.querySelectorAll('#nodeList .schedule-navitem')].map(e => ({ h: e.getBoundingClientRect().height, date: e.querySelector('.schedule-navdate')?.textContent, tip: e.querySelector('.schedule-navdate')?.title })));
       expect(t.length).toBeGreaterThan(0);
-      for (const x of t) { expect(x.h).toBeLessThanOrEqual(52); expect(x.date).toMatch(/^\d{4}\/\d{2}\/\d{2} → \d{4}\/\d{2}\/\d{2}$/); expect(x.tip).toMatch(/^開始 .+ · 結束 /); }
+      for (const x of t) {
+        expect(x.h).toBeLessThanOrEqual(52);
+        // SD7: a milestone reads as ◆ and its end date; other tasks show both dates, labelled in the tooltip
+        if (x.date.startsWith('◆')) { expect(x.date).toMatch(/^◆ \d{4}\/\d{2}\/\d{2}$/); continue; }
+        expect(x.date).toMatch(/^\d{4}\/\d{2}\/\d{2} → \d{4}\/\d{2}\/\d{2}$/); expect(x.tip).toMatch(/^開始 .+ · 結束 /);
+      }
+      expect(t.some(x => x.date.startsWith('◆'))).toBe(true);
       expect(app.errors).toEqual([]);
     } finally { await app.close(); }
   });
