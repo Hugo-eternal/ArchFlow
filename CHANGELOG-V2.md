@@ -20,6 +20,8 @@
 
 - **VS15 小工具視窗的無名按鈕與低對比**：Gamma Tuner 的「複製」按鈕在載入數據前是空按鈕（螢幕閱讀器念不出名稱），現在一開啟就依目前格式顯示文字（停用狀態）；Pattern Generator 分組標題後的數量由 #8193A6（3.2:1）改為 muted-ink #5F6C77。EDID Generator 的 srcdoc 修正機制擴充為依視窗標題套用（`55-edid-hex-import.js` 的 `TOOL_FRAME_FIX`）；新補丁 `82e-tool-contrast.js`；新 E2E `tool-windows`。
 
+- **VS16 魚骨圖畫布的鍵盤焦點看得見**：用 Tab 移到魚骨圖畫布時原本沒有任何焦點外框（畫布樣式 `outline:none` 蓋掉了頁面的焦點樣式）；現在畫布內緣顯示 2 px 主色外框，與其他控制項一致（只在鍵盤聚焦時出現）。`legacy/tools/fishbone.html`；`fishbone-edit` E2E 加測。鍵盤焦點稽核其餘約 230 個元素都有可見焦點。
+
 ### 驗證工具（不影響 App 行為）
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。
 - **VS2（單元測試共用 App）**：7 個單元測試檔內預設語系的 describe 共用一個頁面（少 15 次開頁）；`frames` 單檔 38 s → 24 s。vendor 兩組會互相影響，維持各自開頁。

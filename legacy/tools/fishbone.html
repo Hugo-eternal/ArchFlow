@@ -30,6 +30,8 @@ main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .bar select{font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
 .canvas{overflow:auto;background-color:var(--bg);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px;outline:none}
+/* VS16: the canvas takes keyboard focus (arrow keys, Delete…); `outline:none` above hid the page's focus ring, so it is drawn inside the scroll area */
+.canvas:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
 .canvas svg{display:block}
 .canvas .hit{fill:transparent;cursor:pointer}
 .canvas .hit:hover{fill:rgba(30,74,115,.08)}
