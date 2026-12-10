@@ -1,6 +1,7 @@
-// KD7 (使用者 2026-12-10, 做法 C): key dates a few days apart in the Gantt chart. Each goes on the first of two levels
-// where it fits; a name in the way is shortened; when nothing fits, the dates form a group named after its last date
-// with a 「+N」 chip. No name is dropped without a trace, and every ◆ stays on its own date. The export draws the same.
+// KD7 (使用者 2026-12-10, 做法 C, then 三層、最多 5 個字): key dates a few days apart in the Gantt chart. A name shows at
+// most five characters (letters count half) and 「…」; each date goes on the first of three levels where it fits; when
+// none does, the dates form a group named after its last date with a 「+N」 chip. No name is dropped without a trace,
+// and every ◆ stays on its own date. The export draws the same.
 import { test, expect } from '@playwright/test';
 import { openIndex, engine } from './helpers.js';
 
@@ -21,14 +22,17 @@ async function gantt(page, dates) {
 const labels = g => g.locator('.v2f-gt-kdlab:not(.v2f-gt-kdmore)').evaluateAll(l => l.map(e => ({ kd: e.dataset.kd, text: e.querySelector('text').textContent, x: +e.querySelector('text').getAttribute('x'), y: +e.querySelector('text').getAttribute('y') })));
 const marks = g => g.locator('g.v2f-gt-kd').evaluateAll(l => Object.fromEntries(l.map(e => { const d = e.querySelector('path:last-of-type').getAttribute('d').match(/^M([\d.]+) ([\d.]+)/); return [e.dataset.kd, { x: +d[1], y: +d[2] + 7 }]; })));
 
-test('KD7: two dates two days apart: both names in full on two levels; the row grows only then', async ({ page }) => {
-  const { errors, g, ids } = await gantt(page, [['新關鍵日期', '2026-12-09', 'customer'], ['正式驗證送樣', '2026-12-11', 'verify']]);
+test('KD7: dates a day or two apart: names of at most five characters on up to three levels; the row grows only then', async ({ page }) => {
+  const { errors, g, ids } = await gantt(page, [['新關鍵日期', '2026-12-09', 'customer'], ['正式驗證送樣', '2026-12-11', 'verify'], ['客戶 Gate 2', '2026-12-12', 'customer']]);
   const ls = await labels(g), ms = await marks(g);
-  expect(ls.map(l => l.text)).toEqual(['新關鍵日期', '正式驗證送樣']);
-  expect(ls[1].y - ls[0].y).toBe(22);                                   // the second level
+  expect(ls.map(l => l.text)).toEqual(['新關鍵日期', '正式驗證送…', '客戶 Gate…']);   // five characters; a letter or space counts half
+  await expect(g.locator(`.v2f-gt-kdlab[data-kd="${ids[1]}"] title`)).toContainText('正式驗證送樣');
+  expect([ls[1].y - ls[0].y, ls[2].y - ls[0].y]).toEqual([22, 44]);     // the second and third levels
   for (const l of ls) { expect(l.x - ms[l.kd].x).toBe(11); expect(Math.abs(l.y - 4 - ms[l.kd].y)).toBeLessThan(1); }   // right after its own ◆
+  await expect(g.locator('.v2f-gt-names .grp.kd')).toHaveCSS('height', '74px');
+  // fewer dates, fewer levels
+  await engine(page).evaluate(id => window.afKeyDates.remove(id), ids[2]);
   await expect(g.locator('.v2f-gt-names .grp.kd')).toHaveCSS('height', '52px');
-  // one of them hidden: back to one level
   await engine(page).evaluate(id => window.afKeyDates.remove(id), ids[1]);
   await expect(g.locator('.v2f-gt-names .grp.kd')).toHaveCSS('height', '30px');
   expect(errors).toEqual([]);

@@ -142,42 +142,41 @@ function kdEnsure() {
   new MutationObserver(ms => { if (ms.every(ours)) return; queue(); }).observe(document.body, { childList: true, subtree: true });
   queue();
 }
-// Gantt (57): the top row and the lines. KD7 (使用者 2026-12-10, 做法 C): dates a few days apart used to hide the
-// earlier name (it was drawn only with room before the next marker). Now each date goes on the first of two levels
-// where its ◆ clears the name before it; with no such level, the name in the way is shortened (to no less than about
-// four characters; to one when the date is not right next to a group) to make room; failing that, the date joins
-// the nearest group: every ◆ stays on its own date, the group is named after its last date, right after that ◆, and a
+// Gantt (57): the top row and the lines. KD7 (使用者 2026-12-10, 做法 C; then 三層、最多 5 個字): dates a few days
+// apart used to hide the earlier name (it was drawn only with room before the next marker). A name shows at most five
+// characters (a letter, digit or space counts as half: 「客戶 Gate…」), the rest as 「…」 with the full name in the
+// tooltip. Each date goes on the first of three levels where its ◆ clears the name before it; with none, it joins the
+// nearest group: every ◆ stays on its own date, the group is named after its last date, right after that ◆, and a
 // 「+N」 chip stands for the others (its tooltip lists them, pressing it selects the earliest; the list on the left
-// lists them all). The row is one level tall unless the second is used. The export draws the same plan (59b).
-const KD_ROW = 30, KD_LEVEL = 22, KD_MIN_LABEL = 52, KD_NEAR = 30;
+// lists them all). The row is as many levels tall as are used. The export draws the same plan (59b).
+const KD_ROW = 30, KD_LEVEL = 22, KD_LEVELS = 3, KD_NAME = 5;
 const kdChipW = n => kdMeasure('+' + n) + 14;
-// shorten with the same measure the plan used (gtxFit estimates, and cut names that fitted)
+// at most five characters wide: CJK and other full-width characters count 1, the rest 0.5
+function kdShortName(t) {
+  let w = 0, out = '';
+  for (const ch of t) { w += /[\u2E80-\uFFFF]/.test(ch) && !/[\uFF61-\uFF9F]/.test(ch) ? 1 : 0.5; if (w > KD_NAME) return out.trimEnd() + '…'; out += ch; }
+  return out;
+}
+// shorten with the same measure the plan used (only at the right edge of the chart)
 const kdFitText = (t, px) => { if (kdMeasure(t) <= px) return t; const c = [...t]; while (c.length && kdMeasure(c.join('') + '…') > px) c.pop(); return c.join('') + '…'; };
 function kdGanttPlan(X, dw, W) {
-  const items = kdShown().map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)'), more: [] }))
+  const items = kdShown().map(k => { const t = k.title || tr('（未命名）', '(untitled)'); return { k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t, disp: kdShortName(t), more: [] }; })
     .sort((a, b) => a.x - b.x || a.k.date.localeCompare(b.k.date));
-  const last = [null, null], chip = o => o.more.length ? 6 + kdChipW(o.more.length) : 0;
+  const LV = [...Array(KD_LEVELS).keys()], last = LV.map(() => null), chip = o => o.more.length ? 6 + kdChipW(o.more.length) : 0;
   const end = o => o ? o.lx + o.lw + chip(o) : -1e9, fit = o => { o.lw = Math.max(0, Math.min(o.full, W - o.lx - chip(o) - 4)); };
   for (const it of items) {
-    it.lx = it.x + 11; it.full = kdMeasure(it.t) + 8; it.short = kdMeasure([...it.t][0] + '…') + 8; it.name = it; fit(it);
-    let lv = [0, 1].find(l => end(last[l]) + 6 <= it.x - 9);
-    // the group whose last ◆ is nearest
-    const tail = o => o.more.length ? o.more[o.more.length - 1].x : o.x, l = lv === undefined ? (tail(last[0]) >= tail(last[1]) ? 0 : 1) : 0;
-    if (lv === undefined) {
-      // shorten the name in the way, on the level that keeps the longer name: to about four characters, or, when
-      // this ◆ is not right next to a group (joining it would carry a name away from its own date), to about two
-      const cut = short => [0, 1].map(k => ({ k, room: it.x - 9 - 6 - last[k].lx - chip(last[k]) })).filter(o => o.room >= Math.min(short ? last[o.k].short : KD_MIN_LABEL, last[o.k].full)).sort((a, b) => b.room - a.room)[0];
-      const c = cut(false) || (it.x - tail(last[l]) > KD_NEAR ? cut(true) : null);
-      if (c) { last[c.k].lw = c.room; lv = c.k; }
-    }
+    it.lx = it.x + 11; it.full = kdMeasure(it.disp) + 8; it.name = it; fit(it);
+    const lv = LV.find(l => end(last[l]) + 6 <= it.x - 9);
     if (lv !== undefined) { it.level = lv; last[lv] = it; continue; }
+    // the group whose last ◆ is nearest
+    const tail = o => o.more.length ? o.more[o.more.length - 1].x : o.x, l = LV.reduce((a, k) => tail(last[k]) > tail(last[a]) ? k : a, 0);
     // join the nearest group: the group is named after its last date, right after that ◆; 「+N」 stands for the others
     const o = last[l];
     it.level = l; it.owner = o; o.more.push(it);
-    o.name = it; o.full = it.full; o.short = it.short;
+    o.name = it; o.full = it.full;
     o.lx = Math.max(o.lx, it.x + 11); fit(o);
   }
-  return { items, h: items.some(i => i.level === 1) ? KD_ROW + KD_LEVEL : KD_ROW };
+  return { items, h: KD_ROW + KD_LEVEL * Math.max(0, ...items.map(i => i.level)) };
 }
 function gtKdBody(r, H, W) {
   const p = r.plan, rowY = r.y;
@@ -194,7 +193,7 @@ function gtKdBody(r, H, W) {
     const group = [it, ...it.more], nm = it.name, others = group.filter(x => x !== nm), ty = cy + 4, nh = kdHits(nm.k).length;
     labels += `<g class="v2f-gt-kdlab" data-kd="${gtEsc(nm.k.id)}"${nm.k.status === 'done' ? ' opacity="0.5"' : ''}><title>${gtEsc(kdTitleOf(nm.k, nm.t, nm.c))}</title>`
       + `<rect x="${it.lx - 3}" y="${cy - 9}" width="${it.lw}" height="18" rx="4" fill="${nh ? '#ffffff' : '#F7F4EE'}"${nh ? ' stroke="#B8321F" stroke-width="1.5"' : ''}/>`   // KD3: red frame
-      + `<text x="${it.lx}" y="${ty}" ${GT_TXT.lab}>${gtEsc(kdFitText(nm.t, it.lw - 8))}</text></g>`;
+      + `<text x="${it.lx}" y="${ty}" ${GT_TXT.lab}>${gtEsc(kdFitText(nm.disp, it.lw - 8))}</text></g>`;
     if (others.length) {
       const cx = it.lx + it.lw + 3, cw = kdChipW(others.length), mh = others.some(x => kdHits(x.k).length);
       labels += `<g class="v2f-gt-kdlab v2f-gt-kdmore" data-kd="${gtEsc(group[0].k.id)}"><title>${gtEsc(others.map(x => kdTitleOf(x.k, x.t, x.c)).join('\n'))}</title>`
