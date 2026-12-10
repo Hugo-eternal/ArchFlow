@@ -35,3 +35,28 @@ test('port names and sides fit the inspector at 1024 px in both languages', asyn
   await check('en');
   expect(errors).toEqual([]);
 });
+
+// VS19 (inspector form scan 2026-12-10): at a 1024 px window the 全部 row gave each name position 27 px of text room
+// (「方塊內」 needs 36, "Outside" 37), and in English the per-port rows cut "Outside" and "Hidden" too
+test('VS19: name position buttons are not cut at 1024 px (all ports and per port, both languages)', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '範本' });
+  const cut = () => engine(page).evaluate(() => [...document.querySelectorAll('#inspector .af-pos-seg button, #inspector .af-pos-each')].filter(b => b.getClientRects().length && b.scrollWidth > b.clientWidth).map(b => b.textContent + ' ' + b.scrollWidth + '>' + b.clientWidth));
+  const visible = () => engine(page).evaluate(() => [...document.querySelectorAll('#inspector .af-pos-seg button')].filter(b => b.getClientRects().length).length);
+  for (const lang of ['zh', 'en']) {
+    if (lang === 'en') {
+      await app.getByRole('radio', { name: 'EN' }).first().click();
+      await expect(app.getByRole('button', { name: 'Save', exact: true })).toBeVisible({ timeout: 20000 });
+      await settle(page);
+    }
+    await engine(page).evaluate(() => select({ type: 'node', id: model.nodes.find(n => (n.ports || []).length >= 3).id }));
+    await expect.poll(visible).toBe(3);
+    expect(await cut(), lang + ' all').toEqual([]);
+    await app.locator('#inspector .af-pos-each').click();                   // 個別設定 / Per port
+    await expect.poll(visible).toBeGreaterThan(3);
+    expect(await cut(), lang + ' each').toEqual([]);
+    await app.locator('#inspector .af-pos-each').click();
+  }
+  expect(errors).toEqual([]);
+});

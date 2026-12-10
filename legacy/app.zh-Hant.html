@@ -2541,7 +2541,7 @@ dialog button.primary,dialog .primary{background:var(--af-trace)!important;borde
 #inspector .af15-more{margin-top:10px;border-top:1px solid var(--af-rule-2);padding-top:8px}
 #inspector .af15-more>summary{cursor:pointer;font:500 12px var(--af-ui);color:var(--af-muted);padding:6px 0}
 #inspector .af15-more .af-port-actions,#inspector .af15-more label:has([data-port-name]),#inspector .af15-more [data-remove-function-port]{display:none!important}
-#inspector .af15-wire,#inspector .af15-text{display:flex;flex-direction:column;gap:10px;margin:6px 0 16px}#inspector .af15-port.is-focus{background:#eaf2fb;box-shadow:inset 3px 0 #2b5c8a}/* v2-fix U11: the panel header already draws a line, so the first section starts without its own line and top gap */#inspector>:first-child:is(section,div),#inspector>.af2-arranged-mark:first-child+:is(section,div),#inspector>:first-child>.section-title:first-child,#inspector>.section-title:first-child{border-top:0!important;margin-top:0!important;padding-top:0!important}#inspector .af-pos-collapsed .af-port-pos{display:none!important}#inspector .af-block-pins{grid-template-columns:44px minmax(0,1fr) auto!important}#inspector button.af-pos-each.af-pos-each{border:0!important;background:none!important;color:#2b5c8a!important;font-size:12px!important;padding:3px 6px!important;min-height:24px!important;width:auto!important}#inspector .af-pos-each[aria-pressed=true]{text-decoration:underline}#inspector .af-pos-each:disabled{color:#5f6c77!important;text-decoration:none}
+#inspector .af15-wire,#inspector .af15-text{display:flex;flex-direction:column;gap:10px;margin:6px 0 16px}#inspector .af15-port.is-focus{background:#eaf2fb;box-shadow:inset 3px 0 #2b5c8a}/* v2-fix U11: the panel header already draws a line, so the first section starts without its own line and top gap */#inspector>:first-child:is(section,div),#inspector>.af2-arranged-mark:first-child+:is(section,div),#inspector>:first-child>.section-title:first-child,#inspector>.section-title:first-child{border-top:0!important;margin-top:0!important;padding-top:0!important}#inspector .af-pos-collapsed .af-port-pos{display:none!important}#inspector .af-block-pins{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 6px}#inspector .af-block-pins>.af-pos-seg{flex:1 0 136px;box-sizing:border-box}html[lang=en] #inspector .af-block-pins>.af-pos-seg{flex-basis:160px}#inspector .af-block-pins>.af-pos-each{margin-left:auto!important}#inspector button.af-pos-each.af-pos-each{border:0!important;background:none!important;color:#2b5c8a!important;font-size:12px!important;padding:3px 6px!important;min-height:24px!important;width:auto!important}#inspector .af-pos-each[aria-pressed=true]{text-decoration:underline}#inspector .af-pos-each:disabled{color:#5f6c77!important;text-decoration:none}
 #inspector .af15-row{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px}
 #inspector .af15-row-label{font:500 12px var(--af-ui);color:var(--af-muted)}
 #inspector .af15-seg{display:flex;gap:2px;padding:3px;border:0;border-radius:8px;background:#EEF2F6}
@@ -10454,10 +10454,10 @@ if(typeof loadWorkspaceExample==='function'){const l0=loadWorkspaceExample;loadW
 #inspector .af-note{font-size:12px;color:var(--af-muted,#5b6b7c);margin:8px 0 0;line-height:1.5}
 #inspector .af-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #inspector .fb-group-body>button{margin:4px 6px 0 0}
-#inspector .af15-port .af-port-pos{grid-column:2 / 5;grid-row:2;display:flex;align-items:center;gap:8px;min-width:0}
+#inspector .af15-port .af-port-pos{grid-column:1 / 5;grid-row:2;display:flex;align-items:center;gap:6px;min-width:0}
 #inspector .af-port-pos>span{font-size:12px;color:var(--af-muted,#5b6b7c);flex:none}
 #inspector .af-pos-seg{flex:1;display:flex}
-#inspector .af-pos-seg button{flex:1;min-width:0;height:26px!important;font-size:12px!important;padding:0 4px!important}
+#inspector .af-pos-seg button{flex:1;min-width:0;height:26px!important;font-size:12px!important;padding:0 3px!important}
 #inspector .af-block-pins{margin-top:10px}
 #inspector .af-text-group .af-actions button{height:26px!important;font-size:12px}
 </style><script id="af-v280-ux">
