@@ -315,6 +315,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ### ★ 接手指南（2026-11-30 更新；換帳號／新 session 先讀這節）
 **現況**
+- **2026-12-10 SD9 匯出修正**：開始 KD1 時發現時程匯出（`afScheduleSvg`，L754）另外畫卡片，仍是兩列日期，SD9 卡片變矮後第二列會超出卡片；改為與畫面相同的一行（兩份），golden schedule 有意更新（只有日期文字）。PR #17 尚未合併，修正會一起進去。
 - **2026-12-10 獨立時間點提案**（使用者：時程有時由獨立時間點組成）：提案頁 `docs/demo/schedule-key-dates.html`；使用者回答四個問題（預設五類、只提醒、保留原日期、重複先不做），排成 KD1–KD5。**下一步**：等使用者說開始，從 KD1 做起。
 - **2026-12-10 發佈 V2.17.2**（使用者要求）：AF_VERSION V2.17.2，CHANGELOG 版本節，含 SD4–SD9。完整驗證通過於版本 commit（unit＋golden 424、E2E 176）。發佈 PR [Hugo-eternal/ArchFlow#17](https://github.com/Hugo-eternal/ArchFlow/pull/17)（v2-fix → release）待使用者合併。**下一步**：等使用者合併 PR #17；之後可再重評或處理重評範圍外的 P2／P3。
 - **2026-12-10 發佈 V2.17.1**（使用者要求）：AF_VERSION V2.17.1，CHANGELOG 版本節，含 CR1–CR4、SD1–SD3 與 context-menu 測試修正。完整驗證通過於版本 commit（unit＋golden 424、E2E 171）。發佈 PR [Hugo-eternal/ArchFlow#16](https://github.com/Hugo-eternal/ArchFlow/pull/16)（v2-fix → release）已由使用者合併（2026-12-10，`release` 為 8860a1f）。
