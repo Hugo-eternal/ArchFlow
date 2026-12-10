@@ -65,7 +65,7 @@
 | KD1 | 引擎 | 時程的關鍵日期（客戶 Gate、送件、出貨、展覽…）：與任務分開存在設計（keyDates／keyDateCats，存檔、開檔、復原都保留）；甘特最上方一列「關鍵日期」，匯出帶類別圖例（KD9 起時間軸不畫） | `legacy/patches/59f-schedule-key-dates.js` | — |
 | KD2 | 殼層 | 關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在甘特日期列雙擊新增；點選標記開啟專屬屬性（名稱、日期 ±1 天、類別、狀態、範圍、刪除）；在時間軸與甘特拖曳 ◆ 改日期（即時提示、Esc 取消、一次一個復原步驟）；Del 刪除、Esc 取消選取 | `legacy/patches/59g-schedule-key-date-edit.js` | editor: `.af2-cmdbar [data-cmd="text"]` |
 | KD3 | 殼層 | 關鍵日期與任務的關係：任務在某個關鍵日期當天仍在進行（越過 Gate）時列入「需注意」、該關鍵日期標籤加紅框、屬性列出受影響的任務（只提醒、不阻擋）；總覽加「關鍵日期」一節（倒數、依類別顯示／隱藏）；左欄清單加「關鍵日期」組 | `legacy/patches/59h-schedule-key-date-links.js` | editor: `#inspector` |
-| KD4 | 殼層 | 事件總表（KD11 起）：左側每列一個案子（或類別），上方是時間；「時間刻度｜月份格｜清單」三種畫法，一次看 3／6／12 個月、範圍外在列尾提示；日期粗體、名稱最多 5 個字、太近的錯開三層再合併「+N」；匯出圖片照目前範圍與畫法、CSV；沒有事件時可「載入範例事件」 | `legacy/patches/59i-schedule-events.js` | editor: `#view` |
+| KD4 | 殼層 | 事件總表（KD11 起）：左側每列一個案子（或類別），上方是時間；「時間刻度｜月份格｜清單」三種畫法，一次看 3／6／12 個月、範圍外在列尾提示；日期粗體、名稱最多 5 個字、太近的錯開三層再合併「+N」；匯出圖片照目前範圍與畫法、CSV；沒有事件時可「載入車用範例」（KD12） | `legacy/patches/59i-schedule-events.js` | editor: `#view` |
 | KD5 | 殼層 | 關鍵日期延期紀錄：狀態「已延期」保留原日期，原日期畫空心 ◆、箭頭指到新日期（時間軸、甘特、事件與匯出都有，圖例註明）；屬性顯示原日期與延後天數、可改回原日期；總覽加「未來 14 天」（關鍵日期與里程碑） | `legacy/patches/59j-schedule-key-date-moved.js` | editor: `#inspector` |
 | KD6 | 殼層 | 關鍵日期類別：預設改為客戶、生產、出貨、正式驗證；「關鍵日期類別」視窗可新增類別（名稱＋顏色，8 色或自訂）、改名、改色、刪除沒有使用的類別；從關鍵日期屬性、總覽與事件檢視開啟 | `legacy/patches/59k-schedule-key-date-cats.js` | editor: `#inspector` |
 | KD8 | 殼層 | 事件檢視自成一套：左欄改列事件（依案子或類別分組）、右欄改為事件總覽（數量、未來 14 天、案子、類別、操作說明），不顯示任務與範圍；圖上雙擊列新增、拖曳 ◆ 改日期或上下拖換列、方向鍵微調；月份格雙擊新增；清單逐列編輯 | `legacy/patches/59l-schedule-events-edit.js` | editor: `#inspector`<br>editor: `#nodeList` |

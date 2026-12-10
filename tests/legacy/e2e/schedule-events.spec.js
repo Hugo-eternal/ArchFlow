@@ -75,7 +75,7 @@ test('KD11: the list (with the project), CSV, the empty board and the sample; un
   const { app, errors, f } = await plan(page);
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
   const box = app.locator('#view > .v2f-events');
-  await box.getByRole('button', { name: '載入範例事件' }).click();
+  await box.getByRole('button', { name: '載入車用範例' }).click();
   await expect.poll(() => f.evaluate(() => model.keyDates.length)).toBeGreaterThan(5);
   const n = await f.evaluate(() => model.keyDates.length);
   await box.getByRole('radio', { name: '清單', exact: true }).click();

@@ -1,6 +1,6 @@
 /**
  * @patch KD4
- * @title 事件總表（KD11 起）：左側每列一個案子（或類別），上方是時間；「時間刻度｜月份格｜清單」三種畫法，一次看 3／6／12 個月、範圍外在列尾提示；日期粗體、名稱最多 5 個字、太近的錯開三層再合併「+N」；匯出圖片照目前範圍與畫法、CSV；沒有事件時可「載入範例事件」
+ * @title 事件總表（KD11 起）：左側每列一個案子（或類別），上方是時間；「時間刻度｜月份格｜清單」三種畫法，一次看 3／6／12 個月、範圍外在列尾提示；日期粗體、名稱最多 5 個字、太近的錯開三層再合併「+N」；匯出圖片照目前範圍與畫法、CSV；沒有事件時可「載入車用範例」（KD12）
  * @layer shell
  * @anchor editor #view
  */
@@ -172,15 +172,30 @@ function evAddRow() {
   if (id) { EV.focus = { kd: id, name: 'evTitle' }; evDraw(true); }
   return id;
 }
+// KD12 (使用者 2026-12-10: 範例請用車用): four automotive display programmes around today, with the dates a display
+// supplier tracks (DV / PV, AEC-Q100, PPAP, SOP); one moved, one past and not done, one past the six-month window
+const EV_SAMPLE_PROJS = [['12.3" 數位儀表', '12.3" digital cluster', '客戶 A · Tier 1', 'Customer A · Tier 1'], ['15.6" 中控大屏', '15.6" centre display', '客戶 B · OEM', 'Customer B · OEM'],
+  ['W-HUD 抬頭顯示', 'W-HUD head-up display', '客戶 C', 'Customer C'], ['電子後視鏡 CMS', 'Camera monitor system', '客戶 D', 'Customer D']];
+const EV_SAMPLE = [
+  [0, -30, 'customer', 'Kickoff', 'Kickoff', 'done'], [0, -5, 'verify', 'DV 報告', 'DV report'], [0, 6, 'ship', 'B 樣送樣', 'B samples'], [0, 20, 'customer', '客戶 Gate 2', 'Customer gate 2'], [0, 48, 'verify', 'PV 測試', 'PV test'], [0, 75, 'customer', 'PPAP 提交', 'PPAP'], [0, 95, 'prod', 'SOP', 'SOP'],
+  [1, -18, 'verify', 'EMC 預測', 'EMC pre-scan', 'done'], [1, 9, 'verify', 'AEC-Q100', 'AEC-Q100', 'moved', -7], [1, 10, 'ship', 'C 樣送樣', 'C samples'], [1, 34, 'customer', 'Design freeze', 'Design freeze'], [1, 62, 'prod', '試產 PP', 'Pilot PP'], [1, 200, 'ship', '量產出貨', 'Volume shipment'],
+  [2, 3, 'customer', 'Design review', 'Design review'], [2, 4, 'verify', 'ESD 測試', 'ESD test'], [2, 26, 'ship', 'A 樣寄出', 'A samples'], [2, 55, 'verify', 'DV 測試', 'DV test'], [2, 90, 'customer', '客戶 Gate 3', 'Customer gate 3'],
+  [3, -10, 'prod', '治具到位', 'Fixtures ready', 'done'], [3, 13, 'verify', '環境測試', 'Environmental test'], [3, 40, 'ship', 'B 樣交付', 'B samples'], [3, 70, 'verify', '功能安全稽核', 'Functional safety audit'], [3, 110, 'prod', 'SOP', 'SOP']];
 function evSample() {
-  const t = gtToday(), add = (n, title, en, cat, st = 'todo') => ({ id: 'k' + t.toString(36) + n, title: tr(title, en), date: kdIso(t + n), cat, status: st, was: null, scope: 'all' });
-  model.keyDates = [...(model.keyDates || []), ...kdClean([add(-12, '客戶 Kickoff', 'Customer kickoff', 'customer', 'done'), add(6, '試產開始', 'Pilot run starts', 'prod'), add(13, '正式驗證送樣', 'Qualification samples sent', 'verify'),
-    add(20, '樣品 A 寄出', 'Sample A ships', 'ship'), add(21, '樣品 B 寄出', 'Sample B ships', 'ship'), add(34, '客戶 Gate 2', 'Customer gate 2', 'customer'), add(48, '可靠度驗證完成', 'Reliability qualification done', 'verify'),
-    add(62, '量產開始', 'Mass production starts', 'prod'), add(76, '量產品出貨', 'First production units ship', 'ship'), add(90, '客戶 Gate 3', 'Customer gate 3', 'customer')])];
+  const t = gtToday(), base = Date.now().toString(36), projs = kdProjs().map(p => ({ ...p })), pid = EV_SAMPLE_PROJS.map(([n, en, sub, subEn], i) => {
+    const name = tr(n, en), p = projs.find(x => x.name === name);
+    if (p) return p.id;
+    projs.push({ id: 'ps' + base + i, name, sub: tr(sub, subEn) });
+    return 'ps' + base + i;
+  });
+  const ks = EV_SAMPLE.map(([p, n, cat, title, en, status = 'todo', was = null], j) => ({ id: 'k' + base + j, title: tr(title, en), date: kdIso(t + n), cat, status, was: was === null ? null : kdIso(t + n + was), scope: 'all', proj: pid[p] }));
+  model.keyDateProjects = kdProjsClean(projs);
+  model.keyDates = [...(model.keyDates || []), ...kdClean(ks)];
   // KD6: a schedule with categories of its own gets the built-in ones the sample uses
   if (Array.isArray(model.keyDateCats) && model.keyDateCats.length) for (const id of KD_DEFAULT_IDS) if (!model.keyDateCats.some(c => c.id === id)) model.keyDateCats.push({ id, name: '', color: KD_BUILTIN[id][2] });
+  EV.start = null;
   render(); commit();
-  notify(tr('已載入範例事件（10 個關鍵日期）；可復原。', 'Sample events loaded (10 key dates); you can undo.'));
+  notify(tr('已載入車用範例：' + EV_SAMPLE_PROJS.length + ' 個案子、' + ks.length + ' 個事件；可復原。', 'Automotive sample loaded: ' + EV_SAMPLE_PROJS.length + ' projects, ' + ks.length + ' dates; you can undo.'));
 }
 // the picture for the export dialog: the window and the way shown (清單 gives the 時間刻度)
 function afEventsSvg(transparent = false) {
@@ -273,7 +288,7 @@ function evDraw(force = false) {
       + seg('span', tr('範圍', 'Window'), [[3, tr('3 個月', '3 mo')], [6, tr('6 個月', '6 mo')], [12, tr('12 個月', '12 mo')]]))
     + `<span class="v2f-ev-fill"></span><button type="button" class="af2-tool" data-evact="csv"${all.length ? '' : ' disabled'}>${tr('匯出 CSV', 'Export CSV')}</button></div>`;   // 案子 and 類別 are managed from the overview (59l) and a key date's panel
   let body, c = null;
-  if (!all.length) body = `<div class="v2f-ev-empty"><strong>${tr('還沒有事件', 'No dates yet')}</strong><p>${tr('事件總表把各案子的客戶 Gate、生產、出貨、正式驗證這些日子排在同一張時間表上：每列一個案子，一眼看出每件事落在哪一天。它和時間軸、甘特的任務分開，不影響任務的排程。', 'The event board puts each project’s customer gates, production, shipments and qualification on one calendar: a row per project, each date where it falls. It is apart from the tasks of the timeline and the Gantt chart.')}</p><div>${EV.mode === 'list' ? `<button type="button" class="af2-tool is-primary" data-evact="addrow">${tr('＋ 新增一列', '+ Add a row')}</button>` : `<button type="button" class="af2-tool is-primary" data-evact="add">${tr('＋ 新增事件', '+ Add a date')}</button>`}<button type="button" class="af2-tool" data-evact="sample">${tr('載入範例事件', 'Load sample dates')}</button></div></div>`;
+  if (!all.length) body = `<div class="v2f-ev-empty"><strong>${tr('還沒有事件', 'No dates yet')}</strong><p>${tr('事件總表把各案子的客戶 Gate、生產、出貨、正式驗證這些日子排在同一張時間表上：每列一個案子，一眼看出每件事落在哪一天。它和時間軸、甘特的任務分開，不影響任務的排程。', 'The event board puts each project’s customer gates, production, shipments and qualification on one calendar: a row per project, each date where it falls. It is apart from the tasks of the timeline and the Gantt chart.')}</p><div>${EV.mode === 'list' ? `<button type="button" class="af2-tool is-primary" data-evact="addrow">${tr('＋ 新增一列', '+ Add a row')}</button>` : `<button type="button" class="af2-tool is-primary" data-evact="add">${tr('＋ 新增事件', '+ Add a date')}</button>`}<button type="button" class="af2-tool" data-evact="sample">${tr('載入車用範例', 'Load the automotive sample')}</button></div></div>`;
   else if (EV.mode === 'list') body = evListHtml();
   else if (EV.mode === 'grid') body = `<div class="v2f-ev-frame">${evGridHtml()}</div>`;
   else { c = evScale(W, true); body = c ? `<div class="v2f-ev-frame"><svg class="v2f-ev-svg" width="${c.W}" height="${c.H}" role="img" aria-label="${tr('事件時間刻度圖', 'Event timeline')}" font-family="Arial, Microsoft JhengHei, sans-serif">${c.svg}</svg></div>` : `<p class="v2f-ev-none">${tr('所有類別都已隱藏。', 'Every category is hidden.')}</p>`; }
@@ -296,8 +311,9 @@ function evDraw(force = false) {
   css.textContent = `.v2f-events{display:none!important}
 html[data-af-events] #view>.v2f-events{display:block!important;position:absolute;inset:0;z-index:6;overflow:auto;background:#fff;color:#14202C;padding:12px 16px}
 html[data-af-events] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cmd="text"],[data-cmd="add"],[data-cmd="branch"],.v2f-datescale,.v2f-gt-foldbtn),html[data-af-events] #view>.zoomtools,html[data-af-events] #af2-layer .af2-selbar{display:none!important}
-.v2f-ev-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}.v2f-ev-fill{flex:1}
-.v2f-ev-nav{display:inline-flex;align-items:center;gap:6px}.v2f-ev-nav b{min-width:128px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.v2f-ev-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px}.v2f-ev-fill{flex:1}
+.v2f-ev-bar .af2-seg button{padding-left:10px!important;padding-right:10px!important;min-width:0!important}.v2f-ev-bar>.af2-tool[data-evact=csv]{margin-left:auto}
+.v2f-ev-nav{display:inline-flex;align-items:center;gap:2px}.v2f-ev-nav b{padding:0 4px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .v2f-ev-nav .af2-tool[data-evact=prev],.v2f-ev-nav .af2-tool[data-evact=next]{min-width:32px;justify-content:center;font-size:16px}
 .v2f-ev-frame{border:1px solid #DCE3EC;border-radius:10px;overflow:auto;max-width:100%}
 .v2f-ev-svg{display:block;user-select:none;-webkit-user-select:none}.v2f-ev-svg .v2f-ev-kd,.v2f-ev-svg .v2f-ev-jump{cursor:pointer}.v2f-ev-svg .v2f-ev-kd:hover text,.v2f-ev-svg .v2f-ev-jump:hover text{text-decoration:underline}

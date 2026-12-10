@@ -24,15 +24,17 @@ test('KD8: the event view on its own: no task selection, the event overview, the
   await f.evaluate(() => select({ type: 'node', id: model.nodes[2].id }));
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="events"]').click();
   await expect.poll(() => f.evaluate(() => selection)).toBe(null);          // the task is let go
-  await box.getByRole('button', { name: '載入範例事件' }).click();
+  await box.getByRole('button', { name: '載入車用範例' }).click();
   const ov = insp.locator('.v2f-ev-ov');
   await expect(ov).toBeVisible();
-  await expect(ov.locator('.v2f-ev-count b')).toHaveText('10');
+  const n = await f.evaluate(() => model.keyDates.length);
+  expect(n).toBe(23);
+  await expect(ov.locator('.v2f-ev-count b')).toHaveText(String(n));
   await expect(insp.locator('.af16-overview')).toBeHidden();               // the task overview is not shown here
   await expect(app.locator('.layout > aside > .inspector-tabs')).toBeHidden();
-  // the left list: key dates only, grouped like the rows (no projects yet: all under 未分案)
+  // the left list: key dates only, grouped like the rows (the sample's four automotive projects)
   const nav = app.locator('#nodeList');
-  await expect(nav.locator('.schedule-navgroup.v2f-kd-navpart')).toHaveText(['未分案 · 10']);
+  await expect(nav.locator('.schedule-navgroup.v2f-kd-navpart')).toHaveText(['12.3" 數位儀表 · 7', '15.6" 中控大屏 · 6', 'W-HUD 抬頭顯示 · 5', '電子後視鏡 CMS · 5']);
   // rows by category; categories: count and show / hide
   await box.getByRole('radio', { name: '依類別' }).click();
   await expect(ov.locator('.v2f-ev-cats').first().locator('li')).toHaveCount(4);
@@ -40,8 +42,9 @@ test('KD8: the event view on its own: no task selection, the event overview, the
   await expect(box.locator('.v2f-ev-row')).toHaveCount(3);
   await ov.locator('[data-evcat="ship"]').click();
   await expect(box.locator('.v2f-ev-row')).toHaveCount(4);
-  await expect(nav.locator('.schedule-navgroup.v2f-kd-navpart')).toHaveText(['客戶 · 3', '生產 · 2', '出貨 · 3', '正式驗證 · 2']);
-  await expect(nav.locator('.v2f-kd-nav')).toHaveCount(10);
+  const byCat = await f.evaluate(() => ['customer', 'prod', 'ship', 'verify'].map(c => model.keyDates.filter(k => k.cat === c).length));
+  await expect(nav.locator('.schedule-navgroup.v2f-kd-navpart')).toHaveText(['客戶 · ' + byCat[0], '生產 · ' + byCat[1], '出貨 · ' + byCat[2], '正式驗證 · ' + byCat[3]]);
+  await expect(nav.locator('.v2f-kd-nav')).toHaveCount(n);
   await expect(nav.locator('> :not(.v2f-kd-navpart)').first()).toBeHidden();
   // a key date's panel leaves out 範圍
   await nav.locator('.v2f-kd-nav').first().click();
