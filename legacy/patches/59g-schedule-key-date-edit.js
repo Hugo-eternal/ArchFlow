@@ -65,8 +65,8 @@ function kdPanel() {
   kdPanelExtra(p, k);
 }
 // statuses (KD5 adds 已延期) and anything else that sits under 範圍 (KD3, KD5)
-function kdStatusOptions() { return [['todo', tr('未到', 'Upcoming')], ['done', tr('已完成', 'Done')]]; }
-function kdPanelExtra(p, k) { p.querySelector('.v2f-kd-extra').innerHTML = kdHitsHtml(k); }   // KD3 (59h): the tasks that run across it
+function kdStatusOptions() { return [['todo', tr('未到', 'Upcoming')], ['moved', tr('已延期', 'Moved')], ['done', tr('已完成', 'Done')]]; }
+function kdPanelExtra(p, k) { p.querySelector('.v2f-kd-extra').innerHTML = kdWasHtml(k) + kdHitsHtml(k); }   // KD5 (59j): where a moved date was; KD3 (59h): the tasks that run across it
 document.addEventListener('click', e => {
   const p = e.target.closest?.('#inspector .v2f-kd-panel');
   if (!p || !KDE.sel) return;
@@ -78,7 +78,8 @@ document.addEventListener('click', e => {
   else if (e.target.closest('[data-cat]')) kdUpdate(k.id, { cat: e.target.closest('[data-cat]').dataset.cat });
   else if (e.target.closest('.v2f-kd-seg [data-v]')) kdSetStatus(k, e.target.closest('[data-v]').dataset.v);
 });
-function kdSetStatus(k, v) { kdUpdate(k.id, { status: v }); }
+// KD5: 已延期 remembers the date it had (once: moving it again keeps the first one); 未到 forgets it; 已完成 keeps it
+function kdSetStatus(k, v) { kdUpdate(k.id, { status: v, was: v === 'moved' ? k.was || k.date : v === 'todo' ? null : k.was }); }
 document.addEventListener('change', e => {
   const p = e.target.closest?.('#inspector .v2f-kd-panel'), k = p && kdFind(KDE.sel);
   if (!k) return;

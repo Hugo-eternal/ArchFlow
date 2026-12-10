@@ -20,7 +20,7 @@ const evActive = () => typeof isSchedule === 'function' && isSchedule() && windo
 function evChart(W) {
   const ks = kdShown().slice().sort((a, b) => a.date.localeCompare(b.date));
   if (!ks.length) return null;
-  const cats = kdCats().filter(c => ks.some(k => kdCat(k).id === c.id)), today = gtToday(), ds = ks.map(k => gtDay(k.date));
+  const cats = kdCats().filter(c => ks.some(k => kdCat(k).id === c.id)), today = gtToday(), ds = ks.flatMap(k => kdWas(k) === null ? [gtDay(k.date)] : [gtDay(k.date), kdWas(k)]);   // KD5: and where moved dates were
   let a = Math.min(...ds), b = Math.max(...ds);
   if (today >= a - 90 && today <= b + 90) { a = Math.min(a, today); b = Math.max(b, today); }
   a -= 10; b += 10;
@@ -37,12 +37,13 @@ function evChart(W) {
   cats.forEach((c, i) => {
     const y = HH + i * LH + LH / 2 + 4, col = gtEsc(c.color);
     s += `<text x="12" y="${y + 4}" font-size="13" font-weight="700" fill="#14202C">${gtEsc(gtxFit(c.name, LW - 20))}</text><line x1="${LW}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#DCE3EC" stroke-width="2"/>`;
+    for (const k of ks) if (kdCat(k).id === c.id && kdWas(k) !== null) s += `<g${k.status === 'done' && gtDay(k.date) < today ? ' opacity="0.45"' : ''}>${kdMoveSvg(X(kdWas(k)), X(gtDay(k.date)), y, col)}</g>`;   // KD5
     const groups = [];
     for (const k of ks.filter(k => kdCat(k).id === c.id)) { const x = X(gtDay(k.date)), g = groups[groups.length - 1]; if (g && x - g.x < 14) g.ks.push(k); else groups.push({ x, ks: [k] }); }
     groups.forEach((g, j) => {
       const k = g.ks[0], d = gtDay(k.date), past = d < today, done = g.ks.every(x => x.status === 'done'), late = past && !done, soon = !past && d - today <= 14;
       const up = j % 2 === 0, ty = up ? y - 14 : y + 26, anchor = g.x > W - R - 60 ? 'end' : g.x < LW + 40 ? 'start' : 'middle';
-      const tip = g.ks.map(x => x.date.replace(/-/g, '/') + ' ' + (x.title || '')).join('\n');
+      const tip = g.ks.map(x => x.date.replace(/-/g, '/') + ' ' + (x.title || '') + (kdWas(x) !== null ? tr('（原 ' + x.was.replace(/-/g, '/') + '）', ' (was ' + x.was.replace(/-/g, '/') + ')') : '')).join('\n');
       s += `<g class="v2f-ev-kd" data-kd="${gtEsc(k.id)}"${done && past ? ' opacity="0.45"' : ''}><title>${gtEsc(tip)}</title>`
         + `<path d="M${g.x} ${y - 8}L${g.x + 8} ${y}L${g.x} ${y + 8}L${g.x - 8} ${y}Z" fill="${done ? '#ffffff' : col}" stroke="${late ? '#B8321F' : col}" stroke-width="${late || done ? 2 : 1.5}"/>`
         + (g.ks.length > 1 ? `<rect x="${g.x + 10}" y="${y - 9}" width="28" height="18" rx="9" fill="#ffffff" stroke="${col}"/><text x="${g.x + 24}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#14202C">+${g.ks.length - 1}</text>` : '')
@@ -54,7 +55,7 @@ function evChart(W) {
 }
 const evRows = () => kdShown().slice().sort((a, b) => a.date.localeCompare(b.date)).map(k => {
   const d = gtDay(k.date) - gtToday();
-  return [k.date.replace(/-/g, '/'), k.title || '', kdCat(k).name, k.status === 'done' ? tr('已完成', 'Done') : k.status === 'moved' ? tr('已延期', 'Moved') : tr('未到', 'Upcoming'), k.status === 'done' ? '' : d === 0 ? tr('今天', 'today') : d > 0 ? tr('剩 ' + d + ' 天', d + ' days left') : tr('已過 ' + -d + ' 天', -d + ' days ago'), k.id, d < 0 && k.status !== 'done'];
+  return [k.date.replace(/-/g, '/'), k.title || '', kdCat(k).name, k.status === 'done' ? tr('已完成', 'Done') : k.status === 'moved' ? tr('已延期', 'Moved') + (kdWas(k) !== null ? tr('（原 ' + k.was.replace(/-/g, '/') + '）', ' (was ' + k.was.replace(/-/g, '/') + ')') : '') : tr('未到', 'Upcoming'), k.status === 'done' ? '' : d === 0 ? tr('今天', 'today') : d > 0 ? tr('剩 ' + d + ' 天', d + ' days left') : tr('已過 ' + -d + ' 天', -d + ' days ago'), k.id, d < 0 && k.status !== 'done'];
 });
 const evHead = () => [tr('日期', 'Date'), tr('名稱', 'Name'), tr('類別', 'Category'), tr('狀態', 'Status'), tr('距今', 'From today')];
 function evCsv() {
@@ -77,6 +78,7 @@ function afEventsSvg(transparent = false) {
   const M = 24, TOP = 70, ds = c.ks.map(k => k.date.replace(/-/g, '/')), LG = 34, width = c.W + 2 * M, height = TOP + c.H + LG + M;
   let lx = M + 112, leg = '';
   for (const cat of c.cats) { leg += `<path d="M${lx + 6} ${-6}L${lx + 12} 0L${lx + 6} 6L${lx} 0Z" fill="${gtEsc(cat.color)}"/><text x="${lx + 17}" y="4" font-size="12" fill="#33414F">${gtEsc(cat.name)}</text>`; lx += 34 + kdMeasure(cat.name); }
+  if (c.ks.some(k => kdWas(k) !== null)) { const t = tr('原日期（已延期）', 'Original date (moved)'); leg += `<path d="M${lx + 6} ${-6}L${lx + 12} 0L${lx + 6} 6L${lx} 0Z" fill="#ffffff" stroke="#4F6175" stroke-width="1.5"/><text x="${lx + 17}" y="4" font-size="12" fill="#33414F">${t}</text>`; }   // KD5
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial, Microsoft JhengHei, sans-serif">`
     + (transparent ? '' : `<rect x="0" y="0" width="${width}" height="${height}" fill="#fff"/>`)
     + `<text x="${M}" y="${M + 18}" font-size="18" font-weight="700" fill="#14202C">${gtEsc(currentDesign()?.name || tr('事件時程', 'Event schedule'))}</text>`

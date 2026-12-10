@@ -20,6 +20,14 @@ const KD_DEFAULT = () => [
   { id: 'ship', name: tr('出貨', 'Shipping'), color: '#C7832F' }, { id: 'review', name: tr('內部審查', 'Internal review'), color: '#4F6175' },
   { id: 'show', name: tr('展覽', 'Trade show'), color: '#6A5A9A' }];
 const KD_STATUS = ['todo', 'done', 'moved'];
+// KD5: a moved date keeps where it was (was): a hollow ◆ there and an arrow to the new date
+const kdWas = k => k.was && k.was !== k.date && kdOk(k.was) ? gtDay(k.was) : null;
+const kdTitleOf = (k, t, c) => t + ' · ' + k.date.replace(/-/g, '/') + ' · ' + c.name + (kdWas(k) !== null ? tr(' · 原 ' + k.was.replace(/-/g, '/'), ' · was ' + k.was.replace(/-/g, '/')) : '');
+function kdMoveSvg(wx, x, y, col) {
+  const s = Math.sign(x - wx) || 1, far = Math.abs(x - wx) > 22;
+  return `<g class="v2f-kd-was"><path d="M${wx} ${y - 6}L${wx + 6} ${y}L${wx} ${y + 6}L${wx - 6} ${y}Z" fill="#ffffff" stroke="${col}" stroke-width="1.5"/>`
+    + (far ? `<line x1="${wx + 8 * s}" x2="${x - 11 * s}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M${x - 9 * s} ${y}L${x - 14 * s} ${y - 4}L${x - 14 * s} ${y + 4}Z" fill="${col}"/>` : '') + '</g>';
+}
 const kdHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const kdOk = v => scheduleDay(v) !== null;   // strict: 2027-13-40 is not a date (gtDay would roll it over)
 function kdClean(list) {
@@ -48,7 +56,7 @@ const KD_HIDDEN = new Set();
 const kdShown = () => kdList().filter(k => !KD_HIDDEN.has(kdCat(k).id));
 const kdCats = () => (Array.isArray(model.keyDateCats) && model.keyDateCats.length ? model.keyDateCats : KD_DEFAULT());
 const kdCat = k => kdCats().find(c => c.id === k.cat) || kdCats()[0];
-const kdSpans = () => kdShown().map(k => { const d = gtDay(k.date); return [d, d]; });
+const kdSpans = () => kdShown().map(k => { const d = gtDay(k.date), w = kdWas(k) ?? d; return [Math.min(d, w), Math.max(d, w)]; });   // KD5: and where a moved date was
 const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
 // the timeline's x for a day: between the tasks' start dates and their points on the axis, extended at the ends
 function kdTimelineX() {
@@ -71,28 +79,30 @@ function kdTimelineSvg(legend = false) {
   if (!xOf) return null;
   // from above the cards down past the lowest card or axis line (a lower branch runs its line under its cards)
   const top = Math.min(...model.nodes.map(n => n.y)), bot = Math.max(...model.nodes.map(n => Math.max(n.y + (n.h || 0), Number.isFinite(n.axisY) ? n.axisY + 14 : 0)));
-  const items = ks.map(k => ({ k, x: xOf(gtDay(k.date)), c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
+  const items = ks.map(k => ({ k, x: xOf(gtDay(k.date)), wx: kdWas(k) === null ? null : xOf(kdWas(k)), c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
   const ends = [-1e9, -1e9];
   let s = '';
   for (const it of items) {
     const w = kdMeasure(it.t) + 10, row = ends[0] <= it.x - w / 2 ? 0 : ends[1] <= it.x - w / 2 ? 1 : ends[0] <= ends[1] ? 0 : 1;
     ends[row] = it.x + w / 2; it.row = row;
     const ly = top - 24 - row * 16, dy = top - 11, op = it.k.status === 'done' ? ' opacity="0.5"' : '', col = gtEsc(it.c.color);
-    s += `<g class="v2f-kd-item" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(it.t + ' · ' + it.k.date.replace(/-/g, '/') + ' · ' + it.c.name)}</title>`
+    s += `<g class="v2f-kd-item" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
       + `<line x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`
+      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, dy, col))   // KD5
       + (legend ? '' : `<line class="v2f-kd-hit" x1="${it.x}" x2="${it.x}" y1="${dy}" y2="${bot + 8}" stroke="#ffffff" stroke-opacity="0" stroke-width="12"/>`)   // KD2: a wider target to press, on screen only
       + `<path d="M${it.x} ${dy - 7}L${it.x + 7} ${dy}L${it.x} ${dy + 7}L${it.x - 7} ${dy}Z" fill="${col}" stroke="#ffffff" stroke-width="1.5"/>`
       // KD3 (59h): a task still runs on this day: the name in a red frame
       + (kdHits(it.k).length ? `<rect x="${it.x - w / 2 + 1}" y="${ly - 13}" width="${w - 2}" height="17" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')
       + `<text x="${it.x}" y="${ly}" text-anchor="middle" font-size="12" font-weight="600" fill="#14202C" stroke="#ffffff" stroke-width="4" paint-order="stroke">${gtEsc(it.t)}</text></g>`;
   }
-  let box = { left: Math.min(...items.map(i => i.x - (kdMeasure(i.t) + 10) / 2)), right: Math.max(...items.map(i => i.x + (kdMeasure(i.t) + 10) / 2)), top: top - 24 - (items.some(i => i.row) ? 16 : 0) - 14, bottom: bot + 10 };
+  let box = { left: Math.min(...items.map(i => Math.min(i.x - (kdMeasure(i.t) + 10) / 2, (i.wx ?? 1e9) - 8))), right: Math.max(...items.map(i => Math.max(i.x + (kdMeasure(i.t) + 10) / 2, (i.wx ?? -1e9) + 8))), top: top - 24 - (items.some(i => i.row) ? 16 : 0) - 14, bottom: bot + 10 };
   if (legend) {
     const used = [...new Map(items.map(i => [i.c.id, i.c])).values()], ly = bot + 34, lx0 = Math.min(...model.nodes.map(n => n.x));
     let x = lx0;
     s += `<g class="v2f-kd-legend"><text x="${x}" y="${ly + 4}" font-size="12" font-weight="600" fill="#4F6175">${tr('關鍵日期', 'Key dates')}</text>`;
     x += kdMeasure(tr('關鍵日期', 'Key dates')) + 14;
     for (const c of used) { s += `<path d="M${x + 6} ${ly - 6}L${x + 12} ${ly}L${x + 6} ${ly + 6}L${x} ${ly}Z" fill="${gtEsc(c.color)}"/><text x="${x + 17}" y="${ly + 4}" font-size="12" fill="#33414F">${gtEsc(c.name)}</text>`; x += 17 + kdMeasure(c.name) + 16; }
+    if (items.some(i => i.wx !== null)) { const t = tr('原日期（已延期）', 'Original date (moved)'); s += `<path d="M${x + 6} ${ly - 6}L${x + 12} ${ly}L${x + 6} ${ly + 6}L${x} ${ly}Z" fill="#ffffff" stroke="#4F6175" stroke-width="1.5"/><text x="${x + 17}" y="${ly + 4}" font-size="12" fill="#33414F">${t}</text>`; x += 17 + kdMeasure(t) + 16; }   // KD5
     s += '</g>';
     box = { ...box, left: Math.min(box.left, lx0), right: Math.max(box.right, x), bottom: ly + 14 };
   }
@@ -125,12 +135,13 @@ const KD_ROW = 30;
 function gtKdBody(rowY, X, dw, H, W) {
   const ks = kdShown();
   if (!ks.length) return '';
-  const items = ks.map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
+  const items = ks.map(k => ({ k, x: X(gtDay(k.date)) + dw / 2, wx: kdWas(k) === null ? null : X(kdWas(k)) + dw / 2, c: kdCat(k), t: k.title || tr('（未命名）', '(untitled)') })).sort((a, b) => a.x - b.x);
   let s = `<rect x="0" y="${rowY}" width="${W}" height="${KD_ROW}" fill="#F7F4EE"/>`;
   items.forEach((it, i) => {
     const next = items[i + 1], room = (next ? next.x - it.x : W - it.x) - 16, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
-    s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(it.t + ' · ' + it.k.date.replace(/-/g, '/') + ' · ' + it.c.name)}</title>`
+    s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
       + `<line x1="${it.x}" x2="${it.x}" y1="${rowY + KD_ROW / 2}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
+      + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, rowY + 15, col))   // KD5
       + `<path d="M${it.x} ${rowY + 8}L${it.x + 7} ${rowY + 15}L${it.x} ${rowY + 22}L${it.x - 7} ${rowY + 15}Z" fill="${col}" stroke="#fff" stroke-width="1.5"/>`
       + (room > 24 && kdHits(it.k).length ? `<rect x="${it.x + 8}" y="${rowY + 6}" width="${Math.min(room, kdMeasure(it.t) + 8)}" height="18" rx="4" fill="#ffffff" stroke="#B8321F" stroke-width="1.5"/>` : '')   // KD3
       + (room > 24 ? `<text x="${it.x + 11}" y="${rowY + 19}" ${GT_TXT.lab}>${gtEsc(gtxFit(it.t, room))}</text>` : '') + '</g>';
