@@ -49,6 +49,11 @@ describe('vendor tool pages match the running V2.10.1 app', () => {
         const id = file === 'tools/edid.html' ? 'edid-tool' : 'pattern-tool';
         expect(doc).toBe(await app.eval(([id, src]) => window.afFrameClipboard.apply(id, src), [id, read(file)]));
         expect(doc).not.toBe(read(file));
+      } else if (file === 'tools/hex.html') {
+        // v2-fix HX0: the page now comes from legacy/tools/hex.html (patch 55b-hex-tool.js swaps the srcdoc as the frame is
+        // inserted); vendor/tools/hex.html stays as the V2.10.1 original for reference
+        expect(doc).toBe(fs.readFileSync('legacy/tools/hex.html', 'utf8'));
+        expect(await app.eval(t => document.querySelector(`iframe.af2-tool-frame[title="${t}"]`)?.dataset.v2fHex, label)).toBe('1');
       } else {
         expect(doc).toBe(read(file));
       }
