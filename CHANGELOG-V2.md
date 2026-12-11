@@ -9,6 +9,7 @@
 - **RV1（EDID 位元組檢視器）**：在 CEA 區塊（第 128 個位元組以後）固定一個位元組，再匯入只有 128 bytes 的 .bin（或在文字分頁刪短），原本整張位元組圖沒有 Tab 停點、滑過位元組檢視器也不更新（要點一下才恢復）；現在固定的位元組超出新 EDID 時自動解除固定。測試：E2E `edid-layout.spec.js`（RV1）。
 - **RV2（RSI 工作表名稱大小寫）**：Excel 的工作表名稱不分大小寫，但下載時只取代名稱完全相同的舊 RSI_BOM／轉換資訊工作表；活頁簿裡已有 `Rsi_Bom` 時會再加一張 `RSI_BOM`，Excel 開檔時說內容有問題要修復。現在不分大小寫取代；找 BOM 所在的工作表時也不分大小寫略過輸出工作表。測試：E2E `rsi-bom-format.spec.js`（RV2）。
 - **RV3（EDID Python 程式碼）**：文字分頁接受沒有 `0x` 的位元組（例如 `ff`），但 Python 程式碼直接抄文字分頁的原文，產生 `bytearray([0x01, ff])`，在板子上執行會出錯；現在程式碼一律用解析後的位元組（`0xFF`）。由輸入產生或從檔案匯入的 EDID 輸出不變（標準答案相同）。文字分頁的說明改為「可直接修改位元組（0x00～0xFF 或 00～FF），Python 程式碼會跟著更新」。測試：E2E `edid-layout.spec.js`（RV3）、`edid-page.spec.js`。
+- **RV4（RSI 不刪使用者的 Info 工作表）**：下載 RSI Excel 時，原本（含舊版 React bundle）會刪掉任何名為 `Info` 的工作表——那是更早的版本寫轉換資訊用的名稱；使用者自己的 Info（封面、改版紀錄，甚至 BOM 本身）會從下載檔消失而沒有提示。現在只有前 10 列寫著 Conversion Info／Conversion Time／RSI BOM Converter（轉換產生的）才取代。測試：E2E `rsi-bom-format.spec.js`（RV4）。
 
 ## V2.21.0（2026-12-11）
 

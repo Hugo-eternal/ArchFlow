@@ -1712,7 +1712,7 @@ function addStyles(doc, wanted) {
 const EMPTY_STYLES = `<styleSheet xmlns="${NS_MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>`;
 
 /**
- * The original workbook with RSI_BOM added (an earlier RSI_BOM and an "Info" sheet are replaced):
+ * The original workbook with RSI_BOM added (an earlier RSI_BOM, conversion info and "Info" sheet written by a conversion are replaced):
  * the conversion info, the header, rows with a part number, then rows without one, and the total.
  */
 async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
@@ -1720,7 +1720,14 @@ async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
   const wb = parseXml(text('xl/workbook.xml')), rels = parseXml(text('xl/_rels/workbook.xml.rels')), types = parseXml(text('[Content_Types].xml'));
   const sheetsEl = all(wb, 'sheets')[0], target = layout.sheet, report = info.report;
   // RV2: Excel sheet names ignore case, so "Rsi_Bom" is replaced too (kept, a second "RSI_BOM" made a file Excel repairs)
-  const replaced = new Set([target, 'Info', report?.sheet].filter(Boolean).map(x => x.toLowerCase()));
+  // RV4: an "Info" sheet is replaced only when an earlier conversion wrote it (as the original did); one of the user's
+  // own (a cover sheet, a revision list, even the BOM itself) used to disappear from the download without a word
+  const infoSheet = book.sheets.find(s => String(s.name).toLowerCase() === 'info');
+  const oldInfo = infoSheet && await (async () => {
+    try { const g = await book.grid(infoSheet.name); for (let r = 1; r <= Math.min(g.maxR, 10); r++) for (const c of g.rows.get(r)?.values() || []) if (/Conversion (Info|Time)|RSI BOM Converter/i.test(String(c.v))) return true; } catch {}
+    return false;
+  })();
+  const replaced = new Set([target, oldInfo ? 'Info' : '', report?.sheet].filter(Boolean).map(x => x.toLowerCase()));
   for (const s of all(wb, 'sheet')) {
     const name = s.getAttribute('name');
     if (!replaced.has(String(name).toLowerCase())) continue;

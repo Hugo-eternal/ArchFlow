@@ -215,3 +215,26 @@ test('RV2: an earlier output sheet is replaced whatever the case of its name (Ex
   expect(names).toEqual(readXlsx(first.buf).sheets);
   expect(errors).toEqual([]);
 });
+
+test('RV4: a sheet of one\'s own named Info is kept; an Info sheet an earlier conversion wrote is replaced', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const first = await download(page, rsi);
+  // reopen a copy with one sheet renamed to Info, and download again
+  const reopen = (from, name) => page.evaluate(async ([b64, from, name]) => {
+    const R = window.__rsi, bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), files = await R.unzip(bytes.buffer);
+    const wb = new TextDecoder().decode(files.get('xl/workbook.xml'));
+    files.set('xl/workbook.xml', new TextEncoder().encode(wb.replace(`name="${from}"`, 'name="Info"')));
+    await R.openBuffer(await (await R.zip(files)).arrayBuffer(), name);
+  }, [first.buf.toString('base64'), from, name]);
+  // the BOM itself on a sheet called Info: it stays in the download
+  await reopen('Sheet1', 'own.xlsx');
+  await expect(rsi.locator('.bar [data-act=download]')).toBeEnabled();
+  expect(await page.evaluate(() => window.__rsi.state.sheet)).toBe('Info');
+  expect(readXlsx((await download(page, rsi)).buf).sheets).toEqual(['Info', 'RSI_BOM', '轉換資訊']);
+  // the RSI_BOM an earlier conversion wrote, renamed Info: it is replaced, as before
+  await reopen('RSI_BOM', 'old.xlsx');
+  await expect(rsi.locator('.bar [data-act=download]')).toBeEnabled();
+  expect(readXlsx((await download(page, rsi)).buf).sheets).toEqual(['Sheet1', 'RSI_BOM', '轉換資訊']);
+  expect(errors).toEqual([]);
+});
