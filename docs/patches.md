@@ -51,8 +51,8 @@
 | UX18 | 殼層 | 流程圖「選取步驟後直接打字命名」也能用中文輸入法：選取一個步驟時有一個看不見的輸入框接住輸入法的文字（組字時顯示在步驟上），選好字後開啟命名並帶入 | `legacy/patches/53-flow-ime.js` | editor: `.layout` |
 | UX19 | 殼層 | 流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖 | `legacy/patches/54-flow-export.js` | editor: `.layout` |
 | CR4 | 殼層 | 流程圖編輯器與殼層一致：工具列主要動作（整理版面、插入圖片、分欄）在左，復原／重做改為圖示放在後面；選取框、＋把手、拖曳連線與改名框由亮藍改為藍曬圖墨色 #1E4A73 | `legacy/patches/54b-flow-polish.js` | editor: `.layout` |
-| ED1 | 殼層 | EDID Generator 匯入 Intel HEX 更嚴格：資料長度欄位與實際長度不符、位址有空洞、資料超出 64 KB 時都會報錯；延伸位址記錄（02／04）照規格計算位址，不再忽略 | `legacy/patches/55-edid-hex-import.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
-| HX0 | 殼層 | Hex/Bin Editor & Compare 的工具頁改由 legacy/tools/hex.html 提供（原本是引擎裡跳脫過的字串 vg，無法直接維護） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
+| TL1 | 殼層 | 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限 | `legacy/patches/55a-tool-pages.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
+| HX0 | 殼層 | Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
 | GT6 | 引擎 | 甘特設定存在設計層（刻度，之後的收折）：存檔、開檔、複製設計、自動暫存都保留，不進復原紀錄；預設值不寫入檔案 | `legacy/patches/56b-schedule-gantt-settings.js` | — |
 | IS1 | 引擎 | 新設計類型「魚骨圖」：資料驗證（afFishDiagram）、空白與 8D 範例、起始畫面卡片與新增設計選項；編輯器（iframe）經 window.afFishHost 讀寫目前的魚骨圖 | `legacy/patches/56c-fishbone-core.js` | — |
@@ -95,6 +95,7 @@
 | W1 | 引擎 | 統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線 | `legacy/patches/77-wire-kind-colors.js` | — |
 | W2 | 引擎 | 多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有 | `legacy/patches/78-wire-multi.js` | — |
 | AU5 | 引擎 | SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同；AU14：下載的 SVG 有 <title>（專案 - 設計） | `legacy/patches/79-svg-fonts.js` | — |
+| TL5 | 殼層 | 補丁加的工具視窗（Gamma Tuner、Tool Box）共用一個視窗小工具：遮罩、點背景與 Esc 關閉、焦點回原處、底下畫面 inert、iframe 剪貼簿權限 | `legacy/patches/79b-tool-window.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | T1 | 殼層 | 小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC） | `legacy/patches/80-gamma-tuner.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |
 | U2 | 殼層 | 首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉 | `legacy/patches/81-tips-compact.js` | tips: `.af2-tips`<br>tips: `.af2-tips-head` |
 | CQ4 | 殼層 | 首次提示卡不蓋住方塊：放在畫布左下、右上或右下（縮放控制上方）中沒有遮到圖的位置；三處都會遮到時直接收成「操作提示」小按鈕 | `legacy/patches/81b-tips-place.js` | tips: `.af2-tips` |
@@ -102,7 +103,6 @@
 | VS7a | 殼層 | 起始畫面文字尺寸對齊字級表（12／14／15／24 px）：標題、品牌字、步驟、設計類型、範本、小工具 | `legacy/patches/82b-start-type-scale.js` | start: `.af2-start-form h1`<br>start: `.af2-start-top .af2-wordmark`<br>start: `.af2-step h2`<br>start: `.af2-type-text strong`<br>start: `.af2-choice-text strong`<br>start: `.af2-tools-home h2`<br>start: `.af2-tool-tile-text strong` |
 | VS12 | 殼層 | 選單、指令面板、快速鍵表、元件庫的文字尺寸對齊字級表（11.5／13.5／16／12.5 px → 12／13／15／13 px） | `legacy/patches/82c-overlay-type-scale.js` | menu: `.af2-menu-head`<br>keys: `.af2-sheet-head h2`<br>editor: `.af2-appbar .af2-search`<br>editor: `[data-cmd=parts]` |
 | VS13 | 殼層 | 元件庫方塊說明與底部提示改用 muted-ink（#6B7C8F 4.1–4.3:1 → #5F6C77 約 4.8:1） | `legacy/patches/82d-overlay-contrast.js` | editor: `[data-cmd=parts]` |
-| VS15 | 殼層 | Pattern Generator 分組標題的數量改用 muted-ink（#8193A6 3.2:1 → #5F6C77 約 5.6:1） | `legacy/patches/82e-tool-contrast.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | U6 | 殼層 | 浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍 24 px（AU12：以置中的 ::after 計，不受外框粗細影響） | `legacy/patches/83-selbar-swatches.js` | selected: `.af2-sb-swatches`<br>selected: `.af2-sb-sw` |
 | CQ1 | 殼層 | 線路的浮動選取列拿掉讀錯欄位的「線型」與「箭頭」按鈕（粗細、樣式、箭頭只在右側面板設定） | `legacy/patches/83b-selbar-wire-trim.js` | selected: `.af2-selbar` |
 | CQ2 | 殼層 | 線路的浮動選取列：9 個顏色點收成一顆「線路顏色」按鈕，點開才顯示色盤 | `legacy/patches/83c-selbar-wire-colour.js` | selected: `.af2-selbar`<br>selected: `.af2-sb-swatches` |

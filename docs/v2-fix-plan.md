@@ -317,11 +317,11 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；發版 PR Hugo-eternal/ArchFlow#22 待使用者合併）。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
+- 最新發佈 **V2.21.0**（2026-12-11，EG 系列 EDID Generator 佈局改版）與 **V2.20.0**（同日，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1）：兩版都在發版 PR Hugo-eternal/ArchFlow#23 裡（V2.20.0 尚未合併，同一組分支只能有一個 PR），等使用者合併。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：HX 系列結束後 **完整驗證** `npm run v2:check`（2026-12-11，HX8 之後：patch block、locale、pack、unit＋golden 全部通過（142 秒）、E2E 259/259（4 workers，3.8 分鐘）），已推送 `v2-fix`。V2.18.3 版本 commit 另跑完整驗證（見封存檔）。
+- **最後通過的驗證**：EG19 **快速檢查** `--changed`（見封存檔 EG19）；EG13 之後的完整驗證通過（2026-12-11）
 
-**下一步**：Hex/Bin 編輯比對升級（清單「Hex/Bin 編輯比對升級」）**已結束**：HX0–HX6、HX8、HX11、HX12、HX13（只做複製差異清單）完成；HX7、HX9、HX10、HX12b、HX14–HX17 不做（使用者 2026-12-11：「其他的我不要做了」）。這一批的完整驗證見「最後通過的驗證」。Hex 工具：頁面原始檔 `legacy/tools/hex.html`（改完 `npm run patches`）、補丁 `55b-hex-tool.js`、E2E `tests/legacy/e2e/hex-tool.spec.js`（`openHex` 小工具）。沒有指定的下一項：等使用者指示（或 `grep -n "^- \[ \]" docs/v2-fix-plan.md`，標「等使用者」的不要自行開始）。
+**下一步**：EG 系列（EDID Generator 佈局改版）EG0–EG19 完成；EG12（範圍限制自動放寬）、EG13（時序放最上面）是使用者 2026-12-11 追加，EG14–EG20 是使用者要求「再次優化並確認問題」的稽核結果（EG14 手機版撤回、EG20 帶入欄位不做，皆使用者決定）；全部通過完整驗證並已推送。這些 commit 也在 PR Hugo-eternal/ArchFlow#23（V2.20.0 發版，未合併）裡，EG 記在 `CHANGELOG-V2.md`「V2.21.0」。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。RSI BOM 起始畫面改版等使用者回覆。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -333,6 +333,30 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
 - 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### EDID Generator 佈局改版（EG 系列；使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生；每項只跑快速檢查，全部做完再跑完整驗證）
+頁面 `legacy/tools/edid.html`（TL1 起為原始檔，`55a-tool-pages.js` 載入）；`vendor/tools/` 的原版只作參考。產生的位元組與 .ini／Python 輸出在沒有用到新欄位時必須和改版前相同（EG0 的標準答案）。
+- [x] EG0 鎖定現有輸出：範例與幾組時序的 EDID 位元組、.ini 匯出、Python（main.py／output.txt，去掉時間）、解析結果存成標準答案；新 spec 直接開頁面。完成：`tests/legacy/e2e/edid-page.spec.js`（4 組：example、VESA／2 埠／交換＋極性、4K 交錯、Pixel Clock 空白自動算），標準答案 `tests/legacy/fixtures/edid/golden.json`（`EDID_GOLDEN_UPDATE=1` 更新）；頁面只把 .ini 匯出抽成 `iniText()`，`window.__edid` 加 `iniText`、`generateCode`
+- [x] EG1 時序改成一張 H／V 對照表（Active → Front porch → Sync → Back porch，與時序圖同序；Total、Blanking、頻率在表尾），左欄輸入、右欄結果固定不跟著捲。完成：一張卡片「時序」，列＝有效／前廊／同步／後廊，欄＝水平 H（px）／垂直 V（行），表尾總長／遮沒／頻率（`<output>`）；Tab 順序先 H 再 V，每格有 aria-label；時序圖也改成同一順序；寬度 > 1100px 時右欄 sticky（top 74px、超出自己捲）。測試：`edid-layout.spec.js` EG1 兩項
+- [x] EG2 像素時脈與更新率連動：選擇「由更新率推算時脈」或「固定時脈推算更新率」，取代「計算 Pixel Clock」按鈕；顯示存入 EDID 後的實際更新率與輸入值的差異。完成：「連動」切換（固定更新率／固定 Pixel Clock），拿掉「計算 Pixel Clock」按鈕；輸入哪一個就固定哪一個，改時序時另一個跟著算（數值相同只是寫法不同時不改寫）；被算出的欄位淡底；匯入不改值（Pixel Clock 不等於更新率算出的值時改成固定 Pixel Clock）；提示列顯示寫入 EDID 的 10 kHz 時脈與實際更新率，與更新率欄差超過 0.1% 標橘色；表尾頻率也改用寫入 EDID 的時脈。測試：`edid-layout.spec.js` EG2 兩項
+- [x] EG3 自動產生：輸入改了就重新產生（不跳通知）；EDID 來自匯入或手動修改時不自動覆蓋，改顯示「改用輸入產生」；移除「產生 EDID」按鈕。完成：拿掉「產生 EDID」按鈕：輸入變更 150 ms 後自動產生（不跳通知；Ctrl+Enter 立即產生）；自動產生時只標出已輸入過的欄位，填到一半的表單不會整片紅；輸入有誤時保留上一次的 EDID 並顯示「輸入有誤」；來自 .bin／.hex 或手動修改的 EDID 不會被覆蓋，顯示來源與「改用輸入產生」；Python 程式碼已產生時跟著更新，輸出格式／埠數／交換也直接更新程式碼。測試：`edid-layout.spec.js` EG3 兩項、`edid-hex-import.spec.js`
+- [x] EG4 狀態列與就地檢查：結果區上方顯示檢查碼、大小、實際更新率與警告數；錯誤寫在欄位下方；超出範圍限制描述元（V 30–75 Hz、H 10–195 kHz、600 MHz）等列為警告。完成：結果欄頂端一行狀態 `#status`（右欄捲動時固定；未產生／依輸入產生·bytes·檢查碼／N 個提醒／輸入有誤 N 項＋「前往欄位」／EDID 來自檔案或手動修改＋「改用輸入產生」），取代 `#stale` 橫幅；欄位錯誤顯示在欄位下方（時序表的錯誤在表下），`aria-invalid`＋`aria-describedby`；範圍限制描述元（固定 V 30–75 Hz、H 10–195 kHz、600 MHz）不涵蓋時序時列為提醒（仍產生）；`#errBox` 只放與欄位無關的訊息與提醒；檢查碼標籤的 `.ok`／`.bad` 限定在區塊標題（之前 `.bad` 也讓錯誤欄位的字變小變粗）。測試：`edid-layout.spec.js` EG4 兩項、EG3 改用狀態列
+- [x] EG5 廠商 PNP ID、產品代碼、序號：可設定（空白＝維持原本的位元組），寫入／讀取 .ini（有設定才寫），解析頁提示尚未設定廠商代碼。完成：基本資訊卡加「廠商 PNP ID」（3 個字母，寫入位元組 8–9）、「產品代碼」（0–65535 或 0x…，10–11 小端）、「序號」（32 位元，12–15 小端）；空白＝保留原本的位元組（UKN、0x0000、0x00900000）；.ini 只在有填時多寫 `vendor_id`／`product_code`／`serial_number`，匯入時讀回；解析分頁在 UKN 時提示可填廠商代碼，並多一列序號。標準答案只有解析分頁兩列不同（`EDID_GOLDEN_UPDATE=1` 更新，位元組／.ini／Python 不變）。測試：`edid-layout.spec.js` EG5、`edid-page.spec.js`
+- [x] EG6 進階欄位改用正確控制項：交錯、立體顯示（原標「立體聲」是誤譯）、同步類型、極性改為下拉選單；週／年、尺寸 H×V 各一列，自動算出對角線吋數。完成：進階欄位的交錯、立體顯示、同步類型、V／H 同步極性改成下拉清單（選項寫出意義；欄位名稱「立體聲 Sound」是誤譯，改為「立體顯示 Stereo」，.ini 鍵仍是 `sound`）；生產週／年、影像寬×高各一列，影像尺寸下顯示對角線吋數與基本區塊存的公分；.ini 匯入空白＝預設（與以前相同），不在清單中的值顯示為「5（不在清單中）」並照樣報錯；錯誤標示與焦點也涵蓋 select。測試：`edid-layout.spec.js` EG6 兩項
+- [x] EG7 常用時序預設與「從 datasheet 填入」（min／typ／max，套用 typ 並標出超出範圍的值）。完成：時序卡頂端「套用標準時序…」清單（1920×1080p60 CEA VIC 16、1280×720p60 VIC 4、1920×1200 CVT-RB、3840×2160p30 VIC 95、1280×800 CVT-RB、1024×768 DMT）：填入時序、時脈（改成固定 Pixel Clock）、同步類型與極性；改時序欄位後清單回到空白。「從 datasheet 填入…」對話框（原生 `<dialog>`）：10 列 Min／Typ／Max，開啟時 Typ 帶入目前值；可從 PDF 貼上一列或整張表（「-」略過，依序填入）；檢查非數字與 Typ 不在 Min～Max（擋下套用），Typ 時序算出的更新率不在更新率 Min～Max 時只提醒；套用 Typ（有 Typ 時脈則固定時脈，否則固定更新率）。App 內 Esc 先關對話框。測試：`edid-layout.spec.js` EG7 三項
+- [x] EG8 匯出只留一處：結果區只留「複製」，下載都在「匯出」選單；Python 範本與程式碼移到結果區的「Python」分頁，自動更新。完成：下載只在標題列「匯出」（.ini、.bin、.hex、Intel HEX、C 陣列、main.py，新增 output.txt）；拿掉「產生 Python 程式碼」按鈕、結果區的下載 .bin／.hex／C 陣列與程式碼卡片的下載鈕；EDID 卡片多「Python」分頁（範本列＋main.py／output.txt＋說明），程式碼在 EDID、範本、輸出格式／埠數／交換、型號變更時自動更新（`syncCode`）；卡片底下只留一個複製鈕（Python 分頁時複製目前分頁）；換範本一律提示。測試：`edid-layout.spec.js` EG8 兩項
+- [x] EG9 位元組檢視：點選位元組固定顯示位址、值（hex／dec／二進位）、區域與欄位意義。完成：位元組圖：滑過或方向鍵走到位元組時檢視器顯示位址（hex／十進位）、區塊、區域、DTD 欄位、值（hex／十進位／二進位）與合起來的意義（廠商代碼、產品、序號、週／年、版本、尺寸、像素時脈、有效／遮沒／前廊／同步、旗標、擴充數、檢查碼是否正確）；按一下或 Enter 固定（`aria-pressed`，再按或 Esc 或「取消固定」解除），重新產生後仍固定並顯示新值；整張圖只有一個 Tab 停點，方向鍵／Home／End 移動。測試：`edid-layout.spec.js` EG9 兩項
+- [x] EG10 時序圖每段標出數值與總長。完成：時序圖每條下方列出四段（色塊＋名稱＋數值，前廊／同步太窄不能寫在條內），右側總長與頻率（H：px · kHz，V：行 · Hz，用寫入 EDID 的時脈）；條內只在段落 > 12% 時寫字；拿掉原本的獨立圖例；每條 `role=img` 並有完整 aria-label。測試：`edid-layout.spec.js` EG10
+- [x] EG11 標題列與頁尾：拿掉「Web Demo」，頁尾只留作者與 EDID Decoder 連結，縮小。完成：拿掉標題列與 `<title>` 的「Web Demo」（含殼層隱藏它的程式與 `.tag` 樣式）；頁尾改成「GuoWei Chiu · 用 EDID Decoder 核對（另開分頁）」，字級 11.5px、下方留白 14px；順手修 `html,body{height:100%}` 讓 body 固定一個畫面高、捲過一個畫面後固定的標題列被捲走（改 `body{min-height:100vh}`）。測試：`edid-layout.spec.js` EG11
+- [x] EG12 範圍限制描述元依時序自動放寬（使用者 2026-12-11：未來 120 Hz 面板）：在 V 30–75 Hz、H 10–195 kHz、600 MHz 內照舊，超出時只放寬超出的那一項。完成：`rangeLimits(t)`：時序在範圍內時位元組與桌面版相同；超出時只移動被超過的上／下限（Hz、kHz 取整，時脈以 10 MHz 進位；EDID 1.3 每項一個位元組，1–255），超過 255 仍是提醒；放寬時狀態列加「範圍限制已放寬」並列出改了哪幾項（藍色說明），解析與位元組檢視器（113–117）顯示實際值。EG4 的「超出範圍只提醒」測試改寫成 EG12 兩項（有意的行為改變），標準答案不變。測試：`edid-layout.spec.js` EG12 兩項、`edid-page.spec.js`
+- [x] EG13 輸入順序（使用者 2026-12-11：基本資訊都有預設值，放最上面反而難馬上填完時序）：時序 → 更新率與像素時脈 → 基本資訊 → 進階欄位。完成：左欄改成「時序」（含標準時序與 datasheet）→「更新率與像素時脈」（原「EDID 一般資訊」，改名）→「基本資訊」（標題加「都有預設值，通常不用改」）→「進階欄位」；開頁游標仍在水平有效，Tab 走完時序、更新率、時脈才到名稱。「前往欄位」跳到 DOM 第一個錯誤欄位，現在時序在前（EG4 測試跟著改）。測試：`edid-layout.spec.js` EG13、EG4
+- [x] EG14 窄視窗（≤ 640 px，手機）——**不做**（使用者 2026-12-11：ArchFlow 不會用在手機上）；先做好的 4d0b613 已在 EG14 撤回 commit 移除（樣式與測試還原）
+- [x] EG15 英文版與欄位提示：「連動」兩個選項不換行、標籤大小寫一致（Frame rate／Pixel clock）、時序副標不換兩行；廠商／產品／序號的提示寫出預設值且不截斷。完成：英文「連動」改「Keep fixed」，兩個選項改「Frame rate／Pixel clock」（原本 1280 px 時換兩列）；標籤改句首大寫（Frame rate、Pixel clock、Model name、Output format、LVDS ports）；時序副標英文改「Active → front porch → sync → back porch」（一行）；廠商／產品／序號提示改寫預設值（空白＝UKN／0x0000／9437184，等寬欄位的提示用一般字型），顯示器名稱「Same as model」、型號「Optional」；四個選項群組用標籤命名（`aria-labelledby`）；英文錯誤訊息「… not be negative」改「must not be negative」。測試：`edid-layout.spec.js` EG15（同列、標籤文字、副標一行、中英提示都不截斷、群組名稱），EG2／EG4 改新文字
+- [x] EG16 影像尺寸 ≥ 2560 mm 時，基本區塊的公分位元組（21、22）改成上限 255，不再繞回（4095 mm 原本寫成 153 cm）。完成：`sizeCm(mm)` = min(255, floor(mm/10)) 寫位元組 21、22（原本 `% 256`，4095 mm 變成 153 cm）；尺寸提示在 ≥ 2560 mm 時加「（上限 255 cm）」；DTD 的毫米值不變；< 2560 mm 位元組與之前相同（golden 不變）。測試：`edid-layout.spec.js` EG16（4095 × 2300 mm → 0xFF 0xE6，DTD 66–68 不變，2559 mm 仍 0xFF）；EG14 測試改直接展開進階欄位
+- [x] EG17 匯入 .hex 文字檔接受大寫 `0X`（與「文字」分頁同一個解析）；Ctrl+Enter 在對話框開著時不在背後產生。完成：`importEdidFile` 的文字 .hex 拿掉 `0x` 時不分大小寫（原本 `0X1F` 會報「無效的十六進位值」）；Ctrl+Enter 在 `dialog[open]` 或重設確認框開著時不產生（原本會在背後產生並把焦點移到對話框外的欄位）。測試：`edid-layout.spec.js` EG17（大寫 0X 的 .hex 匯入後位元組相同；datasheet 對話框內 Ctrl+Enter 焦點不變、EDID 仍是匯入的；關掉後 Ctrl+Enter 依輸入產生）
+- [x] EG18 尚無 EDID 時「複製 EDID 文字」停用；工具說明從「基本資訊」卡移到「EDID 資料」標題下。完成：`edidLen()` 同時設定「複製 EDID 文字」與「複製目前分頁」的停用狀態（啟動、匯入、修改、重設都會呼叫）；工具說明（產生 EDID 基本區塊…）從「基本資訊」卡移到結果欄「EDID 資料」標題下；英文「EDID Data」改「EDID data」。測試：`edid-layout.spec.js` EG18（啟動時兩個複製鈕停用、產生後可用、重設後再停用；說明在結果欄）
+- [x] EG19 選「交錯」時說明 DTD 的垂直值以圖場（field）計、更新率是圖場率。完成：進階欄位「掃描方式」下加 `#ilHint`：選交錯（或匯入 interlaced = 1）時說明詳細時序的垂直值以一個圖場計（1080i 有效填 540）、更新率填圖場率；`updateLive` 依 `interlaced` 顯示／隱藏。位元組不變。測試：`edid-layout.spec.js` EG19（切換顯示／隱藏、中英文、匯入 4K 交錯案例時顯示）
+- [x] EG20 ~~匯入的 EDID「帶入欄位」~~——**不做**（使用者 2026-12-11）
 
 ### Hex/Bin 編輯比對升級（使用者 2026-12-11：照建議開始修改，從 HX0 開始；**不做 Motorola S-record**；依編號逐項，每項一個 commit）
 目標：從通用 Hex 檢視器升級成「韌體與燒錄檔工作台」。工具頁原本以跳脫過的字串 `vg` 嵌在引擎（L6763–7486，兩份相同），HX0 起改由 `legacy/tools/hex.html` 提供；`vendor/tools/hex.html` 保留為 V2.10.1 原版參考，不修改。
@@ -355,6 +379,45 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - ~~HX15~~ 不做（使用者 2026-12-11：HX8 之後「其他的我不要做了」）：~~結構範本：欄位以顏色標在 hex 上、側欄列出解碼值；內建 EDID／DisplayID（修正區塊檢查碼）；使用者 JSON 範本~~
 - ~~HX16~~ 不做（使用者 2026-12-11：HX8 之後「其他的我不要做了」）：~~工具互通：EDID 送到 EDID Generator、Gamma／Pattern 資料在 Hex 工具開啟與送回~~
 - ~~HX17~~ 不做（使用者 2026-12-11：HX8 之後「其他的我不要做了」）：~~記錄到設計：檔名、大小、CRC、SHA-256、版本字串寫進選取方塊（**等使用者**：存在方塊哪個欄位）~~
+
+### 小工具整理（TL 系列；使用者 2026-12-11：「同步檢視所有小工具，使其未來更加好修改優化，vg 可以刪除」）
+現況（2026-12-11 盤點）：七個小工具頁面的來源和修改方式都不一樣。
+| 工具 | 頁面來源 | 載入方式 | 頁面修正方式 |
+|---|---|---|---|
+| RSI BOM Converter | 殼層內 React bundle（`fg`／`gg`，無原始碼） | 殼層 `G4.bom` | 不改（沒有原始碼） |
+| EDID Generator | 引擎字串 `mg`（跳脫過，約 770 行） | 殼層 `G4.edid` | `frameSrcFix('edid-tool')`（ED1） |
+| Hex/Bin Editor & Compare | `legacy/tools/hex.html`（HX0） | 殼層 `G4.hex`＝死字串 `vg`，補丁 55b 換掉 srcdoc | 直接改頁面 |
+| Pattern Generator | 引擎字串 `xg`（約 2,900 行） | 殼層 `G4.pg` | `frameSrcFix('pattern-tool')`（VS15） |
+| Gamma Tuner | `legacy/tools/gamma-tuner.html` | 補丁 80 自建視窗 | 直接改頁面 |
+| Tool Box 四個小應用 | `legacy/tools/*.html` | 補丁 89 自建視窗 | 直接改頁面 |
+
+目標：每個有原始碼的工具頁都是 `legacy/tools/` 裡的一般 HTML 檔，可以直接修改；由同一個補丁載入；引擎不留死字串；寫下共同的介面約定。
+- [x] TL1 EDID Generator 頁面搬到 `legacy/tools/edid.html`（ED1 的修正直接寫進頁面，移除 `frameSrcFix('edid-tool')`）
+- [x] TL2 Pattern Generator 頁面搬到 `legacy/tools/pattern.html`（VS15 直接寫進頁面，移除 `frameSrcFix('pattern-tool')`）
+- [x] TL3 一個補丁載入全部內建工具頁（`55-tool-pages.js`：工具名稱→頁面表；三個工具的 iframe 都給剪貼簿權限 `*`），取代 55 的 frame 修正掛鉤與 55b 的頁面替換；Hex 的未匯出提醒留在 55b
+- [x] TL4 刪除引擎裡的死字串 `mg`、`vg`、`xg`（約 4,400 行，兩份語系同步；殼層 `G4` 改向補丁要頁面）；`vendor/tools` 保留作 V2.10.1 原版參考
+- [x] TL5 Gamma Tuner 與 Tool Box 共用一個工具視窗小工具（`79b-tool-window.js` 的 `toolWindow()`：遮罩、Esc、點背景關閉、焦點回原處、底下畫面 inert、iframe 剪貼簿權限）。查證：Tab 早已由 VS28 留在視窗內；實際差異是 Gamma 的剪貼簿權限沒有來源（複製失敗）、底下畫面沒有 inert
+- [x] TL6 `legacy/tools/README.md`：工具頁約定（host 介面 lang／close／toast、語言切換、Esc、剪貼簿、怎麼新增工具與測試）
+
+### RSI BOM Converter 重做（RB 系列；使用者 2026-12-11：照建議寫進計畫，先做 A；要支援 .xls；沒有範例檔；RSI 格式是採購習慣、不是客戶規定；規則各自調整、不要被限縮；不做 E）
+現況：殼層裡的 React 19＋JSZip bundle（`vendor/rsi-bom/bundle.js` 368 KB，無原始碼）；規則只存在各自瀏覽器的 localStorage；轉換結果沒有測試。
+重做成 `legacy/tools/rsi-bom.html`（一般頁面、不用 React；讀寫 .xlsx 用瀏覽器內建的 Compression／DecompressionStream，自己解析 .xls），由 `55a-tool-pages.js` 載入。先保證結果和舊版一致，再加新功能。每項一個 commit，只跑快速檢查，整批做完跑一次完整驗證。
+- [x] RB0 鎖定現有行為：自製測試用 BOM（.xlsx 與 .xls；涵蓋八種料號開頭、沒有規則的開頭、沒有料號、沒有數量、標題列不在第一列、欄名變體、多個工作表、已有 RSI_BOM 可比對），用**舊版**轉換並存成標準答案（`RSI_BOM` 每一格、摘要、預設規則）；E2E 特性測試對目前版本通過。使用者之後有真實 BOM 時再補進來。完成：`tests/legacy/fixtures/rsi-bom/`（`make.py` 產生 4 個測試檔；`golden/` 7 份標準答案）、`tests/legacy/e2e/rsi-bom.spec.js`（8 項）、`tests/legacy/e2e/xlsx-read.js`（測試用 .xlsx 讀取器）。舊版其實已能讀 .xls（BIFF8／XML 2003／HTML），比對只看 `Sheet2`／`工作表2`；QUIRK：沒有快取值的公式在資料列讀成空白
+- [x] RB1 新頁面：讀檔（.xlsx；.xls 含 BIFF8／CFB 解析，密碼保護與 Excel 95 以前的格式給明確訊息）、選工作表與標題列、自動對應料號／數量等欄位、各種錯誤訊息。完成：`legacy/tools/rsi-bom.html`（不用 React；同樣的 class 與舊版 CSS；zip 用瀏覽器內建 DecompressionStream）。舊版也讀 HTML 表格與 Excel 2003 XML 存成的 .xls，一併移植並加測試檔。轉換核心（預設規則、料號開頭比對、Specifications）也在這一步，因為結果表要用；畫面與舊版逐格相同（`rsi-bom-page.spec.js` 9 項，對 RB0 標準答案）。尚未接到 App（RB3 切換）
+- [x] RB2 規則編輯器：規則面板（新增、刪除、搜尋、Specifications 欄位順序、分隔、vendor、以欄位當類型、跳過空欄、單位、MPN 顏色）、點類型改類型的小視窗、匯入／匯出規則 JSON（沿用現有格式）、恢復預設；舊的 localStorage 規則（`archflow-rsi-demo-v1`）自動沿用。完成：四種編輯情境（改類型小視窗、規則面板、匯入他人規則檔、舊版存的規則）用同一組步驟在舊版與新頁面各跑一次，畫面與匯出的規則完全相同（`rsi-bom-shared.js` 的 `RULE_SCENARIOS`）；面板重畫時輸入框保留焦點與游標
+- [x] RB3 輸出與切換：保留原工作表並加入 `RSI_BOM`（版面與舊版相同）、與工作表比對、複製表格；RB0 的標準答案全部相符後切換到新頁面，刪除引擎裡的 bundle（`fg`／`gg`）。完成：下載的 Excel（工作表、`RSI_BOM` 每格的文字、粗體與顏色片段、框線、欄寬列高、合併儲存格、檔名）與 Sheet2 比對在 6 個測試檔都和舊版標準答案相同（zip 用 CompressionStream 自寫，openpyxl 可正常開啟）；`55a-tool-pages.js` 載入新頁面（加上 App 字型），引擎兩份刪除 `fg`／`gg` 與組頁面的函式（各 226 行）；標準答案未改。行為改變：App 裡的「複製表格」原本一律顯示瀏覽器不允許，現在可以複製（工具視窗給剪貼簿權限，另有選取＋`execCommand` 後備）
+- [x] RBA 規則可管理（A）：每個人仍各自調整規則（不被限縮）。另可載入一份共用的「基準規則檔」，個人規則疊在上面，並顯示和基準的差異；規則檔有名稱、版本、修改日期與說明；每條規則可附範例料號與預期結果（規則測試），改規則時立即顯示哪些範例變了；輸出多一張「轉換資訊」工作表（來源檔名與校驗碼、規則名稱與版本、日期、未分類料號）。拆成四小項（各一個 commit）；規則檔仍是 `{app, version: 1, config}`，新資料放在 `config` 以外的頂層欄位，舊版與 V2.19.0 匯入時會忽略（舊版只讀 `config`），所以檔案可以互相交換
+  - [x] RBA1 規則檔資訊：名稱、版本、說明、修改日期（改規則時自動更新）；匯出時寫進規則檔、匯入時一併帶入；有名稱時匯出檔名帶名稱與版本。完成：規則面板最上方一行顯示名稱、版本與修改日期，展開可編輯（說明最多 2,000 字）；存在 `archflow-rsi-info-v1`；規則檔多一個頂層 `meta`，舊版（`vendor/rsi-bom` 原版）仍可匯入同一個檔案（E2E 實測）；恢復預設時清空；`rsi-bom-manage.spec.js` 4 項
+  - [x] RBA2 基準規則檔：載入共用的基準規則檔（存在各自瀏覽器）；再載入新版基準時，自己沒改過的規則跟著更新、改過的保留；面板標示每條規則和基準的差異（新增、已修改、基準有但你刪了），可逐條或全部改回基準；可移除基準；有基準時「恢復預設」改成恢復基準。完成：存在 `archflow-rsi-base-v1`；合併以上一份基準（沒有時用內建預設）為參考逐條比較（規則以料號開頭為鍵，其他設定逐項）；面板第二列顯示基準名稱、版本、日期與「與基準不同 N 處」，展開有說明與差異清單（新增／已改哪些欄位／已刪），規則列標「新增」「已改」；`rsi-bom-manage.spec.js` 加 4 項
+  - [x] RBA3 規則測試：從結果列把料號加為範例（記下該列資料與目前的轉換結果）；改規則時面板上方立即顯示哪些範例的結果變了（預期 → 現在），可接受新結果或移除；範例隨規則檔匯出、匯入，基準檔的範例也會帶入。完成：範例存在 `archflow-rsi-info-v1` 的 `samples`（最多 200 個，記料號、整列資料、料號欄位、預期的類型／Specifications／vendor 與來源檔名），不必開著 BOM 也能檢查；面板搜尋列下方固定一行規則測試結果，「轉換規則」按鈕上顯示結果改變的數量；匯入沒有範例的舊規則檔時保留自己的範例（正好看出新規則改了什麼）；`rsi-bom-manage.spec.js` 加 2 項
+  - [x] RBA4 「轉換資訊」工作表：下載的 Excel 在 `RSI_BOM` 後多一張，記錄來源檔名與 SHA-256、工作表與標題列、轉換時間、規則名稱／版本／修改日期、基準規則與差異數、規則測試結果、未分類（沒有符合規則）的料號清單。完成：上半是項目與內容兩欄（來源檔案、SHA-256（.xls 也是原檔）、工作表、標題列、料號欄位、轉換時間、專案名稱、轉換列數、規則、規則說明、基準規則與差異數、規則測試），下半是未分類料號表（料號、類型、Specifications、數量、來源列）；英文介面工作表名為 Conversion Info；再轉換一次下載的檔案時兩張都取代；`RSI_BOM` 不變（和舊版標準答案比對時排除這張）；`rsi-bom-manage.spec.js` 加 2 項
+- [x] RBB BOM 檢查（B）：數量與零件位置數不符、同料號不同規格、單位寫法不一（可統一）、缺少必要欄位；逐列列出，點選跳到該列
+- [x] RBD 輸出格式範本（D）：RSI 版面（起始欄、標題列、欄位與欄寬）寫成範本檔，可新增其他格式。完成：來源設定列多「輸出格式」選單與「管理格式」視窗；內建 RSI 格式不能改，其他格式由複製或匯入格式檔（`{app, kind: 'output-format', version: 1, format}`）建立，存在 `archflow-rsi-formats-v1`（最多 30 個）；可設名稱、工作表、起始欄、標題列、是否寫轉換資訊（與起始列）、數量寫成數字、沒有料號的列另成一段、加總列，欄位可選轉換結果或 BOM 的任一欄（原樣輸出）、標題、欄寬、粗體、順序；下載、複製表格與轉換資訊（多一列「輸出格式」）都依選擇的格式；工作表名稱不合法、與來源工作表同名或列重疊時列出原因且不下載；RSI 的輸出與標準答案相同；`rsi-bom-format.spec.js` 5 項、`rsi-bom.spec.js` 加 1 項（App 裡 Esc 先關視窗）
+- [x] RBC BOM 版本比對（C）：兩版 BOM 的新增、移除、數量或規格變更，可複製成變更清單。完成：結果多「版本比對」分頁；開著的 BOM 是新版，另選一個檔案當舊版（.xlsx／.xls，工作表、標題列、料號欄位自動偵測且可改），兩版都用目前規則轉換後依料號比較（數量加總、零件位置展開比較；沒有料號的列以類型＋Specifications 配對）；列出新增、移除、數量、規格、位置變更，可對調新舊、點列跳到結果；「複製變更清單」（文字＋表格）；轉換資訊多一列「版本比對」（有比對時）；`rsi-bom-compare.spec.js` 4 項，測試資料 `checks-old.xls`
+- ~~E 與架構圖連動~~ 不做（使用者 2026-12-11）
+
+### 使用者回報（2026-12-11）
+- [x] LS1 切換語言時會先跳出舊版（V1）起始畫面與半成品的編輯畫面，約 1 秒後才變成新介面（V2.18.3 起就有，非 TL 造成）：`index.html` 切換語言時沒有像第一次載入那樣先隱藏 App 的 iframe
 
 ### 審核待修（impeccable audit 2026-11-30；AU10 以外已完成）
 - [x] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`

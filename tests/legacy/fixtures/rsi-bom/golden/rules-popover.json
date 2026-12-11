@@ -1,0 +1,64 @@
+{
+  "ui": {
+    "summary": [
+      "元件列: 16",
+      "有料號: 14",
+      "沒有料號: 2",
+      "分類: 10"
+    ],
+    "notes": [
+      "這份檔案沒有 AUO_Part_Number 欄，已改用 Part_Number。原程式只認 AUO_Part_Number，會把每一列都當成沒有料號；要得到和原程式一樣的結果，請把料號欄位改成空白。",
+      "有 1 列有資料但沒有數量，不會輸出：第 23 列。"
+    ],
+    "rows": [
+      ["7","","Timing Controller","AS1234-QFN/QFN-48","Acme Semi","02.ASIC0001.001","1"],
+      ["8","","Inductor","10uH/20%/2.1A/XAL4030-103","Coilcraft","18.IND00100.0A1","2"],
+      ["9","","FPC Connector","FH12-40S-0.5SH/SMD","Hirose","20.CON00040.000","1"],
+      ["10","","MLCC","0.1uF/X7R/0402/16V/GRM155R71C104KA88D","Murata","28.10404.0K1","12"],
+      ["11","","MLCC","22uF/X5R/0805/25/CL21A226MAQNNNE","Samsung","28.22606.0M1","4"],
+      ["12","","Resistor","10K/0402/1%/1/16W/RC0402FR-0710KL","Yageo","33.10002.0F1","8"],
+      ["13","","Resistor","47/0603/5%/0.1W/RC0603JR-0747RL","Yageo","33.47R02.0J1","2"],
+      ["14","","Precision Resistor","49.9/0603/0.1%/0.1W/RG1608P-49R9-B-T5","Susumu","34.49R92.0B1","1"],
+      ["15","","Bead","600R@100MHz/0603","TDK","38.BEAD0600.001","3"],
+      ["16","","Diode","BAT54/SOT-23/30V","Nexperia","40.DIO00001.001","2"],
+      ["17","","Diode","ESD/SLP2510","Semtech","40.DIO00002.001","1"],
+      ["18","","Other","?","","ab.lower.case","1"],
+      ["19","","MLCC","1/0402/50V","","28c0402.lower","5"],
+      ["20","","Heatsink","TH/Al 10x10","Generic","99.MISC0001.000","1"],
+      ["","--- Items without Part Number ---"],
+      ["21","","Test Point","TP-1.0","","","1"],
+      ["22","","Hardware","—","","","2"]
+    ],
+    "group": [
+      ["02","ASIC","1","02.ASIC0001.001 → AS1234-QFN/QFN-48"],
+      ["18","Inductor","1","18.IND00100.0A1 → 10uH/20%/2.1A/XAL4030-103"],
+      ["20","Connector","1","20.CON00040.000 → FH12-40S-0.5SH/SMD"],
+      ["28","MLCC","3","28.10404.0K1 → 0.1uF/X7R/0402/16V/GRM155R71C104KA88D"],
+      ["33","Resistor","2","33.10002.0F1 → 10K/0402/1%/1/16W/RC0402FR-0710KL"],
+      ["34","Precision Resistor","1","34.49R92.0B1 → 49.9/0603/0.1%/0.1W/RG1608P-49R9-B-T5"],
+      ["38","Bead","1","38.BEAD0600.001 → 600R@100MHz/0603"],
+      ["40","Diode","2","40.DIO00001.001 → BAT54/SOT-23/30V"],
+      ["（其他）","Other","1","ab.lower.case → ?"],
+      ["99","Heatsink","1","99.MISC0001.000 → TH/Al 10x10"],
+      ["沒有料號"],
+      ["—","Test Point","1",""],
+      ["—","Hardware","1",""]
+    ]
+  },
+  "rules": {
+    "app": "ArchFlow RSI BOM Converter",
+    "version": 1,
+    "config": {
+      "rules": [{"prefix":"99","type":"Heatsink","spec_fields":["Package","Value"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},{"prefix":"02","type":"ASIC","spec_fields":["Maker_Part_Number","Package"],"separator":"/","skip_empty":true,"vendor_field":"Maker","use_field_as_type":"Part_Type"},{"prefix":"18","type":"Inductor","spec_fields":["Value","Tolerance","Maximum_Rate_Current","Maker_Part_Number"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},{"prefix":"20","type":"Connector","spec_fields":["Maker_Part_Number","Package"],"separator":"/","skip_empty":true,"vendor_field":"Maker","use_field_as_type":"Part_Type"},{"prefix":"28","type":"MLCC","spec_fields":["Value","Temperature_Characteristics","Package","Rate_Voltage","Maker_Part_Number"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},{"prefix":"33","type":"Resistor","spec_fields":["Value","Package","Tolerance","Power_Raing_Unit_W","Maker_Part_Number"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},{"prefix":"34","type":"Precision Resistor","spec_fields":["Value","Package","Tolerance","Power_Raing_Unit_W","Maker_Part_Number"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},{"prefix":"38","type":"Bead","spec_fields":["Value","Package","Rate_Voltage"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},{"prefix":"40","type":"Diode","spec_fields":["Value","Package","Rate_Voltage"],"separator":"/","skip_empty":true,"vendor_field":"Maker"}],
+      "fallback": {"type":"Other","spec_fields":["Package","Value"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},
+      "noPart": {"type":"Hardware","spec_fields":["Maker_Part_Number"],"separator":"/","skip_empty":true,"vendor_field":"Maker"},
+      "transforms": [{"field":"Power_Raing_Unit_W","suffix":"W"}],
+      "mpnColor": "C00000",
+      "typeFallback": false,
+      "headerRow": 6,
+      "sheetCandidates": ["Sheet1","工作表1"],
+      "keyCandidates": ["AUO_Part_Number","Part_Number"],
+      "aliases": {"Quantity":["Qty","QTY","Q ty","數量","用量","Usage"],"Maker":["Manufacturer","Mfr","Mfg","Vendor","廠商","製造商"],"Maker_Part_Number":["MPN","Mfr Part Number","Manufacturer Part Number","Mfr PN","Mfr P/N","Vendor Part Number","廠商料號","原廠料號"],"Part_Number":["PN","P/N","Part No","Part Number","Item Number","料號"],"Part Reference":["Reference","References","Designator","Designators","RefDes","Ref","Location","位置","零件位置"],"Part_Type":["Type","Category","Component Type","類別","零件類型"],"Value":["Val","值"],"Package":["Footprint","Case","封裝"],"Tolerance":["Tol","誤差","公差"],"Rate_Voltage":["Rated Voltage","Voltage Rating","Voltage","耐壓","額定電壓"],"Power_Raing_Unit_W":["Power_Rating_Unit_W","Power Rating","Power Rating (W)","Wattage","功率"],"Temperature_Characteristics":["Temp Characteristics","Temperature Characteristic","Dielectric","溫度特性"],"Maximum_Rate_Current":["Maximum_Rated_Current","Rated Current","Max Current","額定電流"],"Inductor_Value_Unit_Uh":["Inductance","Inductance (uH)","電感值"]}
+    }
+  }
+}

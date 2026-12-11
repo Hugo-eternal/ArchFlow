@@ -1,26 +1,12 @@
 /**
  * @patch HX0
- * @title Hex/Bin Editor & Compare 的工具頁改由 legacy/tools/hex.html 提供（原本是引擎裡跳脫過的字串 vg，無法直接維護）
+ * @title Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3）
  * @layer shell
  * @anchor tool .af2-tool-scrim:not([hidden]) [role=dialog]
- * @embed HEX_TOOL_HTML legacy/tools/hex.html
  */
-/* HX0 (2026-12-11, user: Hex/Bin 編輯比對升級，從 HX0 開始): the shell loads the Hex/Bin tool from the engine string vg
- * (L6763–7486, with ` ${ and CJK escaped), which cannot be edited sensibly. The page now lives in legacy/tools/hex.html
- * and replaces the frame's srcdoc as the iframe is inserted, before its first document runs (the same timing as the
- * EDID / Pattern fixes in 55-edid-hex-import.js). The frame stays in the DOM after closing, so this runs once and later
- * openings keep the tool's state. vg is left in the engine for now so the engine line numbers do not move. */
-function hexToolPage(f) {
-  if (!f || f.dataset.v2fHex) return;
-  f.dataset.v2fHex = '1';
-  // HX13: the shell gives tool frames allow="clipboard-read; clipboard-write" without an origin, which a srcdoc frame
-  // opened from file:// never matches (see EX1, 39c-frame-clipboard.js): Ctrl+C in the tool always said the browser
-  // blocked copying. The policy is read when the frame navigates, so it is set before the page is put in.
-  if (!/clipboard-write \*/.test(f.getAttribute('allow') || '')) f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
-  f.srcdoc = HEX_TOOL_HTML;
-}
+/* HX0 (2026-12-11) moved the tool's page to legacy/tools/hex.html; since TL3 it is loaded by 55a-tool-pages.js with the
+ * other built-in tool pages. */
 const HEX_TOOL_SEL = 'iframe.af2-tool-frame[title="Hex/Bin Editor & Compare"]';
-new MutationObserver(() => { for (const f of document.querySelectorAll(HEX_TOOL_SEL)) hexToolPage(f); }).observe(document.body, { childList: true, subtree: true });
 window.afHexTool = { page: () => HEX_TOOL_HTML, unsaved: () => hexToolUnsaved() };
 /* HX3 (2026-12-11): unexported edits in the Hex/Bin tool. Closing the window keeps them (the frame stays), but reloading
  * or closing ArchFlow lost them without a word: the App's beforeunload only knew about the project. Now

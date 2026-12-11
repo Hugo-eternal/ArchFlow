@@ -1,0 +1,27 @@
+<html><head><meta charset="utf-8"></head><body>
+<table>
+<tr><td>Project BOM (synthetic test data)</td></tr>
+<tr><td>Board: TEST-01</td></tr>
+<tr><td>Rev: A</td></tr>
+<tr></tr>
+<tr></tr>
+<tr><td>ItemNumber</td><td>Quantity</td><td>Part_Number</td><td>Part Reference</td><td>Part_Type</td><td>Value</td><td>Maker</td><td>Maker_Part_Number</td><td>Temperature_Characteristics</td><td>Package</td><td>Rate_Voltage</td><td>Inductor_Value_Unit_Uh</td><td>Tolerance</td><td>Power_Raing_Unit_W</td><td>Maximum_Rate_Current</td></tr>
+<tr><td>1</td><td>1</td><td>02.ASIC0001.001</td><td>U1</td><td>Timing Controller</td><td></td><td>Acme Semi</td><td>AS1234-QFN</td><td></td><td>QFN-48</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>2</td><td>2</td><td>18.IND00100.0A1</td><td>L1,L2</td><td>Inductor</td><td>10uH</td><td>Coilcraft</td><td>XAL4030-103</td><td></td><td></td><td></td><td>10</td><td>20%</td><td></td><td>2.1A</td></tr>
+<tr><td>3</td><td>1</td><td>20.CON00040.000</td><td>CN1</td><td>FPC Connector</td><td></td><td>Hirose</td><td>FH12-40S-0.5SH</td><td></td><td>SMD</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>4</td><td>12</td><td>28.10404.0K1</td><td>C1-C12</td><td>Capacitor</td><td>0.1uF</td><td>Murata</td><td>GRM155R71C104KA88D</td><td>X7R</td><td>0402</td><td>16V</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>5</td><td>4.0</td><td>28.22606.0M1</td><td>C20-C23</td><td>Capacitor</td><td>22uF</td><td>Samsung</td><td>CL21A226MAQNNNE</td><td>X5R</td><td>0805</td><td>25.0</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>6</td><td>8</td><td>33.10002.0F1</td><td>R1-R8</td><td>Resistor</td><td>10K</td><td>Yageo</td><td>RC0402FR-0710KL</td><td></td><td>0402</td><td></td><td></td><td>1%</td><td>1/16</td><td></td></tr>
+<tr><td>7</td><td>2</td><td>33.47R02.0J1</td><td>R30,R31</td><td>Resistor</td><td>47</td><td>Yageo</td><td>RC0603JR-0747RL</td><td></td><td>0603</td><td></td><td></td><td>5%</td><td>0.1W</td><td></td></tr>
+<tr><td>8</td><td>1</td><td>34.49R92.0B1</td><td>R40</td><td>Resistor</td><td>49.9</td><td>Susumu</td><td>RG1608P-49R9-B-T5</td><td></td><td>0603</td><td></td><td></td><td>0.1%</td><td>0.1</td><td></td></tr>
+<tr><td>9</td><td>3</td><td>38.BEAD0600.001</td><td>FB1-FB3</td><td>Bead</td><td>600R@100MHz</td><td>TDK</td><td>MPZ1608S601A</td><td></td><td>0603</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>10</td><td>2</td><td>40.DIO00001.001</td><td>D1,D2</td><td>Schottky Diode</td><td>BAT54</td><td>Nexperia</td><td>BAT54,215</td><td></td><td>SOT-23</td><td>30V</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>11</td><td>1</td><td>40.DIO00002.001</td><td>D5</td><td></td><td>ESD</td><td>Semtech</td><td>RCLAMP0524P</td><td></td><td>SLP2510</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>12</td><td>1</td><td>ab.lower.case</td><td>X9</td><td>Other</td><td>?</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>13</td><td>5</td><td>28c0402.lower</td><td>C30-C34</td><td>Capacitor</td><td>1.0</td><td></td><td></td><td></td><td>0402</td><td>50V</td><td></td><td></td><td></td><td></td></tr>
+<tr><td>14</td><td>1</td><td>99.MISC0001.000</td><td>H1</td><td>Heatsink</td><td>Al 10x10</td><td>Generic</td><td>HS-1010</td><td></td><td>TH</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>15</td><td>1</td><td></td><td>TP1</td><td>Test Point</td><td>TP</td><td></td><td>TP-1.0</td><td></td><td>PAD</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>16</td><td>2</td><td></td><td>MH1,MH2</td><td></td><td>M3</td><td></td><td></td><td></td><td>HOLE</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><td>17</td><td></td><td>33.00000.000</td><td>R99</td><td>Resistor</td><td>0</td><td></td><td></td><td></td><td>0402</td><td></td><td></td><td></td><td></td><td></td></tr>
+</table>
+</body></html>

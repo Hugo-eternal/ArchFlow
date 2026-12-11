@@ -14,20 +14,14 @@
 // it talks to ArchFlow only through window.afGammaHost { lang, close } (and shows its own toasts).
 const GAMMA = { name: 'Gamma Tuner', desc: ['VLC 調整、曲線比較、灰階追蹤', 'VLC tuning, curve comparison, gray tracking'], long: ['貼上 VLC 與亮度算出新的 VLC；比較多條 Gamma 曲線；以 CIE 1931 檢查灰階色偏與 NTSC。', 'Paste VLC and luminance to get new VLC values; compare gamma curves; check gray tracking and NTSC on CIE 1931.'] };
 const GAMMA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M7 18c5 0 9-4 11-12"/></svg>';
-let gammaOpener = null;
-function gammaScrim() {
-  let s = document.getElementById('v2fGammaScrim'); if (s) return s;
-  s = document.createElement('div'); s.id = 'v2fGammaScrim'; s.className = 'af2-tool-scrim'; s.hidden = true;
-  s.innerHTML = '<div class="af2-tooldlg is-gamma" role="dialog" aria-modal="true" aria-label="Gamma Tuner"><iframe class="af2-tool-frame" title="Gamma Tuner" allow="clipboard-read; clipboard-write"></iframe></div>';
-  s.addEventListener('pointerdown', e => { if (e.target === s) closeGamma(); });
-  document.body.append(s); return s;
-}
+// TL5: the window (backdrop, Esc, focus return, inert page, clipboard) is toolWindow() in 79b-tool-window.js
+const gammaWin = toolWindow({ id: 'v2fGammaScrim', cls: 'is-gamma', build: d => { d.setAttribute('aria-label', 'Gamma Tuner'); d.append(gammaWin.frame({ title: 'Gamma Tuner' })); } });
 function openGamma() {
-  const s = gammaScrim(), f = s.querySelector('iframe'); gammaOpener = document.activeElement;
+  const f = gammaWin.scrim().querySelector('iframe');
   if (!f.srcdoc) f.srcdoc = GAMMA_TUNER_HTML;  // loaded once; later openings keep the tool's state
-  s.hidden = false; requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
+  gammaWin.open(); requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
 }
-function closeGamma() { const s = document.getElementById('v2fGammaScrim'); if (!s || s.hidden) return; s.hidden = true; try { gammaOpener?.focus?.({ preventScroll: true }); } catch (e) { /* ignore */ } }
+function closeGamma() { gammaWin.close(); }
 window.afGammaHost = { get lang() { return EN() ? 'en' : 'zh'; }, close: closeGamma };
 function gammaTiles() {
   for (const home of document.querySelectorAll('.af2-tools-home')) {
@@ -73,4 +67,4 @@ new MutationObserver(() => { gammaTiles(); watchToolsPanel(); }).observe(documen
   // top bar: the tagline and the tool names give way when the bar is full (measured, UX1 41-start-top-fit.js)
   '';
   document.head.append(css); }
-window.afGamma = { open: openGamma, close: closeGamma, isOpen: () => !document.getElementById('v2fGammaScrim')?.hidden };
+window.afGamma = { open: openGamma, close: closeGamma, isOpen: gammaWin.isOpen };

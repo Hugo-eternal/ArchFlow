@@ -1,0 +1,9 @@
+{
+  "notes.txt": "請選擇 Excel 檔（.xlsx 或 .xls）。",
+  "broken.xlsx": "無法讀取這個檔案，請確認是 Excel .xlsx。",
+  "broken.xls": "無法讀取這個 .xls 檔。請在 Excel 另存為 .xlsx 後再試一次。",
+  "excel95.xls": "這是 Excel 95 以前的格式。請在 Excel 另存為 .xlsx 後再開啟。",
+  "locked.xls": "這個 .xls 有密碼保護。請在 Excel 移除密碼後再開啟。",
+  "locked.xls, with a BOM open": "這個 .xls 有密碼保護。請在 Excel 移除密碼後再開啟。",
+  "the open BOM stays": "basic.xlsx · 17 rows"
+}

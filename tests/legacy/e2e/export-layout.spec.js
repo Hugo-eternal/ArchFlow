@@ -2,12 +2,13 @@
 // readability advice came before the common options. The button is now in a footer outside the scrolling
 // options; resolution and the two check boxes come right after format and layout, then the advice and preview.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 test('export dialog layout', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const { app, errors } = await openIndex(page);
   await createProject(page, app, { start: '範本' });
+  await settle(page);                                               // under load the first click could come before the editor was ready
   await app.getByRole('button', { name: '匯出' }).first().click();
   const f = engine(page);
   await expect(app.locator('#exportDialog')).toBeVisible();

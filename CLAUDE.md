@@ -24,7 +24,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
    - `npm run check:locales`
    - `node tools/pack.mjs`
    - 與本次改動相關的單元測試與 E2E；在 commit 訊息或交接中列出跑了哪些。
-   - 可用 `npm run v2:check -- --changed` 一次跑完上面幾項：依自上次 commit 改動的檔案（補丁檔名或 `@patch` 編號、工具頁名稱、測試檔本身）自動挑出相關的單元／golden／E2E。改到引擎（`legacy/app.*.html`）時，依改動處所在的函式、名稱、class 與訊息文字自動挑測試（印出用了哪些名稱；都沒有測試提到時會提示自己補跑）。`-- --changed --dry` 只列出會跑哪些。輸出預設精簡（每項一點、失敗才印完整報告），`-- --verbose` 逐項列出。
+   - 可用 `npm run v2:check -- --changed` 一次跑完上面幾項：依自上次 commit 改動的檔案（補丁檔名或 `@patch` 編號、工具頁名稱、測試檔本身、`tests/legacy/fixtures/` 的測試資料、E2E 共用模組）自動挑出相關的單元／golden／E2E。改到引擎（`legacy/app.*.html`）時，依改動處所在的函式、名稱、class 與訊息文字自動挑測試（印出用了哪些名稱；都沒有測試提到時會提示自己補跑）。`-- --changed --dry` 只列出會跑哪些。輸出預設精簡（每項一點、失敗才印完整報告），`-- --verbose` 逐項列出。
 3. **完整驗證 `npm run v2:check`**（含全部單元、golden 與 E2E；約 5 分鐘：單元＋golden 約 2.4 分鐘（6 個 worker）、E2E 約 2.7 分鐘（4 個 worker，同檔測試可分開跑）；兩段 CPU 都接近滿載，減少等待不會變快，所以不要為了趕時間而多跑完整驗證；`V2_E2E_WORKERS=1` 可改回逐一；`-- --e2e-only` 只跑 E2E。E2E 在 App iframe 裡動作很快（一次點擊約 0.1 秒），按鍵前要先等焦點到位，例如 `toBeFocused()`，不要假設畫面已經就緒；建立專案或大量重畫後用 helpers 的 `settle(page)` 等 DOM 穩定，不要加固定 `waitForTimeout`）只在以下時機執行：
    - 一批修改準備推送前（累積數項後一起跑一次）；
    - 發佈新版本前（必跑）；
@@ -56,7 +56,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
 
 ## 補丁管理（`legacy/patches/`）
 - 兩份 `legacy/app.*.html` 檔尾的 `<script id="v2-fix">` 區塊是**產生的**：來源是 `legacy/patches/*.js`（依檔名順序串接在同一個作用域；`00-core.js` 放共用小工具）。**不要直接改 HTML 裡的區塊**；改完補丁檔執行 `npm run patches`（再 `node tools/pack.mjs`）。`npm run v2:check` 第一步 `tools/patches.mjs --check` 會擋下不一致。
-- 內建小工具的頁面原始碼放在 `legacy/tools/`（例如 `gamma-tuner.html`），由補丁檔頭 `@embed 常數名 legacy/tools/檔名` 嵌入成字串常數（產生器把 `<` 寫成 `\u003c`）；改工具就改這個檔，再 `npm run patches`。
+- 內建小工具的頁面原始碼放在 `legacy/tools/`（例如 `gamma-tuner.html`），由補丁檔頭 `@embed 常數名 legacy/tools/檔名` 嵌入成字串常數（產生器把 `<` 寫成 `\u003c`）；改工具就改這個檔，再 `npm run patches`。各工具頁的載入補丁、host 介面、Esc／剪貼簿約定與新增工具的方法見 `legacy/tools/README.md`。
 - 一個清單項目一個檔案，檔頭必填：`@patch 編號`、`@title 一行說明`、`@layer shell|engine`；**殼層補丁必須用 `@anchor 狀態 選擇器` 列出依賴的殼層元素**（狀態：start／editor／selected／menu／keys／tool）。產生器會檢查編號不重複、殼層補丁有 anchor，並產生 `docs/patches.md` 與執行期的 `window.afPatches.list()`／`missing(狀態)`。
 - E2E `tests/legacy/e2e/patch-anchors.spec.js` 會進入每個狀態檢查所有 anchor 都存在：殼層若被更新或替換，會直接指出哪個補丁失效。新增狀態時要同時更新產生器的 `STATES` 與這個測試。
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。

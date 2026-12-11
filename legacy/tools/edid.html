@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EDID Generator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%232B5C8A%22 stroke-width=%222%22%3E%3Crect x=%222%22 y=%224%22 width=%2220%22 height=%2213%22 rx=%222%22/%3E%3Cpath d=%22M8 21h8M12 17v4%22/%3E%3C/svg%3E">
+<style>
+[hidden]{display:none !important}
+/* tool icon and close button, the same as RSI BOM Converter */
+.tool-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#E7EFF7;color:#2B5C8A;flex:none;align-self:center}
+.tool-icon svg{width:16px;height:16px}
+.ib.close{width:32px;height:32px;display:inline-grid;place-items:center;border:0;border-radius:6px;background:transparent;cursor:pointer;color:#5B6B7C;flex:none;margin-left:2px}
+.ib.close:hover{background:#EEF2F6;color:#14202C}
+.ib.close svg{width:18px;height:18px}
+
+*{box-sizing:border-box}
+html,body{margin:0}body{min-height:100vh}
+body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;font-size:14px;color:#14202C;background:#F3F5F8;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace}
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;background:#fff;border-bottom:1px solid #E1E7EE}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:30px;height:30px;border-radius:7px}
+.brand b{font-size:17px;letter-spacing:.01em}
+.grow{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #DCE3EA;border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){background:#F4F7FA;border-color:#C9D5E2}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.seg button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.byte:focus-visible,summary:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover:not(:disabled){background:#F1F4F8}
+.btn.primary{background:#2B5C8A;border-color:#2B5C8A;color:#fff;font-weight:600}
+.btn.primary:hover:not(:disabled){background:#244E76}
+.btn.big{height:44px;padding:0 20px;font-size:15px}
+.tpl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 4px;font-size:12.5px;color:#5B6B7C}
+.tpl b{color:#1F2D3A;font-weight:600}
+.tpl .tag2{font-size:11px;padding:1px 7px;border-radius:9px;background:#EEF2F6;color:#4A5B6C}
+.tpl .tag2.mine{background:#E7EFF7;color:#2B5C8A}
+.tpl .tag2.warn{background:#FFF4DC;color:#7A5400}
+.linkbtn{border:0;background:none;padding:2px 4px;margin:0 -4px;color:#2B5C8A;font:inherit;cursor:pointer;border-radius:4px;text-decoration:underline;text-underline-offset:2px;text-decoration-color:#A9C0D6}
+.linkbtn:hover{text-decoration-color:currentColor}
+.linkbtn:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}
+.tpl .hint2{flex-basis:100%;color:#647282;font-size:12px}
+.tpl code{font:12px ui-monospace,Consolas,monospace;background:#F1F4F8;padding:0 4px;border-radius:3px;color:#1F2D3A}
+.btn svg{width:16px;height:16px;flex:none}
+.menu-wrap{position:relative}
+.menu{position:absolute;top:calc(100% + 6px);right:0;z-index:40;min-width:270px;background:#fff;border:1px solid #DCE3EA;border-radius:10px;box-shadow:0 12px 32px rgba(20,32,44,.16);padding:6px}
+.menu[hidden]{display:none}
+.menu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;background:transparent;border-radius:7px;padding:8px 10px;cursor:pointer;text-align:left}
+.menu button:hover:not(:disabled),.menu button:focus-visible{background:#F1F4F8;outline:0}
+.menu button:disabled{opacity:.45;cursor:not-allowed}
+.menu button b{font-weight:600;font-size:13.5px}.menu button small{font-size:12px;color:#5F7082}
+.menu-sep{display:block;height:1px;background:#EDF1F4;margin:4px 2px}
+.status{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;min-height:42px;padding:7px 12px;margin:0 0 12px;border-radius:10px;background:#fff;border:1px solid #E1E7EE;font-size:13px;color:#33414F;box-shadow:0 1px 2px rgba(20,32,44,.05)}
+.status .dot{width:9px;height:9px;border-radius:50%;background:#9AA7B4;flex:none}
+.status.ok .dot{background:#2E8B57}.status.warn .dot{background:#C98A00}.status.bad .dot{background:#B3402E}.status.kept .dot{background:#2B5C8A}
+.status.warn{background:#FFF8E8;border-color:#F0DDB0;color:#6B4612}
+.status.bad{background:#FBEBEE;border-color:#F1C8CF;color:#7A2333}
+.status.kept{background:#EEF4FA;border-color:#CFE0F0;color:#1E3F6B}
+.status .acts{margin-left:auto;display:flex;gap:6px}
+.status .btn{height:28px;font-size:12.5px;padding:0 10px}
+.status .btn[hidden]{display:none}
+.ferr{margin:-4px 0 8px 160px;color:#9B3344;font-size:12px;line-height:1.4}
+.ferr.t{margin:6px 0 0}
+.count{font-size:12px;color:#5F7082;text-align:right}
+.count.over{color:#9B3344;font-weight:700}
+.drop{position:fixed;inset:0;z-index:90;background:rgba(43,92,138,.10);border:3px dashed #2B5C8A;display:grid;place-items:center;font-size:18px;font-weight:700;color:#1E3F6B;pointer-events:none}
+.drop[hidden]{display:none}
+.lang{display:inline-flex;padding:2px;border-radius:8px;background:#EEF2F6}
+.lang button{border:0;background:transparent;border-radius:6px;height:28px;min-width:36px;cursor:pointer;color:#405366}
+.lang button[aria-pressed=true]{background:#fff;color:#14202C;font-weight:600;box-shadow:0 1px 2px rgba(20,32,44,.12)}
+main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}
+/* the results stay in view while the inputs scroll */
+@media (min-width:1101px){section.out{position:sticky;top:74px;max-height:calc(100vh - 92px);overflow:auto;overscroll-behavior:contain;border-radius:12px}}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;padding:8px 12px;row-gap:6px}header.top .grow{flex-basis:100%;height:0;order:1}header.top .brand{order:0}header.top>*:not(.brand):not(.grow){order:2}.menu{right:auto;left:0}}
+.card{background:#fff;border:1px solid #E1E7EE;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2 small{font-size:12px;font-weight:400;color:#5F7082}
+.card p.sub{margin:0 0 12px;color:#5A6B7D;font-size:12.5px;line-height:1.5}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;align-items:center;gap:10px;margin:8px 0}
+.row label{color:#33414F;font-size:13px}
+.row .unit{color:#5F7082;font-size:12.5px}
+.row input,.row select{width:100%;height:34px;border:1px solid #D5DEE8;border-radius:8px;padding:0 10px;background:#fff;text-align:right;font-variant-numeric:tabular-nums}
+.row input[type=text]{text-align:left}
+.row input.mono::placeholder{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif}
+.row input.bad,.row select.bad{border-color:#B3402E;background:#FFF7F7}
+.row select{text-align:left;padding:0 8px;grid-column:2/4}
+.pair{display:flex;align-items:center;gap:8px}.pair input{min-width:0;flex:1}.pair span{color:#5F7082}
+.card p.hint3{margin:-4px 0 8px 160px;font-size:12px;color:#5A6B7D}
+.row input:focus{border-color:#2B5C8A;box-shadow:0 0 0 3px rgba(43,92,138,.14);outline:0}
+.seg{display:inline-flex;padding:3px;gap:2px;border-radius:8px;background:#EEF2F6;flex-wrap:wrap}
+.seg button{border:0;background:transparent;height:28px;padding:0 12px;border-radius:6px;cursor:pointer;color:#405366;font-size:13px}
+.seg button[aria-checked=true]{background:#fff;color:#14202C;font-weight:600;box-shadow:0 1px 2px rgba(20,32,44,.14)}
+.segrow{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:10px;margin:8px 0}
+.segrow label{color:#33414F;font-size:13px}
+.total{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #E1E7EE;font-size:12.5px;color:#5A6B7D}
+.total b{color:#14202C;font-variant-numeric:tabular-nums}
+.ttable{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;column-gap:10px;row-gap:6px;align-items:center;margin-top:10px}
+.ttable .th{font-size:12px;color:#5F7082;font-weight:600}
+.ttable .num{text-align:right;padding-right:10px}
+.ttable .tl{grid-column:1;color:#33414F;font-size:13px}
+.ttable input{width:100%;height:34px;border:1px solid #D5DEE8;border-radius:8px;padding:0 10px;background:#fff;text-align:right;font-variant-numeric:tabular-nums}
+.ttable input:focus{border-color:#2B5C8A;box-shadow:0 0 0 3px rgba(43,92,138,.14);outline:0}
+.ttable input.bad{border-color:#B3402E;background:#FFF7F7}
+.ttable .tl.sum{font-size:12.5px;color:#5A6B7D}
+.ttable output{text-align:right;padding-right:11px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#14202C}
+.ttable .first{padding-top:8px;border-top:1px dashed #E1E7EE}
+.ttable output small{font-weight:400;color:#5F7082;margin-left:3px}
+.calc{display:flex;align-items:center;gap:8px;margin:2px 0 6px 160px;font-size:12.5px;color:#5A6B7D}
+.calc .warn{color:#9B5A00}
+input.derived{background:#F4F7FA;color:#2B5C8A}
+details.adv summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
+details.adv summary::before{content:"▸";color:#5F7082;font-size:12px;transition:transform .15s}
+details.adv[open] summary::before{transform:rotate(90deg)}
+details.adv summary small{font-weight:400;font-size:12px;color:#5F7082}
+.timing{display:grid;gap:10px;margin-top:6px}
+.tbar{display:grid;grid-template-columns:28px 1fr auto;gap:4px 8px;align-items:center;font-size:12px;color:#5A6B7D}
+.tbar .tot{font-variant-numeric:tabular-nums;color:#14202C;font-weight:600;text-align:right;min-width:92px}.tbar .tot small{font-weight:400;color:#5F7082}
+.tparts{grid-column:2/4;display:flex;flex-wrap:wrap;gap:2px 14px;font-variant-numeric:tabular-nums}.tparts span{display:inline-flex;align-items:center;gap:5px}.tparts i{width:9px;height:9px;border-radius:2px;display:inline-block;box-shadow:inset 0 0 0 1px rgba(20,32,44,.12)}.tparts b{color:#14202C;font-weight:600}
+.tbar .bar{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid #E1E7EE}
+.tbar .bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;font-size:11.5px;min-width:2px}
+.s-sync{background:#2B5C8A;color:#fff}.s-bp{background:#BCD0E6;color:#1E3F6B}.s-act{background:#E6F3EF;color:#1F6B57}.s-fp{background:#F6E6CC;color:#6B4612}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#5A6B7D}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:13px;line-height:1.5}
+.banner.err{background:#FBEBEE;color:#7A2333;border:1px solid #F1C8CF}
+.banner.warn{background:#FFF8E8;color:#6B4612;border:1px solid #F0DDB0}
+.banner.info{background:#EEF4FA;color:#1E3F6B;border:1px solid #CFE0F0}
+.banner ul{margin:2px 0 0;padding-left:18px}
+.banner b{display:block}
+.blocks{display:grid;gap:14px}
+.blk h3{margin:0 0 6px;font-size:13px;display:flex;align-items:center;gap:8px}
+.blk h3 .ok{color:#1F6B57;background:#E6F3EF;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:700}
+.blk h3 .bad{color:#9B3344;background:#FBEBEE;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:700}
+.grid{display:grid;grid-template-columns:34px repeat(16,minmax(0,1fr));gap:2px;font-size:12px}
+.grid .hd{color:#687685;text-align:center;font-size:11px;padding:2px 0}
+.byte{border:0;border-radius:4px;padding:4px 0;text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;background:#F4F7FA;color:#22313F}
+.byte.r-hdr{background:#E8ECF0}.byte.r-ven{background:#EDE8F7}.byte.r-basic{background:#E0EAF6}.byte.r-color{background:#F1F4F8}.byte.r-std{background:#F4F7FA;color:#647282}
+.byte.r-dtd{background:#E6F3EF;color:#0F5148}.byte.r-name{background:#FFF4E0;color:#6B4612}.byte.r-range{background:#FBEBEE;color:#7A2333}.byte.r-sum{background:#2B5C8A;color:#fff;font-weight:700}.byte.r-ext{background:#DCE3EA}
+.byte.r-cea{background:#EEF2F6}.byte.r-pad{background:transparent;color:#B4BEC9}
+.inspect{min-height:20px;font-size:12.5px;color:#405366;margin-top:10px}
+.inspect.on{padding:8px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FBFCFD;min-height:62px}
+.inspect .ins-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.inspect .ins-h b{color:#14202C}
+.inspect .ins-v{margin-top:3px;color:#14202C;font-size:13px}.inspect .ins-m{margin-top:2px;color:#1F6B57}
+.inspect .pinned{font-size:11px;padding:1px 7px;border-radius:9px;background:#E7EFF7;color:#2B5C8A;font-weight:600}
+.byte[aria-pressed=true]{outline:2px solid #14202C;outline-offset:-1px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E1E7EE;margin:0 0 10px}
+.tabs.sub{margin-top:12px}
+.tabs button{border:0;background:transparent;padding:8px 12px;cursor:pointer;color:#5A6B7D;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:#14202C;font-weight:700;border-bottom-color:#2B5C8A}
+textarea.code{width:100%;min-height:200px;border:1px solid #D5DEE8;border-radius:9px;padding:10px 12px;resize:vertical;font-size:12.5px;line-height:1.55;background:#FBFCFD;white-space:pre;overflow:auto}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+dl.dec{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0;font-size:13px}
+dl.dec dt{color:#5A6B7D}dl.dec dd{margin:0;font-variant-numeric:tabular-nums}
+.toast{position:fixed;right:22px;bottom:22px;z-index:60;background:#1E2935;color:#F1F5F9;padding:10px 16px;border-radius:10px;box-shadow:0 10px 26px rgba(15,23,42,.25);font-size:13px;max-width:min(640px,90vw)}
+.toast[hidden]{display:none}
+.tmtools{display:flex;gap:8px;margin-top:8px}.tmtools select{flex:1;min-width:0;height:32px;border:1px solid #D5DEE8;border-radius:8px;padding:0 8px;background:#fff;font-size:13px}.tmtools .btn{height:32px;font-size:13px}
+dialog.sheet{border:0;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3);width:min(560px,96vw);padding:20px}
+dialog.sheet::backdrop{background:rgba(15,23,42,.45)}
+dialog.sheet h3{margin:0 0 6px;font-size:16px}
+.shgrid{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,84px) 44px;gap:6px 8px;align-items:center;margin:12px 0 6px;font-size:13px}
+.shgrid input{width:100%;height:30px;border:1px solid #D5DEE8;border-radius:7px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums}
+.shgrid input.bad{border-color:#B3402E;background:#FFF7F7}
+.shh{font-size:12px;font-weight:600;color:#5F7082;text-align:right;padding-right:8px}.shu{font-size:12px;color:#5F7082}
+.shsum{min-height:20px;margin:6px 0 0;font-size:12.5px;color:#405366}.shsum.warn{color:#9B5A00}.shsum.bad{color:#9B3344}
+dialog.sheet .actions{align-items:center}dialog.sheet .grow{flex:1}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.45);display:grid;place-items:center;padding:20px}
+.modal[hidden]{display:none}
+.dialog{background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3);width:min(420px,94vw);padding:20px}
+.dialog h3{margin:0 0 8px;font-size:16px}
+.dialog p{margin:0 0 16px;color:#405366;line-height:1.55}
+.dialog .actions{justify-content:flex-end}
+footer{max-width:1440px;margin:0 auto;padding:0 18px 14px;display:flex;gap:8px;align-items:center;color:#687685;font-size:11.5px}
+footer a{color:#2B5C8A}
+.hint{font-size:12px;color:#5F7082;line-height:1.5;margin:8px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span><b>EDID Generator</b></div>
+  <div class="grow"></div>
+  <div class="menu-wrap"><button class="btn ghost" id="mOpenBtn" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-t="開啟|Open"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="menu" id="mOpen" role="menu" hidden>
+      <button type="button" role="menuitem" id="bExample"><b data-t="載入範例 example.ini|Load example.ini"></b><small data-t="Demo · 1920×1080 · 60 Hz|Demo · 1920×1080 · 60 Hz"></small></button>
+      <button type="button" role="menuitem" id="bImportIni"><b data-t="匯入設定 .ini|Import settings (.ini)"></b><small data-t="時序與進階欄位|Timing and advanced fields"></small></button>
+      <button type="button" role="menuitem" id="bImportTpl"><b data-t="上傳 Python 範本|Upload a Python template"></b><small data-t="取代內建 origin.py，產生 main.py 時使用|Replaces the built-in origin.py for main.py"></small></button>
+      <button type="button" role="menuitem" id="bImportBin"><b data-t="匯入 EDID 檔|Import an EDID file"></b><small data-t=".bin、.hex（文字或 Intel HEX）|.bin, .hex (text or Intel HEX)"></small></button>
+    </div></div>
+  <div class="menu-wrap"><button class="btn ghost" id="mExportBtn" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 21h16"/></svg><span data-t="匯出|Export"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="menu" id="mExport" role="menu" hidden>
+      <button type="button" role="menuitem" id="bExportIni"><b data-t="設定 .ini|Settings (.ini)"></b><small data-t="可再匯入，桌面版也能讀|Re-importable; the desktop tool reads it too"></small></button>
+      <span class="menu-sep" role="separator"></span>
+      <button type="button" role="menuitem" data-need="edid" id="xBin"><b>EDID .bin</b><small data-t="二進位，燒錄器與 EEPROM 工具用|Binary, for programmers and EEPROM tools"></small></button>
+      <button type="button" role="menuitem" data-need="edid" id="xHex"><b data-t="EDID .hex（文字）|EDID .hex (text)"></b><small data-t="0x 逗號格式，與匯入相容|0x, comma-separated; re-importable"></small></button>
+      <button type="button" role="menuitem" data-need="edid" id="xIhex"><b>Intel HEX (.hex)</b><small data-t="燒錄器常用的位址＋檢查碼格式|Address + checksum records used by programmers"></small></button>
+      <button type="button" role="menuitem" data-need="edid" id="xC"><b data-t="C 陣列 (.h)|C array (.h)"></b><small data-t="韌體直接 #include|Ready to #include in firmware"></small></button>
+      <span class="menu-sep" role="separator"></span>
+      <button type="button" role="menuitem" data-need="edid" id="xPy"><b data-t="Python 程式碼（main.py）|Python code (main.py)"></b><small data-t="照目前的範本插入 EDID|The EDID put into the current template"></small></button>
+      <button type="button" role="menuitem" data-need="edid" id="xOut"><b data-t="插入的程式碼（output.txt）|Inserted code (output.txt)"></b><small data-t="只有寫入 OLDI 與 EDID 的幾行|Just the OLDI and EDID lines"></small></button>
+    </div></div>
+  <button class="btn ghost" id="bReset" type="button" data-t="全部重設|Reset all"></button>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="zh">中</button><button type="button" data-lang="en">EN</button></div>
+  <button class="ib close" id="bClose" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  <input type="file" id="fIni" accept=".ini" hidden><input type="file" id="fBin" accept=".bin,.hex" hidden><input type="file" id="fTpl" accept=".py,.txt" hidden>
+</header>
+
+<main>
+  <section aria-label="Inputs">
+    <div class="card">
+      <h2 id="tmTitle"><span data-t="時序|Timing"></span><small data-t="依訊號順序：有效 → 前廊 → 同步 → 後廊|Active → front porch → sync → back porch"></small></h2>
+      <div class="tmtools"><select id="preset" aria-label="標準時序" data-a="標準時序|Standard timing"><option value="" data-t="套用標準時序…|Apply a standard timing…"></option><option value="cea1080">1920×1080p60 · CEA VIC 16</option><option value="cea720">1280×720p60 · CEA VIC 4</option><option value="cvt1200">1920×1200 60 Hz · CVT-RB</option><option value="cea2160">3840×2160p30 · CEA VIC 95</option><option value="cvt800">1280×800 60 Hz · CVT-RB</option><option value="dmt768">1024×768 60 Hz · VESA DMT</option></select><button class="btn" type="button" id="bSheet" data-t="從 datasheet 填入…|From a datasheet…"></button></div>
+      <div class="ttable" role="group" aria-labelledby="tmTitle">
+        <span class="th" style="grid-row:1;grid-column:1"></span><span class="th num" style="grid-row:1;grid-column:2" data-t="水平 H（px）|H (px)"></span><span class="th num" style="grid-row:1;grid-column:3" data-t="垂直 V（行）|V (lines)"></span>
+        <span class="tl" id="tl_active" style="grid-row:2" data-t="有效 Active|Active"></span>
+        <span class="tl" id="tl_fp" style="grid-row:3" data-t="前廊 Front porch|Front porch"></span>
+        <span class="tl" id="tl_sync" style="grid-row:4" data-t="同步寬度 Sync width|Sync width"></span>
+        <span class="tl" id="tl_bp" style="grid-row:5" data-t="後廊 Back porch|Back porch"></span>
+        <input id="h_active" inputmode="numeric" style="grid-row:2;grid-column:2" data-a="水平 有效|Horizontal active">
+        <input id="h_fp" inputmode="numeric" style="grid-row:3;grid-column:2" data-a="水平 前廊|Horizontal front porch">
+        <input id="h_sync" inputmode="numeric" style="grid-row:4;grid-column:2" data-a="水平 同步寬度|Horizontal sync width">
+        <input id="h_bp" inputmode="numeric" style="grid-row:5;grid-column:2" data-a="水平 後廊|Horizontal back porch">
+        <input id="v_active" inputmode="numeric" style="grid-row:2;grid-column:3" data-a="垂直 有效|Vertical active">
+        <input id="v_fp" inputmode="numeric" style="grid-row:3;grid-column:3" data-a="垂直 前廊|Vertical front porch">
+        <input id="v_sync" inputmode="numeric" style="grid-row:4;grid-column:3" data-a="垂直 同步寬度|Vertical sync width">
+        <input id="v_bp" inputmode="numeric" style="grid-row:5;grid-column:3" data-a="垂直 後廊|Vertical back porch">
+        <span class="tl sum first" style="grid-row:6" data-t="總長 Total|Total"></span><output class="tv first" id="h_total" style="grid-row:6;grid-column:2"></output><output class="tv first" id="v_total" style="grid-row:6;grid-column:3"></output>
+        <span class="tl sum" style="grid-row:7" data-t="遮沒 Blanking|Blanking"></span><output class="tv" id="h_blank" style="grid-row:7;grid-column:2"></output><output class="tv" id="v_blank" style="grid-row:7;grid-column:3"></output>
+        <span class="tl sum" style="grid-row:8" data-t="頻率|Frequency"></span><output class="tv" id="h_freq" style="grid-row:8;grid-column:2"></output><output class="tv" id="v_freq" style="grid-row:8;grid-column:3"></output>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-t="更新率與像素時脈|Frame rate and pixel clock"></h2>
+      <div class="segrow"><label id="lLink" data-t="連動|Keep fixed"></label><div class="seg" id="sLink" role="radiogroup" aria-labelledby="lLink"><button type="button" role="radio" data-v="rate" data-t="固定更新率|Frame rate"></button><button type="button" role="radio" data-v="clock" data-t="固定 Pixel Clock|Pixel clock"></button></div></div>
+      <div class="row"><label for="frame_rate" data-t="更新率 Frame Rate|Frame rate"></label><input id="frame_rate" inputmode="decimal" data-p="Frame Rate|Frame rate"><span class="unit">Hz</span></div>
+      <div class="row"><label for="pixel_clock" data-t="像素時脈 Pixel Clock|Pixel clock"></label><input id="pixel_clock" inputmode="decimal" data-p="Pixel Clock|Pixel clock"><span class="unit">MHz</span></div>
+      <div class="calc" id="calcRow"><span id="calcText" aria-live="polite"></span></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-t="基本資訊|General"></span><small data-t="都有預設值，通常不用改|All have defaults; usually left as they are"></small></h2>
+      <div class="row"><label for="model_name" data-t="型號 Model Name|Model name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional"><span></span></div>
+      <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Same as model"><span class="count" id="dnCount">0/12</span></div>
+      <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="空白＝UKN|Empty = UKN"><span></span></div>
+      <div class="row"><label for="product_code" data-t="產品代碼|Product code"></label><input type="text" id="product_code" spellcheck="false" class="mono" data-p="空白＝0x0000|Empty = 0x0000"><span></span></div>
+      <div class="row"><label for="serial_number" data-t="序號|Serial number"></label><input type="text" id="serial_number" spellcheck="false" class="mono" data-p="空白＝9437184|Empty = 9437184"><span></span></div>
+      <div class="segrow"><label id="lFormat" data-t="輸出格式|Output format"></label><div class="seg" id="sFormat" role="radiogroup" aria-labelledby="lFormat"><button type="button" role="radio" data-v="OLDI">OLDI</button><button type="button" role="radio" data-v="VESA">VESA</button></div></div>
+      <div class="segrow"><label id="lPorts" data-t="LVDS 埠數|LVDS ports"></label><div class="seg" id="sPorts" role="radiogroup" aria-labelledby="lPorts"><button type="button" role="radio" data-v="1_port" data-t="1 埠|1 port"></button><button type="button" role="radio" data-v="2_port" data-t="2 埠|2 ports"></button></div></div>
+      <div class="segrow"><label id="lSwap" data-t="A／B 埠交換|A/B ports"></label><div class="seg" id="sSwap" role="radiogroup" aria-labelledby="lSwap"><button type="button" role="radio" data-v="Ports A and B not Swapped" data-t="不交換|Normal"></button><button type="button" role="radio" data-v="Ports A and B Swapped" data-t="交換 A／B|Swapped"></button></div></div>
+    </div>
+
+    <div class="card">
+      <details class="adv" id="adv">
+        <summary><span data-t="進階欄位|Advanced fields"></span><small data-t="原程式只能由 .ini 設定，這裡可直接修改|Set only through .ini in the desktop tool; editable here"></small></summary>
+        <div class="row"><label for="week_number" data-t="生產週／年|Week / year"></label><div class="pair"><input id="week_number" inputmode="numeric" data-a="生產週（0–52）|Week (0–52)"><span>/</span><input id="year_number" inputmode="numeric" data-a="生產年（1990–2245）|Year (1990–2245)"></div><span></span></div>
+        <div class="row"><label for="max_h_image_size" data-t="影像尺寸|Image size"></label><div class="pair"><input id="max_h_image_size" inputmode="numeric" data-a="影像寬度（mm）|Image width (mm)"><span>×</span><input id="max_v_image_size" inputmode="numeric" data-a="影像高度（mm）|Image height (mm)"></div><span class="unit">mm</span></div>
+        <p class="hint3" id="diag"></p>
+        <div class="row"><label for="interlaced" data-t="掃描方式|Scan"></label><select id="interlaced"><option value="0" data-t="逐行 Progressive|Progressive"></option><option value="1" data-t="交錯 Interlaced|Interlaced"></option></select></div>
+        <p class="hint3" id="ilHint" hidden data-t="交錯：詳細時序的垂直值（有效、前廊、同步、後廊）以一個圖場計，例如 1080i 的有效填 540；更新率填圖場率（例如 60）。|Interlaced: the vertical values of the detailed timing (active, porches, sync) count one field, e.g. 540 active lines for 1080i; the frame rate is the field rate (e.g. 60)."></p>
+        <div class="row"><label for="sound" data-t="立體顯示 Stereo|Stereo mode"></label><select id="sound"><option value="0" data-t="無（一般顯示）|None (normal display)"></option><option value="1" data-t="場序列，立體同步 = 1 時為右眼|Field sequential, right when stereo sync = 1"></option><option value="2" data-t="場序列，立體同步 = 1 時為左眼|Field sequential, left when stereo sync = 1"></option><option value="3" data-t="雙向交錯，偶數行為右眼|2-way interleaved, right on even lines"></option></select></div>
+        <div class="row"><label for="output_type" data-t="同步類型 Sync|Sync type"></label><select id="output_type"><option value="0" data-t="類比複合|Analog composite"></option><option value="1" data-t="雙極類比複合|Bipolar analog composite"></option><option value="2" data-t="數位複合|Digital composite"></option><option value="3" data-t="數位分離（面板常用）|Digital separate (panels)"></option></select></div>
+        <div class="row"><label for="vsync_polarity" data-t="V 同步極性|VSync polarity"></label><select id="vsync_polarity"><option value="0" data-t="負 Negative|Negative"></option><option value="1" data-t="正 Positive|Positive"></option></select></div>
+        <div class="row"><label for="hsync_polarity" data-t="H 同步極性|HSync polarity"></label><select id="hsync_polarity"><option value="0" data-t="負 Negative|Negative"></option><option value="1" data-t="正 Positive|Positive"></option></select></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="out" aria-label="Output">
+    <div class="status" id="status" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="statusText"></span><span class="acts"><button class="btn" type="button" id="bGoErr" hidden data-t="前往欄位|Go to the field"></button><button class="btn" type="button" id="bRegen" hidden data-t="改用輸入產生|Generate from the inputs"></button></span></div>
+    <div id="errBox"></div>
+    <div class="card">
+      <h2 data-t="時序示意|Timing at a glance"></h2>
+      <div class="timing"><div class="tbar"><span>H</span><div class="bar" id="hBar" role="img"></div><span class="tot" id="hTot"></span><div class="tparts" id="hParts" aria-hidden="true"></div></div><div class="tbar"><span>V</span><div class="bar" id="vBar" role="img"></div><span class="tot" id="vTot"></span><div class="tparts" id="vParts" aria-hidden="true"></div></div></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-t="EDID 資料|EDID data"></span><small id="edidLen"></small></h2>
+      <p class="sub" data-t="產生 EDID 基本區塊（128 bytes）與 CEA 擴充區塊（128 bytes），並產出燒錄用的 Python 程式碼。|Builds the EDID base block (128 bytes) and a CEA extension block (128 bytes), and the Python code that writes them."></p>
+      <div class="tabs" role="tablist"><button type="button" role="tab" id="tMap" aria-selected="true" data-t="位元組圖|Byte map"></button><button type="button" role="tab" id="tText" aria-selected="false" data-t="文字（可編輯）|Text (editable)"></button><button type="button" role="tab" id="tDec" aria-selected="false" data-t="解析|Decoded"></button><button type="button" role="tab" id="tPy" aria-selected="false">Python</button></div>
+      <div id="pMap"><div class="blocks" id="blocks"></div><div class="legend" id="mapLegend" style="margin-top:10px"></div><div class="inspect" id="inspect" aria-live="polite"></div></div>
+      <div id="pText" hidden><textarea class="code mono" id="edidText" spellcheck="false" data-p="EDID 資料|EDID data"></textarea><p class="hint" id="textWarn" style="color:#9B3344" hidden></p><p class="hint" data-t="與桌面版相同：Python 程式碼用的是這裡的文字，可直接修改位元組。|As in the desktop tool, the Python code uses this text, so bytes can be edited here."></p></div>
+      <div id="pDec" hidden><dl class="dec" id="dec"></dl></div>
+      <div id="pPy" hidden>
+    <div class="tpl" id="tpl" aria-live="polite">
+      <span data-t="Python 範本|Python template"></span><b id="tplName">origin.py</b><span class="tag2" id="tplTag"></span>
+      <button type="button" class="linkbtn" id="bTpl" data-t="上傳自己的版本|Upload your own"></button>
+      <button type="button" class="linkbtn" id="bTplDefault" hidden data-t="改回內建|Use the built-in one"></button>
+      <button type="button" class="linkbtn" id="bTplDl" data-t="下載目前範本|Download this template"></button>
+      <span class="hint2" id="tplHint"></span>
+    </div>
+        <div class="tabs sub" role="tablist"><button type="button" role="tab" id="tMain" aria-selected="true">main.py</button><button type="button" role="tab" id="tOut" aria-selected="false">output.txt</button></div>
+        <textarea class="code mono" id="codeView" readonly spellcheck="false" style="min-height:320px" data-p="有 EDID 後這裡會出現程式碼。|The code appears here once there is an EDID."></textarea>
+        <p class="hint" data-t="會隨 EDID、範本與輸出格式自動更新。桌面版會寫入 output/main.py 與 output/output.txt；這裡用上方「匯出」下載。|Follows the EDID, the template and the output format. The desktop tool writes output/main.py and output/output.txt; here, download them from Export above."></p>
+      </div>
+      <div class="actions"><button class="btn" id="bCopyEdid" type="button" data-t="複製 EDID 文字|Copy EDID text"></button><button class="btn" id="bCopyCode" type="button" hidden data-t="複製目前分頁|Copy this tab"></button></div>
+    </div>
+
+  </section>
+</main>
+<footer><span>GuoWei Chiu</span><span aria-hidden="true">·</span><a href="https://people.freedesktop.org/~imirkin/edid-decode/" target="_blank" rel="noopener" data-t="用 EDID Decoder 核對（另開分頁）|Check with EDID Decoder (new tab)"></a></footer>
+
+<dialog class="sheet" id="sheetDlg" aria-labelledby="shTitle">
+  <h3 id="shTitle" data-t="從 datasheet 填入|From a datasheet"></h3>
+  <p class="hint" data-t="照面板規格書的時序表填 Min／Typ／Max，套用時用 Typ。可以從 PDF 複製一列或整張表的數字，貼到第一格。|Copy the Min / Typ / Max of the panel datasheet's timing table; Typ is applied. Numbers copied from a PDF (a row or the whole table) can be pasted into the first cell."></p>
+  <div class="shgrid"><span></span><span class="shh">Min</span><span class="shh">Typ</span><span class="shh">Max</span><span></span><span class="shl" data-t="Pixel Clock|Pixel clock"></span><input id="sh_pixel_clock_min" inputmode="decimal" data-a="Pixel Clock Min|Pixel clock Min"><input id="sh_pixel_clock_typ" inputmode="decimal" data-a="Pixel Clock Typ|Pixel clock Typ"><input id="sh_pixel_clock_max" inputmode="decimal" data-a="Pixel Clock Max|Pixel clock Max"><span class="shu">MHz</span><span class="shl" data-t="水平 有效|H active"></span><input id="sh_h_active_min" inputmode="decimal" data-a="水平 有效 Min|H active Min"><input id="sh_h_active_typ" inputmode="decimal" data-a="水平 有效 Typ|H active Typ"><input id="sh_h_active_max" inputmode="decimal" data-a="水平 有效 Max|H active Max"><span class="shu">px</span><span class="shl" data-t="水平 前廊|H front porch"></span><input id="sh_h_fp_min" inputmode="decimal" data-a="水平 前廊 Min|H front porch Min"><input id="sh_h_fp_typ" inputmode="decimal" data-a="水平 前廊 Typ|H front porch Typ"><input id="sh_h_fp_max" inputmode="decimal" data-a="水平 前廊 Max|H front porch Max"><span class="shu">px</span><span class="shl" data-t="水平 同步寬度|H sync width"></span><input id="sh_h_sync_min" inputmode="decimal" data-a="水平 同步寬度 Min|H sync width Min"><input id="sh_h_sync_typ" inputmode="decimal" data-a="水平 同步寬度 Typ|H sync width Typ"><input id="sh_h_sync_max" inputmode="decimal" data-a="水平 同步寬度 Max|H sync width Max"><span class="shu">px</span><span class="shl" data-t="水平 後廊|H back porch"></span><input id="sh_h_bp_min" inputmode="decimal" data-a="水平 後廊 Min|H back porch Min"><input id="sh_h_bp_typ" inputmode="decimal" data-a="水平 後廊 Typ|H back porch Typ"><input id="sh_h_bp_max" inputmode="decimal" data-a="水平 後廊 Max|H back porch Max"><span class="shu">px</span><span class="shl" data-t="垂直 有效|V active"></span><input id="sh_v_active_min" inputmode="decimal" data-a="垂直 有效 Min|V active Min"><input id="sh_v_active_typ" inputmode="decimal" data-a="垂直 有效 Typ|V active Typ"><input id="sh_v_active_max" inputmode="decimal" data-a="垂直 有效 Max|V active Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="垂直 前廊|V front porch"></span><input id="sh_v_fp_min" inputmode="decimal" data-a="垂直 前廊 Min|V front porch Min"><input id="sh_v_fp_typ" inputmode="decimal" data-a="垂直 前廊 Typ|V front porch Typ"><input id="sh_v_fp_max" inputmode="decimal" data-a="垂直 前廊 Max|V front porch Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="垂直 同步寬度|V sync width"></span><input id="sh_v_sync_min" inputmode="decimal" data-a="垂直 同步寬度 Min|V sync width Min"><input id="sh_v_sync_typ" inputmode="decimal" data-a="垂直 同步寬度 Typ|V sync width Typ"><input id="sh_v_sync_max" inputmode="decimal" data-a="垂直 同步寬度 Max|V sync width Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="垂直 後廊|V back porch"></span><input id="sh_v_bp_min" inputmode="decimal" data-a="垂直 後廊 Min|V back porch Min"><input id="sh_v_bp_typ" inputmode="decimal" data-a="垂直 後廊 Typ|V back porch Typ"><input id="sh_v_bp_max" inputmode="decimal" data-a="垂直 後廊 Max|V back porch Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="更新率|Frame rate"></span><input id="sh_frame_rate_min" inputmode="decimal" data-a="更新率 Min|Frame rate Min"><input id="sh_frame_rate_typ" inputmode="decimal" data-a="更新率 Typ|Frame rate Typ"><input id="sh_frame_rate_max" inputmode="decimal" data-a="更新率 Max|Frame rate Max"><span class="shu">Hz</span></div>
+  <p class="shsum" id="shSum" aria-live="polite"></p>
+  <div class="actions"><button class="btn" type="button" id="shClear" data-t="清空|Clear"></button><span class="grow"></span><button class="btn" type="button" id="shCancel" data-t="取消|Cancel"></button><button class="btn primary" type="button" id="shApply" data-t="套用 Typ|Apply Typ"></button></div>
+</dialog>
+<div class="drop" id="drop" hidden data-t="放開以匯入 .ini、.bin 或 .hex|Drop to import a .ini, .bin or .hex file"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal" id="modal" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h3 id="mTitle"></h3><p id="mText"></p><div class="actions"><button class="btn" id="mNo" type="button"></button><button class="btn primary" id="mYes" type="button"></button></div></div></div>
+
+<script>
+const ORIGIN = "from machine import Pin, I2C, Timer, PWM\nimport time\nimport utime\nimport sys\n\nPWM_DIM = Pin(2, Pin.OUT)\nKey_Up = Pin(13, Pin.IN, Pin.PULL_UP)\nKey_Down = Pin(14, Pin.IN, Pin.PULL_UP)\n\nSW1 = Pin(3, Pin.IN, Pin.PULL_DOWN)\nSW2 = Pin(4, Pin.IN, Pin.PULL_DOWN)\nSW3 = Pin(5, Pin.IN, Pin.PULL_DOWN)\nSW4 = Pin(6, Pin.IN, Pin.PULL_DOWN)\n\n# I2C Initialize\ni2c = I2C(1, scl=Pin(27), sda=Pin(26), freq=300000)  # 300KHz\n\n# Define Address\nTX_WriteDeviceAddress = 0x80\nTX_ReadDeviceAddress = 0x81\nRX_WriteDeviceAddress = 0x90\nRX_ReadDeviceAddress = 0x91\n\n# Define Global Parameters.\nLVDS_Port = 2\n\n# Mode Paramerter.\nflag_upstep = False\nflag_downstep = False\n\n# Interrupt Handler\ndef handle_key_up(pin):\n    global flag_upstep\n    flag_upstep = True\n\ndef handle_key_down(pin):\n    global flag_downstep\n    flag_downstep = True\n\n# Setting Button Interrupt\nKey_Up.irq(trigger=Pin.IRQ_FALLING, handler=handle_key_up)\nKey_Down.irq(trigger=Pin.IRQ_FALLING, handler=handle_key_down)\n\n# Delay Function\ndef delay_ms(ms):\n    time.sleep_ms(ms)\n\ndef i2c_write(address, data):\n    i2c.writeto(address, bytes(data))\n    delay_ms(10)\n\ndef i2c_read(address, num):\n    return i2c.readfrom(address, num)\n\n\ndef write_data(device_addr, register_addr, data):\n    try:\n        i2c.writeto_mem(device_addr, register_addr, bytes(data))\n        return True\n    except:\n        return False\n\ndef read_data(device_addr, register_addr, num):\n    try:\n        return i2c.readfrom_mem(device_addr, register_addr, num)\n    except:\n        return None\n\n# Main Function.\ni2c_scan=1\ndef main():\n\n    delay_ms(100) # Waiting Power-Up\n    \n    if i2c_scan:\n        print('Scan i2c bus...')\n        devices = i2c.scan()              # scan for devices(7bit)\n        if len(devices) == 0:\n            print(\"No i2c device !\")\n            print(\"Exit !\")\n            sys.exit(1)\n        else:\n            print('i2c devices found:',len(devices))\n            for device in devices:  \n                print(\"Hex address(8bit): \",hex(device*2),\" | Hex address(7bit): \",hex(device))\n    else:\n        pass\n\n    \n    # Initialize.\n    print('Dual Link Initialize...')\n    Dual_Link_Initial()\n    delay_ms(100)\n    print('TX Initialize...')\n    TX_Initial()\n    delay_ms(100)\n    \n    print('EDID Initialize...')\n    EDID_Init()\n    delay_ms(100)\n    \n    print('RX Initialize...')\n    RX_Forward_Init()\n    print('Initing Done')\n    delay_ms(100)\n    print('EDID Initialize...')\n    EDID_Init()\n    delay_ms(10)\n    \n    PWMI_Feq=200\n    PWMI_Duty=100\n    PWM2(PWMI_Feq,PWMI_Duty)\n    \n    while True:\n        for button in buttons:\n            event,BTN_ID=button.check()\n            if event is None:\n                utime.sleep_ms(10)\n            else:   \n                if BTN_ID==3 and event==1:\n                    PWMI_Duty=PWMI_Duty-10\n                    if PWMI_Duty>100:\n                        PWMI_Duty=100\n                    elif PWMI_Duty<0:\n                        PWMI_Duty=0\n                    PWM2(PWMI_Feq,PWMI_Duty) \n\n                          \n                elif BTN_ID==4 and event==1:\n                    PWMI_Duty=PWMI_Duty+10\n                    if PWMI_Duty>100:\n                        PWMI_Duty=100\n                    elif PWMI_Duty<0:\n                        PWMI_Duty=0\n                    PWM2(PWMI_Feq,PWMI_Duty)\n\n#Dual_Link_Initialize   \ndef Dual_Link_Initial():\n    \n    # Initialize TX/RX Address\n    i2c.writeto_mem(0x80>>1,0x00,bytearray([0x00,0x80]))\n    i2c.writeto_mem(0x90>>1,0x00,bytearray([0x00,0x90]))\n    # Set TX/RX Speed 6Gbps\n    i2c.writeto_mem(0x90>>1,0x00,bytearray([0x01,0x02]))\n    i2c.writeto_mem(0x80>>1,0x00,bytearray([0x01,0x48]))\n    # Set RX Dual Link\n    i2c.writeto_mem(0x90>>1,0x00,bytearray([0x10,0x00]))\n    # Set TX Dual Link\n    i2c.writeto_mem(0x80>>1,0x00,bytearray([0x10,0x00]))\n    # Reset One Shot\n    i2c.writeto_mem(0x80>>1,0x00,bytearray([0x10,0x20]))\n\n    delay_ms(20)\n\n# Tx_Initialize\ndef TX_Initial():\n    \n    i2c.writeto_mem(0x80>>1,0x00,bytearray([0x02,0x43]))\n    i2c.writeto_mem(0x80>>1,0x01,bytearray([0x40,0x20]))\n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x12,0xA3]))\n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x06,0xa3]))\n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x18,0x84])) \n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x1b,0xa3]))\n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x27,0xA3]))\n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x1e,0xa3]))\n    i2c.writeto_mem(0x80>>1,0x01,bytearray([0x17,0xa3]))\n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x15,0xa3]))\n    \n    pass\n\n#Rx_Initialize\ndef RX_Forward_Init():\n    \n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x21,0x81]))\n    i2c.writeto_mem(0x90>>1,0x00,bytearray([0x02,0x43]))\n    i2c.writeto_mem(0x90>>1,0x01,bytearray([0x40,0x20]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x27,0x80]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x18,0xa3]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x22,0xab]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x23,0x49]))\n    \n    #LANE SELECT\n    i2c.writeto_mem(0x90>>1,0x01,bytearray([0xD0,0x00])) #00\n    i2c.writeto_mem(0x90>>1,0x01,bytearray([0xD1,0x11])) #11\n    i2c.writeto_mem(0x90>>1,0x01,bytearray([0xD2,0x44])) #44\n    i2c.writeto_mem(0x90>>1,0x01,bytearray([0xD3,0x33])) #33\n    i2c.writeto_mem(0x90>>1,0x01,bytearray([0xD4,0x22])) #22\n\n    # Generate code - OLDI Setting\n    # ====================================================== #\n    \n    # ====================================================== #\n    i2c.writeto_mem(0x90>>1,0x01,bytearray([0xcf,0x00]))\n    i2c.writeto_mem(0x90>>1,0x04,bytearray([0x58,0x28]))\n    i2c.writeto_mem(0x90>>1,0x04,bytearray([0x59,0x68]))\n    i2c.writeto_mem(0x90>>1,0x04,bytearray([0x3E,0xB3]))\n    i2c.writeto_mem(0x90>>1,0x04,bytearray([0x3F,0x72]))\n    i2c.writeto_mem(0x90>>1,0x05,bytearray([0x58,0x28]))\n    i2c.writeto_mem(0x90>>1,0x05,bytearray([0x59,0x68]))\n    i2c.writeto_mem(0x90>>1,0x05,bytearray([0x3E,0xB3]))\n    i2c.writeto_mem(0x90>>1,0x05,bytearray([0x3F,0x72]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x12,0x80]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x1e,0x80]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x21,0x80]))\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x15,0x80]))\n    \n    \n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x09,0x90]))  # LED_EN Open GPIO3 - 0x209\n    delay_ms(10)\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x0C,0x90]))  # GRB Open GPIO4 - 0x20C \n    delay_ms(10)\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x0C,0x80]))  # GRB Close GPIO4 - 0x20C \n    delay_ms(1)\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x0C,0x90]))  # GRB Open GPIO4 - 0x20C \n    delay_ms(10)\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x21,0x90]))  # MUTE/STBYB Open GPIO11 - 0x221\n    delay_ms(10)\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x06,0x90]))  # BIST Open GPIO2 - 0x206\n    delay_ms(500)\n    i2c.writeto_mem(0x90>>1,0x02,bytearray([0x06,0x80]))  # BIST Close GPIO2 - 0x206\n    delay_ms(10)\n\n    pass\n\n#EDID_Initialize\ndef EDID_Init():\n\n    i2c.writeto_mem(0x80>>1,0x20,bytearray([0xf5,0x00]))\n    i2c.writeto_mem(0x80>>1,0x00,bytearray([0x01,0x88]))\n    i2c.writeto_mem(0x80>>1,0x02,bytearray([0x06,0xa3]))\n    i2c.writeto_mem(0x80>>1,0x20,bytearray([0xf5,0x01]))\n    i2c.writeto_mem(0x80>>1,0x00,bytearray([0x1a,0x03]))\n\n    # ========================================================================= #\n    # === EDID Data Begin ===\n    \n\n\nDEBOUNCE_TIME = 0.02           \nLONG_PRESS_TIME = 1            \nDOUBLE_PRESS_INTERVAL = 0.5    \n\nclass Button:\n    def __init__(self, pin_number, button_id, single_press_callback, double_press_callback, long_press_callback):\n        \"\"\"\n        initial the button object\n        :param pin_number: button pin number\n        :param button_id: button id\n        :param single_press_callback: single press callback function\n        :param double_press_callback: double press callback function\n        :param long_press_callback: long press callback function\n        \"\"\"\n        self.pin = Pin(pin_number, Pin.IN, Pin.PULL_UP)\n        self.button_id = button_id\n        self.single_press_callback = single_press_callback\n        self.double_press_callback = double_press_callback\n        self.long_press_callback = long_press_callback\n        \n        # status variables\n        self.press_count = 0\n        self.last_press_time = 0\n        self.press_time = 0\n        self.pressed = False\n        self.waiting_for_double = False\n\n    def debounce(self):\n        \"\"\"\n        debounce function to filter the button noise\n        :return: True if the button is pressed\n        \"\"\"\n\n        time.sleep(DEBOUNCE_TIME)\n        return not self.pin.value()\n\n    def reset_press(self):\n        \"\"\"\n        reset the press status\n        \"\"\"\n        self.press_count = 0\n        self.last_press_time = 0\n        self.press_time = 0\n        self.pressed = False\n        self.waiting_for_double = False\n\n    def check(self):\n        \"\"\"\n        button check function:\n        - detect button press and release\n        - judge single press, double press and long press event\n        - return event type and button id\n        \"\"\"\n        current_time = time.time()\n        \n        # check button press\n        if not self.pin.value():  # button pressed\n            if not self.pressed:  # button pressed first time\n                if self.debounce():  # debounce\n                    self.pressed = True\n                    self.press_time = current_time\n                    self.press_count += 1\n                    self.last_press_time = self.press_time\n\n        else:  # button released\n            if self.pressed:\n                self.pressed = False\n                '''\n                press_duration = current_time - self.press_time\n                if press_duration >= LONG_PRESS_TIME:\n                    # long press event\n                    self.long_press_callback(self.button_id)\n                    self.reset_press()\n                    return 10, self.button_id\n                else:\n                    self.waiting_for_double = True  # wait for double press\n                    self.press_time = current_time  # update press time\n                '''\n                self.single_press_callback(self.button_id)\n                self.reset_press()\n                return 1, self.button_id\n        # check double press\n        if self.waiting_for_double:\n            if (current_time - self.last_press_time) > DOUBLE_PRESS_INTERVAL:\n                '''\n                if self.press_count >= 2:\n                    # double press event\n                    self.double_press_callback(self.button_id)\n                    self.reset_press()\n                    return 2, self.button_id\n                elif self.press_count == 1:\n                    # single press event\n                    self.single_press_callback(self.button_id)\n                    self.reset_press()\n                    return 1, self.button_id\n                '''\n                self.single_press_callback(self.button_id)\n                self.reset_press()\n                return 1, self.button_id\n        # if no event detected return None\n        return None, None\n\n\n# event callback functions\ndef single_press_action(button_id):\n    #print(\"Button {} single press triggered!\".format(button_id))\n    print(\"Button {}:\".format(button_id))\ndef double_press_action(button_id):\n    #print(\"Button {} double press triggered!\".format(button_id))\n    print(\"Button {}:\".format(button_id))\ndef long_press_action(button_id):\n    #print(\"Button {} long press triggered!\".format(button_id))\n    print(\"Button {}:\".format(button_id))\n# create button objects\nbuttons = [\n    Button(pin_number=7, button_id=1, \n           single_press_callback=single_press_action,\n           double_press_callback=double_press_action,\n           long_press_callback=long_press_action),\n    Button(pin_number=13, button_id=2, \n           single_press_callback=single_press_action,\n           double_press_callback=double_press_action,\n           long_press_callback=long_press_action),\n    Button(pin_number=14, button_id=3, \n           single_press_callback=single_press_action,\n           double_press_callback=double_press_action,\n           long_press_callback=long_press_action),\n    Button(pin_number=15, button_id=4, \n           single_press_callback=single_press_action,\n           double_press_callback=double_press_action,\n           long_press_callback=long_press_action),\n    # add more buttons here if needed\n]\n\ndef PWM2(freq,value):\n    pwm2 = PWM(Pin(2)) # Backlight Output.\n    pwm2.freq(freq)\n    if value>=100:\n        value=100\n    data=int (value*65536/100)       \n    pwm2.duty_u16(data)\n\n# Run Main\nmain()\n\n\n\n";
+const EXAMPLE_INI = "[EDID]\nmodel_name = Demo\npixel_clock = 141.37\nframe_rate = 60\nhorizontal_active = 1920\nhorizontal_front_porch = 60\nhorizontal_back_porch = 60\nhorizontal_sync_width = 60\nvertical_active = 1080\nvertical_front_porch = 32\nvertical_back_porch = 8\nvertical_sync_width = 2\nweek_number = 8\nyear_number = 2025\nmax_h_image_size = 330  \nmax_v_image_size = 270\n\n        ";
+(() => {
+'use strict';
+// Inside ArchFlow (as a small tool) the host gives the language, closes the dialog and shows notices.
+const HOST = (() => { try { return window.parent !== window && window.parent.afEdidHost ? window.parent.afEdidHost : null; } catch { return null; } })();
+let LANG = HOST ? (HOST.lang === 'en' ? 'en' : 'zh') : (() => { try { return localStorage.getItem('edid-web-lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en'); } catch { return 'zh'; } })();
+const T = (zh, en) => (LANG === 'en' ? en : zh);
+const $ = id => document.getElementById(id);
+const IDS = ['vendor_id', 'product_code', 'serial_number'];
+const FIELDS = ['model_name', 'display_name', ...IDS, 'h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync', 'frame_rate', 'pixel_clock'];
+const ADV = { week_number: 1, year_number: new Date().getFullYear(), max_h_image_size: 165, max_v_image_size: 100, interlaced: 0, sound: 0, output_type: 3, vsync_polarity: 0, hsync_polarity: 0 };
+const state = { msgs: [], warns: [], notes: [], fieldErrs: [], touched: new Set(), src: '', stale: '', link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main' };
+
+/* ---------- language ---------- */
+function applyLang() {
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
+  for (const el of document.querySelectorAll('[data-t]')) { const [zh, en] = el.dataset.t.split('|'); el.textContent = T(zh, en); }
+  for (const el of document.querySelectorAll('[data-p]')) { const [zh, en] = el.dataset.p.split('|'); el.placeholder = T(zh, en); }
+  for (const el of document.querySelectorAll('[data-a]')) { const [zh, en] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(zh, en)); }
+  for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
+  setLink(state.link, false); if (typeof showFieldErrors === 'function') showFieldErrors(state.fieldErrs); setStale(state.stale); edidLen(); updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
+}
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; try { localStorage.setItem('edid-web-lang', LANG); } catch { /* private mode */ } applyLang(); });
+
+/* ---------- small helpers ---------- */
+let toastT;
+function toast(msg) { if (HOST) { try { HOST.toast(msg); return; } catch { /* fall back */ } } const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3600); }
+// Messages not tied to one field (file reading, a missing .ini key) and the warnings of the EDID made (EG4).
+function showErrors(list) { state.msgs = list; renderIssues(); }
+function renderIssues() {
+  const box = $('errBox'); box.innerHTML = '';
+  const add = (cls, title, items, role) => {
+    const d = document.createElement('div'); d.className = `banner ${cls}`; if (role) d.setAttribute('role', role);
+    const w = document.createElement('div'), b = document.createElement('b'), ul = document.createElement('ul');
+    b.textContent = title; for (const t of items) ul.append(Object.assign(document.createElement('li'), { textContent: t }));
+    w.append(b, ul); d.append(w); box.append(d);
+  };
+  if (state.msgs.length) add('err', T('無法完成', 'Could not finish'), state.msgs, 'alert');
+  if (state.notes.length && state.fromInputs && !state.stale) add('info', T('範圍限制描述元（FD）已依時序放寬', 'The range limits descriptor (FD) was widened for this timing'), state.notes.map(w => T(w[0], w[1])));
+  if (state.warns.length && state.fromInputs && !state.stale) add('warn', T('範圍限制描述元（FD）與這組時序不符', 'The range limits descriptor (FD) does not cover this timing'), state.warns.map(w => T(w[0], w[1])));
+}
+function confirmBox(title, text, yes, no) {
+  return new Promise(res => {
+    const m = $('modal'); $('mTitle').textContent = title; $('mText').textContent = text; $('mYes').textContent = yes; $('mNo').textContent = no; m.hidden = false; $('mNo').focus();
+    const done = v => { m.hidden = true; $('mYes').onclick = $('mNo').onclick = null; document.removeEventListener('keydown', esc, true); res(v); };
+    const esc = e => { if (e.key === 'Escape') { e.preventDefault(); done(false); } };
+    $('mYes').onclick = () => done(true); $('mNo').onclick = () => done(false); document.addEventListener('keydown', esc, true);
+  });
+}
+function download(name, data, type = 'text/plain') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function copy(text) { try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } toast(T('已複製。', 'Copied.')); }
+const pyFloat = v => (Number.isInteger(v) ? v.toFixed(1) : String(v));            // str(float) in Python
+const intOr0 = s => { const t = String(s ?? '').trim(); return /^[+-]?\d+$/.test(t) ? parseInt(t, 10) : 0; };   // int(text) or 0, as the desktop tool
+const floatOr0 = s => { const t = String(s ?? '').trim(); return t !== '' && Number.isFinite(Number(t)) && /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t) ? Number(t) : 0; };
+const hex2 = v => '0x' + v.toString(16).toUpperCase().padStart(2, '0');
+
+/* ---------- segmented choices ---------- */
+function seg(id, key) {
+  const g = $(id);
+  const paint = () => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === state[key])));
+  g.querySelectorAll('button').forEach(b => b.onclick = () => { state[key] = b.dataset.v; paint(); });
+  paint(); return paint;
+}
+const paintFormat = seg('sFormat', 'format'), paintPorts = seg('sPorts', 'ports'), paintSwap = seg('sSwap', 'swap');
+
+/* ---------- input data (views/main_window.py get_input_data) ---------- */
+function inputData() {
+  const v = id => $(id).value;
+  const advInt = (id, def) => { const t = v(id).trim(); return /^[+-]?\d+$/.test(t) ? parseInt(t, 10) : def; };
+  return {
+    pixel_clock: floatOr0(v('pixel_clock')), frame_rate: floatOr0(v('frame_rate')),
+    horizontal_active: intOr0(v('h_active')), horizontal_front_porch: intOr0(v('h_fp')), horizontal_back_porch: intOr0(v('h_bp')), horizontal_sync_width: intOr0(v('h_sync')),
+    vertical_active: intOr0(v('v_active')), vertical_front_porch: intOr0(v('v_fp')), vertical_back_porch: intOr0(v('v_bp')), vertical_sync_width: intOr0(v('v_sync')),
+    week_number: advInt('week_number', 1), year_number: advInt('year_number', 2025), max_h_image_size: advInt('max_h_image_size', 165), max_v_image_size: advInt('max_v_image_size', 100),
+    interlaced: advInt('interlaced', 0), sound: advInt('sound', 0), output_type: advInt('output_type', 3), vsync_polarity: advInt('vsync_polarity', 0), hsync_polarity: advInt('hsync_polarity', 0),
+    model_name: v('model_name'), display_name: v('display_name'),
+    // EG5: written only when filled in; empty keeps the bytes the desktop tool writes
+    vendor_id: v('vendor_id').trim().toUpperCase(), product_code: v('product_code').trim(), serial_number: v('serial_number').trim()
+  };
+}
+
+/* ---------- models/monitor_timing.py validate ---------- */
+const CHECKS = [
+  ['pixel_clock', d => d.pixel_clock <= 0, ['Pixel Clock 必須大於 0', 'Pixel Clock must be greater than 0']],
+  ['frame_rate', d => d.frame_rate <= 0, ['Frame Rate 必須大於 0', 'Frame Rate must be greater than 0']],
+  ['h_active', d => d.horizontal_active <= 0, ['Horizontal Active 必須大於 0', 'Horizontal Active must be greater than 0']],
+  ['h_fp', d => d.horizontal_front_porch < 0, ['Horizontal Front Porch 不可為負', 'Horizontal Front Porch must not be negative']],
+  ['h_bp', d => d.horizontal_back_porch < 0, ['Horizontal Back Porch 不可為負', 'Horizontal Back Porch must not be negative']],
+  ['h_sync', d => d.horizontal_sync_width <= 0, ['Horizontal Sync Width 必須大於 0', 'Horizontal Sync Width must be greater than 0']],
+  ['v_active', d => d.vertical_active <= 0, ['Vertical Active 必須大於 0', 'Vertical Active must be greater than 0']],
+  ['v_fp', d => d.vertical_front_porch < 0, ['Vertical Front Porch 不可為負', 'Vertical Front Porch must not be negative']],
+  ['v_bp', d => d.vertical_back_porch < 0, ['Vertical Back Porch 不可為負', 'Vertical Back Porch must not be negative']],
+  ['v_sync', d => d.vertical_sync_width <= 0, ['Vertical Sync Width 必須大於 0', 'Vertical Sync Width must be greater than 0']],
+  ['pixel_clock', d => d.pixel_clock > 0 && (d.pixel_clock < 0.01 || d.pixel_clock > 655.35), ['Pixel Clock 必須在 0.01～655.35 MHz 之間（EDID 以 10 kHz 為單位、16 位元）', 'Pixel Clock must be between 0.01 and 655.35 MHz (16 bits in 10 kHz units)']],
+  ['h_active', d => d.horizontal_active > 4095, ['Horizontal Active 最大 4095（EDID 為 12 位元）', 'Horizontal Active can be at most 4095 (12 bits in EDID)']],
+  ['v_active', d => d.vertical_active > 4095, ['Vertical Active 最大 4095（EDID 為 12 位元）', 'Vertical Active can be at most 4095 (12 bits in EDID)']],
+  ['h_fp', d => d.horizontal_front_porch > 1023, ['Horizontal Front Porch 最大 1023（EDID 為 10 位元）', 'Horizontal Front Porch can be at most 1023 (10 bits in EDID)']],
+  ['h_sync', d => d.horizontal_sync_width > 1023, ['Horizontal Sync Width 最大 1023（EDID 為 10 位元）', 'Horizontal Sync Width can be at most 1023 (10 bits in EDID)']],
+  ['h_bp', d => d.horizontal_front_porch >= 0 && d.horizontal_back_porch >= 0 && d.horizontal_front_porch + d.horizontal_sync_width + d.horizontal_back_porch > 4095, ['Horizontal 遮沒（Front Porch + Sync + Back Porch）最大 4095', 'Horizontal blanking (front porch + sync + back porch) can be at most 4095']],
+  ['v_fp', d => d.vertical_front_porch > 63, ['Vertical Front Porch 最大 63（EDID 為 6 位元）', 'Vertical Front Porch can be at most 63 (6 bits in EDID)']],
+  ['v_sync', d => d.vertical_sync_width > 63, ['Vertical Sync Width 最大 63（EDID 為 6 位元）', 'Vertical Sync Width can be at most 63 (6 bits in EDID)']],
+  ['v_bp', d => d.vertical_front_porch >= 0 && d.vertical_back_porch >= 0 && d.vertical_front_porch + d.vertical_sync_width + d.vertical_back_porch > 4095, ['Vertical 遮沒（Front Porch + Sync + Back Porch）最大 4095', 'Vertical blanking (front porch + sync + back porch) can be at most 4095']],
+  ['max_h_image_size', d => d.max_h_image_size < 0 || d.max_h_image_size > 4095, ['影像寬度必須在 0～4095 mm 之間', 'Image width must be between 0 and 4095 mm']],
+  ['max_v_image_size', d => d.max_v_image_size < 0 || d.max_v_image_size > 4095, ['影像高度必須在 0～4095 mm 之間', 'Image height must be between 0 and 4095 mm']],
+  ['interlaced', d => d.interlaced < 0 || d.interlaced > 1, ['Interlaced 只能是 0 或 1', 'Interlaced must be 0 or 1']],
+  ['sound', d => d.sound < 0 || d.sound > 3, ['Sound 必須在 0～3 之間', 'Sound must be between 0 and 3']],
+  ['output_type', d => d.output_type < 0 || d.output_type > 3, ['Output Type 必須在 0～3 之間', 'Output Type must be between 0 and 3']],
+  ['vsync_polarity', d => d.vsync_polarity < 0 || d.vsync_polarity > 1, ['VSync Polarity 只能是 0 或 1', 'VSync Polarity must be 0 or 1']],
+  ['hsync_polarity', d => d.hsync_polarity < 0 || d.hsync_polarity > 1, ['HSync Polarity 只能是 0 或 1', 'HSync Polarity must be 0 or 1']],
+  ['week_number', d => d.week_number < 0 || d.week_number > 52, ['Week Number 必須在 0～52 之間', 'Week Number must be between 0 and 52']],
+  ['year_number', d => d.year_number < 1990 || d.year_number > 2245, ['Year Number 必須在 1990～2245 之間（EDID 以 1990 起算的一個位元組）', 'Year Number must be between 1990 and 2245 (one byte counted from 1990)']],
+  ['vendor_id', d => d.vendor_id !== '' && !/^[A-Z]{3}$/.test(d.vendor_id), ['廠商 PNP ID 是 3 個英文字母（例如 AUO）', 'The vendor PNP ID is 3 letters (e.g. AUO)']],
+  ['product_code', d => d.product_code !== '' && !(idNum(d.product_code) <= 0xFFFF), ['產品代碼必須是 0～65535（或 0x0000～0xFFFF）', 'The product code must be 0 to 65535 (or 0x0000 to 0xFFFF)']],
+  ['serial_number', d => d.serial_number !== '' && !(idNum(d.serial_number) <= 0xFFFFFFFF), ['序號必須是 0～4294967295（或 0x0～0xFFFFFFFF）', 'The serial number must be 0 to 4294967295 (or 0x0 to 0xFFFFFFFF)']],
+  ['display_name', d => !/^[\x20-\x7E]*$/.test(nameOf(d)), ['顯示器名稱只能用英數與一般符號（ASCII）', 'The display name can only use ASCII letters, digits and symbols']],
+  ['display_name', d => nameOf(d).length > 12, ['顯示器名稱最多 12 個字元', 'The display name can be at most 12 characters']]
+];
+// a product code or serial: decimal or 0x hex; NaN otherwise
+const idNum = t => /^0x[0-9a-f]{1,8}$/i.test(t) ? parseInt(t, 16) : /^\d{1,10}$/.test(t) ? Number(t) : NaN;
+// the name written into the monitor-name descriptor: the display name, else the model name
+const nameOf = d => (d.display_name.trim() || d.model_name.trim() || 'Display').replace(/\s+$/, '');
+// only: the ids to mark (null: all of them); each problem says whether its field was marked
+function validate(d, only = null) {
+  document.querySelectorAll('main .bad:is(input, select)').forEach(i => i.classList.remove('bad'));
+  const out = [];
+  for (const [id, bad, m] of CHECKS) if (bad(d)) { const shown = !only || only.has(id); out.push({ id, m, msg: T(m[0], m[1]), shown }); if (shown) $(id).classList.add('bad'); }
+  if (document.querySelector('#adv .bad')) $('adv').open = true;
+  return out;
+}
+
+/* ---------- models/edid_model.py ---------- */
+const BASE = [0x00,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x00, 0x55,0x6E,0x00,0x00,0x00,0x00,0x90,0x00, 0x00,0x00,0x01,0x03,0x80,0x00,0x00,0x78, 0x0A,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x00,0x00,0x00,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,
+  0x00,0x00,0x00,0x10,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x10,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x10, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x00];
+const CEA = [0x02,0x03,0x24,0xB2,0x42,0x61,0x01,0x67, 0x03,0x0C,0x00,0x00,0x00,0x00,0x44,0x6D, 0xD8,0x5D,0xC4,0x01,0x46,0x80,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0xE2,0x00,0x4F, 0xE3,0x0D,0x82,0x61,0x00,0x00,0x00,0x00, ...new Array(88).fill(0)];
+// bytes 21-22 hold the size in whole centimetres, one byte each: 2560 mm and up is written as 255 (EG16; it used to wrap
+// around, 4095 mm became 153 cm). The detailed timing keeps the exact millimetres.
+const sizeCm = mm => Math.min(255, Math.floor(mm / 10));
+function buildEdid(t) {
+  const e = BASE.slice(), c = CEA.slice();
+  if (t.vendor_id) { const c = [...t.vendor_id].map(ch => ch.charCodeAt(0) - 64), id = (c[0] << 10) | (c[1] << 5) | c[2]; e[8] = id >> 8; e[9] = id & 0xFF; }
+  if (t.product_code) { const n = idNum(t.product_code); e[10] = n & 0xFF; e[11] = n >> 8; }
+  if (t.serial_number) { const n = idNum(t.serial_number); for (let i = 0; i < 4; i++) e[12 + i] = Math.floor(n / 2 ** (8 * i)) & 0xFF; }
+  e[16] = t.week_number;
+  e[17] = t.year_number - 1990;
+  e[21] = sizeCm(t.max_h_image_size);
+  e[22] = sizeCm(t.max_v_image_size);
+  const pc = Math.floor(t.pixel_clock * 100 + 1e-6);   // 138.7 * 100 is 13869.999… in floating point; plain truncation lost 10 kHz
+  e[54] = pc & 0xFF; e[55] = pc >> 8;
+  e[56] = t.horizontal_active & 0xFF;
+  const hb = t.horizontal_front_porch + t.horizontal_sync_width + t.horizontal_back_porch;
+  e[57] = hb & 0xFF;
+  e[58] = (((t.horizontal_active >> 8) & 0x0F) << 4) | ((hb >> 8) & 0x0F);
+  e[59] = t.vertical_active & 0xFF;
+  const vb = t.vertical_front_porch + t.vertical_back_porch + t.vertical_sync_width;
+  e[60] = vb & 0xFF;
+  e[61] = (((t.vertical_active >> 8) & 0x0F) << 4) | ((vb >> 8) & 0x0F);      // fixed: the source masked with 0xFF
+  e[62] = t.horizontal_front_porch & 0xFF;
+  e[63] = t.horizontal_sync_width & 0xFF;
+  e[64] = (t.vertical_front_porch & 0x0F) * 16 + (t.vertical_sync_width & 0x0F);
+  e[65] = (((t.horizontal_front_porch >> 8) & 0x03) << 6) | (((t.horizontal_sync_width >> 8) & 0x03) << 4) | (((t.vertical_front_porch >> 4) & 0x03) << 2) | ((t.vertical_sync_width >> 4) & 0x03);
+  e[66] = t.max_h_image_size & 0xFF;
+  e[67] = t.max_v_image_size & 0xFF;
+  e[68] = (((t.max_h_image_size >> 8) & 0x0F) << 4) | ((t.max_v_image_size >> 8) & 0x0F);
+  e[69] = 0; e[70] = 0;
+  e[71] = (t.interlaced << 7) + (t.sound << 5) + (t.output_type << 3) + (t.vsync_polarity << 2) + (t.hsync_polarity << 1);
+  // add_display_name(): 19 bytes over the 18 at 90..107 (the list grows by one, as in Python)
+  const name = [...nameOf(t).slice(0, 12)].map(ch => ch.charCodeAt(0));
+  name.push(0x0A); while (name.length < 13) name.push(0x20);
+  e.splice(90, 18, 0x00, 0x00, 0x00, 0xFC, 0x00, ...name, 0x0A);
+  // add_range_limits(): 18 bytes over the 19 at 108..126 (the list shrinks back); EG12: widened only for a timing outside
+  const rl = rangeLimits(t);
+  e.splice(108, 19, 0x00, 0x00, 0x00, 0xFD, 0x00, rl.vmin, rl.vmax, rl.hmin, rl.hmax, rl.clk, 0x00, 0x0A, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20);
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  e[127] = (256 - (sum(e.slice(0, 127)) % 256)) % 256;
+  const shift = c[2];
+  c.splice(shift, 18, ...e.slice(54, 72));
+  c[127] = (256 - sum(c.slice(0, 127)) % 256) % 256;
+  return e.concat(c).map(hex2);
+}
+const displayText = arr => { const rows = []; for (let i = 0; i < arr.length; i += 16) rows.push(arr.slice(i, i + 16).join(', ')); return rows.join(',\n'); };
+
+// EG6: the flag fields are lists. Empty is the default, as before; a value the list does not offer (from an .ini)
+// is shown as it is so validation still names it.
+function setAdv(k, v) {
+  const el = $(k); v = String(v).trim();
+  if (el.tagName !== 'SELECT') { el.value = v; return; }
+  el.querySelector('option.odd')?.remove();
+  if (v === '') v = String(ADV[k]);
+  if (![...el.options].some(o => o.value === v)) el.append(Object.assign(document.createElement('option'), { value: v, className: 'odd', textContent: T(`${v}（不在清單中）`, `${v} (not in the list)`) }));
+  el.value = v;
+}
+/* ---------- live hints: totals, pixel clock, timing bars ---------- */
+function updateLive() {
+  const d = inputData();
+  const ht = d.horizontal_active + d.horizontal_front_porch + d.horizontal_back_porch + d.horizontal_sync_width;
+  const vt = d.vertical_active + d.vertical_front_porch + d.vertical_back_porch + d.vertical_sync_width;
+  const put = (id, v, unit) => { $(id).innerHTML = v === '' ? '<small>—</small>' : `${v}<small>${unit}</small>`; };
+  put('h_total', ht || '', 'px'); put('v_total', vt || '', T('行', 'lines'));
+  put('h_blank', ht ? ht - d.horizontal_active : '', 'px'); put('v_blank', vt ? vt - d.vertical_active : '', T('行', 'lines'));
+  // the EDID stores the pixel clock in 10 kHz steps: the frequencies shown are the ones a receiver will see
+  const pcE = d.pixel_clock > 0 ? Math.floor(d.pixel_clock * 100 + 1e-6) / 100 : 0;
+  put('h_freq', pcE && ht ? (pcE * 1000 / ht).toFixed(2) : '', 'kHz');
+  put('v_freq', pcE && ht && vt ? (pcE * 1e6 / ht / vt).toFixed(2) : '', 'Hz');
+  const real = pcE && ht && vt ? pcE * 1e6 / ht / vt : 0, ct = $('calcText');
+  ct.textContent = ''; ct.className = '';
+  if (!real) ct.textContent = state.link === 'rate' ? T('填入時序與更新率，Pixel Clock 會自動算出。', 'Fill in the timing and frame rate; the pixel clock is worked out.') : T('填入時序與 Pixel Clock，更新率會自動算出。', 'Fill in the timing and pixel clock; the frame rate is worked out.');
+  else {
+    ct.textContent = T(`寫入 EDID：${pcE.toFixed(2)} MHz（以 10 kHz 為單位）· 實際更新率 ${real.toFixed(3)} Hz`, `Written to the EDID: ${pcE.toFixed(2)} MHz (10 kHz steps) · actual refresh ${real.toFixed(3)} Hz`);
+    if (d.frame_rate > 0 && Math.abs(real - d.frame_rate) / d.frame_rate > 0.001) { ct.className = 'warn'; ct.textContent += T(`，與更新率欄 ${d.frame_rate} Hz 不同`, `, not the ${d.frame_rate} Hz in Frame Rate`); }
+  }
+  $('ilHint').hidden = d.interlaced !== 1;   // EG19
+  const hs = d.max_h_image_size, vs = d.max_v_image_size;
+  $('diag').textContent = hs > 0 && vs > 0 ? T(`對角線 ${(Math.hypot(hs, vs) / 25.4).toFixed(1)} 吋 · 基本區塊以公分存：${sizeCm(hs)} × ${sizeCm(vs)} cm${hs >= 2560 || vs >= 2560 ? '（上限 255 cm）' : ''}`, `Diagonal ${(Math.hypot(hs, vs) / 25.4).toFixed(1)}″ · the base block stores centimetres: ${sizeCm(hs)} × ${sizeCm(vs)} cm${hs >= 2560 || vs >= 2560 ? ' (255 cm at most)' : ''}`) : '';
+  bar('h', [d.horizontal_active, d.horizontal_front_porch, d.horizontal_sync_width, d.horizontal_back_porch], 'px', pcE && ht ? `${(pcE * 1000 / ht).toFixed(2)} kHz` : '');
+  bar('v', [d.vertical_active, d.vertical_front_porch, d.vertical_sync_width, d.vertical_back_porch], T('行', 'lines'), pcE && ht && vt ? `${(pcE * 1e6 / ht / vt).toFixed(2)} Hz` : '');
+}
+// EG10: each segment named with its value under the bar (porches are too thin to label inside), the total on the right
+const SEGS = [['s-act', '有效', 'Active'], ['s-fp', '前廊', 'Front porch'], ['s-sync', '同步', 'Sync'], ['s-bp', '後廊', 'Back porch']];
+function bar(axis, vals, unit, rate) {
+  const el = $(`${axis}Bar`), parts = $(`${axis}Parts`), total = vals.reduce((s, v) => s + Math.max(0, v), 0);
+  el.innerHTML = ''; parts.innerHTML = '';
+  if (!total) { el.innerHTML = `<span style="flex:1;color:#687685">${T('尚未輸入', 'Nothing entered yet')}</span>`; $(`${axis}Tot`).textContent = ''; el.setAttribute('aria-label', T('尚未輸入', 'Nothing entered yet')); return; }
+  vals.forEach((v, k) => {
+    const [cls, zh, en] = SEGS[k];
+    if (v > 0) { const sp = document.createElement('span'); sp.className = cls; sp.style.flex = String(Math.max(v / total, 0.012)); sp.title = `${T(zh, en)} ${v}`; sp.textContent = v / total > 0.12 ? `${T(zh, en)} ${v}` : ''; el.append(sp); }
+    const lab = document.createElement('span'), dot = document.createElement('i'), b = document.createElement('b');
+    dot.className = cls; b.textContent = String(v); lab.append(dot, `${T(zh, en)} `, b); parts.append(lab);
+  });
+  $(`${axis}Tot`).innerHTML = ''; $(`${axis}Tot`).append(`${total} `, Object.assign(document.createElement('small'), { textContent: unit + (rate ? ` · ${rate}` : '') }));
+  el.setAttribute('aria-label', `${axis === 'h' ? T('水平', 'Horizontal') : T('垂直', 'Vertical')}: ${vals.map((v, k) => `${T(SEGS[k][1], SEGS[k][2])} ${v}`).join(', ')}; ${T('總長', 'total')} ${total} ${unit}${rate ? ', ' + rate : ''}`);
+}
+document.querySelectorAll('main input, main select:not(#preset)').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) $('preset').value = ''; if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
+// the output format, ports and swap only change the Python code
+document.querySelectorAll('.seg:not(#sLink) button').forEach(b => b.addEventListener('click', syncCode));
+$('model_name').addEventListener('input', () => { if (state.edid && !state.fromInputs) syncCode(); });   // the code's header line; a kept EDID is not regenerated
+$('bRegen').onclick = () => generate(false);
+const calcClock = () => { const v = id => $(id).value.trim(), ints = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync']; if (ints.some(id => !/^[+-]?\d+$/.test(v(id))) || !(parseFloat(v('frame_rate')) > 0)) return null; const n = id => parseInt(v(id), 10); return ((n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')) * parseFloat(v('frame_rate')) / 1e6).toFixed(2); };
+const dnCount = () => { const d = inputData(), n = nameOf(d); $('dnCount').textContent = `${n.length}/12`; $('dnCount').classList.toggle('over', n.length > 12 || !/^[\x20-\x7E]*$/.test(n)); $('dnCount').title = T(`寫入 EDID 的名稱：${n}`, `Name written to the EDID: ${n}`); };
+['display_name', 'model_name'].forEach(id => $(id).addEventListener('input', dnCount));
+
+/* ---------- pixel clock <-> frame rate (EG2) ---------- */
+// 'rate': the frame rate is kept and the pixel clock follows the timing; 'clock': the reverse. Typing in one of the
+// two keeps that one. Imports keep both values as written (the .ini may hold a clock that is not the exact rate).
+const TIMING = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync'], LINKED = [...TIMING, 'frame_rate', 'pixel_clock'];
+const calcRate = () => { const v = id => $(id).value.trim(); if (TIMING.some(id => !/^[+-]?\d+$/.test(v(id))) || !(floatOr0(v('pixel_clock')) > 0)) return null; const n = id => parseInt(v(id), 10), tot = (n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')); return tot > 0 ? String(+(floatOr0(v('pixel_clock')) * 1e6 / tot).toFixed(3)) : null; };
+const paintLink = seg('sLink', 'link');
+function setLink(mode, follow = true) {
+  state.link = mode; paintLink();
+  $('pixel_clock').classList.toggle('derived', mode === 'rate'); $('frame_rate').classList.toggle('derived', mode === 'clock');
+  $('pixel_clock').title = mode === 'rate' ? T('依時序與更新率算出；直接輸入會改成固定 Pixel Clock', 'Worked out from the timing and frame rate; typing here keeps the pixel clock instead') : '';
+  $('frame_rate').title = mode === 'clock' ? T('依時序與 Pixel Clock 算出；直接輸入會改成固定更新率', 'Worked out from the timing and pixel clock; typing here keeps the frame rate instead') : '';
+  if (follow) relink();
+}
+function relink(src) {
+  if (src === 'pixel_clock' && state.link !== 'clock') setLink('clock', false);
+  else if (src === 'frame_rate' && state.link !== 'rate') setLink('rate', false);
+  const [id, val] = state.link === 'rate' ? ['pixel_clock', calcClock()] : ['frame_rate', calcRate()];
+  if (val && Math.abs(Number(val) - floatOr0($(id).value)) > (id === 'pixel_clock' ? 0.004 : 0.0004)) { $(id).value = val; $(id).classList.remove('bad'); }   // the same number written another way stays
+}
+// after an import: keep the values; the clock is the kept one unless it is just the rate worked out
+function linkFromValues() { const c = calcClock(), pc = floatOr0($('pixel_clock').value); setLink(c && pc && Math.abs(Number(c) - pc) > 0.005 ? 'clock' : 'rate', false); }
+$('sLink').addEventListener('click', e => { if (e.target.closest('button')) { setLink(state.link); updateLive(); autoGen(); } });
+
+/* ---------- standard timings and datasheet values (EG7) ---------- */
+// [h active, fp, sync, bp, v active, fp, sync, bp, MHz, h polarity, v polarity] (1 = positive)
+const PRESETS = {
+  cea1080: [1920, 88, 44, 148, 1080, 4, 5, 36, '148.5', 1, 1], cea720: [1280, 110, 40, 220, 720, 5, 5, 20, '74.25', 1, 1],
+  cvt1200: [1920, 48, 32, 80, 1200, 3, 6, 26, '154', 1, 0], cea2160: [3840, 176, 88, 296, 2160, 8, 10, 72, '297', 1, 1],
+  cvt800: [1280, 48, 32, 80, 800, 3, 6, 14, '71', 1, 0], dmt768: [1024, 24, 136, 160, 768, 3, 6, 29, '65', 0, 0],
+};
+// the values given are set as if typed (marked as typed, the EDID follows); the clock or the rate is kept
+function fillTiming(vals, keep) {
+  for (const [id, v] of Object.entries(vals)) { if (v === undefined || v === '') continue; if ($(id).tagName === 'SELECT') setAdv(id, v); else $(id).value = String(v); $(id).classList.remove('bad'); state.touched.add(id); }
+  setLink(keep, false); relink(); updateLive(); autoGen();
+}
+function applyPreset(key) {
+  const p = PRESETS[key]; if (!p) return;
+  const ids = ['h_active', 'h_fp', 'h_sync', 'h_bp', 'v_active', 'v_fp', 'v_sync', 'v_bp'];
+  fillTiming({ ...Object.fromEntries(ids.map((id, i) => [id, p[i]])), pixel_clock: p[8], interlaced: 0, output_type: 3, hsync_polarity: p[9], vsync_polarity: p[10] }, 'clock');
+}
+$('preset').addEventListener('change', () => applyPreset($('preset').value));
+const SHEET = ['pixel_clock', 'h_active', 'h_fp', 'h_sync', 'h_bp', 'v_active', 'v_fp', 'v_sync', 'v_bp', 'frame_rate'];
+const shIn = (k, c) => $(`sh_${k}_${c}`);
+function openSheet() {
+  for (const k of SHEET) if (!shIn(k, 'typ').value.trim()) shIn(k, 'typ').value = $(k).value.trim();
+  checkSheet(); $('sheetDlg').showModal(); shIn('pixel_clock', 'min').focus();
+}
+// min <= typ <= max where given; the Typ timing's refresh against the frame rate's Min-Max
+function checkSheet() {
+  let bad = 0;
+  const num = el => { const t = el.value.trim(); if (!t) return null; const n = Number(t); if (!Number.isFinite(n) || n < 0) { el.classList.add('bad'); bad++; return null; } return n; };
+  const typ = {};
+  for (const k of SHEET) {
+    const [lo, ty, hi] = ['min', 'typ', 'max'].map(c => { shIn(k, c).classList.remove('bad'); return num(shIn(k, c)); });
+    if (ty !== null && ((lo !== null && ty < lo) || (hi !== null && ty > hi))) { shIn(k, 'typ').classList.add('bad'); bad++; }
+    if (lo !== null && hi !== null && lo > hi) { shIn(k, 'min').classList.add('bad'); bad++; }
+    typ[k] = ty;
+  }
+  const sum = $('shSum'); sum.className = 'shsum';
+  if (bad) { sum.classList.add('bad'); sum.textContent = T('標紅的格子不是數字，或 Typ 不在 Min～Max 之間。', 'The cells in red are not numbers, or Typ is not between Min and Max.'); return false; }
+  const ht = ['h_active', 'h_fp', 'h_sync', 'h_bp'].reduce((s, k) => s + (typ[k] || 0), 0), vt = ['v_active', 'v_fp', 'v_sync', 'v_bp'].reduce((s, k) => s + (typ[k] || 0), 0);
+  if (!typ.pixel_clock || !ht || !vt) { sum.textContent = T('填入 Typ 的時脈與時序，這裡會算出更新率。', 'Fill in the Typ clock and timing to see the refresh rate.'); return true; }
+  const rate = typ.pixel_clock * 1e6 / ht / vt, lo = num(shIn('frame_rate', 'min')), hi = num(shIn('frame_rate', 'max'));
+  sum.textContent = T(`Typ：總長 ${ht} × ${vt}，${typ.pixel_clock} MHz → ${rate.toFixed(2)} Hz`, `Typ: total ${ht} × ${vt}, ${typ.pixel_clock} MHz → ${rate.toFixed(2)} Hz`);
+  if ((lo !== null && rate < lo) || (hi !== null && rate > hi)) { sum.classList.add('warn'); sum.textContent += T('，不在更新率的 Min～Max 內', ', outside the frame rate Min–Max'); }
+  return true;
+}
+document.querySelectorAll('.shgrid input').forEach(el => {
+  el.addEventListener('input', checkSheet);
+  // numbers copied from a PDF table: fill this cell and the ones after it, row by row
+  el.addEventListener('paste', e => {
+    const nums = (e.clipboardData.getData('text') || '').split(/[\s,;|]+/).filter(t => t && t !== '-' && t !== '–').map(t => t.replace(/[^\d.]/g, '')).filter(Boolean);
+    if (nums.length < 2) return;
+    e.preventDefault();
+    const all = [...document.querySelectorAll('.shgrid input')];
+    nums.forEach((n, i) => { const c = all[all.indexOf(el) + i]; if (c) c.value = n; });
+    checkSheet();
+  });
+});
+$('bSheet').onclick = openSheet;
+$('shCancel').onclick = () => $('sheetDlg').close();
+$('shClear').onclick = () => { document.querySelectorAll('.shgrid input').forEach(i => { i.value = ''; }); checkSheet(); shIn('pixel_clock', 'min').focus(); };
+$('shApply').onclick = () => {
+  if (!checkSheet()) { document.querySelector('.shgrid input.bad')?.focus(); return; }
+  const vals = Object.fromEntries(SHEET.map(k => [k, shIn(k, 'typ').value.trim()]));
+  $('sheetDlg').close(); $('preset').value = '';
+  fillTiming(vals, vals.pixel_clock ? 'clock' : 'rate');
+};
+
+/* ---------- generate ---------- */
+// The EDID follows the inputs (EG3). It is not replaced while it came from a .bin / .hex file or was edited by hand
+// (stale 'kept': the inputs changed, the EDID shown is still that one) or while an input is wrong (stale 'bad').
+function setStale(kind) { state.stale = kind || ''; renderStatus(); renderIssues(); }
+// One line at the top of the results (EG4): what the EDID below is and whether anything needs attention.
+function renderStatus() {
+  const bar = $('status'), n = state.fieldErrs.filter(e => e.shown).length, sum = blocksOk();
+  let cls = '', text;
+  if (state.stale === 'kept') { cls = 'kept'; text = state.src === 'edit' ? T('下方 EDID 是手動修改的，輸入的變更不會覆蓋它。', 'The EDID below was edited by hand; changing the inputs does not replace it.') : T(`下方 EDID 來自 ${state.src}，輸入的變更不會覆蓋它。`, `The EDID below comes from ${state.src}; changing the inputs does not replace it.`); }
+  else if (n) { cls = 'bad'; text = state.edid ? T(`輸入有誤（${n} 項），下方仍是上一次產生的 EDID。`, `${n} input${n > 1 ? 's are' : ' is'} wrong; the EDID below is the last one generated.`) : T(`輸入有誤（${n} 項），尚未產生 EDID。`, `${n} input${n > 1 ? 's are' : ' is'} wrong; no EDID yet.`); }
+  else if (state.stale === 'bad') { cls = 'bad'; text = state.edid ? T('EDID 未更新（原因見下方），下方仍是上一次的結果。', 'The EDID was not updated (see below); it is the last one generated.') : T('無法產生 EDID（原因見下方）。', 'Cannot generate the EDID (see below).'); }
+  else if (state.stale === 'wait' && state.edid) text = T('還有欄位沒填完，下方仍是上一次產生的 EDID。', 'Some fields are still empty; the EDID below is the last one generated.');
+  else if (!state.edid) text = T('填好時序後會自動產生 EDID。', 'Fill in the timing and the EDID is generated.');
+  else {
+    const from = state.src === 'gen' ? T('依輸入產生', 'From the inputs') : state.src === 'edit' ? T('手動修改', 'Edited by hand') : T(`來自 ${state.src}`, `From ${state.src}`);
+    text = `${from} · ${state.edid.length} bytes · ${sum ? T('檢查碼正確', 'checksums OK') : T('檢查碼錯誤', 'checksum wrong')}`;
+    const w = state.fromInputs ? state.warns.length : 0;
+    cls = !sum ? 'bad' : w ? 'warn' : 'ok';
+    if (w) text += T(` · ${w} 個提醒`, ` · ${w} warning${w > 1 ? 's' : ''}`);
+    else if (state.fromInputs && state.notes.length) text += T(' · 範圍限制已放寬', ' · range limits widened');
+  }
+  bar.className = `status ${cls}`; $('statusText').textContent = text;
+  $('bRegen').hidden = state.stale !== 'kept'; $('bGoErr').hidden = cls !== 'bad' || !n;
+}
+const blocksOk = () => { if (!state.edid) return false; const b = state.edid.map(x => parseInt(x, 16)); for (let i = 0; i < b.length; i += 128) { const k = b.slice(i, i + 128); if (k.length !== 128 || k.reduce((s, x) => s + x, 0) % 256) return false; } return true; };
+// Each wrong field says why right under it (the timing table: under the table).
+function showFieldErrors(errs) {
+  state.fieldErrs = errs;
+  document.querySelectorAll('.ferr').forEach(e => e.remove());
+  document.querySelectorAll('main [aria-invalid]').forEach(i => { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); });
+  const seen = new Set();
+  for (const e of errs) {
+    if (!e.shown || seen.has(e.id)) continue;
+    seen.add(e.id);
+    const inp = $(e.id), p = document.createElement('p'), table = inp.closest('.ttable');
+    p.className = table ? 'ferr t' : 'ferr'; p.id = `err_${e.id}`; p.textContent = T(e.m[0], e.m[1]);
+    inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', p.id);
+    let at = table || inp.closest('.row'); while (at.nextElementSibling && at.nextElementSibling.classList.contains('ferr')) at = at.nextElementSibling;
+    at.after(p);
+  }
+  renderStatus();
+}
+$('bGoErr').onclick = () => { const i = document.querySelector('main [aria-invalid]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } };
+// The range limits descriptor (FD): the desktop tool always writes V 30–75 Hz, H 10–195 kHz, 600 MHz. EG12: a timing
+// inside that keeps those bytes; outside, only the limit it passes is moved to cover it (whole Hz / kHz, 10 MHz steps;
+// one byte each, so 1–255 at most in EDID 1.3).
+const RANGE = { vmin: 30, vmax: 75, hmin: 10, hmax: 195, clk: 60 };
+function rangeLimits(t) {
+  const pc = Math.floor(t.pixel_clock * 100 + 1e-6) / 100, ht = t.horizontal_active + t.horizontal_front_porch + t.horizontal_sync_width + t.horizontal_back_porch, vt = t.vertical_active + t.vertical_front_porch + t.vertical_sync_width + t.vertical_back_porch;
+  const r = { ...RANGE, v: 0, h: 0, pc };
+  if (!(pc > 0) || !(ht > 0) || !(vt > 0)) return r;
+  const v = pc * 1e6 / ht / vt, h = pc * 1e3 / ht, E = 1e-9, clip = n => Math.min(255, Math.max(1, n));
+  Object.assign(r, { v, h });
+  if (v < RANGE.vmin - E) r.vmin = clip(Math.floor(v + E)); if (v > RANGE.vmax + E) r.vmax = clip(Math.ceil(v - E));
+  if (h < RANGE.hmin - E) r.hmin = clip(Math.floor(h + E)); if (h > RANGE.hmax + E) r.hmax = clip(Math.ceil(h - E));
+  if (pc > RANGE.clk * 10 + E) r.clk = clip(Math.ceil(pc / 10 - E));
+  return r;
+}
+// [notes, warnings] for the status: what was widened, and what even 255 cannot cover
+function rangeNotes(d) {
+  const r = rangeLimits(d), notes = [], warns = [];
+  if (!r.v) return [notes, warns];
+  const moved = (a, b, wa, wb) => a !== wa || b !== wb;
+  if (moved(r.vmin, r.vmax, RANGE.vmin, RANGE.vmax)) notes.push([`垂直 ${RANGE.vmin}–${RANGE.vmax} Hz → ${r.vmin}–${r.vmax} Hz（這組時序 ${r.v.toFixed(2)} Hz）`, `Vertical ${RANGE.vmin}–${RANGE.vmax} Hz → ${r.vmin}–${r.vmax} Hz (this timing: ${r.v.toFixed(2)} Hz)`]);
+  if (moved(r.hmin, r.hmax, RANGE.hmin, RANGE.hmax)) notes.push([`水平 ${RANGE.hmin}–${RANGE.hmax} kHz → ${r.hmin}–${r.hmax} kHz（這組時序 ${r.h.toFixed(2)} kHz）`, `Horizontal ${RANGE.hmin}–${RANGE.hmax} kHz → ${r.hmin}–${r.hmax} kHz (this timing: ${r.h.toFixed(2)} kHz)`]);
+  if (r.clk !== RANGE.clk) notes.push([`最高時脈 ${RANGE.clk * 10} MHz → ${r.clk * 10} MHz（這組時序 ${r.pc.toFixed(2)} MHz）`, `Max clock ${RANGE.clk * 10} MHz → ${r.clk * 10} MHz (this timing: ${r.pc.toFixed(2)} MHz)`]);
+  if (r.v > 255 + 1e-9) warns.push([`垂直頻率 ${r.v.toFixed(2)} Hz 超過描述元能寫的 255 Hz，部分接收端會不接受這組時序。`, `The vertical rate ${r.v.toFixed(2)} Hz is above the 255 Hz the descriptor can hold; some receivers will refuse this timing.`]);
+  if (r.h > 255 + 1e-9) warns.push([`水平頻率 ${r.h.toFixed(2)} kHz 超過描述元能寫的 255 kHz。`, `The horizontal rate ${r.h.toFixed(2)} kHz is above the 255 kHz the descriptor can hold.`]);
+  if (r.h < 1 - 1e-9 || r.v < 1 - 1e-9) warns.push(['頻率低於描述元能寫的 1 Hz／1 kHz。', 'A rate is below the 1 Hz / 1 kHz the descriptor can hold.']);
+  return [notes, warns];
+}
+// src: 'gen' (from the inputs), 'edit' (the text tab) or a file name
+function setEdid(arr, src) {
+  state.src = src; state.fromInputs = src === 'gen'; state.edid = arr; setStale(''); $('textWarn').hidden = true;
+  $('edidText').value = displayText(arr);
+  renderMap(); renderDecoded(); edidLen(); syncCode();
+}
+function edidLen() { $('bCopyEdid').disabled = $('bCopyCode').disabled = !state.edid; $('edidLen').textContent = state.edid ? `${state.edid.length} bytes · ${state.src === 'gen' ? T('由輸入產生', 'from the inputs') : state.src === 'edit' ? T('手動修改', 'edited') : state.src}` : ''; }
+let autoT = 0;
+function autoGen() { clearTimeout(autoT); autoT = setTimeout(() => generate(true), 150); }
+// auto: after an input change; only the fields typed in so far are marked, so a half-filled form is not all red.
+// Otherwise (Generate from the inputs, Ctrl+Enter) every problem is shown and an imported EDID is replaced.
+function generate(auto) {
+  clearTimeout(autoT);
+  if (auto && state.edid && !state.fromInputs) { setStale('kept'); return; }
+  if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) { $('pixel_clock').value = c; updateLive(); } }
+  const d = inputData(), errs = validate(d, auto ? state.touched : null);
+  showFieldErrors(errs); state.msgs = [];
+  if (errs.length) {
+    setStale(!auto || errs.some(e => e.shown) ? 'bad' : 'wait');
+    if (!auto) document.querySelector('main .bad:is(input, select)')?.focus();
+    return;
+  }
+  [state.notes, state.warns] = rangeNotes(d);
+  setEdid(buildEdid(d), 'gen');
+}
+// not behind an open dialog (the datasheet values, the reset question): it would move the focus out of it (EG17)
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !document.querySelector('dialog[open]') && $('modal').hidden) { e.preventDefault(); generate(false); } });
+$('edidText').addEventListener('input', () => { const arr = parseHexText($('edidText').value); $('textWarn').hidden = !!arr; if (!arr) $('textWarn').textContent = T('有無法辨識的值（每個位元組請寫 0x00～0xFF，以逗號或空白分隔）；位元組圖暫不更新。', 'Some values are not bytes (write 0x00 to 0xFF, separated by commas or spaces); the byte map is paused.'); if (arr) { state.edid = arr.map(hex2); state.src = 'edit'; state.fromInputs = false; setStale(''); renderMap(); renderDecoded(); edidLen(); syncCode(); } });
+const parseHexText = text => { const parts = text.replace(/,/g, ' ').replace(/0x/gi, '').split(/\s+/).filter(Boolean); if (!parts.length || parts.some(p => !/^[0-9a-f]{1,2}$/i.test(p))) return null; return parts.map(p => parseInt(p, 16)); };
+
+/* ---------- byte map ---------- */
+const REG0 = i => i < 8 ? ['r-hdr', '固定表頭', 'Header'] : i < 18 ? ['r-ven', '廠商／產品／週／年', 'Vendor, product, week, year'] : i < 20 ? ['r-ven', 'EDID 版本', 'EDID version'] : i < 25 ? ['r-basic', '基本顯示參數（尺寸 cm）', 'Basic display parameters (size in cm)'] : i < 35 ? ['r-color', '色度座標', 'Colour characteristics'] : i < 38 ? ['r-std', '既定時序', 'Established timings'] : i < 54 ? ['r-std', '標準時序', 'Standard timings'] : i < 72 ? ['r-dtd', '詳細時序 DTD 1', 'Detailed timing 1'] : i < 90 ? ['r-std', '描述元 2', 'Descriptor 2'] : i < 108 ? ['r-name', '顯示器名稱 (FC)', 'Monitor name (FC)'] : i < 126 ? ['r-range', '範圍限制 (FD)', 'Range limits (FD)'] : i === 126 ? ['r-ext', '擴充區塊數', 'Extension count'] : ['r-sum', '檢查碼', 'Checksum'];
+const DTDF = ['Pixel clock L', 'Pixel clock H', 'H active L', 'H blanking L', 'H active/blank H', 'V active L', 'V blanking L', 'V active/blank H', 'H sync offset L', 'H sync width L', 'V sync offset/width L', 'Sync high bits', 'H size L (mm)', 'V size L (mm)', 'Size H bits', 'H border', 'V border', 'Flags'];
+const REG1 = (i, d) => i < 4 ? ['r-hdr', 'CEA 表頭', 'CEA header'] : i < d ? ['r-cea', 'CEA 資料區塊', 'CEA data blocks'] : i < d + 18 ? ['r-dtd', '詳細時序（複製自 DTD 1）', 'Detailed timing (copy of DTD 1)'] : i === 127 ? ['r-sum', '檢查碼', 'Checksum'] : ['r-pad', '填充', 'Padding'];
+function renderMap() {
+  const box = $('blocks'); box.innerHTML = '';
+  if (!state.edid) { box.innerHTML = `<p class="hint">${T('填好時序後會自動產生 EDID（或匯入 .ini／.bin／.hex），這裡會顯示每個位元組與它的用途。', 'Fill in the timing (or import a .ini, .bin or .hex file) and the EDID appears here, with what every byte is for.')}</p>`; $('mapLegend').innerHTML = ''; return; }
+  const bytes = state.edid.map(s => parseInt(s, 16));
+  for (let b = 0; b * 128 < bytes.length; b++) {
+    const blk = bytes.slice(b * 128, b * 128 + 128), ok = blk.length === 128 && blk.reduce((s, x) => s + x, 0) % 256 === 0;
+    const wrap = document.createElement('div'); wrap.className = 'blk';
+    wrap.innerHTML = `<h3>${b === 0 ? T('區塊 0：EDID 基本區塊', 'Block 0: EDID base block') : T(`區塊 ${b}：CEA 擴充`, `Block ${b}: CEA extension`)} <span class="${ok ? 'ok' : 'bad'}">${ok ? T('檢查碼正確', 'Checksum OK') : T('檢查碼錯誤', 'Checksum wrong')}</span></h3>`;
+    const g = document.createElement('div'); g.className = 'grid mono';
+    g.append(Object.assign(document.createElement('span'), { className: 'hd' }));
+    for (let c = 0; c < 16; c++) g.append(Object.assign(document.createElement('span'), { className: 'hd', textContent: c.toString(16).toUpperCase() }));
+    for (let r = 0; r < 8; r++) {
+      g.append(Object.assign(document.createElement('span'), { className: 'hd', textContent: ((b * 128 + r * 16).toString(16).toUpperCase().padStart(3, '0')) }));
+      for (let c = 0; c < 16; c++) {
+        const i = r * 16 + c, v = blk[i]; if (v === undefined) { g.append(document.createElement('span')); continue; }
+        const reg = b === 0 ? REG0(i) : REG1(i, blk[2] || 4);
+        const el = document.createElement('button'); el.type = 'button'; el.className = 'byte ' + reg[0]; el.textContent = v.toString(16).toUpperCase().padStart(2, '0');
+        const fld = b === 0 && i >= 54 && i < 72 ? ` · ${DTDF[i - 54]}` : '';
+        const at = b * 128 + i;
+        el.dataset.at = at; el.tabIndex = at === (state.pin ?? 0) ? 0 : -1;
+        el.setAttribute('aria-label', `0x${at.toString(16).toUpperCase().padStart(3, '0')} = 0x${el.textContent} · ${T(reg[1], reg[2])}${fld}`);
+        el.setAttribute('aria-pressed', String(at === state.pin));
+        g.append(el);
+      }
+    }
+    wrap.append(g); box.append(wrap);
+  }
+  $('mapLegend').innerHTML = [['r-hdr', '表頭', 'Header'], ['r-ven', '廠商／版本', 'Vendor / version'], ['r-basic', '基本參數', 'Basic'], ['r-dtd', '詳細時序', 'Detailed timing'], ['r-name', '名稱', 'Name'], ['r-range', '範圍限制', 'Range'], ['r-sum', '檢查碼', 'Checksum']].map(([c, zh, en]) => `<span><i class="byte ${c}" style="display:inline-block;width:12px;height:12px;padding:0"></i>${T(zh, en)}</span>`).join('');
+  showInspect(state.pin ?? null);
+}
+// EG9: hovering or focusing a byte shows it; a click (or Enter) pins it, so the inspector keeps following that byte
+// while the inputs change. Arrow keys move through the bytes (one tab stop for the whole map).
+const hex = (v, n = 2) => '0x' + v.toString(16).toUpperCase().padStart(n, '0');
+function byteInfo(at) {
+  const B = state.edid.map(x => parseInt(x, 16)), v = B[at], blk = Math.floor(at / 128), i = at % 128, base = B.slice(0, 128);
+  const reg = blk === 0 ? REG0(i) : REG1(i, B[blk * 128 + 2] || 4);
+  const field = blk === 0 && i >= 54 && i < 72 ? DTDF[i - 54] : '';
+  let mean = '';
+  if (blk === 0) {
+    const d = base.slice(54, 72), w = (lo, hi) => lo | (hi << 8);
+    const pnp = w(base[9], base[8]);
+    const M = {
+      8: () => T(`廠商代碼 ${[10, 5, 0].map(s => String.fromCharCode(((pnp >> s) & 0x1F) + 64)).join('')}`, `Vendor ${[10, 5, 0].map(s => String.fromCharCode(((pnp >> s) & 0x1F) + 64)).join('')}`),
+      10: () => T(`產品代碼 ${hex(w(base[10], base[11]), 4)}`, `Product code ${hex(w(base[10], base[11]), 4)}`),
+      12: () => { const n = (base[12] | (base[13] << 8) | (base[14] << 16) | (base[15] << 24)) >>> 0; return T(`序號 ${n}`, `Serial ${n}`); },
+      16: () => T(`生產週 ${base[16]}`, `Week ${base[16]}`), 17: () => T(`生產年 ${base[17] + 1990}`, `Year ${base[17] + 1990}`),
+      18: () => `EDID ${base[18]}.${base[19]}`, 21: () => T(`寬 ${base[21]} cm`, `Width ${base[21]} cm`), 22: () => T(`高 ${base[22]} cm`, `Height ${base[22]} cm`),
+      54: () => T(`像素時脈 ${(w(d[0], d[1]) / 100).toFixed(2)} MHz`, `Pixel clock ${(w(d[0], d[1]) / 100).toFixed(2)} MHz`),
+      56: () => T(`水平有效 ${d[2] | ((d[4] >> 4) << 8)}`, `H active ${d[2] | ((d[4] >> 4) << 8)}`), 57: () => T(`水平遮沒 ${d[3] | ((d[4] & 15) << 8)}`, `H blanking ${d[3] | ((d[4] & 15) << 8)}`),
+      59: () => T(`垂直有效 ${d[5] | ((d[7] >> 4) << 8)}`, `V active ${d[5] | ((d[7] >> 4) << 8)}`), 60: () => T(`垂直遮沒 ${d[6] | ((d[7] & 15) << 8)}`, `V blanking ${d[6] | ((d[7] & 15) << 8)}`),
+      62: () => T(`水平前廊 ${d[8] | (((d[11] >> 6) & 3) << 8)}`, `H front porch ${d[8] | (((d[11] >> 6) & 3) << 8)}`), 63: () => T(`水平同步 ${d[9] | (((d[11] >> 4) & 3) << 8)}`, `H sync ${d[9] | (((d[11] >> 4) & 3) << 8)}`),
+      64: () => T(`垂直前廊 ${(d[10] >> 4) | (((d[11] >> 2) & 3) << 4)} · 垂直同步 ${(d[10] & 15) | ((d[11] & 3) << 4)}`, `V front porch ${(d[10] >> 4) | (((d[11] >> 2) & 3) << 4)} · V sync ${(d[10] & 15) | ((d[11] & 3) << 4)}`),
+      66: () => T(`影像寬 ${d[12] | ((d[14] >> 4) << 8)} mm`, `Image width ${d[12] | ((d[14] >> 4) << 8)} mm`), 67: () => T(`影像高 ${d[13] | ((d[14] & 15) << 8)} mm`, `Image height ${d[13] | ((d[14] & 15) << 8)} mm`),
+      71: () => { const f = d[17]; return [f & 0x80 ? T('交錯', 'interlaced') : T('逐行', 'progressive'), T(`立體 ${(f >> 5) & 3}`, `stereo ${(f >> 5) & 3}`), T(`同步類型 ${(f >> 3) & 3}`, `sync type ${(f >> 3) & 3}`), `V${f & 4 ? '+' : '−'} H${f & 2 ? '+' : '−'}`].join(' · '); },
+      126: () => T(`擴充區塊 ${base[126]} 個`, `${base[126]} extension block(s)`),
+      ...(base[108] === 0 && base[109] === 0 && base[111] === 0xFD ? {
+        113: () => T(`範圍限制：垂直最低 ${base[113]} Hz`, `Range limits: min vertical ${base[113]} Hz`), 114: () => T(`範圍限制：垂直最高 ${base[114]} Hz`, `Range limits: max vertical ${base[114]} Hz`),
+        115: () => T(`範圍限制：水平最低 ${base[115]} kHz`, `Range limits: min horizontal ${base[115]} kHz`), 116: () => T(`範圍限制：水平最高 ${base[116]} kHz`, `Range limits: max horizontal ${base[116]} kHz`),
+        117: () => T(`範圍限制：最高時脈 ${base[117] * 10} MHz`, `Range limits: max pixel clock ${base[117] * 10} MHz`),
+      } : {}),
+    };
+    const key = { 9: 8, 11: 10, 13: 12, 14: 12, 15: 12, 19: 18, 55: 54, 58: 56, 61: 59, 65: 62, 68: 66 }[i] ?? i;
+    if (M[key]) mean = M[key]();
+  }
+  if (i === 127) { const sum = B.slice(blk * 128, blk * 128 + 128).reduce((x, y) => x + y, 0) % 256; mean = sum === 0 ? T('整個區塊加總 mod 256 = 0：正確', 'Block sum mod 256 = 0: correct') : T(`整個區塊加總 mod 256 = ${sum}：錯誤`, `Block sum mod 256 = ${sum}: wrong`); }
+  return { at, v, blk, region: T(reg[1], reg[2]), field, mean };
+}
+function showInspect(at) {
+  const box = $('inspect'); box.innerHTML = '';
+  if (at === null || !state.edid || at >= state.edid.length) { box.classList.remove('on'); box.textContent = T('滑過或用方向鍵走到位元組可看位址與用途；按一下（或 Enter）固定。', 'Hover or use the arrow keys on a byte to see its address and meaning; click (or Enter) to pin it.'); return; }
+  const f = byteInfo(at), el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  box.classList.add('on');
+  const head = el('div', 'ins-h', '');
+  head.append(el('b', 'mono', hex(f.at, 3)), el('span', '', ` (${f.at}) · ${T(`區塊 ${f.blk}`, `Block ${f.blk}`)} · ${f.region}${f.field ? ' · ' + f.field : ''}`));
+  if (state.pin === at) { head.append(el('span', 'pinned', T('已固定', 'Pinned'))); const u = el('button', 'linkbtn', T('取消固定', 'Unpin')); u.type = 'button'; u.id = 'bUnpin'; u.onclick = () => pinByte(null); head.append(u); }
+  const val = el('div', 'ins-v mono', `${hex(f.v)} · ${f.v} · ${f.v.toString(2).padStart(8, '0').replace(/(\d{4})(\d{4})/, '$1 $2')}`);
+  box.append(head, val);
+  if (f.mean) box.append(el('div', 'ins-m', f.mean));
+}
+function pinByte(at) {
+  state.pin = at === state.pin ? null : at;
+  document.querySelectorAll('.byte[aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  if (state.pin !== null) document.querySelector(`.byte[data-at="${state.pin}"]`)?.setAttribute('aria-pressed', 'true');
+  showInspect(state.pin ?? at);
+}
+const byteAt = at => document.querySelector(`.byte[data-at="${at}"]`);
+$('blocks').addEventListener('mouseover', e => { const b = e.target.closest('.byte'); if (b && state.pin == null) showInspect(+b.dataset.at); });
+$('blocks').addEventListener('focusin', e => { const b = e.target.closest('.byte'); if (!b) return; document.querySelectorAll('.byte[tabindex="0"]').forEach(x => { x.tabIndex = -1; }); b.tabIndex = 0; if (state.pin == null) showInspect(+b.dataset.at); });
+$('blocks').addEventListener('click', e => { const b = e.target.closest('.byte'); if (b) pinByte(+b.dataset.at); });
+$('blocks').addEventListener('keydown', e => {
+  const b = e.target.closest('.byte'); if (!b) return;
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16, Home: -(+b.dataset.at % 16), End: 15 - (+b.dataset.at % 16) }[e.key];
+  if (step === undefined) { if (e.key === 'Escape' && state.pin != null) { e.preventDefault(); pinByte(null); } return; }
+  e.preventDefault(); byteAt(Math.min(Math.max(+b.dataset.at + step, 0), state.edid.length - 1))?.focus();
+});
+
+/* ---------- decoded view (helps check an imported file) ---------- */
+function renderDecoded() {
+  const dl = $('dec'); dl.innerHTML = '';
+  if (!state.edid) { dl.innerHTML = `<dt></dt><dd>${T('尚無資料。', 'No data yet.')}</dd>`; return; }
+  const b = state.edid.map(s => parseInt(s, 16)), rows = [];
+  const hdr = b.slice(0, 8).join(',') === '0,255,255,255,255,255,255,0';
+  rows.push([T('表頭', 'Header'), hdr ? T('正確', 'Valid') : T('不正確', 'Not valid')]);
+  if (b.length >= 128) {
+    const id = ((b[8] << 8) | b[9]), mfr = [10, 5, 0].map(s => String.fromCharCode(((id >> s) & 0x1F) + 64)).join('');
+    rows.push([T('廠商代碼', 'Manufacturer'), `${mfr} · ${T('產品', 'product')} 0x${((b[11] << 8) | b[10]).toString(16).toUpperCase().padStart(4, '0')}` + (id === 0x556E ? T('（UKN 是未設定時的預設值，可在「廠商 PNP ID」填入）', ' (UKN is the default when none is set; fill in Vendor PNP ID)') : '')]);
+    const sn = (b[12] | (b[13] << 8) | (b[14] << 16) | (b[15] << 24)) >>> 0;
+    rows.push([T('序號', 'Serial number'), `${sn} (0x${sn.toString(16).toUpperCase().padStart(8, '0')})`]);
+    rows.push([T('生產週／年', 'Week / year'), `${b[16]} / ${b[17] + 1990}`]);
+    rows.push([T('EDID 版本', 'EDID version'), `${b[18]}.${b[19]}`]);
+    rows.push([T('影像尺寸', 'Image size'), `${b[21]} × ${b[22]} cm`]);
+    const d = b.slice(54, 72), pc = (d[0] | (d[1] << 8)) / 100;
+    const ha = d[2] | ((d[4] >> 4) << 8), hb = d[3] | ((d[4] & 0x0F) << 8), va = d[5] | ((d[7] >> 4) << 8), vb = d[6] | ((d[7] & 0x0F) << 8);
+    const hso = d[8] | (((d[11] >> 6) & 3) << 8), hsw = d[9] | (((d[11] >> 4) & 3) << 8), vso = (d[10] >> 4) | (((d[11] >> 2) & 3) << 4), vsw = (d[10] & 0x0F) | ((d[11] & 3) << 4);
+    const hs = d[12] | ((d[14] >> 4) << 8), vs = d[13] | ((d[14] & 0x0F) << 8);
+    rows.push([T('DTD 像素時脈', 'DTD pixel clock'), `${pc.toFixed(2)} MHz`]);
+    rows.push([T('DTD 水平', 'DTD horizontal'), `${T('有效', 'active')} ${ha} · ${T('遮沒', 'blanking')} ${hb} · ${T('前廊', 'front porch')} ${hso} · ${T('同步', 'sync')} ${hsw} · ${T('後廊', 'back porch')} ${hb - hso - hsw}`]);
+    rows.push([T('DTD 垂直', 'DTD vertical'), `${T('有效', 'active')} ${va} · ${T('遮沒', 'blanking')} ${vb} · ${T('前廊', 'front porch')} ${vso} · ${T('同步', 'sync')} ${vsw} · ${T('後廊', 'back porch')} ${vb - vso - vsw}`]);
+    if (ha + hb && va + vb && pc) rows.push([T('換算更新率', 'Refresh rate'), `${(pc * 1e6 / (ha + hb) / (va + vb)).toFixed(2)} Hz`]);
+    rows.push([T('DTD 影像尺寸', 'DTD image size'), `${hs} × ${vs} mm`]);
+    for (const off of [72, 90, 108]) {
+      const t = b[off + 3];
+      if (b[off] === 0 && b[off + 1] === 0 && t === 0xFC) rows.push([T('顯示器名稱', 'Monitor name'), String.fromCharCode(...b.slice(off + 5, off + 18)).split('\n')[0]]);
+      if (b[off] === 0 && b[off + 1] === 0 && t === 0xFD) rows.push([T('範圍限制', 'Range limits'), `V ${b[off + 5]}–${b[off + 6]} Hz · H ${b[off + 7]}–${b[off + 8]} kHz · ${T('最大時脈', 'max clock')} ${b[off + 9] * 10} MHz`]);
+    }
+    rows.push([T('擴充區塊數', 'Extensions'), String(b[126])]);
+    for (let k = 0; k * 128 < b.length; k++) { const s = b.slice(k * 128, k * 128 + 128); rows.push([T(`區塊 ${k} 檢查碼`, `Block ${k} checksum`), s.length === 128 && s.reduce((x, y) => x + y, 0) % 256 === 0 ? T('正確', 'OK') : T('錯誤', 'Wrong')]); }
+  }
+  for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+}
+function tabs(ids, panes) { ids.forEach((id, i) => { $(id).onclick = () => { ids.forEach((x, j) => { $(x).setAttribute('aria-selected', String(i === j)); $(panes[j]).hidden = i !== j; }); }; }); }
+tabs(['tMap', 'tText', 'tDec', 'tPy'], ['pMap', 'pText', 'pDec', 'pPy']);
+// the card's copy button copies what the open tab shows: the EDID text, or the code in the Python tab
+['tMap', 'tText', 'tDec', 'tPy'].forEach(id => $(id).addEventListener('click', () => { $('bCopyEdid').hidden = id === 'tPy'; $('bCopyCode').hidden = id !== 'tPy'; }));
+
+/* ---------- controllers/edid_controller.py handle_generate_python_code ---------- */
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+// The template: the built-in origin.py, or one the user uploaded (kept only while the page is open).
+// An uploaded one may mark where the code goes with a line "# @OLDI" and a line "# @EDID";
+// without markers the code goes in at the desktop tool's line numbers (191 and 236).
+const MARK = { oldi: /^\s*#\s*@OLDI\b/i, edid: /^\s*#\s*@EDID\b/i };
+const tplText = () => state.tpl ? state.tpl.text : ORIGIN;
+function place(lines, re, at, text) { const i = state.tpl ? lines.findIndex(l => re.test(l)) : -1; if (i >= 0) lines.splice(i, 1, text); else lines.splice(at, 0, text); }
+function generateCode(quiet) {
+  const lines = tplText().match(/[^\n]*\n|[^\n]+$/g) || [];                 // readlines(): keeps the newlines
+  const model = $('model_name').value;
+  lines.splice(0, 0, `# Model: ${model} - Generated on ${stamp()}\n`);
+  let data = 0x07;
+  if (state.format === 'VESA') data |= 0x40;
+  if (state.ports === '2_port') data |= 0x08;
+  if (state.swap === 'Ports A and B Swapped') data |= 0x10;
+  const oldi = `    i2c.writeto_mem(0x90>>1, 0x01, bytearray([0xce, 0x${data.toString(16).toUpperCase().padStart(2, '0')}]))`;
+  place(lines, MARK.oldi, 191, oldi + '\n');     // fixed: the source inserted it without a new line
+  let vals = $('edidText').value.replace(/\n/g, ' ').split(', ');
+  vals = vals.flatMap(v => v.split(/\s+/).filter(Boolean));
+  while (vals.length < 256) vals.push('0x00');
+  let py = `    # Generate Code ...... ${stamp()}\n`;
+  vals.forEach((v, i) => { py += `    i2c.writeto_mem(0x80>>1, 0x2E, bytearray([0x${i.toString(16).toUpperCase().padStart(2, '0')}, ${v}]))\n`; });
+  place(lines, MARK.edid, 236, py);
+  state.code = { main: lines.join(''), out: `${oldi}\n${py}` };
+  showCode();
+}
+// EG8: the code follows the EDID, the template, the output format and the model name (no Generate button)
+function syncCode() { if (state.edid) generateCode(true); else { state.code = null; showCode(); } }
+function showCode() { $('codeView').value = !state.code ? '' : state.codeTab === 'main' ? state.code.main : state.code.out; $('tMain').setAttribute('aria-selected', String(state.codeTab === 'main')); $('tOut').setAttribute('aria-selected', String(state.codeTab !== 'main')); }
+function showTpl() {
+  const t = state.tpl, text = tplText(), n = (text.match(/\n/g) || []).length + (text.endsWith('\n') ? 0 : 1);
+  const marks = t ? ['oldi', 'edid'].filter(k => text.split('\n').some(l => MARK[k].test(l))) : [];
+  $('tplName').textContent = t ? t.name : 'origin.py';
+  $('tplTag').textContent = t ? T(`你的版本 · ${n} 行`, `yours · ${n} lines`) : T(`內建 · ${n} 行`, `built-in · ${n} lines`);
+  $('tplTag').className = 'tag2' + (t ? (marks.length === 2 || n >= 236 ? ' mine' : ' warn') : '');
+  $('bTplDefault').hidden = !t;
+  $('tplHint').innerHTML = !t
+    ? T('可上傳自己的 origin.py：在要插入的位置放一行 <code># @OLDI</code> 與 <code># @EDID</code>；沒有標記時，照桌面版插在第 191、236 行。', 'You can upload your own origin.py: put a line <code># @OLDI</code> and a line <code># @EDID</code> where the code should go; without them it goes in at lines 191 and 236 like the desktop tool.')
+    : marks.length === 2 ? T('依標記插入：<code># @OLDI</code>、<code># @EDID</code> 這兩行會換成產生的程式碼。', 'Using the markers: the <code># @OLDI</code> and <code># @EDID</code> lines are replaced with the generated code.')
+    : (marks.length ? T(`只找到 <code># @${marks[0].toUpperCase()}</code>；另一段照桌面版行號插入。`, `Only <code># @${marks[0].toUpperCase()}</code> found; the other part goes in at the desktop line number.`) : T('沒有 <code># @OLDI</code>／<code># @EDID</code> 標記，照桌面版插在第 191、236 行。', 'No <code># @OLDI</code> / <code># @EDID</code> markers: the code goes in at lines 191 and 236 like the desktop tool.'))
+      + (marks.length < 2 && n < 236 ? T(`這個範本只有 ${n} 行，未標記的部分會接在檔案最後。`, ` This template has only ${n} lines, so an unmarked part ends up at the end of the file.`) : '');
+}
+function setTpl(t) { state.tpl = t; showTpl(); syncCode(); }
+async function loadTpl(f) {
+  if (f.size > 1024 * 1024) { showErrors([T(`範本太大：${f.name}（上限 1 MB）`, `Template too large: ${f.name} (1 MB at most)`)]); return; }
+  const text = await f.text();
+  if (!text.trim() || text.includes('\0')) { showErrors([T(`${f.name} 不是文字檔或是空的，請選 Python 原始碼（.py）。`, `${f.name} is empty or not text; pick a Python source file (.py).`)]); return; }
+  showErrors([]); setTpl({ name: f.name, text: text.replace(/\r\n/g, '\n') });
+  toast(T(`已使用 ${f.name} 作為 Python 範本。`, `Using ${f.name} as the Python template.`));
+}
+$('bTpl').onclick = $('bImportTpl').onclick = () => { closeMenus(); $('fTpl').value = ''; $('fTpl').click(); };
+$('fTpl').onchange = () => { const f = $('fTpl').files[0]; if (f) loadTpl(f); };
+$('bTplDefault').onclick = () => { setTpl(null); toast(T('已改回內建 origin.py。', 'Back to the built-in origin.py.')); };
+$('bTplDl').onclick = () => download(state.tpl ? state.tpl.name : 'origin.py', tplText(), 'text/x-python');
+$('tMain').onclick = () => { state.codeTab = 'main'; showCode(); };
+$('tOut').onclick = () => { state.codeTab = 'out'; showCode(); };
+$('bCopyCode').onclick = () => copy($('codeView').value);
+$('bCopyEdid').onclick = () => { if (!state.edid) return toast(T('還沒有 EDID。', 'No EDID yet.')); copy($('edidText').value); };
+const baseName = () => ($('model_name').value.trim() || nameOf(inputData()) || 'edid').replace(/[\\/:*?"<>|\s]+/g, '_');
+const edidBytes = () => state.edid.map(s => parseInt(s, 16) & 0xFF);
+function intelHex(bytes) {
+  const out = [], h2 = n => n.toString(16).toUpperCase().padStart(2, '0');
+  for (let a = 0; a < bytes.length; a += 16) {
+    const chunk = bytes.slice(a, a + 16), rec = [chunk.length, (a >> 8) & 0xFF, a & 0xFF, 0x00, ...chunk];
+    const sum = (256 - rec.reduce((s, x) => s + x, 0) % 256) % 256;
+    out.push(':' + rec.map(h2).join('') + h2(sum));
+  }
+  out.push(':00000001FF');
+  return out.join('\r\n') + '\r\n';
+}
+function cArray(bytes) {
+  const name = baseName().replace(/[^A-Za-z0-9_]/g, '_').replace(/^(\d)/, '_$1');
+  const rows = []; for (let i = 0; i < bytes.length; i += 16) rows.push('    ' + bytes.slice(i, i + 16).map(b => '0x' + b.toString(16).toUpperCase().padStart(2, '0')).join(', ') + (i + 16 < bytes.length ? ',' : '') + `  /* 0x${i.toString(16).toUpperCase().padStart(3, '0')} */`);
+  return `/* ${baseName()} EDID, ${bytes.length} bytes */\n#include <stdint.h>\n\nstatic const uint8_t edid_${name.toLowerCase()}[${bytes.length}] = {\n${rows.join('\n')}\n};\n`;
+}
+const needEdid = () => { if (state.edid) return true; toast(T('請先產生或匯入 EDID。', 'Generate or import an EDID first.')); return false; };
+const EXPORTS = {
+  xBin: () => download(`${baseName()}.bin`, new Uint8Array(edidBytes()), 'application/octet-stream'),
+  xHex: () => download(`${baseName()}.hex`, displayText(state.edid)),
+  xIhex: () => download(`${baseName()}_intel.hex`, intelHex(edidBytes())),
+  xC: () => download(`${baseName()}_edid.h`, cArray(edidBytes())),
+  xPy: () => { generateCode(true); download('main.py', state.code.main, 'text/x-python'); },
+  xOut: () => { generateCode(true); download('output.txt', state.code.out); }
+};
+for (const [id, run] of Object.entries(EXPORTS)) $(id).onclick = () => { closeMenus(); if (needEdid()) run(); };
+
+/* ---------- .ini import / export (views/main_window.py) ---------- */
+const INI_MAP = { model_name: 'model_name', display_name: 'display_name', pixel_clock: 'pixel_clock', frame_rate: 'frame_rate', horizontal_active: 'h_active', horizontal_front_porch: 'h_fp', horizontal_back_porch: 'h_bp', horizontal_sync_width: 'h_sync', vertical_active: 'v_active', vertical_front_porch: 'v_fp', vertical_back_porch: 'v_bp', vertical_sync_width: 'v_sync' };
+function parseIni(text) {
+  const out = {}; let sec = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line || line[0] === ';' || line[0] === '#') continue;
+    const m = /^\[(.+)\]$/.exec(line); if (m) { sec = m[1].trim(); out[sec] = out[sec] || {}; continue; }
+    const kv = /^([^=:]+)[=:](.*)$/.exec(line); if (kv && sec) out[sec][kv[1].trim().toLowerCase()] = kv[2].trim();
+  }
+  return out;
+}
+function loadIni(text, name) {
+  const ini = parseIni(text), e = ini.EDID;
+  if (!e) { showErrors([T(`讀取 INI 失敗：找不到 [EDID] 區段（${name}）`, `Error reading INI file: no [EDID] section (${name})`)]); return; }
+  const missing = [];
+  for (const [k, id] of Object.entries(INI_MAP)) { if (k in e) $(id).value = e[k]; else if (k === 'display_name') $(id).value = ''; else missing.push(k); }
+  for (const k of Object.keys(ADV)) setAdv(k, k in e ? e[k] : '');
+  for (const k of IDS) $(k).value = k in e ? e[k] : '';
+  showErrors(missing.length ? [T(`讀取 INI 時缺少欄位：${missing.join(', ')}`, `Error reading INI file: missing ${missing.join(', ')}`)] : []);
+  if (Object.keys(ADV).some(k => k in e)) $('adv').open = true;
+  state.touched = new Set(); $('preset').value = ''; linkFromValues(); updateLive(); dnCount();
+  if (missing.length) { setStale('bad'); return; }
+  // a complete .ini goes straight to the EDID: no extra click on Generate
+  if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) $('pixel_clock').value = c; }
+  const errs = validate(inputData());
+  showFieldErrors(errs);
+  if (errs.length) { setStale('bad'); document.querySelector('main .bad:is(input, select)')?.focus(); return; }
+  [state.notes, state.warns] = rangeNotes(inputData());
+  setEdid(buildEdid(inputData()), 'gen');
+  toast(T(`已匯入 ${name} 並產生 EDID。`, `Imported ${name} and generated the EDID.`));
+}
+$('bExample').onclick = () => loadIni(EXAMPLE_INI, 'example.ini');
+$('bImportIni').onclick = () => { $('fIni').value = ''; $('fIni').click(); };
+$('fIni').onchange = () => { const f = $('fIni').files[0]; if (!f) return; f.text().then(t => loadIni(t, f.name)); };
+function iniText() {
+  const d = inputData();
+  const lines = ['[EDID]', `model_name = ${d.model_name}`, `display_name = ${d.display_name}`, `pixel_clock = ${pyFloat(d.pixel_clock)}`, `frame_rate = ${pyFloat(d.frame_rate)}`,
+    `horizontal_active = ${d.horizontal_active}`, `horizontal_front_porch = ${d.horizontal_front_porch}`, `horizontal_back_porch = ${d.horizontal_back_porch}`, `horizontal_sync_width = ${d.horizontal_sync_width}`,
+    `vertical_active = ${d.vertical_active}`, `vertical_front_porch = ${d.vertical_front_porch}`, `vertical_back_porch = ${d.vertical_back_porch}`, `vertical_sync_width = ${d.vertical_sync_width}`,
+    `week_number = ${d.week_number}`, `year_number = ${d.year_number}`, `max_h_image_size = ${d.max_h_image_size}`, `max_v_image_size = ${d.max_v_image_size}`,
+    `interlaced = ${d.interlaced}`, `sound = ${d.sound}`, `output_type = ${d.output_type}`, `vsync_polarity = ${d.vsync_polarity}`, `hsync_polarity = ${d.hsync_polarity}`];
+  for (const k of IDS) if (d[k]) lines.push(`${k} = ${d[k]}`);   // EG5: only when set, so older files stay as they were
+  return [...lines, '', ''].join('\n');
+}
+$('bExportIni').onclick = () => {
+  const d = inputData();
+  download(`${(d.model_name || 'edid').replace(/[\\/:*?"<>|]+/g, '_')}.ini`, iniText());
+  toast(T('已匯出 .ini（含生產週）。', 'Exported the .ini (including the week number).'));
+};
+
+/* ---------- .bin / .hex import ---------- */
+$('bImportBin').onclick = () => { $('fBin').value = ''; $('fBin').click(); };
+$('fBin').onchange = () => { const f = $('fBin').files[0]; if (f) importEdidFile(f); };
+async function importEdidFile(f) {
+  try {
+    let bytes;
+    if (/\.bin$/i.test(f.name)) bytes = [...new Uint8Array(await f.arrayBuffer())];
+    else if (/\.hex$/i.test(f.name) && /^\s*:/.test(await f.text())) bytes = parseIntelHex(await f.text());
+    else if (/\.hex$/i.test(f.name)) {
+      const parts = (await f.text()).trim().replace(/,/g, ' ').replace(/0x/gi, '').split(/\s+/).filter(Boolean);
+      bytes = parts.map(p => { if (!/^[0-9a-f]+$/i.test(p) || parseInt(p, 16) > 255) throw Error(T(`檔案中有無效的十六進位值：${p}`, `Invalid hex value in the file: ${p}`)); return parseInt(p, 16); });
+    } else throw Error(T('只接受 .bin 或 .hex 檔。', 'Only .bin or .hex files are accepted.'));
+    if (!bytes.length) throw Error(T('檔案是空的。', 'The file is empty.'));
+    showErrors([]); setEdid(bytes.map(hex2), f.name); toast(T(`已匯入 EDID 檔：${f.name}`, `Imported EDID file: ${f.name}`));
+  } catch (err) { showErrors([T(`讀取 EDID 檔失敗：${err.message}`, `Error reading EDID file: ${err.message}`)]); }
+}
+
+// v2-fix ED1 (2026-12-08): stricter Intel HEX import (byte count, 02 / 04 extended addresses, 64 KB limit, gaps).
+// Until TL1 this was patched into the page as its frame was inserted; the page is now this source file.
+function parseIntelHex(text) {
+  const mem = []; let base = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const l = raw.trim(); if (!l) continue;
+    if (!/^:[0-9A-F]+$/i.test(l) || l.length < 11) throw Error(T(`Intel HEX 格式不正確：${l.slice(0, 20)}`, `Not valid Intel HEX: ${l.slice(0, 20)}`));
+    const b = l.slice(1).match(/../g).map(x => parseInt(x, 16));
+    if ((l.length - 1) % 2) throw Error(T(`Intel HEX 長度不符：十六進位位數不是偶數：${l.slice(0, 20)}`, `Intel HEX length mismatch: an odd number of hex digits: ${l.slice(0, 20)}`));
+    if (b.reduce((s, x) => s + x, 0) % 256 !== 0) throw Error(T(`Intel HEX 檢查碼錯誤：${l.slice(0, 20)}`, `Intel HEX checksum error: ${l.slice(0, 20)}`));
+    const [n, hi, lo, type] = b, at = l.slice(0, 20);
+    if (b.length !== n + 5) throw Error(T(`Intel HEX 長度不符：長度欄位是 ${n} bytes，這一行有 ${Math.max(0, Math.floor((l.length - 1) / 2) - 5)} bytes：${at}`, `Intel HEX length mismatch: the byte count says ${n}, the line holds ${Math.max(0, Math.floor((l.length - 1) / 2) - 5)}: ${at}`));
+    if (type === 1) break;
+    if (type === 2 || type === 4) { if (n !== 2) throw Error(T(`Intel HEX 位址記錄應為 2 bytes：${at}`, `Intel HEX address record must hold 2 bytes: ${at}`)); base = type === 4 ? (b[4] << 8 | b[5]) * 65536 : (b[4] << 8 | b[5]) * 16; continue; }
+    if (type === 0) for (let i = 0; i < n; i++) { const a = base + (hi << 8 | lo) + i; if (a > 0xFFFF) throw Error(T(`資料位址 0x${a.toString(16).toUpperCase()} 超出 64 KB，不是 EDID 檔：${at}`, `Data at 0x${a.toString(16).toUpperCase()} is beyond 64 KB; not an EDID file: ${at}`)); mem[a] = b[4 + i]; }
+  }
+  if (!mem.length) throw Error(T('Intel HEX 裡沒有資料記錄。', 'The Intel HEX file has no data records.'));
+  const gap = Array.from(mem, v => v === undefined).indexOf(true);
+  if (gap >= 0) { let end = gap; while (end + 1 < mem.length && mem[end + 1] === undefined) end++; const h = v => '0x' + v.toString(16).toUpperCase().padStart(4, '0'); throw Error(T(`Intel HEX 的位址 ${h(gap)}–${h(end)} 沒有資料（EDID 要從 0x0000 連續）。`, `The Intel HEX file has no data at ${h(gap)}–${h(end)} (an EDID runs from 0x0000 without gaps).`)); }
+  return mem.slice();
+}
+
+/* ---------- menus ---------- */
+function closeMenus() { for (const [b, m] of [['mOpenBtn', 'mOpen'], ['mExportBtn', 'mExport']]) { $(m).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
+for (const [b, m] of [['mOpenBtn', 'mOpen'], ['mExportBtn', 'mExport']]) $(b).onclick = e => {
+  e.stopPropagation(); const open = $(m).hidden; closeMenus(); if (!open) return;
+  $(m).hidden = false; $(b).setAttribute('aria-expanded', 'true');
+  $(m).querySelectorAll('[data-need=edid]').forEach(x => { x.disabled = !state.edid; x.title = state.edid ? '' : T('請先產生或匯入 EDID', 'Generate or import an EDID first'); });
+  $(m).querySelector('button:not(:disabled)')?.focus();
+};
+document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) closeMenus(); });
+document.addEventListener('keydown', e => {
+  const m = document.querySelector('.menu:not([hidden])'); if (!m) return;
+  if (e.key === 'Escape') { e.preventDefault(); const btn = m.previousElementSibling; closeMenus(); btn.focus(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const items = [...m.querySelectorAll('button:not(:disabled)')], i = items.indexOf(document.activeElement); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); }
+});
+['bExample', 'bImportIni', 'bImportBin', 'bExportIni'].forEach(id => $(id).addEventListener('click', closeMenus));
+// drop a file anywhere on the page
+let dragDepth = 0;
+document.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; $('drop').hidden = false; } });
+document.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').hidden = true; } });
+document.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; $('drop').hidden = true;
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  if (/\.ini$/i.test(f.name)) f.text().then(t => loadIni(t, f.name));
+  else if (/\.(bin|hex)$/i.test(f.name)) importEdidFile(f);
+  else if (/\.(py|txt)$/i.test(f.name)) loadTpl(f);
+  else showErrors([T(`不支援的檔案：${f.name}（請用 .ini、.bin、.hex 或 .py 範本）`, `Unsupported file: ${f.name} (use .ini, .bin, .hex or a .py template)`)]);
+});
+// Inside ArchFlow, Esc closes the tool once nothing in it (menu, confirm dialog) wants Esc itself.
+if (HOST) window.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && $('modal').hidden && !document.querySelector('dialog[open]') && !document.querySelector('.menu:not([hidden])')) { try { HOST.close(); } catch { /* ignore */ } } });
+if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 EDID Generator', 'Close EDID Generator')); $('bClose').onclick = () => { try { HOST.close(); } catch { /* ignore */ } }; document.querySelector('.lang').hidden = true; }
+
+/* ---------- reset ---------- */
+$('bReset').onclick = async () => {
+  if (!await confirmBox(T('全部重設？', 'Reset all fields?'), T('所有欄位、EDID 資料與產生的程式碼都會清除。', 'Every field, the EDID data and the generated code will be cleared.'), T('全部重設', 'Reset all'), T('取消', 'Cancel'))) return;
+  for (const id of FIELDS) $(id).value = '';
+  for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
+  state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
+  $('preset').value = ''; state.pin = null; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; state.notes = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); edidLen();
+  showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
+  toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
+};
+
+for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
+setLink('rate', false); applyLang(); dnCount(); edidLen();
+$('h_active').focus();
+window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex, cArray, iniText, generateCode };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2602 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>RSI BOM Converter</title>
+<!-- RSI BOM Converter (v2-fix RB1–RB3). Styles: vendor/rsi-bom/style.css of the original, then the few rules the rebuilt page adds at the end. -->
+<style>
+:root{
+ --ink:#1C2733;--text:#1C2733;--text2:#4A5765;--muted:#647080;--faint:#97A2AD;
+ --line:#E3E7EB;--line2:#EEF1F4;--soft:#F3F5F7;--board:#F6F7F9;
+ --trace:#2B5C8A;--trace-h:#234D75;--tint:#EAF0F6;--danger:#A33A32;--ok:#2E7D57;
+ --xhead:#2F5496;
+ --ui:"Source Han Sans TC","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+ --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:var(--ui);color:var(--text);background:var(--board);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
+svg{flex:0 0 auto}
+.app{display:grid;grid-template-rows:52px minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh}
+.app.with-rules{grid-template-columns:minmax(0,1fr) 440px}
+.app.with-rules .bar{grid-column:1/3}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:var(--mono);font-size:12.5px}
+.spacer{flex:1}
+
+/* app bar */
+.bar{display:flex;align-items:center;gap:6px;padding:0 12px 0 14px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;padding-right:12px;margin-right:4px;border-right:1px solid var(--line);height:30px}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--ink);position:relative}
+.logo::before,.logo::after{content:"";position:absolute;background:#fff;border-radius:1.5px}
+.logo::before{left:5px;top:7px;width:9px;height:6px}
+.logo::after{right:5px;bottom:6px;width:8px;height:6px;background:#C7832F}
+.word{font-weight:700;font-size:15px}
+.chip{white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--trace);background:var(--tint);padding:3px 8px;border-radius:10px}
+.file{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;min-width:0}
+.file svg{width:17px;height:17px;color:#1E7145}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 11px;border-radius:7px;border:1px solid transparent;background:transparent;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.btn svg{width:16px;height:16px;color:var(--text2)}
+.btn.ghost-l:hover{background:var(--soft)}
+.btn[aria-pressed=true]{background:var(--tint);color:var(--trace)}
+.btn[aria-pressed=true] svg{color:var(--trace)}
+.btn.primary{background:var(--trace);color:#fff;font-weight:600}
+.btn.primary svg{color:#fff}
+.btn.primary:hover{background:var(--trace-h)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.big{height:40px;padding:0 16px;font-size:14px}
+.btn.ghost-l.big{border-color:var(--line);background:#fff}
+.link{border:0;background:none;color:var(--trace);cursor:pointer;font-size:12.5px;padding:0 4px;font-weight:500}
+.link:hover{text-decoration:underline}
+.ib{width:28px;height:28px;display:inline-grid;place-items:center;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--muted);flex:none}
+.ib:hover{background:var(--soft);color:var(--text)}
+.ib.danger:hover{background:#FBEDEC;color:var(--danger)}
+.ib svg{width:15px;height:15px}
+
+/* empty state */
+.main{min-height:0;overflow:auto}
+.drop{min-height:100%;display:grid;place-items:center;padding:32px;transition:background .15s}
+.drop.over{background:var(--tint)}
+.drop-card{max-width:560px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:44px 40px;border:1.5px dashed #C6CFD8;border-radius:16px;background:#fff}
+.drop.over .drop-card{border-color:var(--trace)}
+.drop-icon{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:#E8F3EC;color:#1E7145}
+.drop-icon svg{width:28px;height:28px}
+.drop-card h1{margin:6px 0 0;font-size:22px;font-weight:700}
+.drop-card p{margin:0;color:var(--text2);font-size:14px;line-height:1.7}
+.drop-acts{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.drop-note{font-size:12.5px!important;color:var(--muted)!important}
+.drop-err{display:flex;align-items:center;gap:7px;color:var(--danger)!important;font-size:13px!important;font-weight:500;margin:0}
+.drop-err svg{width:16px;height:16px}
+
+/* working view */
+.work{padding:16px 20px 24px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+.src{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.src label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text2);font-weight:500}
+.src label.grow{flex:1;min-width:220px}
+.src select,.src input{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 9px;font-size:13.5px;min-width:150px}
+.src input[type=number]{width:80px;min-width:0}
+.src label.bad select{border-color:var(--danger);box-shadow:0 0 0 3px #FBEDEC}
+.warn-line{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 0;padding:10px 12px;border-radius:8px;background:#FFF6E8;color:#7A4B0C;font-size:13px;line-height:1.6}
+.warn-line svg{width:16px;height:16px;margin-top:3px;color:#B7791F}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:10px}
+.card{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left}
+.card strong{font-size:22px;font-weight:700;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.card span{font-size:12px;color:var(--muted)}
+.card.check{cursor:pointer}
+.card.check strong svg{width:18px;height:18px}
+.card.good strong{color:var(--ok)}
+.card.bad{border-color:#EBC9C5;background:#FDF6F5}
+.card.bad strong{color:var(--danger)}
+.tabs{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.tabs [role=tab]{height:36px;padding:0 12px;border:0;border-bottom:2px solid transparent;background:none;cursor:pointer;font-size:13.5px;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:6px;margin-bottom:-1px}
+.tabs [role=tab][aria-selected=true]{color:var(--text);border-bottom-color:var(--trace);font-weight:600}
+.badge{min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+.tbl-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto}
+.pad{padding:10px 14px 0;margin:0}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tbl th{position:sticky;top:0;z-index:1;background:var(--xhead);color:#fff;font-weight:600;padding:9px 10px;text-align:center;white-space:nowrap;font-size:12.5px}
+.tbl.compact th{background:var(--soft);color:var(--text2);text-align:left}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--line2);text-align:center;vertical-align:middle}
+.tbl.compact td{text-align:left}
+.tbl tbody tr:nth-child(even):not(.sep) td{background:#F7F7F6}
+.tbl tr.nopn td{background:#F1F1F1!important}
+.tbl tr.sep td{background:#6C8EBF!important;color:#fff;font-weight:700;text-align:center;font-size:12.5px}
+.tbl .c-src{color:var(--faint);font-size:11.5px;width:44px;font-variant-numeric:tabular-nums}
+.tbl .c-fn{width:150px}
+.tbl .c-fn input{width:100%;height:28px;border:1px solid transparent;border-radius:6px;background:transparent;text-align:center;font-size:13px}
+.tbl .c-fn input:hover{border-color:var(--line);background:#fff}
+.tbl .c-fn input:focus{outline:none;border-color:var(--trace);background:#fff;box-shadow:0 0 0 3px var(--tint)}
+.tbl .c-spec{min-width:320px;line-height:1.55}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl th.num{text-align:right}
+.tbl .ex{color:var(--text2)}
+.tbl .empty{color:var(--muted);padding:28px;text-align:center}
+.tbl tr.bad-row td{background:#FDF6F5!important}
+.ok-t,.bad-t{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap}
+.ok-t{color:var(--ok)}.bad-t{color:var(--danger)}
+.ok-t svg,.bad-t svg{width:15px;height:15px}
+
+/* rules panel */
+.rules{grid-row:2;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:#fff;border-left:1px solid var(--line);min-height:0;animation:slide .2s cubic-bezier(.16,1,.3,1)}
+@keyframes slide{from{translate:16px 0;opacity:0}}
+.rules-head{display:grid;grid-template-columns:1fr auto;padding:14px 14px 8px 16px;gap:2px 8px}
+.rules-head strong{font-size:15px}
+.rules-head .muted{grid-row:2;font-size:12px}
+.rules-head .ib{grid-row:1/3;grid-column:2}
+.rules-tools{display:flex;gap:8px;padding:0 14px 10px 16px}
+.find{flex:1;height:32px;border:1px solid var(--line);border-radius:7px;padding:0 9px;font-size:13px}
+.rules-list{overflow:auto;padding:0 14px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.rules-list h4{margin:8px 0 0;font-size:12px;color:var(--muted);font-weight:600}
+.rule{border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.rule:focus-within{border-color:#B9C8D7;box-shadow:0 0 0 3px var(--tint)}
+.rule-top{display:flex;align-items:flex-end;gap:8px}
+.rule-top label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);font-weight:500}
+.rule-top input{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px}
+.pfx input{width:72px;font-family:var(--mono);font-weight:600}
+.typ{flex:1}
+.typ input{width:100%;font-weight:600}
+.rule-name{flex:1;font-size:13px;align-self:center}
+.cnt{min-width:26px;height:22px;border-radius:11px;background:var(--soft);color:var(--text2);font-size:11.5px;font-weight:600;display:inline-grid;place-items:center;padding:0 7px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.chip-f{display:inline-flex;align-items:center;height:26px;border:1px solid #D5DEE7;border-radius:13px;background:#F6F9FC;font-size:12px;padding:0 2px}
+.chip-f.mpn{border-color:#E6C2C2;background:#FDF5F5;color:#8F1D1D}
+.chip-f .nm{padding:0 3px;font-family:var(--mono);font-size:11.5px}
+.chip-f button{width:20px;height:20px;border:0;border-radius:10px;background:none;cursor:pointer;display:grid;place-items:center;color:var(--faint);padding:0}
+.chip-f button:hover:not(:disabled){background:#E4EBF2;color:var(--text)}
+.chip-f button:disabled{opacity:.3;cursor:default}
+.chip-f button svg{width:12px;height:12px}
+.add-f{height:26px;border:1px dashed #B9C6D3;border-radius:13px;background:#fff;font-size:12px;color:var(--trace);padding:0 6px;cursor:pointer}
+.rule-opts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12px;color:var(--text2)}
+.rule-opts label{display:inline-flex;align-items:center;gap:5px}
+.rule-opts select{height:26px;border:1px solid var(--line);border-radius:6px;font-size:12px;max-width:150px}
+.sep-in{width:44px;height:26px;border:1px solid var(--line);border-radius:6px;text-align:center;font-family:var(--mono)}
+.chk input{margin:0}
+.rule-prev{margin:0;font-size:11.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule.fmt .row-l{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2)}
+.rule.fmt .row-l>span{min-width:150px}
+.rule.fmt input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;padding:1px;background:#fff}
+.rule.fmt select{height:26px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+.rule.fmt .link{align-self:flex-start}
+.rules-foot{display:flex;gap:4px;padding:10px 14px;border-top:1px solid var(--line)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:10px;max-width:min(640px,calc(100vw - 40px));padding:9px 8px 9px 14px;border-radius:10px;background:#1C2733;color:#fff;font-size:13px;box-shadow:0 14px 36px -10px rgba(15,24,33,.55);animation:pop .18s ease-out;z-index:100}
+@keyframes pop{from{opacity:0;translate:-50% 6px}}
+.toast .x{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:#B9C3CC;cursor:pointer;display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){.rules,.toast,.menu{animation:none}}
+@media (max-width:960px){.app.with-rules{grid-template-columns:minmax(0,1fr)}.rules{position:fixed;right:0;top:52px;bottom:0;width:min(440px,100vw);z-index:60;box-shadow:-20px 0 40px -20px rgba(15,24,33,.35)}}
+.main{grid-row:2;grid-column:1}
+.rules{grid-column:2}
+.add-f{max-width:96px}
+@media (max-width:960px){.rules{grid-column:auto}}
+.tbl.compact th.num{text-align:right}
+.info-line{margin:-4px 0 0;padding:9px 12px;border-radius:8px;background:var(--tint);color:#24476B;font-size:12.5px;line-height:1.6}
+/* ---- compact rules list ---- */
+.rrow{border:1px solid var(--line);border-radius:9px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.rrow.open{border-color:#B9C8D7;box-shadow:0 0 0 3px var(--tint)}
+.rrow-line{display:flex;align-items:center;gap:6px;padding:6px 6px 0 8px}
+.rrow .pfx{width:64px;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 7px;font:600 13px var(--mono);text-align:center;background:#FAFBFC}
+.rrow .pfx.fixed{display:inline-grid;place-items:center;font:600 12px var(--ui);color:var(--text2);border-style:dashed}
+.rrow .arrow{color:var(--faint);font-size:13px}
+.rrow .typ{flex:1;min-width:0;height:30px;border:1px solid transparent;border-radius:6px;padding:0 8px;font-weight:650;font-size:13.5px;background:transparent}
+.rrow .typ:hover{border-color:var(--line);background:#fff}
+.rrow .typ:focus{outline:none;border-color:var(--trace);background:#fff;box-shadow:0 0 0 3px var(--tint)}
+.rrow .cnt{min-width:24px;height:20px;border-radius:10px;font-size:11px;font-weight:600;display:inline-grid;place-items:center;padding:0 6px;color:var(--faint);background:var(--soft)}
+.rrow .cnt.on{color:#fff;background:var(--trace)}
+.rrow .exp svg{transition:rotate .15s}
+.rrow .exp[aria-expanded=true] svg{rotate:180deg}
+.rrow-sum{display:flex;flex-wrap:wrap;align-items:center;gap:0;width:100%;padding:4px 10px 8px 82px;border:0;background:none;text-align:left;cursor:pointer;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+.rrow-sum:hover{color:var(--text2)}
+.rrow-sum i{font-style:normal;color:var(--faint);padding:0 3px}
+.rrow-sum .mpn{color:#A8261F}
+.rrow-sum em{font-style:normal;font-family:var(--ui);margin-left:8px;padding:0 6px;border-radius:8px;background:#F1F4F7;color:var(--text2)}
+.rrow-edit{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px}
+.rrow-edit .lbl{font-size:11.5px;color:var(--muted);font-weight:600}
+.rrow-foot{display:flex;align-items:center;gap:6px}
+.copy-from{height:28px;border:1px solid var(--line);border-radius:6px;font-size:12px;max-width:220px;color:var(--text2)}
+.danger-t{color:var(--danger)!important}
+.danger-t svg{color:var(--danger)!important}
+.suggest{border:1px dashed #C9B37A;background:#FFFBF0;border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:#6E5410}
+.suggest>span{display:flex;align-items:center;gap:6px}
+.suggest svg{width:14px;height:14px}
+.suggest-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sg{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 6px 0 9px;border:1px solid #E2CF9C;border-radius:13px;background:#fff;cursor:pointer;font-size:12px;color:#6E5410}
+.sg b{font-family:var(--mono)}
+.sg:hover{border-color:#B7791F}
+.fmt{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.fmt .row-l{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2)}
+.fmt .row-l>span{min-width:140px}
+.fmt input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;padding:1px;background:#fff}
+.fmt select{height:26px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+.fmt .link{align-self:flex-start}
+.fmt .chk{align-items:flex-start;line-height:1.5}
+/* ---- type cell + popover ---- */
+.type-btn{border:1px solid transparent;background:none;border-radius:6px;padding:3px 8px;font-weight:700;cursor:pointer;font-size:13px}
+.type-btn:hover{border-color:#C9D5E1;background:#fff;box-shadow:0 1px 2px rgba(20,32,44,.06)}
+.typepop{position:fixed;z-index:120;width:320px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px;box-shadow:0 18px 44px -12px rgba(15,24,33,.35);display:flex;flex-direction:column;gap:9px;animation:pop2 .15s ease-out}
+@keyframes pop2{from{opacity:0;translate:0 -4px}}
+.tp-head{margin:0;font-size:12.5px;font-weight:600;color:var(--text2)}
+.tp-row{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:500}
+.tp-row input{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 9px;font-size:13.5px;font-weight:600;color:var(--text)}
+.tp-row input:focus{outline:none;border-color:var(--trace);box-shadow:0 0 0 3px var(--tint)}
+.tp-check{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:var(--text2);line-height:1.5}
+.tp-check input{margin-top:3px}
+.tp-acts{display:flex;align-items:center;gap:6px}
+/* ---- inside ArchFlow ---- */
+.brand.tool{gap:8px}
+.tool-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#E8F3EC;color:#1E7145}
+.tool-icon svg{width:16px;height:16px}
+.fname{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib.close{margin-left:4px;width:32px;height:32px}
+.ib.close svg{width:18px;height:18px}
+/* rebuilt page (RB1): the box that is redrawn after each change takes no part in the layout */
+.results{display:contents}
+/* RBA1: the rules file's name, version, date and notes */
+.rinfo{border:1px solid var(--line);border-radius:9px;background:#FAFBFC}
+.rinfo.open{background:#fff}
+.rinfo-line{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px}
+.rinfo-line>svg{width:15px;height:15px;color:var(--muted);flex:none}
+.rinfo-sum{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.rinfo-sum strong{overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.rinfo-sum .ver{font:600 11.5px var(--mono);color:var(--trace)}
+.rinfo-sum .muted{font-size:11.5px}
+.rinfo .exp svg{transition:rotate .15s}
+.rinfo .exp[aria-expanded=true] svg{rotate:180deg}
+.rinfo-edit{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;padding:2px 10px 10px}
+.rinfo-edit label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);font-weight:500}
+.rinfo-edit .ri-notes,.rinfo-edit p{grid-column:1/-1}
+.rinfo-edit input,.rinfo-edit textarea{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:13px var(--ui);color:var(--text)}
+.rinfo-edit input{height:30px}
+.rinfo-edit textarea{resize:vertical;min-height:54px;line-height:1.45}
+.rinfo-edit input:focus,.rinfo-edit textarea:focus{outline:none;border-color:var(--trace);box-shadow:0 0 0 3px var(--tint)}
+.rinfo-edit p{margin:0;font-size:11.5px}
+/* RBA2: the base rules file and the differences from it */
+.rbase{border:1px solid var(--line);border-radius:9px;background:#FAFBFC}
+.rbase.none{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12.5px;border-style:dashed;background:#fff}
+.rbase.none .link{margin-left:auto}
+.rbase>svg,.rbase-line>svg{width:15px;height:15px;color:var(--muted);flex:none}
+.rbase.open{background:#fff}
+.rbase-line{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px}
+.rbase-sum{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.rbase-sum strong{overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.rbase-sum .ver{font:600 11.5px var(--mono);color:var(--trace)}
+.rbase-sum .muted{font-size:11.5px}
+.dcount{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 6px 0 10px;border:1px solid var(--line);border-radius:13px;background:#fff;font-size:12px;color:var(--ok);cursor:pointer;white-space:nowrap}
+.dcount.on{color:#8A5A00;border-color:#E2CF9C;background:#FFFBF0}
+.dcount svg{width:14px;height:14px;transition:rotate .15s}
+.dcount[aria-expanded=true] svg{rotate:180deg}
+.rbase-edit{display:flex;flex-direction:column;gap:8px;padding:2px 10px 10px}
+.rbase-notes{margin:0;padding:7px 9px;border-radius:7px;background:var(--soft);font-size:12px;color:var(--text2);white-space:pre-wrap}
+.dlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.dlist li{display:flex;align-items:flex-start;gap:8px;font-size:12px;padding:6px 0;border-top:1px solid var(--line2)}
+.dlist li:first-child{border-top:0}
+.dk{flex:none;min-width:38px;text-align:center;padding:1px 6px;border-radius:9px;font-size:11px;font-weight:600}
+.dk.added,.dtag.added{background:#E6F2EC;color:#1E6B45}
+.dk.changed,.dtag.changed{background:#FFF1D6;color:#7A4E00}
+.dk.removed{background:#F8E5E3;color:#8F2D26}
+.dbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;color:var(--text2);line-height:1.45}
+.dbody b{color:var(--text);font-weight:600;font-family:var(--mono);font-size:11.5px}
+.dlist .link{flex:none;font-size:12px}
+.rbase-acts{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.dtag{flex:none;padding:1px 6px;border-radius:9px;font-size:10.5px;font-weight:600}
+/* RBA3: rule tests */
+.rules{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.rtest{display:flex;align-items:center;gap:7px;margin:0 14px 10px 16px;padding:6px 10px;border-radius:8px;font-size:12.5px}
+.rtest.none{margin:0;padding:0}
+.rtest svg{width:15px;height:15px;flex:none}
+.rtest span{flex:1}
+.rtest.ok{background:#EEF7F2;color:#1E6B45}
+.rtest.bad{background:#FFF4E0;color:#7A4E00;font-weight:600}
+.rtest .link{font-weight:500}
+.tests{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tlist li{display:flex;align-items:flex-start;gap:7px;padding:6px 0;border-top:1px solid var(--line2);font-size:12px}
+.tlist li:first-child{border-top:0}
+.tlist li>svg{width:14px;height:14px;flex:none;margin-top:2px}
+.tlist li.ok>svg{color:var(--ok)}
+.tlist li.bad>svg{color:#B7791F}
+.tbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;color:var(--text2);line-height:1.45;overflow-wrap:anywhere}
+.tbody b{font:600 11.5px var(--mono);color:var(--text)}
+.tchg{color:#7A4E00}
+.tlist .ib{width:24px;height:24px;flex:none}
+.tlist .ib svg{width:13px;height:13px}
+.tests-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.add-sample{height:28px;border:1px dashed #B9C6D3;border-radius:7px;background:#fff;font-size:12px;color:var(--trace);max-width:100%}
+.tp-sample{display:flex;align-items:baseline;gap:8px;font-size:12px}
+.tp-sample .muted{font-size:11.5px}
+/* RBB: BOM checks */
+.badge.warn{background:#B7791F}
+.checks{display:flex;flex-direction:column;gap:12px}
+.chk-group{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.chk-group h3{margin:0;display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:13.5px;background:var(--soft);border-bottom:1px solid var(--line)}
+.chk-group h3 .cnt{min-width:22px;height:20px;border-radius:10px;background:#FFF1D6;color:#7A4E00;font-size:11.5px;display:inline-grid;place-items:center;padding:0 6px}
+.chk-group ul{list-style:none;margin:0;padding:0}
+.chk-group li{display:flex;align-items:flex-start;gap:10px;padding:8px 14px;border-top:1px solid var(--line2);font-size:13px}
+.chk-group li:first-child{border-top:0}
+.chk-rows{display:flex;flex-wrap:wrap;gap:4px;flex:none;max-width:180px}
+.rowchip{height:24px;padding:0 8px;border:1px solid #C9D5E1;border-radius:12px;background:#F6F9FC;font-size:12px;color:var(--trace);cursor:pointer;white-space:nowrap}
+.rowchip:hover{border-color:var(--trace);background:#fff}
+.chk-text{flex:1;min-width:0;color:var(--text2);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.chk-text b{font:600 12.5px var(--mono);color:var(--text);margin-right:8px}
+.chk-group li .btn{flex:none;height:28px;border-color:var(--line);background:#fff}
+.chk-group li .btn:hover{background:var(--soft)}
+.checks-ok{display:flex;align-items:center;gap:8px;padding:14px;border:1px solid #CFE6D9;border-radius:10px;background:#EEF7F2;color:#1E6B45;font-size:13px}
+.checks-ok svg{width:16px;height:16px;flex:none}
+.cmp-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:18px;border:1px dashed var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--text2)}
+.cmp-empty p{margin:0;max-width:720px;line-height:1.6}
+.cmp{display:flex;flex-direction:column;gap:10px}
+.cmp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmp-files{display:flex;align-items:center;gap:10px;font-size:13px;min-width:0}
+.cmp-file{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cmp-file small{font-size:11px;color:var(--muted)}
+.cmp-file b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+.cmp-files .arrow{color:var(--muted)}
+.cmp-src{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cmp-src label{display:inline-flex;align-items:center;gap:6px}
+.cmp-src select,.cmp-src input{height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 6px;font-size:13px}
+.cmp-src input{width:64px}
+.cmp-sum{display:flex;gap:6px;flex-wrap:wrap;margin:0}
+.ctag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:600;margin:1px 4px 1px 0;background:#EEF1F4;color:var(--text2);white-space:nowrap}
+.ctag.added{background:#E6F4EC;color:#1E6B45}.ctag.removed{background:#FBEDEC;color:#8A2B22}
+.ctag.qty{background:#FFF1D6;color:#7A4E00}.ctag.spec{background:#E2ECF5;color:#1F4E79}.ctag.refs{background:#EEE8F7;color:#4B3A75}
+.cmp-tbl td{vertical-align:top}
+.cmp-tbl td.spec{white-space:pre-line;max-width:420px}
+.cmp-tbl .chg{display:flex;flex-direction:column;gap:2px}
+.cmp-tbl del{color:#8A2B22;text-decoration:line-through;text-decoration-color:rgba(138,43,34,.5)}
+.cmp-tbl ins{color:#1E6B45;text-decoration:none}
+.cmp-tbl td.refs{font-family:var(--mono);font-size:12px}
+.cmp-tbl td.refs ins,.cmp-tbl td.refs del{margin-right:6px}
+.cmp-tbl .rowchip{margin:0 4px 2px 0}
+.cmp-tbl tr.k-removed td{color:var(--muted)}
+.badge.info{background:#2B5C8A}
+/* RBD: output formats */
+.btn.edge{border-color:var(--line);background:#fff}
+.btn.edge:hover{background:var(--soft)}
+.fmt-pick{display:flex;align-items:flex-end;gap:6px}
+.fmt-pick .btn{height:34px}
+.fmtdlg{width:min(940px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px -16px rgba(15,24,33,.4);color:var(--text);display:flex;flex-direction:column;overflow:hidden}
+.fmtdlg:not([open]){display:none}
+.fmtdlg::backdrop{background:rgba(15,24,33,.35)}
+.fmt-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.fmt-head h2{margin:0;font-size:15px}
+.fmt-body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0;flex:1;overflow:hidden}
+.fmt-side{display:flex;flex-direction:column;gap:8px;padding:12px;border-right:1px solid var(--line);background:var(--board);overflow:auto}
+.fmt-list{display:flex;flex-direction:column;gap:4px}
+.fmt-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;text-align:left;cursor:pointer;font-size:13px;color:var(--text)}
+.fmt-item span{font-size:11.5px;color:var(--muted)}
+.fmt-item:hover{background:#fff;border-color:var(--line)}
+.fmt-item[aria-checked=true]{background:#fff;border-color:var(--trace);box-shadow:0 0 0 2px #E2ECF5}
+.fmt-side .btn{justify-content:flex-start}
+.fmt-edit{display:flex;flex-direction:column;gap:12px;padding:14px 16px;overflow:auto}
+.fmt-edit .info-line{margin:0}
+.fmt-grid{display:flex;flex-wrap:wrap;gap:12px}
+.ff{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text2);font-weight:500;flex:1;min-width:140px}
+.ff.wide{flex:2;min-width:200px}.ff.narrow{flex:0 0 90px;min-width:0}
+.ff input,.fmt-opts input[type=number],.fmt-cols input,.fmt-cols select{height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 8px;font-size:13px;min-width:0;width:100%}
+.fmt-opts{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text2)}
+.fchk-row{display:flex;align-items:center;gap:6px}
+.fchk-row input[type=number]{width:64px}
+.fchk{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.fchk input{width:15px;height:15px;margin:0}
+.fmt-cols{border-collapse:collapse;width:100%;font-size:13px}
+.fmt-cols th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.fmt-cols td{padding:4px 6px;border-bottom:1px solid var(--line2)}
+.fmt-cols td.letter{width:34px;color:var(--muted);text-align:center}
+.fmt-cols td:nth-child(4){width:84px}.fmt-cols td.ctr{width:44px;text-align:center}
+.fmt-cols td.ctr input{width:15px;height:15px}
+.fmt-cols td.acts{width:96px;white-space:nowrap}
+.fmt-cols :disabled{background:var(--soft);color:var(--text2)}
+.fmt-cols .ib:disabled{background:transparent;opacity:.3;cursor:default}
+.add-col{align-self:flex-start}
+.fmt-err{list-style:none;margin:0;padding:10px 12px;border:1px solid #F1C9C5;border-radius:8px;background:#FBEDEC;color:#8A2B22;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.fmt-err li{display:flex;gap:7px;align-items:flex-start}.fmt-err svg{width:15px;height:15px;flex:none;margin-top:2px}
+.fmt-prev{margin:0;font-size:12.5px;color:var(--muted)}
+.fmt-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:#fff}
+.tbl tbody tr.flash td{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{background:#FFF1C2}}
+@media (prefers-reduced-motion:reduce){.tbl tbody tr.flash td{animation:none;background:#FFF1C2}}
+.fmt .repl code{font-size:11.5px;color:var(--text2);overflow-wrap:anywhere}
+.tbadge{min-width:18px;height:18px;margin-left:2px;padding:0 5px;border-radius:9px;background:#B7791F;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+// RSI BOM Converter (v2-fix RB1–RB3): rebuilt from the original React bundle (vendor/rsi-bom, kept for reference).
+// Same screens, class names (style above = vendor/rsi-bom/style.css) and results; the golden files in
+// tests/legacy/fixtures/rsi-bom/golden were captured from the original and must keep matching.
+// Sections: host and language · icons · DOM helper · zip · xlsx reading · .xls/.xml/.html reading ·
+// finding the BOM · conversion · screen.
+
+// ── host and language ───────────────────────────────────────────────────────────────────────────
+const HOST = (() => { try { return window.parent !== window && window.parent.afRsiHost ? window.parent.afRsiHost : null; } catch { return null; } })();
+const LANG = (() => {
+  let l = '';
+  try { l = new URLSearchParams(location.search).get('lang') || ''; } catch {}
+  if (!l) try { l = HOST?.lang || ''; } catch {}
+  if (!l) l = document.documentElement.lang || 'zh-Hant';
+  return /^en/i.test(l) ? 'en' : 'zh';
+})();
+const T = (zh, en) => LANG === 'en' ? en : zh;
+document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
+
+// ── icons (the original's lucide icons) ─────────────────────────────────────────────────────────
+const ICONS = {
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  copy: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M16 4h2a2 2 0 0 1 2 2v4"/><path d="M21 14H11"/><path d="m15 10-4 4 4 4"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  ok: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+};
+function icon(name) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em" aria-hidden="true">${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
+
+// ── DOM helper: h('button', { class, onClick, … }, …children) ───────────────────────────────────
+const ATTR_ONLY = new Set(['list', 'role', 'for']);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (!ATTR_ONLY.has(k) && !k.includes('-') && k in el) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  append(el, kids);
+  return el;
+}
+function append(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k === null || k === undefined || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+
+// ── zip: read with DecompressionStream, write with CompressionStream (both built into the browser) ──
+const utf8 = new TextDecoder('utf-8'), enc = new TextEncoder();
+async function inflateRaw(bytes) {
+  const out = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+  return new Uint8Array(await out.arrayBuffer());
+}
+/** Entries of a zip archive, in order: Map name → Uint8Array. Throws on anything that is not a zip. */
+async function unzip(buf) {
+  const b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let eocd = b.length - 22;
+  for (const stop = Math.max(0, b.length - 65557); eocd >= stop && dv.getUint32(eocd, true) !== 0x06054b50; eocd--);
+  if (eocd < 0 || b.length < 22 || dv.getUint32(eocd, true) !== 0x06054b50) throw new Error('not-zip');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const files = new Map();
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('not-zip');
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true), extra = dv.getUint16(p + 30, true), comment = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true), name = utf8.decode(b.subarray(p + 46, p + 46 + nameLen));
+    const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const data = b.subarray(start, start + size);
+    if (!name.endsWith('/')) files.set(name, method === 0 ? data.slice() : method === 8 ? await inflateRaw(data) : (() => { throw new Error('zip-method'); })());
+    p += 46 + nameLen + extra + comment;
+  }
+  return files;
+}
+
+// ── xlsx reading ────────────────────────────────────────────────────────────────────────────────
+const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const NS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const parseXml = s => new DOMParser().parseFromString(s, 'application/xml');
+const kids = (el, name) => [...el.childNodes].filter(n => n.nodeType === 1 && n.localName === name);
+const all = (el, name) => [...el.getElementsByTagNameNS('*', name)];
+const colName = n => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+const colNum = s => [...s.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+const cellRef = r => { const m = /^\$?([A-Z]+)\$?(\d+)$/i.exec(r); return m ? { c: colNum(m[1]), r: Number(m[2]) } : null; };
+function resolvePath(base, target) {
+  if (target.startsWith('/')) return target.slice(1);
+  const parts = base.split('/'); parts.pop();
+  for (const seg of target.split('/')) seg === '..' ? parts.pop() : seg !== '.' && parts.push(seg);
+  return parts.join('/');
+}
+
+/**
+ * A workbook: { files, sheets: [{ name, index, path }], grid(name) }. grid gives
+ * { rows: Map row → Map col → { v, f }, maxR, maxC, get(r, c) } with each cell's cached text (v) and formula (f).
+ */
+async function openXlsx(files) {
+  const text = n => files.has(n) ? utf8.decode(files.get(n)) : null;
+  const wbXml = text('xl/workbook.xml');
+  if (!wbXml) throw new Error('not-xlsx');
+  const wb = parseXml(wbXml), rels = parseXml(text('xl/_rels/workbook.xml.rels'));
+  const target = new Map(all(rels, 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
+  const sheets = all(wb, 'sheet').map((s, index) => ({
+    name: s.getAttribute('name'), index,
+    path: resolvePath('xl/workbook.xml', target.get(s.getAttributeNS(NS_REL, 'id') || s.getAttribute('r:id')) || ''),
+  }));
+  const sst = text('xl/sharedStrings.xml');
+  const shared = sst ? all(parseXml(sst), 'si').map(si => all(si, 't').map(t => t.textContent).join('')) : [];
+  const cache = new Map();
+  async function grid(name) {
+    if (cache.has(name)) return cache.get(name);
+    const sheet = sheets.find(s => s.name === name), doc = parseXml(text(sheet.path));
+    const rows = new Map(); let maxR = 0, maxC = 0;
+    for (const c of all(doc, 'c')) {
+      const at = cellRef(c.getAttribute('r') || '');
+      if (!at) continue;
+      const t = c.getAttribute('t'), raw = kids(c, 'v')[0]?.textContent ?? '', f = kids(c, 'f')[0]?.textContent || '';
+      let v = raw;
+      if (t === 's') v = shared[Number(raw)] ?? '';
+      else if (t === 'inlineStr') v = all(c, 't').map(x => x.textContent).join('');
+      else if (t === 'b') v = raw === '1' ? 'TRUE' : 'FALSE';
+      if (!rows.has(at.r)) rows.set(at.r, new Map());
+      rows.get(at.r).set(at.c, { v, f });
+      maxR = Math.max(maxR, at.r); maxC = Math.max(maxC, at.c);
+    }
+    const g = { rows, maxR, maxC, get: (r, col) => rows.get(r)?.get(col) };
+    cache.set(name, g);
+    return g;
+  }
+  return { files, sheets, grid };
+}
+
+// ── .xls (BIFF8 in a compound file), Excel 2003 XML and HTML tables ─────────────────────────────
+// They are read into sheets { name, rows: Map row → Map col → value, maxR, maxC, merges } and then written
+// as a plain .xlsx (values only), which the rest of the tool reads like any other workbook.
+class ReadError extends Error { constructor(code) { super(code); this.code = code; } }
+
+/** 'biff' | 'xml2003' | 'html' for the formats that need converting; null for .xlsx and anything else. */
+function sniff(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(buf.byteLength, 1024));
+  if (b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0) return 'biff';
+  if (b[0] === 0x50 && b[1] === 0x4B) return null;
+  const head = utf8.decode(b).replace(/^﻿/, '').trimStart().slice(0, 600).toLowerCase();
+  if (!head.startsWith('<')) return null;
+  return head.includes('urn:schemas-microsoft-com:office:spreadsheet') ? 'xml2003' : /<(html|table|meta|!doctype)/.test(head) ? 'html' : null;
+}
+
+async function convertLegacy(buf) {
+  const kind = sniff(buf);
+  let sheets;
+  if (kind === 'biff') sheets = readBiff(readCompoundFile(buf));
+  else if (kind === 'xml2003') sheets = readXml2003(decodeText(buf));
+  else if (kind === 'html') sheets = readHtmlTables(decodeText(buf));
+  else throw new ReadError('unreadable');
+  if (!sheets.length) throw new ReadError('unreadable');
+  return { files: sheetsToXlsx(sheets), sheets: sheets.map(s => s.name), kind };
+}
+
+/** The Workbook stream of a compound file (CFB). */
+function readCompoundFile(buf) {
+  const dv = new DataView(buf), bytes = new Uint8Array(buf);
+  const secSize = 1 << dv.getUint16(30, true), miniSize = 1 << dv.getUint16(32, true);
+  if (secSize !== 512 && secSize !== 4096) throw new ReadError('unreadable');
+  const fatSectors = dv.getUint32(44, true), dirStart = dv.getUint32(48, true), miniCutoff = dv.getUint32(56, true);
+  const miniFatStart = dv.getUint32(60, true), miniFatCount = dv.getUint32(64, true);
+  let difat = dv.getUint32(68, true);
+  const offset = s => (s + 1) * secSize, END = 0xFFFFFFFE, FREE = 0xFFFFFFFF;
+  const fatList = [];
+  for (let i = 0; i < 109 && fatList.length < fatSectors; i++) fatList.push(dv.getUint32(76 + i * 4, true));
+  for (let n = 0; difat !== END && difat !== FREE && fatList.length < fatSectors && n < 1e5; n++) {
+    const per = secSize / 4 - 1;
+    for (let i = 0; i < per && fatList.length < fatSectors; i++) fatList.push(dv.getUint32(offset(difat) + i * 4, true));
+    difat = dv.getUint32(offset(difat) + per * 4, true);
+  }
+  const fat = [];
+  for (const s of fatList) for (let i = 0; i < secSize / 4; i++) fat.push(offset(s) + i * 4 + 4 <= buf.byteLength ? dv.getUint32(offset(s) + i * 4, true) : FREE);
+  const chain = (start, table) => {
+    const out = [], seen = new Set();
+    for (let s = start; s !== END && s !== FREE && s < table.length && !seen.has(s); s = table[s]) seen.add(s), out.push(s);
+    return out;
+  };
+  const stream = (start, size) => {
+    const out = new Uint8Array(size ?? chain(start, fat).length * secSize); let at = 0;
+    for (const s of chain(start, fat)) {
+      const n = Math.min(secSize, out.length - at);
+      if (n <= 0) break;
+      out.set(bytes.subarray(offset(s), offset(s) + n), at); at += n;
+    }
+    return out;
+  };
+  const dir = stream(dirStart), ddv = new DataView(dir.buffer), entries = [];
+  for (let p = 0; p + 128 <= dir.length; p += 128) {
+    const len = ddv.getUint16(p + 64, true); let name = '';
+    for (let i = 0; i < Math.max(0, len / 2 - 1); i++) name += String.fromCharCode(ddv.getUint16(p + i * 2, true));
+    entries.push({ name, type: dir[p + 66], start: ddv.getUint32(p + 116, true), size: ddv.getUint32(p + 120, true) });
+  }
+  const root = entries.find(e => e.type === 5);
+  if (entries.filter(e => e.type === 2).map(e => e.name).includes('EncryptedPackage')) throw new ReadError('encrypted');
+  const wb = entries.find(e => e.type === 2 && e.name === 'Workbook');
+  if (!wb) throw new ReadError(entries.some(e => e.type === 2 && e.name === 'Book') ? 'biff5' : 'unreadable');
+  if (wb.size >= miniCutoff || !root) return stream(wb.start, wb.size);
+  const mini = stream(root.start, root.size), mf = miniFatCount ? stream(miniFatStart) : new Uint8Array(0);
+  const mfv = new DataView(mf.buffer), miniFat = [];
+  for (let p = 0; p + 4 <= mf.length; p += 4) miniFat.push(mfv.getUint32(p, true));
+  const out = new Uint8Array(wb.size); let at = 0;
+  for (const s of chain(wb.start, miniFat)) {
+    const n = Math.min(miniSize, out.length - at);
+    if (n <= 0) break;
+    out.set(mini.subarray(s * miniSize, s * miniSize + n), at); at += n;
+  }
+  return out;
+}
+
+/** Worksheets of a BIFF8 Workbook stream: cell values (text, numbers, booleans, formula results) and merges. */
+function readBiff(data) {
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength), recs = [];
+  for (let p = 0; p + 4 <= data.length;) {
+    const type = dv.getUint16(p, true), len = dv.getUint16(p + 2, true);
+    recs.push({ type, pos: p, data: data.subarray(p + 4, p + 4 + len) }); p += 4 + len;
+  }
+  const byPos = new Map(recs.map((r, i) => [r.pos, i]));
+  const u16 = (d, p) => d[p] | d[p + 1] << 8, u32 = (d, p) => (d[p] | d[p + 1] << 8 | d[p + 2] << 16) + d[p + 3] * 16777216;
+  const f64 = (d, p) => new DataView(d.buffer, d.byteOffset + p, 8).getFloat64(0, true);
+  const latin = (d, p, n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(d[p + i]); return s; };
+  const wide = (d, p, n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(u16(d, p + i * 2)); return s; };
+  // a record and its CONTINUE records read as one stream; strings may switch between 8- and 16-bit at a boundary
+  function reader(i) {
+    const parts = [recs[i].data];
+    for (let k = i + 1; k < recs.length && recs[k].type === 0x3C; k++) parts.push(recs[k].data);
+    let part = 0, at = 0;
+    const left = () => parts[part].length - at, next = () => part < parts.length - 1 ? (part++, at = 0, true) : false;
+    const byte = () => { while (left() <= 0) if (!next()) throw new ReadError('unreadable'); return parts[part][at++]; };
+    const word = () => byte() | byte() << 8, dword = () => word() + word() * 65536;
+    const skip = n => { while (n > 0) { if (left() <= 0 && !next()) return; const k = Math.min(n, left()); at += k; n -= k; } };
+    function chars(n, flags) {
+      let s = '', w = flags & 1;
+      while (s.length < n) {
+        if (left() <= 0) { if (!next()) break; w = parts[part][at++] & 1; continue; }
+        if (w) {
+          if (left() < 2) { at = parts[part].length; continue; }
+          s += String.fromCharCode(parts[part][at] | parts[part][at + 1] << 8); at += 2;
+        } else s += String.fromCharCode(parts[part][at++]);
+      }
+      return s;
+    }
+    function xlString(lenBytes) {
+      const n = lenBytes === 1 ? byte() : word(), flags = byte();
+      const runs = flags & 8 ? word() : 0, ext = flags & 4 ? dword() : 0, s = chars(n, flags);
+      skip(runs * 4 + ext);
+      return s;
+    }
+    return { byte, word, dword, xlString };
+  }
+  const bound = [], sst = []; let date1904 = false;
+  for (let i = 0; i < recs.length; i++) {
+    const { type, data: d } = recs[i];
+    if (type === 0x2F) throw new ReadError('encrypted'); // FILEPASS
+    if (type === 0x22) date1904 = u16(d, 0) === 1;
+    if (type === 0x85) { // BOUNDSHEET
+      const n = d[6], name = d[7] & 1 ? wide(d, 8, n) : latin(d, 8, n);
+      bound.push({ name, pos: u32(d, 0), kind: d[5], hidden: d[4] !== 0 });
+    }
+    if (type === 0xFC) { // SST
+      const r = reader(i); r.dword(); const n = r.dword();
+      try { for (let k = 0; k < n; k++) sst.push(r.xlString(2)); } catch {}
+    }
+    if (type === 0x0A) break; // EOF of the globals
+  }
+  if (!recs.length || recs[0].type !== 0x809) throw new ReadError([0x09, 0x209, 0x409].includes(recs[0]?.type) ? 'biff5' : 'unreadable');
+  if (u16(recs[0].data, 0) < 0x600) throw new ReadError('biff5');
+  const rk = x => {
+    let v;
+    if (x & 2) v = (x | 0) >> 2;
+    else { const t = new DataView(new ArrayBuffer(8)); t.setUint32(4, x & 0xFFFFFFFC, true); t.setUint32(0, 0, true); v = t.getFloat64(0, true); }
+    return x & 1 ? v / 100 : v;
+  };
+  const num = x => Number.isFinite(x) ? x : '';
+  const sheets = [];
+  for (const b of bound) {
+    if (b.kind !== 0) continue; // worksheets only
+    const rows = new Map(), merges = []; let maxR = 0, maxC = 0, pending = null;
+    const put = (r, c, v) => {
+      if (v === '' || v === undefined || v === null) return;
+      if (!rows.has(r + 1)) rows.set(r + 1, new Map());
+      rows.get(r + 1).set(c + 1, v); maxR = Math.max(maxR, r + 1); maxC = Math.max(maxC, c + 1);
+    };
+    let i = byPos.get(b.pos);
+    if (i === undefined) continue;
+    for (i++; i < recs.length; i++) {
+      const { type, data: d } = recs[i];
+      if (type === 0x0A) break;
+      switch (type) {
+        case 0xFD: put(u16(d, 0), u16(d, 2), sst[u32(d, 6)] ?? ''); break; // LABELSST
+        case 0x204: case 0xD6: { const r = reader(i), row = r.word(), col = r.word(); r.word(); put(row, col, r.xlString(2)); break; } // LABEL, RSTRING
+        case 0x203: put(u16(d, 0), u16(d, 2), num(f64(d, 6))); break; // NUMBER
+        case 0x27E: put(u16(d, 0), u16(d, 2), num(rk(u32(d, 6)))); break; // RK
+        case 0xBD: { const row = u16(d, 0); let col = u16(d, 2); for (let p = 4; p + 6 <= d.length - 2; p += 6) put(row, col++, num(rk(u32(d, p + 2)))); break; } // MULRK
+        case 0x205: put(u16(d, 0), u16(d, 2), d[7] ? '' : d[6] ? 'TRUE' : 'FALSE'); break; // BOOLERR
+        case 0x06: { // FORMULA: its cached result
+          const row = u16(d, 0), col = u16(d, 2);
+          if (d[12] === 0xFF && d[13] === 0xFF) { const k = d[6]; if (k === 0) pending = [row, col]; else if (k === 1) put(row, col, d[8] ? 'TRUE' : 'FALSE'); }
+          else put(row, col, num(f64(d, 6)));
+          break;
+        }
+        case 0x207: if (pending) { put(pending[0], pending[1], reader(i).xlString(2)); pending = null; } break; // STRING after FORMULA
+        case 0xE5: { const n = u16(d, 0); for (let k = 0; k < n; k++) { const p = 2 + k * 8; merges.push([u16(d, p) + 1, u16(d, p + 4) + 1, u16(d, p + 2) + 1, u16(d, p + 6) + 1]); } break; } // MERGEDCELLS
+        default:
+      }
+    }
+    sheets.push({ name: b.name, rows, maxR, maxC, merges, date1904 });
+  }
+  return sheets;
+}
+
+function decodeText(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  const s = utf8.decode(b);
+  const cs = /charset=["']?([\w-]+)/i.exec(s.slice(0, 2000))?.[1] || /encoding=["']([\w-]+)/i.exec(s.slice(0, 200))?.[1];
+  if (cs && !/utf-?8/i.test(cs)) try { return new TextDecoder(cs.toLowerCase()).decode(b); } catch {}
+  return s;
+}
+const htmlValue = t => {
+  const s = String(t ?? '').replace(/ /g, ' ').trim();
+  return /^-?\d+(\.\d+)?$/.test(s) && !/^0\d/.test(s) && s.length < 16 ? Number(s) : s;
+};
+function readHtmlTables(text) {
+  const doc = new DOMParser().parseFromString(text, 'text/html'), out = [];
+  [...doc.querySelectorAll('table')].filter(t => !t.parentElement.closest('table')).forEach((table, ti) => {
+    const rows = new Map(), taken = new Set(), merges = []; let maxR = 0, maxC = 0;
+    [...table.rows].forEach((tr, ri) => {
+      const r = ri + 1; let c = 1;
+      for (const td of tr.cells) {
+        while (taken.has(`${r}:${c}`)) c++;
+        const cs = Math.max(1, Number(td.colSpan) || 1), rs = Math.max(1, Number(td.rowSpan) || 1), v = htmlValue(td.innerText ?? td.textContent);
+        if (v !== '') { if (!rows.has(r)) rows.set(r, new Map()); rows.get(r).set(c, v); }
+        for (let a = 0; a < rs; a++) for (let b = 0; b < cs; b++) taken.add(`${r + a}:${c + b}`);
+        if (cs > 1 || rs > 1) merges.push([r, c, r + rs - 1, c + cs - 1]);
+        maxR = Math.max(maxR, r + rs - 1); maxC = Math.max(maxC, c + cs - 1); c += cs;
+      }
+    });
+    out.push({ name: ti ? `Sheet${ti + 1}` : 'Sheet1', rows, maxR, maxC, merges });
+  });
+  return out;
+}
+function readXml2003(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new ReadError('unreadable');
+  const NS = 'urn:schemas-microsoft-com:office:spreadsheet', ss = (el, n) => el.getAttributeNS(NS, n) ?? el.getAttribute(`ss:${n}`), out = [];
+  for (const ws of doc.getElementsByTagNameNS('*', 'Worksheet')) {
+    const rows = new Map(), merges = []; let maxR = 0, maxC = 0, r = 0;
+    const table = ws.getElementsByTagNameNS('*', 'Table')[0];
+    for (const row of table ? [...table.children].filter(e => e.localName === 'Row') : []) {
+      r = Number(ss(row, 'Index')) || r + 1;
+      let c = 0;
+      for (const cell of [...row.children].filter(e => e.localName === 'Cell')) {
+        c = Number(ss(cell, 'Index')) || c + 1;
+        const data = [...cell.children].find(e => e.localName === 'Data'), across = Number(ss(cell, 'MergeAcross')) || 0, down = Number(ss(cell, 'MergeDown')) || 0;
+        if (data) {
+          const type = ss(data, 'Type'), v = type === 'Number' ? Number(data.textContent) : type === 'Boolean' ? (data.textContent === '1' ? 'TRUE' : 'FALSE') : data.textContent;
+          if (v !== '' && !(typeof v === 'number' && !Number.isFinite(v))) { if (!rows.has(r)) rows.set(r, new Map()); rows.get(r).set(c, v); }
+        }
+        if (across || down) merges.push([r, c, r + down, c + across]);
+        maxR = Math.max(maxR, r + down); maxC = Math.max(maxC, c + across); c += across;
+      }
+    }
+    out.push({ name: ss(ws, 'Name') || `Sheet${out.length + 1}`, rows, maxR, maxC, merges });
+  }
+  return out;
+}
+
+const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+function sheetName(name, used) {
+  let n = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
+  for (let k = 2; used.has(n.toLowerCase()); k++) n = `${n.slice(0, 28)}_${k}`;
+  used.add(n.toLowerCase());
+  return n;
+}
+/** Sheets read from .xls/.xml/.html as the files of a values-only .xlsx (same parts the original wrote). */
+function sheetsToXlsx(sheets) {
+  const files = new Map(), used = new Set(), names = sheets.map(s => sheetName(s.name, used)), put = (n, s) => files.set(n, enc.encode(s));
+  const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  sheets.forEach((s, i) => {
+    const rows = [...s.rows.keys()].sort((a, b) => a - b).map(r => `<row r="${r}">${[...s.rows.get(r).entries()].sort((a, b) => a[0] - b[0])
+      .map(([c, v]) => typeof v === 'number' ? `<c r="${colName(c)}${r}"><v>${v}</v></c>` : `<c r="${colName(c)}${r}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`).join('')}</row>`).join('');
+    const merges = s.merges?.length ? `<mergeCells count="${s.merges.length}">${s.merges.map(([r1, c1, r2, c2]) => `<mergeCell ref="${colName(c1)}${r1}:${colName(c2)}${r2}"/>`).join('')}</mergeCells>` : '';
+    put(`xl/worksheets/sheet${i + 1}.xml`, `${XML}<worksheet xmlns="${NS_MAIN}"><sheetData>${rows}</sheetData>${merges}</worksheet>`);
+  });
+  put('[Content_Types].xml', `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  put('_rels/.rels', `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  put('xl/workbook.xml', `${XML}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${names.map((n, i) => `<sheet name="${xmlEsc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`);
+  put('xl/_rels/workbook.xml.rels', `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((n, i) => `<Relationship Id="rId${i + 1}" Type="${NS_REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${names.length + 1}" Type="${NS_REL}/styles" Target="styles.xml"/></Relationships>`);
+  put('xl/styles.xml', `${XML}<styleSheet xmlns="${NS_MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  return files;
+}
+
+/** Any supported file as a workbook; { book, converted } or throws ReadError / Error. */
+async function readWorkbook(buf) {
+  let converted = null;
+  if (sniff(buf)) {
+    try { converted = await convertLegacy(buf); }
+    catch (e) { throw e instanceof ReadError ? e : new ReadError('unreadable'); } // any failure here is an unreadable .xls
+  }
+  const book = await openXlsx(converted ? converted.files : await unzip(buf));
+  return { book, converted };
+}
+
+// ── finding the BOM: sheet, header row, columns ─────────────────────────────────────────────────
+const FIELDS = ['ItemNumber', 'Quantity', 'Part_Number', 'Part Reference', 'Part_Type', 'Value', 'Maker', 'Maker_Part_Number', 'Temperature_Characteristics', 'Package', 'Rate_Voltage', 'Inductor_Value_Unit_Uh', 'Tolerance', 'Power_Raing_Unit_W', 'Maximum_Rate_Current'];
+const rule = (type, spec_fields, more = {}) => ({ type, spec_fields, separator: '/', skip_empty: true, vendor_field: 'Maker', ...more });
+const DEFAULTS = {
+  rules: [
+    { prefix: '02', ...rule('ASIC', ['Maker_Part_Number', 'Package'], { use_field_as_type: 'Part_Type' }) },
+    { prefix: '18', ...rule('Inductor', ['Value', 'Tolerance', 'Maximum_Rate_Current', 'Maker_Part_Number']) },
+    { prefix: '20', ...rule('Connector', ['Maker_Part_Number', 'Package'], { use_field_as_type: 'Part_Type' }) },
+    { prefix: '28', ...rule('Capacitor', ['Value', 'Temperature_Characteristics', 'Package', 'Rate_Voltage', 'Maker_Part_Number']) },
+    { prefix: '33', ...rule('Resistor', ['Value', 'Package', 'Tolerance', 'Power_Raing_Unit_W', 'Maker_Part_Number']) },
+    { prefix: '34', ...rule('Precision Resistor', ['Value', 'Package', 'Tolerance', 'Power_Raing_Unit_W', 'Maker_Part_Number']) },
+    { prefix: '38', ...rule('Bead', ['Value', 'Package', 'Rate_Voltage']) },
+    { prefix: '40', ...rule('Diode', ['Value', 'Package', 'Rate_Voltage'], { use_field_as_type: 'Part_Type' }) },
+  ],
+  fallback: rule('Other', ['Package', 'Value']),
+  noPart: rule('Unclassified', ['Maker_Part_Number']),
+  transforms: [{ field: 'Power_Raing_Unit_W', suffix: 'W' }],
+  mpnColor: 'C00000',
+  typeFallback: false,
+  headerRow: 6,
+  sheetCandidates: ['Sheet1', '工作表1'],
+  keyCandidates: ['AUO_Part_Number', 'Part_Number'],
+  aliases: {
+    'Quantity': ['Qty', 'QTY', 'Q ty', '數量', '用量', 'Usage'],
+    'Maker': ['Manufacturer', 'Mfr', 'Mfg', 'Vendor', '廠商', '製造商'],
+    'Maker_Part_Number': ['MPN', 'Mfr Part Number', 'Manufacturer Part Number', 'Mfr PN', 'Mfr P/N', 'Vendor Part Number', '廠商料號', '原廠料號'],
+    'Part_Number': ['PN', 'P/N', 'Part No', 'Part Number', 'Item Number', '料號'],
+    'Part Reference': ['Reference', 'References', 'Designator', 'Designators', 'RefDes', 'Ref', 'Location', '位置', '零件位置'],
+    'Part_Type': ['Type', 'Category', 'Component Type', '類別', '零件類型'],
+    'Value': ['Val', '值'],
+    'Package': ['Footprint', 'Case', '封裝'],
+    'Tolerance': ['Tol', '誤差', '公差'],
+    'Rate_Voltage': ['Rated Voltage', 'Voltage Rating', 'Voltage', '耐壓', '額定電壓'],
+    'Power_Raing_Unit_W': ['Power_Rating_Unit_W', 'Power Rating', 'Power Rating (W)', 'Wattage', '功率'],
+    'Temperature_Characteristics': ['Temp Characteristics', 'Temperature Characteristic', 'Dielectric', '溫度特性'],
+    'Maximum_Rate_Current': ['Maximum_Rated_Current', 'Rated Current', 'Max Current', '額定電流'],
+    'Inductor_Value_Unit_Uh': ['Inductance', 'Inductance (uH)', '電感值'],
+  },
+};
+const clone = x => JSON.parse(JSON.stringify(x));
+const findName = (list, name) => list.find(x => String(x).trim().toLowerCase() === String(name).trim().toLowerCase());
+
+/** The RSI_BOM sheet's layout: where it starts and its columns (the RSI format). */
+const LAYOUT = {
+  sheet: 'RSI_BOM', startCol: 3, infoRow: 5, headerRow: 8, numericQty: true,
+  cols: [
+    { key: 'fn', header: 'Function', width: 15.7 },
+    { key: 'type', header: 'Component_Type', width: 21.9, bold: true },
+    { key: 'spec', header: 'Specifications', width: 53.6 },
+    { key: 'vendor', header: 'vendor', width: 14.9 },
+    { key: 'pn', header: 'part_number', width: 23.6 },
+    { key: 'qty', header: '# of parts', width: 17.9 },
+  ],
+};
+
+const normName = x => String(x ?? '').toLowerCase().replace(/[^0-9a-z一-鿿]/g, '');
+/** Column name (normalised) → field, from the rules' aliases. */
+function aliasTable(cfg) {
+  const aliases = cfg && cfg.aliases && typeof cfg.aliases === 'object' ? cfg.aliases : DEFAULTS.aliases, out = {};
+  for (const field of Object.keys(aliases)) {
+    out[normName(field)] = field;
+    for (const a of Array.isArray(aliases[field]) ? aliases[field] : []) { const n = normName(a); if (n && !out[n]) out[n] = field; }
+  }
+  out[normName('Quantity')] ||= 'Quantity';
+  return out;
+}
+/** Renames header cells to their field when an alias matches; returns [[column name, field]…] for the note. */
+function mapHeaders(headers, cfg) {
+  const table = aliasTable(cfg), mapped = [];
+  for (const [col, name] of headers) {
+    const field = table[normName(name)];
+    if (!field || field === name || [...headers.values()].includes(field)) continue;
+    headers.set(col, field); mapped.push([name, field]);
+  }
+  return mapped;
+}
+/** The sheet and header row that look most like a BOM (a row with Quantity and other known columns). */
+async function detect(book, cfg) {
+  const table = aliasTable(cfg), known = row => {
+    const s = new Set();
+    for (const c of row ? row.values() : []) { const f = table[normName(c.v)]; if (f) s.add(f); }
+    return s;
+  };
+  const named = book.sheets.filter(s => (cfg.sheetCandidates || []).includes(s.name));
+  let pool = named.length ? named : book.sheets.filter(s => s.name !== LAYOUT.sheet && s.name !== activeFormat().sheet);
+  if (!pool.length) pool = book.sheets;
+  let best = null;
+  for (const sheet of pool) {
+    let g;
+    try { g = await book.grid(sheet.name); } catch { continue; }
+    let row = 0, score = 0, firstQty = 0, alt = 0, altScore = 0;
+    for (let r = 1; r <= Math.min(30, g.maxR); r++) {
+      const s = known(g.rows.get(r));
+      if (s.has('Quantity')) { firstQty ||= r; if (s.size > score && s.size >= 2) { score = s.size; row = r; } }
+      else if (s.size > altScore && s.size >= 3) { altScore = s.size; alt = r; }
+    }
+    row ||= firstQty;
+    if (!row && alt) { row = alt; score = altScore - 0.5; }
+    if (!best || score > best.score || (!best.row && row)) best = { sheet, row, score };
+    if (named.length) break;
+  }
+  return { sheet: best ? best.sheet : book.sheets[0], row: (best && best.row) || cfg.headerRow, auto: !!(best && best.row) };
+}
+/** The BOM rows under the header row: { headers, rows, empty, mapped, qtyMissing, noQty }. */
+async function readTable(book, sheetName_, headerRow, cfg) {
+  const g = await book.grid(sheetName_), headers = new Map();
+  for (const [col, cell] of g.rows.get(headerRow) || new Map()) {
+    const v = String(cell.v ?? '').trim();
+    if (v && ![...headers.values()].includes(v)) headers.set(col, v);
+  }
+  const mapped = mapHeaders(headers, cfg), rows = [];
+  for (let r = headerRow + 1; r <= g.maxR; r++) {
+    const cells = g.rows.get(r);
+    if (!cells) continue;
+    const row = { __row: r };
+    for (const [col, name] of headers) { const c = cells.get(col); row[name] = c ? c.v : ''; } // the cached value: QUIRK RB0
+    rows.push(row);
+  }
+  const names = [...headers.values()];
+  const empty = ![...g.rows.values()].some(cells => [...cells.values()].some(c => String(c.v ?? '').trim() !== '' || c.f));
+  return {
+    headers: [...headers.entries()].sort((a, b) => a[0] - b[0]).map(([col, name]) => ({ col, name })),
+    rows, empty, mapped,
+    qtyMissing: rows.length > 0 && !names.includes('Quantity'),
+    noQty: names.includes('Quantity') ? rows.filter(x => !text(x.Quantity) && Object.keys(x).some(k => k !== '__row' && text(x[k]) !== '')).map(x => x.__row) : [],
+  };
+}
+/** A cell's value, computing a formula without a cached result (CONCATENATE/CONCAT, &, cell references). */
+async function cellValue(book, sheet, r, c, depth = 0) {
+  const cell = (await book.grid(sheet)).get(r, c);
+  if (!cell) return '';
+  return cell.v !== '' || !cell.f || depth > 8 ? cell.v : formula(book, sheet, cell.f, depth + 1);
+}
+async function formula(book, sheet, src, depth) {
+  const s = src.replace(/^=/, '').trim(); let i = 0;
+  const peek = () => s[i], ws = () => { while (s[i] === ' ') i++; };
+  async function term() {
+    ws();
+    if (peek() === '"') {
+      let out = '';
+      for (i++; i < s.length;) {
+        if (s[i] === '"') { if (s[i + 1] === '"') { out += '"'; i += 2; continue; } i++; break; }
+        out += s[i++];
+      }
+      return out;
+    }
+    const m = /^(?:'((?:[^']|'')+)'|([^\s!(),&"]+))!(\$?[A-Z]+\$?\d+)|^(\$?[A-Z]+\$?\d+)\b|^(CONCATENATE|CONCAT)\s*\(/i.exec(s.slice(i));
+    if (!m) throw new Error('formula');
+    i += m[0].length;
+    if (m[5]) {
+      let out = '';
+      ws(); if (peek() === ')') { i++; return out; }
+      for (;;) {
+        out += await expr(); ws();
+        if (peek() === ',') { i++; continue; }
+        if (peek() === ')') { i++; break; }
+        throw new Error('formula');
+      }
+      return out;
+    }
+    const other = m[1] ? m[1].replace(/''/g, "'") : m[2] || sheet, at = cellRef(m[3] || m[4]);
+    return String(await cellValue(book, other, at.r, at.c, depth));
+  }
+  async function expr() { let v = await term(); for (ws(); peek() === '&'; ws()) { i++; v += await term(); } return v; }
+  try { return await expr(); } catch { return ''; }
+}
+
+// ── conversion ──────────────────────────────────────────────────────────────────────────────────
+/** A cell as text: numbers as JS prints them, "1.0" → "1". */
+function text(v) {
+  if (v == null) return '';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  const s = String(v).trim();
+  return /^-?\d+\.0+$/.test(s) ? s.replace(/\.0+$/, '') : s;
+}
+function withUnit(cfg, field, v) {
+  if (!v) return v;
+  for (const t of cfg.transforms) if (t.field === field && t.suffix && !v.toUpperCase().endsWith(t.suffix.toUpperCase())) v += t.suffix;
+  return v;
+}
+/** The rule whose prefix starts the part number; longer prefixes first, case ignored. */
+function matchRule(cfg, pn) {
+  const p = pn.trim().toUpperCase();
+  for (const r of [...cfg.rules].filter(r => r.prefix).sort((a, b) => b.prefix.length - a.prefix.length)) if (p.startsWith(r.prefix.trim().toUpperCase())) return r;
+  return null;
+}
+/** A cell as it goes into Specifications: a unified spelling (RBB, `replacements`), then the unit rules. */
+function shownValue(cfg, field, raw) {
+  const rep = raw && cfg.replacements?.find(x => x.field === field && x.from === raw);
+  return withUnit(cfg, field, rep ? rep.to : raw);
+}
+/** Specifications as segments [{ text, mpn }], separators included. */
+function segments(cfg, r, row) {
+  const sep = r.separator ?? '/', parts = [];
+  for (const f of r.spec_fields) { const v = shownValue(cfg, f, text(row[f])); if (r.skip_empty === false || v) parts.push([f, v]); }
+  const out = [];
+  parts.forEach(([f, v], i) => { if (i > 0) out.push({ text: sep, mpn: false }); out.push({ text: v, mpn: f === 'Maker_Part_Number' }); });
+  return out;
+}
+/** BOM rows → RSI rows (rows without a quantity are left out). */
+function convert(cfg, rows, keyField) {
+  const out = [];
+  rows.forEach((row, n) => {
+    const pn = text(row[keyField]), qty = text(row.Quantity);
+    if (!qty) return;
+    let r, prefix, type;
+    if (!pn) { r = cfg.noPart; prefix = ''; type = text(row.Part_Type) || r.type; }
+    else {
+      const m = matchRule(cfg, pn);
+      r = m || cfg.fallback; prefix = m ? m.prefix : '';
+      type = r.use_field_as_type ? text(row[r.use_field_as_type]) || (cfg.typeFallback || !(r.use_field_as_type in row) ? r.type : '') : r.type;
+    }
+    const segs = segments(cfg, r, row);
+    out.push({ src: row.__row ?? n, type, segs, spec: segs.map(s => s.text).join(''), pn, qty, vendor: text(row[r.vendor_field || 'Maker']), prefix, ruleType: r.type, fn: '' });
+  });
+  return out;
+}
+
+// ── rules: each person's own, kept in this browser (localStorage) ──────────────────────────────────
+const STORE_KEY = 'archflow-rsi-demo-v1';
+const TYPE_SUGGESTIONS = ['IC', 'ASIC', 'MCU', 'PMIC', 'LDO', 'DC/DC', 'MOSFET', 'Transistor', 'Diode', 'TVS', 'LED', 'Capacitor', 'Resistor', 'Precision Resistor', 'Inductor', 'Bead', 'Crystal', 'Oscillator', 'Connector', 'Fuse', 'Switch', 'Thermistor', 'Test Point', 'PCB', 'Other'];
+const fixKeyCase = list => list.map(k => String(k).toLowerCase() === 'auo_part_number' ? 'AUO_Part_Number' : k);
+/** Rules saved in this browser, with two fixes for rules saved by earlier versions. */
+function loadCfg() {
+  try {
+    const t = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (t?.rules) {
+      if (Array.isArray(t.keyCandidates)) t.keyCandidates = fixKeyCase(t.keyCandidates);
+      const con = t.rules.find(r => r.prefix === '20');
+      if (con && con.type === 'Connector' && JSON.stringify(con.spec_fields) === '["Value","Package"]') con.spec_fields = ['Maker_Part_Number', 'Package'];
+      return { ...clone(DEFAULTS), ...t };
+    }
+  } catch {}
+  return clone(DEFAULTS);
+}
+function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.cfg)); } catch {} }
+
+/* RBA1: what the rules file says about itself (name, version, notes, the date the rules last changed). It is kept next
+ * to the rules (INFO_KEY) and written to the rules file beside `config`: earlier versions read only `config`, so files
+ * stay interchangeable both ways. */
+const INFO_KEY = 'archflow-rsi-info-v1';
+const META_LIMITS = { name: 80, version: 20, date: 10, notes: 2000 };
+const emptyMeta = () => ({ name: '', version: '', date: '', notes: '' });
+const cleanMeta = m => ({ ...emptyMeta(), ...(m && typeof m === 'object' ? Object.fromEntries(Object.entries(META_LIMITS).filter(([k]) => m[k] != null).map(([k, n]) => [k, String(m[k]).slice(0, n)])) : {}) });
+const today = () => stamp().slice(0, 10);
+function loadInfo() {
+  try { const t = JSON.parse(localStorage.getItem(INFO_KEY)); if (t && typeof t === 'object') return { meta: cleanMeta(t.meta), samples: cleanSamples(t.samples) }; } catch {}
+  return { meta: emptyMeta(), samples: [] };
+}
+function saveInfo() { try { localStorage.setItem(INFO_KEY, JSON.stringify(S.info)); } catch {} }
+function setMeta(patch) { Object.assign(S.info.meta, patch, { date: today() }); saveInfo(); renderRules(); }
+/** The rules file's name for a download: its name and version, or BOM_rules.json as before. */
+const rulesFileName = m => m.name.trim() ? `${`${m.name.trim()}${m.version.trim() ? ` v${m.version.trim()}` : ''}`.replace(/[\\/:*?"<>|\u0000-\u001F]+/g, '_')}.json` : 'BOM_rules.json';
+
+/** A rules file (exported by this page or the original, or a bare config) → normalized rules, their details and rule
+ * tests (`samples` is null when the file has none: earlier files). */
+function readRulesFile(content) {
+  const data = JSON.parse(content), c = data?.config || data;
+  if (!c || !Array.isArray(c.rules)) throw new Error('rules');
+  if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
+  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null), samples: data.config && Array.isArray(data.samples) ? cleanSamples(data.samples) : null };
+}
+
+/* RBA3: rule tests. A sample is a BOM row kept with the result it had: its part number, its cells, the part-number
+ * column and the expected Component_Type / Specifications / vendor. When the rules change, the panel shows at once
+ * which samples now convert differently (no BOM has to be open). Samples are kept with the rules file's details and
+ * exported with it. */
+const SAMPLE_MAX = 200;
+const cleanSamples = list => Array.isArray(list) ? list.filter(x => x && typeof x.pn === 'string' && x.pn && typeof x.key === 'string' && x.row && typeof x.row === 'object' && x.want && typeof x.want === 'object')
+  .slice(0, SAMPLE_MAX).map(x => ({ pn: x.pn, key: x.key, row: Object.fromEntries(Object.entries(x.row).map(([k, v]) => [k, text(v)])), want: { type: String(x.want.type ?? ''), spec: String(x.want.spec ?? ''), vendor: String(x.want.vendor ?? '') }, ...(x.file ? { file: String(x.file) } : {}) })) : [];
+const resultOf = x => ({ type: x.type, spec: x.spec, vendor: x.vendor });
+function runSample(cfg, smp) {
+  const row = { ...smp.row };
+  if (!text(row.Quantity)) row.Quantity = '1';
+  const [x] = convert(cfg, [row], smp.key);
+  return x ? resultOf(x) : { type: '', spec: '', vendor: '' };
+}
+const sampleChecks = cfg => S.info.samples.map(smp => { const got = runSample(cfg, smp); return { smp, got, ok: same(got, smp.want) }; });
+const isSample = pn => S.info.samples.some(x => x.pn === pn);
+const RESULT_LABELS = { type: 'Component_Type', spec: 'Specifications', vendor: 'vendor' };
+/** Adds a result row as a rule test, or takes it out again. */
+function toggleSample(x) {
+  const i = S.info.samples.findIndex(q => q.pn === x.pn);
+  if (i >= 0) { S.info.samples.splice(i, 1); say(T(`已從規則測試移除 ${x.pn}。`, `Removed ${x.pn} from the rule tests.`)); }
+  else {
+    const src = S.table?.rows.find(r => r.__row === x.src);
+    if (!src || !x.pn) return;
+    if (S.info.samples.length >= SAMPLE_MAX) { say(T(`規則範例最多 ${SAMPLE_MAX} 個。`, `Up to ${SAMPLE_MAX} rule tests.`)); return; }
+    const row = Object.fromEntries(Object.entries(src).filter(([k]) => k !== '__row').map(([k, v]) => [k, text(v)]));
+    S.info.samples.push({ pn: x.pn, key: S.keyField, row, want: resultOf(x), file: S.fileName });
+    say(T(`已把 ${x.pn} 加為規則範例：改規則時會檢查它的結果。`, `${x.pn} is now a rule test: its result is checked when the rules change.`));
+  }
+  saveInfo(); renderRules();
+}
+function acceptSamples(pn) { for (const c of sampleChecks(S.cfg)) if (!pn || c.smp.pn === pn) c.smp.want = c.got; saveInfo(); renderRules(); }
+function removeSample(pn) { S.info.samples = S.info.samples.filter(x => x.pn !== pn); saveInfo(); renderRules(); }
+
+/* RBA2: a shared base rules file under each person's own rules. Loading a newer base updates every rule the person has
+ * not changed and keeps the ones they have (a three-way merge against the previous base, or the defaults); the panel
+ * shows how their rules differ from the base, and any difference can be put back to the base. */
+const BASE_KEY = 'archflow-rsi-base-v1';
+function loadBase() {
+  try {
+    const t = JSON.parse(localStorage.getItem(BASE_KEY));
+    if (t?.config && Array.isArray(t.config.rules)) return { config: { ...clone(DEFAULTS), ...t.config }, meta: cleanMeta(t.meta), file: String(t.file || '') };
+  } catch {}
+  return null;
+}
+function saveBase() { try { S.base ? localStorage.setItem(BASE_KEY, JSON.stringify(S.base)) : localStorage.removeItem(BASE_KEY); } catch {} }
+/** JSON with sorted object keys, so the same rule saved by different versions compares equal. */
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v);
+const same = (a, b) => canon(a) === canon(b);
+/** A key per rule: its prefix, with #2, #3… for a prefix that appears again. */
+const ruleKeys = list => { const seen = new Map(); return list.map(r => { const n = (seen.get(r.prefix) || 0) + 1; seen.set(r.prefix, n); return n > 1 ? `${r.prefix}#${n}` : r.prefix; }); };
+const ruleMap = list => { const k = ruleKeys(list); return new Map(list.map((r, i) => [k[i], r])); };
+const SETTING_KEYS = ['fallback', 'noPart', 'transforms', 'mpnColor', 'typeFallback', 'headerRow', 'sheetCandidates', 'keyCandidates', 'aliases', 'replacements'];
+const settingLabel = k => ({
+  fallback: T('其他（沒有符合的料號）', 'Other (no prefix matches)'), noPart: T('沒有料號的列', 'Rows without a part number'),
+  transforms: T('自動補單位', 'Units added'), mpnColor: T('MPN 顏色', 'MPN colour'), typeFallback: T('「類型取自」空白時用規則的類型', 'Rule type when “Type from” is empty'),
+  headerRow: T('預設標題列', 'Default header row'), sheetCandidates: T('預設工作表', 'Default sheets'), keyCandidates: T('料號欄位名稱', 'Part-number column names'), aliases: T('欄位別名', 'Column aliases'),
+  replacements: T('統一寫法', 'Unified spellings'),
+})[k];
+const PROPS = ['type', 'spec_fields', 'separator', 'vendor_field', 'use_field_as_type', 'skip_empty'];
+const propLabel = k => ({ type: T('類型', 'Type'), spec_fields: 'Specifications', separator: T('分隔', 'Separator'), vendor_field: 'vendor', use_field_as_type: T('類型取自', 'Type from'), skip_empty: T('略過空白欄位', 'Skip empty fields') })[k];
+function showValue(v, key) {
+  if (v === undefined || v === null || v === '') return '—';
+  if (typeof v === 'boolean') return v ? T('是', 'yes') : T('否', 'no');
+  if (key === 'spec_fields') return v.map(fieldLabel).join(' / ');
+  if (key === 'transforms') return v.map(t => `${t.field} + ${t.suffix}`).join('、') || '—';
+  if (key === 'replacements') return v.map(t => `${t.field}「${t.from}」→「${t.to}」`).join('、') || '—';
+  if (Array.isArray(v)) return v.join('、');
+  if (typeof v === 'object') { const s = JSON.stringify(v); return s.length > 60 ? `${s.slice(0, 57)}…` : s; }
+  return key === 'separator' ? `“${v}”` : String(v);
+}
+/** What differs between two rules (or the other/no-part rules): "類型：Bead → Ferrite Bead；…". */
+const ruleChanges = (base, mine) => PROPS.filter(k => !same(base[k], mine[k])).map(k => `${propLabel(k)}：${showValue(base[k], k)} → ${showValue(mine[k], k)}`).join('；');
+/** How `mine` differs from `base`: [{ kind: 'rule' | 'setting', key, change: 'added' | 'changed' | 'removed', label, desc, base, mine }]. */
+function diffRules(base, mine) {
+  const out = [], B = ruleMap(base.rules), M = ruleMap(mine.rules);
+  const label = r => `${r.prefix || T('（空白開頭）', '(blank prefix)')} → ${r.type || '—'}`;
+  for (const [key, r] of M) {
+    const b = B.get(key);
+    if (!b) out.push({ kind: 'rule', key, change: 'added', label: label(r), desc: T('你新增的規則，基準沒有', 'Your rule; the base has none'), base: undefined, mine: r });
+    else if (!same(b, r)) out.push({ kind: 'rule', key, change: 'changed', label: label(r), desc: ruleChanges(b, r) || T('格式不同', 'Format differs'), base: b, mine: r });
+  }
+  for (const [key, b] of B) if (!M.has(key)) out.push({ kind: 'rule', key, change: 'removed', label: label(b), desc: T('基準有這條規則，你刪掉了', 'In the base; you deleted it'), base: b, mine: undefined });
+  for (const key of SETTING_KEYS) {
+    if (same(base[key], mine[key])) continue;
+    const desc = key === 'fallback' || key === 'noPart' ? ruleChanges(base[key], mine[key]) : `${showValue(base[key], key)} → ${showValue(mine[key], key)}`;
+    out.push({ kind: 'setting', key, change: 'changed', label: settingLabel(key), desc, base: base[key], mine: mine[key] });
+  }
+  return out;
+}
+/** A newer base `next` over the previous base `prev` (or the defaults) and the person's rules `mine`. */
+function mergeBase(prev, next, mine) {
+  // nothing in mine → follow the base unless they deleted it; unchanged from prev → the new base; changed → keep theirs
+  const pick = (p, n, m) => m === undefined ? (p === undefined ? n : undefined) : p !== undefined && same(m, p) ? n : m;
+  const P = ruleMap(prev.rules), N = ruleMap(next.rules), M = ruleMap(mine.rules), rules = [];
+  for (const [key, m] of M) if (!N.has(key)) { const v = pick(P.get(key), undefined, m); if (v) rules.push(v); }
+  for (const [key, n] of N) { const v = pick(P.get(key), n, M.get(key)); if (v) rules.push(v); }
+  const out = { ...clone(mine), rules: clone(rules) };
+  for (const key of SETTING_KEYS) { const v = pick(prev[key], next[key], mine[key]); if (v === undefined) delete out[key]; else out[key] = clone(v); }
+  return out;
+}
+const baseName = (meta, file) => meta.name ? `「${meta.name}${meta.version ? ` v${meta.version}` : ''}」` : file ? `「${file}」` : T('基準規則檔', 'the base rules');
+async function loadBaseFile(file) {
+  let next;
+  try { next = readRulesFile(await file.text()); } catch { say(T('無法讀取規則檔。', 'Could not read that rules file.')); return; }
+  const merged = mergeBase(S.base?.config ?? clone(DEFAULTS), next.config, S.cfg), updated = diffRules(S.cfg, merged).length;
+  S.base = { config: next.config, meta: next.meta, file: file.name }; saveBase();
+  if (updated) { S.cfg = merged; saveCfg(); S.info.meta.date = today(); }
+  const fresh = (next.samples || []).filter(x => !isSample(x.pn)).slice(0, Math.max(0, SAMPLE_MAX - S.info.samples.length));
+  S.info.samples.push(...fresh); saveInfo();
+  const kept = diffRules(next.config, S.cfg).length;
+  renderRules(); if (S.book && updated) reread();
+  const name = baseName(next.meta, file.name);
+  say(T(`已載入基準${name}：更新你的規則 ${updated} 處${kept ? `，保留你改過的 ${kept} 處` : ''}${fresh.length ? `，加入 ${fresh.length} 個規則範例` : ''}。`, `Loaded the base ${name.slice(1, -1)}: ${updated} update${updated === 1 ? '' : 's'}${kept ? `, ${kept} of your changes kept` : ''}${fresh.length ? `, ${fresh.length} rule test${fresh.length === 1 ? '' : 's'} added` : ''}.`));
+}
+function removeBase() {
+  const name = baseName(S.base.meta, S.base.file);
+  S.base = null; S.baseOpen = false; saveBase(); renderRules();
+  say(T(`已移除基準${name}，你的規則不變。`, `Removed the base ${name.slice(1, -1)}; your rules are unchanged.`));
+}
+/** Puts one difference back to the base. */
+function revertToBase(x) {
+  const base = S.base.config;
+  setCfg(c => {
+    if (x.kind === 'setting') { c[x.key] = clone(base[x.key]); return; }
+    const keys = ruleKeys(c.rules), i = keys.indexOf(x.key);
+    if (x.change === 'added') c.rules.splice(i, 1);
+    else if (x.change === 'changed') c.rules[i] = clone(x.base);
+    else { // removed: back after the base rule before it
+      const bk = ruleKeys(base.rules), j = bk.indexOf(x.key);
+      let at = 0;
+      for (let q = j - 1; q >= 0; q--) { const m = keys.indexOf(bk[q]); if (m >= 0) { at = m + 1; break; } }
+      c.rules.splice(at, 0, clone(x.base));
+    }
+  });
+}
+function revertAllToBase() {
+  S.focus = null;
+  setCfg(c => { for (const k of Object.keys(c)) delete c[k]; Object.assign(c, clone(S.base.config)); });
+  say(T('已全部改回基準。', 'Everything is back to the base.'));
+}
+
+/** Changes the rules: saves them, redraws the rules panel (unless `panel: false`) and converts again. */
+function setCfg(change, { panel = true } = {}) {
+  const c = clone(S.cfg); change(c); S.cfg = c; saveCfg();
+  S.info.meta.date = today(); saveInfo();
+  if (panel) renderRules();
+  if (S.book) reread();
+}
+const fieldLabel = f => f === 'Maker_Part_Number' ? 'MPN' : f.replace(/_/g, ' ').replace(/ Characteristics| Unit W| Unit Uh/, '');
+const typeList = (id = 'rsi-types') => h('datalist', { id }, [...new Set([...S.cfg.rules.map(r => r.type), S.cfg.fallback.type, S.cfg.noPart.type, ...TYPE_SUGGESTIONS].filter(Boolean))].map(t => h('option', { value: t })));
+
+/** Redraws a part of the screen and puts the keyboard focus (and caret) back on the same control (data-k). */
+function keepFocus(draw, scope = root) {
+  const a = document.activeElement, key = a?.dataset?.k;
+  let sel = null;
+  try { if (key && typeof a.selectionStart === 'number') sel = [a.selectionStart, a.selectionEnd]; } catch {}
+  draw();
+  if (!key) return;
+  const el = scope.querySelector(`[data-k="${CSS.escape(key)}"]`);
+  if (!el || el === a) return;
+  el.focus();
+  if (sel) try { el.setSelectionRange(...sel); } catch {}
+}
+
+function toggleRules(open = !S.rulesOpen) { S.rulesOpen = open; renderRules(); }
+function renderRules() {
+  const app = root.querySelector('.app');
+  if (!app) return;
+  app.classList.toggle('with-rules', S.rulesOpen);
+  const btn = root.querySelector('.bar [data-act=rules]');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(S.rulesOpen));
+    const bad = sampleChecks(S.cfg).filter(c => !c.ok).length;
+    btn.querySelector('.tbadge')?.remove();
+    if (bad) btn.append(h('span', { class: 'tbadge', title: T(`${bad} 個規則範例的結果變了`, `${bad} rule test result${bad === 1 ? '' : 's'} changed`) }, String(bad)));
+  }
+  const old = app.querySelector('aside.rules');
+  if (!S.rulesOpen) { old?.remove(); return; }
+  const scroll = old?.querySelector('.rules-list')?.scrollTop ?? 0;
+  keepFocus(() => {
+    const aside = rulesPanel();
+    old ? old.replaceWith(aside) : app.querySelector('main').after(aside);
+    aside.querySelector('.rules-list').scrollTop = scroll;
+  });
+  if (S.scrollTo) { root.querySelector('.rules .rrow.open')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); S.scrollTo = null; }
+}
+function setFocusRow(key) { S.focus = key; S.scrollTo = key; }
+
+function addRule(prefix = '', from = null) {
+  setFocusRow(`p:${prefix}`); S.find = '';
+  setCfg(c => { c.rules.unshift({ prefix, type: '', spec_fields: from ? [...from.spec_fields] : ['Value', 'Package', 'Maker_Part_Number'], separator: '/', skip_empty: true, vendor_field: 'Maker' }); });
+  requestAnimationFrame(() => root.querySelector(`.rrow[data-prefix="${CSS.escape(prefix)}"] .typ`)?.focus());
+}
+function exportRules() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta, ...(S.info.samples.length ? { samples: S.info.samples } : {}) }, null, 2)], { type: 'application/json' }));
+  a.download = rulesFileName(S.info.meta); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+async function importRules(file) {
+  try {
+    const { config, meta, samples } = readRulesFile(await file.text()), n = config.rules.length;
+    S.cfg = config; saveCfg();
+    S.info.meta = meta; if (samples) S.info.samples = samples; // a file without rule tests keeps yours: they show what changed
+    saveInfo();
+    renderRules(); if (S.book) reread();
+    const named = meta.name ? baseName(meta) : '';
+    say(named ? T(`已匯入${named}：${n} 條規則。`, `Imported ${named.slice(1, -1)}: ${n} rules.`) : T(`已匯入 ${n} 條規則。`, `Imported ${n} rules.`));
+  } catch {
+    let kind = null;
+    try { kind = JSON.parse(await file.text())?.kind; } catch {}
+    say(kind === 'output-format' ? T('這是輸出格式檔，請在「管理格式」匯入。', 'This is an output format file: import it under Formats.') : T('無法讀取規則檔。', 'Could not read that rules file.'));
+  }
+}
+
+/** The Specifications fields of a rule, in order, with buttons to move and remove them and a menu to add one. */
+function fieldChips(value, fields, onChange) {
+  const move = (i, d) => { const l = [...value], j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; onChange(l); };
+  const rest = fields.filter(f => !value.includes(f));
+  return h('div', { class: 'chips' },
+    value.map((f, i) => h('span', { class: `chip-f${f === 'Maker_Part_Number' ? ' mpn' : ''}`, title: f },
+      h('button', { type: 'button', class: 'mv', 'aria-label': T('往前', 'Earlier'), disabled: i === 0, onClick: () => move(i, -1) }, icon('left')),
+      h('span', { class: 'nm' }, f),
+      h('button', { type: 'button', class: 'mv', 'aria-label': T('往後', 'Later'), disabled: i === value.length - 1, onClick: () => move(i, 1) }, icon('right')),
+      h('button', { type: 'button', class: 'rm', 'aria-label': T(`移除 ${f}`, `Remove ${f}`), onClick: () => onChange(value.filter(x => x !== f)) }, icon('x')))),
+    rest.length ? h('select', { class: 'add-f', 'aria-label': T('加入欄位', 'Add a field'), onChange: e => { if (e.target.value) onChange([...value, e.target.value]); } },
+      h('option', { value: '' }, T('＋ 欄位', '+ Field')), rest.map(f => h('option', { value: f }, f))) : null);
+}
+
+/** One rule in the panel: prefix → type, the count in this file, and (opened) how Specifications is built. */
+function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields, count, preview, others, diff }) {
+  const set = patch => onChange({ ...r, ...patch }), k = name => `${name}:${id}`;
+  const fixed = kind === 'fallback' ? T('其他', 'Other') : kind === 'nopart' ? T('無料號', 'No P/N') : null;
+  return h('div', { class: `rrow${open ? ' open' : ''}`, 'data-prefix': kind === 'prefix' ? r.prefix : kind, 'data-k-row': id },
+    h('div', { class: 'rrow-line' },
+      kind === 'prefix' ? h('input', { class: 'pfx', 'data-k': k('pfx'), value: r.prefix, maxLength: 12, placeholder: '28', 'aria-label': T('料號開頭', 'Prefix'), title: T('料號開頭', 'Prefix'), onInput: e => set({ prefix: e.target.value.trim() }) })
+        : h('span', { class: 'pfx fixed', title: kind === 'fallback' ? T('沒有符合任何開頭的料號', 'Part numbers no prefix matches') : T('沒有料號的列', 'Rows without a part number') }, fixed),
+      h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'),
+      h('input', { class: 'typ', 'data-k': k('typ'), list: 'rsi-types', value: r.type, 'aria-label': 'Component_Type', placeholder: T('類型，例如 Capacitor', 'Type, e.g. Capacitor'), onInput: e => set({ type: e.target.value }) }),
+      diff ? h('span', { class: `dtag ${diff.change}`, title: diff.desc }, diff.change === 'added' ? T('新增', 'New') : T('已改', 'Changed')) : null,
+      h('span', { class: `cnt${count ? ' on' : ''}`, title: T('目前檔案中符合的列數', 'Rows in the current file') }, count ?? ''),
+      h('button', { type: 'button', class: 'ib exp', 'data-k': k('exp'), 'aria-expanded': String(open), 'aria-label': open ? T('收合', 'Collapse') : T('編輯格式', 'Edit format'), onClick: onToggle }, icon('down'))),
+    open ? h('div', { class: 'rrow-edit' },
+      h('span', { class: 'lbl' }, T('Specifications 依序組合', 'Specifications, in order')),
+      fieldChips(r.spec_fields, fields, v => set({ spec_fields: v })),
+      h('div', { class: 'rule-opts' },
+        h('label', null, h('span', null, T('分隔', 'Separator')), h('input', { class: 'sep-in', 'data-k': k('sep'), value: r.separator, maxLength: 4, onInput: e => set({ separator: e.target.value }) })),
+        h('label', null, h('span', null, 'vendor'), (() => { const s = h('select', { 'data-k': k('vendor'), onChange: e => set({ vendor_field: e.target.value }) }, fields.map(f => h('option', null, f))); s.value = r.vendor_field || 'Maker'; return s; })()),
+        kind === 'prefix' ? h('label', null, h('span', null, T('類型取自', 'Type from')), (() => {
+          const s = h('select', { 'data-k': k('from'), onChange: e => set({ use_field_as_type: e.target.value || undefined }) }, h('option', { value: '' }, T('上方固定類型', 'The type above')), fields.map(f => h('option', { value: f }, f)));
+          s.value = r.use_field_as_type || ''; return s;
+        })()) : null,
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-k': k('skip'), checked: r.skip_empty !== false, onChange: e => set({ skip_empty: e.target.checked }) }), T('略過空白欄位', 'Skip empty fields'))),
+      h('div', { class: 'rrow-foot' },
+        others.length ? h('select', { class: 'copy-from', 'aria-label': T('套用其他規則的格式', 'Copy another rule’s format'), onChange: e => { const o = others[Number(e.target.value)]; if (o) set({ spec_fields: [...o.spec_fields], separator: o.separator, skip_empty: o.skip_empty }); } },
+          h('option', { value: '' }, T('套用其他規則的格式…', 'Copy the format of…')), others.map((o, i) => h('option', { value: String(i) }, o.prefix ? `${o.prefix} · ${o.type}` : o.type))) : null,
+        h('span', { class: 'spacer' }),
+        diff?.change === 'changed' ? h('button', { type: 'button', class: 'btn ghost-l', title: diff.desc, onClick: () => revertToBase(diff) }, icon('reset'), T('改回基準', 'Use the base')) : null,
+        onRemove ? h('button', { type: 'button', class: 'btn ghost-l danger-t', onClick: onRemove }, icon('trash'), T('刪除規則', 'Delete rule')) : null),
+      preview ? h('p', { class: 'rule-prev', title: T('第一筆符合的資料', 'First matching row') }, preview) : null)
+      : h('button', { type: 'button', class: 'rrow-sum', 'data-k': k('sum'), onClick: onToggle, title: T('點一下編輯 Specifications 組合', 'Click to edit how Specifications is built') },
+        r.spec_fields.map((f, i) => h('span', { class: f === 'Maker_Part_Number' ? 'mpn' : '' }, i ? h('i', null, r.separator) : null, fieldLabel(f))),
+        r.use_field_as_type ? h('em', null, T(`類型取自 ${r.use_field_as_type}`, `type from ${r.use_field_as_type}`)) : null));
+}
+
+/** The line under the search box: do the rule tests still give their results? */
+function testBar(checks) {
+  if (!checks.length) return h('div', { class: 'rtest none' });
+  const bad = checks.filter(c => !c.ok).length;
+  return h('div', { class: `rtest ${bad ? 'bad' : 'ok'}` }, icon(bad ? 'alert' : 'ok'),
+    h('span', null, bad ? T(`規則測試：${bad} 個範例的結果變了`, `Rule tests: ${bad} result${bad === 1 ? '' : 's'} changed`) : T(`規則測試：${checks.length} 個範例都符合`, `Rule tests: all ${checks.length} pass`)),
+    h('button', { type: 'button', class: 'link', onClick: () => root.querySelector('.rules .tests')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, T('查看', 'Show')));
+}
+/** The rule tests: each sample with its expected result, or what changed, and a menu to add a row of the open BOM. */
+function testsBox(checks) {
+  const rows = S.table ? rowsNow().filter(x => x.pn && !isSample(x.pn)) : [], bad = checks.filter(c => !c.ok).length;
+  return h('div', { class: 'tests' },
+    checks.length ? h('ul', { class: 'tlist' }, checks.map(({ smp, got, ok }) => h('li', { class: ok ? 'ok' : 'bad', 'data-pn': smp.pn },
+      icon(ok ? 'ok' : 'alert'),
+      h('span', { class: 'tbody' }, h('b', null, smp.pn),
+        ok ? h('span', null, `${smp.want.type || '—'} · ${smp.want.spec || '—'}`)
+          : Object.keys(RESULT_LABELS).filter(k => got[k] !== smp.want[k]).map(k => h('span', { class: 'tchg' }, `${RESULT_LABELS[k]}：${smp.want[k] || '—'} → ${got[k] || '—'}`))),
+      ok ? null : h('button', { type: 'button', class: 'link', title: T('把現在的結果當成預期結果', 'Make the new result the expected one'), onClick: () => acceptSamples(smp.pn) }, T('接受', 'Accept')),
+      h('button', { type: 'button', class: 'ib', 'aria-label': T(`移除範例 ${smp.pn}`, `Remove test ${smp.pn}`), onClick: () => removeSample(smp.pn) }, icon('x')))))
+      : h('p', { class: 'muted small' }, T('還沒有範例。在結果表點類型、選「加為規則範例」，或從下面加入；之後改規則時，上方會立即顯示哪些範例的結果變了。', 'No tests yet. Click a type in the results and choose “Add as a rule test”, or add one below; when the rules change, the line at the top shows which results changed.')),
+    h('div', { class: 'tests-acts' },
+      bad > 1 ? h('button', { type: 'button', class: 'link', onClick: () => acceptSamples() }, T(`全部接受新結果（${bad}）`, `Accept all (${bad})`)) : null,
+      rows.length ? h('select', { class: 'add-sample', 'aria-label': T('從目前的 BOM 加入範例', 'Add a row of this BOM as a test'), onChange: e => { const x = rows.find(r => String(r.src) === e.target.value); if (x) toggleSample(x); } },
+        h('option', { value: '' }, T('＋ 從目前的 BOM 加入範例…', '+ Add a row of this BOM…')), rows.map(x => h('option', { value: String(x.src) }, `${x.pn} · ${x.type || '—'}`))) : null));
+}
+
+/** The rules file's name, version, date and notes: one line, opened to edit. */
+function infoBox() {
+  const m = S.info.meta, open = S.infoOpen;
+  const field = (key, label, input) => h('label', { class: `ri-${key}` }, h('span', null, label), input);
+  return h('div', { class: `rinfo${open ? ' open' : ''}` },
+    h('div', { class: 'rinfo-line' },
+      icon('file'),
+      h('span', { class: 'rinfo-sum' },
+        h('strong', null, m.name || T('未命名的規則', 'Untitled rules')),
+        m.version ? h('span', { class: 'ver' }, `v${m.version}`) : null,
+        h('span', { class: 'muted' }, m.date ? T(`修改於 ${m.date}`, `changed ${m.date}`) : JSON.stringify(S.cfg) === JSON.stringify(DEFAULTS) ? T('內建預設', 'built-in defaults') : T('沒有修改日期', 'no date'))),
+      h('button', { type: 'button', class: 'ib exp', 'data-k': 'info', 'aria-expanded': String(!!open), 'aria-label': T('規則檔資訊', 'Rules file details'), title: T('名稱、版本與說明', 'Name, version and notes'), onClick: () => { S.infoOpen = !open; renderRules(); } }, icon('down'))),
+    open ? h('div', { class: 'rinfo-edit' },
+      field('name', T('名稱', 'Name'), h('input', { 'data-k': 'meta:name', value: m.name, maxLength: META_LIMITS.name, placeholder: T('例如 RSI 轉換規則', 'e.g. RSI conversion rules'), onInput: e => setMeta({ name: e.target.value }) })),
+      field('version', T('版本', 'Version'), h('input', { 'data-k': 'meta:version', value: m.version, maxLength: META_LIMITS.version, placeholder: '1.0', onInput: e => setMeta({ version: e.target.value }) })),
+      field('notes', T('說明', 'Notes'), h('textarea', { 'data-k': 'meta:notes', value: m.notes, rows: 3, maxLength: META_LIMITS.notes, placeholder: T('這份規則的用途、這一版改了什麼…', 'What these rules are for, what this version changed…'), onInput: e => setMeta({ notes: e.target.value }) })),
+      h('p', { class: 'muted small' }, T('會寫進匯出的規則檔；修改日期在改規則或這裡的資訊時自動更新。', 'Saved in the exported rules file; the date updates when the rules or these details change.'))) : null);
+}
+
+/** The base rules file: its name and how these rules differ from it, with a list to put differences back. */
+function baseBox(diffs) {
+  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) loadBaseFile(f); e.target.value = ''; } });
+  if (!S.base) return h('div', { class: 'rbase none' }, icon('layers'), h('span', { class: 'muted' }, T('沒有基準規則檔', 'No base rules file')),
+    h('button', { type: 'button', class: 'link', title: T('團隊共用的規則檔：你沒改過的規則會跟著它更新，改過的保留', 'A shared rules file: rules you have not changed follow it, yours are kept'), onClick: () => input.click() }, T('載入基準…', 'Load a base…')), input);
+  const m = S.base.meta, open = S.baseOpen, n = diffs.length;
+  return h('div', { class: `rbase${open ? ' open' : ''}` },
+    h('div', { class: 'rbase-line' },
+      icon('layers'),
+      h('span', { class: 'rbase-sum' }, h('span', { class: 'muted' }, T('基準', 'Base')), h('strong', null, m.name || S.base.file || T('未命名', 'Untitled')),
+        m.version ? h('span', { class: 'ver' }, `v${m.version}`) : null, m.date ? h('span', { class: 'muted' }, m.date) : null),
+      h('button', { type: 'button', class: `dcount${n ? ' on' : ''}`, 'data-k': 'base', 'aria-expanded': String(!!open), onClick: () => { S.baseOpen = !open; renderRules(); } },
+        n ? T(`與基準不同 ${n} 處`, `${n} difference${n === 1 ? '' : 's'}`) : T('與基準相同', 'Same as the base'), icon('down'))),
+    open ? h('div', { class: 'rbase-edit' },
+      m.notes ? h('p', { class: 'rbase-notes' }, m.notes) : null,
+      n ? h('ul', { class: 'dlist' }, diffs.map(x => h('li', { 'data-key': `${x.kind}:${x.key}` },
+        h('span', { class: `dk ${x.change}` }, x.change === 'added' ? T('新增', 'New') : x.change === 'removed' ? T('已刪', 'Deleted') : T('已改', 'Changed')),
+        h('span', { class: 'dbody' }, h('b', null, x.label), h('span', null, x.desc)),
+        h('button', { type: 'button', class: 'link', onClick: () => revertToBase(x) }, T('改回基準', 'Use the base')))))
+        : h('p', { class: 'muted small' }, T('你的規則和基準完全相同。', 'Your rules are the same as the base.')),
+      h('div', { class: 'rbase-acts' },
+        n ? h('button', { type: 'button', class: 'btn ghost-l', onClick: revertAllToBase }, icon('reset'), T('全部改回基準', 'All to the base')) : null,
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'btn ghost-l', title: T('載入新版的基準規則檔', 'Load a newer base rules file'), onClick: () => input.click() }, icon('upload'), T('更新基準…', 'Update…')),
+        h('button', { type: 'button', class: 'btn ghost-l danger-t', onClick: removeBase }, icon('trash'), T('移除基準', 'Remove')))) : null,
+    input);
+}
+
+function rulesPanel() {
+  const cfg = S.cfg, fields = [...new Set([...FIELDS, ...(S.table?.headers.map(x => x.name) || [])])], st = stats(rowsNow());
+  const toggle = key => { S.focus = S.focus === key ? null : key; S.scrollTo = S.focus; renderRules(); };
+  const q = S.find.toLowerCase();
+  const shown = cfg.rules.map((r, i) => ({ r, i })).filter(({ r }) => !q || r.prefix.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
+  const importInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) importRules(f); e.target.value = ''; } });
+  const checks = sampleChecks(cfg), diffs = S.base ? diffRules(S.base.config, cfg) : [], keys = ruleKeys(cfg.rules), diffOf = (kind, key) => diffs.find(x => x.kind === kind && x.key === key);
+  return h('aside', { class: 'rules', 'aria-label': T('轉換規則', 'Conversion rules') },
+    typeList(),
+    h('div', { class: 'rules-head' }, h('strong', null, T('轉換規則', 'Conversion rules')), h('span', { class: 'muted' }, T('料號開頭 → 類型；較長的開頭優先', 'Prefix → type; longer prefixes win')),
+      h('button', { type: 'button', class: 'ib', 'aria-label': T('關閉', 'Close'), onClick: () => toggleRules(false) }, icon('x'))),
+    h('div', { class: 'rules-tools' },
+      h('input', { class: 'find', 'data-k': 'find', placeholder: T('找開頭或類型…', 'Find a prefix or type…'), value: S.find, onInput: e => { S.find = e.target.value; renderRules(); } }),
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => addRule() }, icon('plus'), T('新增規則', 'Add rule'))),
+    testBar(checks),
+    h('div', { class: 'rules-list' },
+      infoBox(),
+      baseBox(diffs),
+      st.unmatched.size ? h('div', { class: 'suggest' },
+        h('span', null, icon('sparkles'), T('這份檔案有尚未分類的料號開頭：', 'Prefixes in this file without a rule:')),
+        h('div', { class: 'suggest-chips' }, [...st.unmatched.entries()].map(([p, n]) => h('button', { type: 'button', class: 'sg', onClick: () => addRule(p), title: T(`為 ${p} 開頭建立規則`, `Create a rule for ${p}`) },
+          h('b', null, p), T(` · ${n} 列`, ` · ${n}`), icon('plus'))))) : null,
+      shown.map(({ r, i }) => ruleRow({
+        rule: r, kind: 'prefix', id: `i:${i}`, fields, open: S.focus === `p:${r.prefix}` || S.focus === `i:${i}`, onToggle: () => toggle(`i:${i}`),
+        count: st.byPrefix.get(r.prefix) || 0, preview: st.preview.get(r.prefix), others: cfg.rules.filter((_, j) => j !== i), diff: diffOf('rule', keys[i]),
+        onChange: nr => { if (S.focus === `p:${r.prefix}`) S.focus = `i:${i}`; setCfg(c => { c.rules[i] = nr; }); },
+        onRemove: () => { S.focus = null; setCfg(c => { c.rules.splice(i, 1); }); },
+      })),
+      shown.length ? null : h('p', { class: 'muted small' }, T('沒有符合的規則。', 'No matching rules.')),
+      h('h4', null, T('其他情況', 'Everything else')),
+      ruleRow({ rule: cfg.fallback, kind: 'fallback', id: 'fallback', fields, open: S.focus === 'fallback', onToggle: () => toggle('fallback'), count: st.byPrefix.get('') || 0, preview: st.preview.get(''), others: cfg.rules, diff: diffOf('setting', 'fallback'), onChange: nr => setCfg(c => { c.fallback = nr; }) }),
+      ruleRow({ rule: cfg.noPart, kind: 'nopart', id: 'nopart', fields, open: S.focus === 'nopart', onToggle: () => toggle('nopart'), count: st.noPn, others: cfg.rules, diff: diffOf('setting', 'noPart'), onChange: nr => setCfg(c => { c.noPart = nr; }) }),
+      h('h4', null, T('格式', 'Format')),
+      h('div', { class: 'fmt' },
+        h('label', { class: 'row-l' }, h('span', null, T('Maker_Part_Number 顏色', 'Maker_Part_Number colour')),
+          h('input', { type: 'color', value: `#${cfg.mpnColor}`, onInput: e => { const v = e.target.value.slice(1).toUpperCase(); setCfg(c => { c.mpnColor = v; }, { panel: false }); e.target.nextElementSibling.textContent = `#${v}`; } }),
+          h('code', null, '#', cfg.mpnColor)),
+        cfg.transforms.map((t, i) => h('label', { class: 'row-l' }, h('span', null, T('自動補單位', 'Add unit')),
+          (() => { const s = h('select', { 'data-k': `tf:${i}`, onChange: e => setCfg(c => { c.transforms[i].field = e.target.value; }) }, fields.map(f => h('option', null, f))); s.value = t.field; return s; })(),
+          h('input', { class: 'sep-in', 'data-k': `ts:${i}`, value: t.suffix, 'aria-label': T('單位', 'Unit'), onInput: e => setCfg(c => { c.transforms[i].suffix = e.target.value; }) }),
+          h('button', { type: 'button', class: 'ib', 'aria-label': T('移除', 'Remove'), onClick: () => setCfg(c => { c.transforms.splice(i, 1); }) }, icon('x')))),
+        h('button', { type: 'button', class: 'link', onClick: () => setCfg(c => { c.transforms.push({ field: 'Rate_Voltage', suffix: 'V' }); }) }, T('＋ 自動補單位', '+ Add a unit rule')),
+        (cfg.replacements || []).map((x, i) => h('div', { class: 'row-l repl' }, h('span', null, i ? '' : T('統一寫法', 'Unified spellings')),
+          h('code', null, `${x.field}「${x.from}」→「${x.to}」`),
+          h('button', { type: 'button', class: 'ib', 'aria-label': T(`移除統一寫法 ${x.field} ${x.from}`, `Remove ${x.field} ${x.from}`), onClick: () => setCfg(c => { c.replacements.splice(i, 1); if (!c.replacements.length) delete c.replacements; }) }, icon('x')))),
+        h('label', { class: 'row-l chk' }, h('input', { type: 'checkbox', 'data-k': 'typeFallback', checked: !!cfg.typeFallback, onChange: e => setCfg(c => { c.typeFallback = e.target.checked; }) }),
+          T('「類型取自」的欄位空白時，改用規則的類型（原程式會留空）', 'When the "Type from" field is empty, use the rule\'s type (the script leaves it blank)'))),
+      h('h4', null, T('規則測試', 'Rule tests')),
+      testsBox(checks)),
+    h('div', { class: 'rules-foot' },
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: exportRules }, icon('download'), T('匯出規則', 'Export rules')),
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => importInput.click() }, icon('upload'), T('匯入', 'Import')),
+      h('span', { class: 'spacer' }),
+      S.base ? h('button', { type: 'button', class: 'btn ghost-l', title: T('改成和基準規則檔完全相同', 'Make your rules the same as the base'), onClick: revertAllToBase }, icon('reset'), T('恢復基準', 'Reset to base'))
+        : h('button', { type: 'button', class: 'btn ghost-l', onClick: () => { S.focus = null; S.cfg = clone(DEFAULTS); saveCfg(); S.info.meta = emptyMeta(); saveInfo(); renderRules(); if (S.book) reread(); say(T('規則已恢復預設。', 'Rules reset to the defaults.')); } }, icon('reset'), T('恢復預設', 'Reset')),
+      importInput));
+}
+
+/** The popover of a result row's type button: change the type of its group, or create a rule for its prefix. */
+let closePop = () => {};
+function openPop(x, btn) {
+  closePop();
+  const cfg = S.cfg, rect = btn.getBoundingClientRect(), r = x.pn ? matchRule(cfg, x.pn) : null;
+  const kind = x.pn ? (r ? 'prefix' : 'fallback') : 'nopart';
+  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 12 });
+  const typeIn = h('input', { list: 'rsi-types-pop', value: kind === 'nopart' ? cfg.noPart.type : kind === 'fallback' ? '' : r.type, placeholder: T('例如 Capacitor', 'e.g. Capacitor'), onInput: () => { ok.disabled = !typeIn.value.trim(); } });
+  const allIn = h('input', { type: 'checkbox' });
+  const apply = () => {
+    const type = typeIn.value.trim(), prefix = prefixIn.value;
+    if (!type) return;
+    setCfg(c => {
+      if (kind === 'nopart') c.noPart.type = type;
+      else if (kind === 'fallback') c.rules.unshift({ prefix: prefix.trim() || x.pn.slice(0, 2), type, spec_fields: [...c.fallback.spec_fields], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+      else { const rr = c.rules.find(q => q.prefix === r.prefix); rr.type = type; if (allIn.checked) delete rr.use_field_as_type; }
+    });
+    say(kind === 'fallback' ? T(`已為 ${prefix} 開頭建立「${type}」規則。`, `Created a “${type}” rule for ${prefix}.`) : T(`已改為「${type}」。`, `Changed to “${type}”.`));
+    closePop();
+  };
+  const ok = h('button', { type: 'button', class: 'btn primary', disabled: !typeIn.value.trim(), onClick: apply }, kind === 'fallback' ? T('建立規則', 'Create rule') : T('套用', 'Apply'));
+  const pop = h('div', {
+    class: 'typepop', role: 'dialog', 'aria-label': T('修改類型', 'Change type'), style: `top:${Math.min(rect.bottom + 6, innerHeight - 250)}px;left:${Math.max(8, Math.min(rect.left, innerWidth - 330))}px`,
+    onKeydown: e => {
+      if (e.key === 'Escape') { e.preventDefault(); closePop(); }
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); apply(); }
+    },
+  },
+  typeList('rsi-types-pop'),
+  h('p', { class: 'tp-head' }, kind === 'prefix' ? T(`料號 ${r.prefix} 開頭的這一類`, `Every part starting with ${r.prefix}`) : kind === 'fallback' ? T('這個料號還沒有規則', 'No rule matches this part number') : T('沒有料號的列', 'Rows without a part number')),
+  kind === 'fallback' ? h('label', { class: 'tp-row' }, h('span', null, T('料號開頭', 'Prefix')), prefixIn) : null,
+  h('label', { class: 'tp-row' }, h('span', null, 'Component_Type'), typeIn),
+  x.pn ? h('div', { class: 'tp-sample' }, h('button', { type: 'button', class: 'link', onClick: () => { closePop(); toggleSample(x); } }, isSample(x.pn) ? T('從規則測試移除這一列', 'Remove this row from the rule tests') : T('加為規則範例', 'Add as a rule test')),
+    h('span', { class: 'muted' }, T('改規則時檢查這一列的結果', 'checked when the rules change'))) : null,
+  kind === 'prefix' && r.use_field_as_type ? h('label', { class: 'tp-check' }, allIn, T(`這一類目前取自 ${r.use_field_as_type} 欄位；勾選後全部改用上面的類型`, `This group takes its type from ${r.use_field_as_type}; tick to use the type above for all`)) : null,
+  h('div', { class: 'tp-acts' },
+    h('button', { type: 'button', class: 'link', onClick: () => { const key = kind === 'prefix' ? `p:${r.prefix}` : kind; closePop(); setFocusRow(key); toggleRules(true); } }, T('編輯格式…', 'Edit format…')),
+    h('span', { class: 'spacer' }),
+    h('button', { type: 'button', class: 'btn ghost-l', onClick: () => closePop() }, T('取消', 'Cancel')),
+    ok));
+  const outside = e => { if (!e.target.closest?.('.typepop')) closePop(); };
+  closePop = () => { pop.remove(); document.removeEventListener('pointerdown', outside, true); closePop = () => {}; };
+  document.addEventListener('pointerdown', outside, true);
+  const toast = root.querySelector('.app > .toast');
+  toast ? toast.before(pop) : root.querySelector('.app').append(pop);
+  typeIn.focus(); typeIn.select();
+}
+
+// ── RBB: BOM checks ─────────────────────────────────────────────────────────────────────────────
+/* Rows with a part number that are converted are checked for: a quantity that differs from the number of reference
+ * designators, a part number with different results, a unit written several ways (or, in the rating columns, left
+ * out), and columns or cells the rules need that are missing or empty. Each finding names its rows; a click goes to
+ * the row in the result. Spellings can be unified: a rule (`replacements`) changes the value as it goes into
+ * Specifications, never the BOM. */
+/** The number of reference designators: "C1-C4" is four, "L1~L2" two, "R1, R2 R3" three. */
+function countRefs(v) {
+  const parts = String(v ?? '').replace(/\s*[-~～]\s*/g, '-').split(/[\s,;，、]+/).filter(Boolean);
+  let n = 0;
+  for (const p of parts) {
+    const m = /^([A-Za-z_]+)(\d+)-([A-Za-z_]+)?(\d+)$/.exec(p);
+    n += m && (!m[3] || m[3].toUpperCase() === m[1].toUpperCase()) && +m[4] >= +m[2] ? +m[4] - +m[2] + 1 : 1;
+  }
+  return n;
+}
+const UNIT_FIELDS = ['Value', 'Rate_Voltage', 'Tolerance', 'Power_Raing_Unit_W', 'Maximum_Rate_Current', 'Inductor_Value_Unit_Uh'];
+const NEEDS_UNIT = new Set(UNIT_FIELDS.slice(1)); // rating columns: a number there needs its unit (Value: "47" ohms is fine)
+const parseUnit = v => { const m = /^([+-]?\d+(?:\.\d+)?(?:\/\d+)?)(\s*)([A-Za-zµμΩ%]+)?$/.exec(v); return m ? { num: m[1], spell: m[3] ? m[2] + m[3] : '', key: m[3] ? m[3].toLowerCase().replace(/[µμ]/g, 'u') : '' } : null; };
+function bomChecks(items) {
+  const t = S.table, cfg = S.cfg;
+  if (!t) return [];
+  const names = new Set(t.headers.map(x => x.name)), rowOf = new Map(t.rows.map(r => [r.__row, r]));
+  const withPn = items.filter(x => x.pn), out = [];
+  const add = (kind, entry) => out.push({ kind, ...entry });
+  // quantity vs reference designators
+  if (names.has('Part Reference')) for (const x of withPn) {
+    const refs = text(rowOf.get(x.src)?.['Part Reference']), qty = Number(String(x.qty).replace(/,/g, ''));
+    if (!refs || !Number.isFinite(qty)) continue;
+    const n = countRefs(refs);
+    if (n !== qty) add('qty', { rows: [x.src], pn: x.pn, text: T(`數量 ${x.qty}，零件位置「${refs}」共 ${n} 個`, `Quantity ${x.qty}, but “${refs}” is ${n} part${n === 1 ? '' : 's'}`) });
+  }
+  // one part number, different results
+  const byPn = new Map();
+  for (const x of withPn) { const k = x.pn.trim().toUpperCase(); if (!byPn.has(k)) byPn.set(k, []); byPn.get(k).push(x); }
+  for (const list of byPn.values()) {
+    if (list.length < 2 || new Set(list.map(x => canon(resultOf(x)))).size < 2) continue;
+    add('dup', { rows: list.map(x => x.src), pn: list[0].pn, text: list.map(x => T(`列 ${x.src}：${x.type || '—'} · ${x.spec || '—'}`, `row ${x.src}: ${x.type || '—'} · ${x.spec || '—'}`)).join('\n') });
+  }
+  // units written several ways
+  for (const f of UNIT_FIELDS) {
+    if (!names.has(f)) continue;
+    const seen = [];
+    for (const x of withPn) { const raw = text(rowOf.get(x.src)?.[f]), shown = shownValue(cfg, f, raw), u = shown && parseUnit(shown); if (u) seen.push({ x, raw, shown, u }); }
+    const keys = [...new Set(seen.filter(v => v.u.key).map(v => v.u.key))];
+    for (const key of keys) {
+      const group = seen.filter(v => v.u.key === key || (!v.u.key && NEEDS_UNIT.has(f) && keys.length === 1));
+      const spells = new Map();
+      for (const v of group) { if (!spells.has(v.u.spell)) spells.set(v.u.spell, []); spells.get(v.u.spell).push(v); }
+      if (spells.size < 2) continue;
+      const best = [...spells.entries()].filter(([sp]) => sp).sort((a, b) => b[1].length - a[1].length)[0][0];
+      const label = sp => sp === '' ? T('沒有單位', 'no unit') : sp.startsWith(' ') ? T(`「${sp.trim()}」前有空格`, `“${sp.trim()}” after a space`) : `「${sp}」`;
+      const fixes = group.filter(v => v.u.spell !== best).map(v => ({ field: f, from: v.raw, to: v.u.num + best }));
+      add('unit', {
+        rows: group.map(v => v.x.src), field: f, unit: best.trim(), fixes,
+        text: `${f}：` + [...spells.entries()].map(([sp, vs]) => T(`${label(sp)}（列 ${vs.map(v => v.x.src).join('、')}）`, `${label(sp)} (row ${vs.map(v => v.x.src).join(', ')})`)).join(T('、', ', ')),
+      });
+    }
+  }
+  // columns the rules need, and empty cells
+  const missingCols = new Map();
+  for (const x of withPn) {
+    const r = matchRule(cfg, x.pn) || cfg.fallback, row = rowOf.get(x.src) || {}, empty = [];
+    for (const f of [...new Set([...r.spec_fields, r.vendor_field || 'Maker'])]) {
+      if (!names.has(f)) { if (!missingCols.has(f)) missingCols.set(f, new Set()); missingCols.get(f).add(`${r.prefix ? r.prefix + ' ' : ''}${r.type}`); }
+      else if (!text(row[f])) empty.push(f);
+    }
+    const said = empty.length ? [T(`${empty.join('、')} 空白`, `${empty.join(', ')} empty`)] : [];
+    if (r.use_field_as_type && names.has(r.use_field_as_type) && !x.type) said.push(T(`${r.use_field_as_type} 空白，Component_Type 會是空白`, `${r.use_field_as_type} is empty, so Component_Type is blank`));
+    if (said.length) add('empty', { rows: [x.src], pn: x.pn, text: said.join(T('；', '; ')) });
+  }
+  for (const [f, rules] of missingCols) add('column', { rows: [], field: f, text: T(`BOM 沒有 ${f} 欄；${[...rules].join('、')} 的規則會用到`, `The BOM has no ${f} column; used by ${[...rules].join(', ')}`) });
+  return out;
+}
+const CHECK_KINDS = () => [
+  ['qty', T('數量與零件位置數不符', 'Quantity and reference designators differ')],
+  ['dup', T('同料號不同規格', 'One part number, different results')],
+  ['unit', T('單位寫法不一', 'Units written differently')],
+  ['column', T('缺少欄位', 'Missing columns')],
+  ['empty', T('缺少資料', 'Empty cells')],
+];
+/** Unifies a unit: the other spellings become the most common one in Specifications. */
+function unifyUnit(issue) {
+  setCfg(c => {
+    const list = (c.replacements || []).filter(x => !issue.fixes.some(f => f.field === x.field && f.from === x.from));
+    c.replacements = [...list, ...issue.fixes];
+  });
+  say(T(`已統一 ${issue.field} 的寫法為「${issue.unit}」（只改 Specifications，不改原檔）。`, `${issue.field} now uses “${issue.unit}” (in Specifications only; the BOM is unchanged).`));
+}
+/** Shows row `src` in the result and highlights it. */
+function jumpTo(src) {
+  S.tab = 'result'; renderResults({ check: false });
+  const tr = [...root.querySelectorAll('.tbl tbody tr')].find(r => r.querySelector('td.c-src')?.textContent === String(src));
+  if (!tr) return;
+  tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash');
+  tr.querySelector('.type-btn')?.focus({ preventScroll: true });
+}
+function checksView(issues) {
+  if (!issues.length) return h('div', { class: 'checks-ok' }, icon('ok'), T('沒有發現問題：數量與零件位置相符、沒有同料號不同規格、單位寫法一致、規則用到的欄位都有資料。', 'No problems found: quantities match their designators, no part number has different results, units are written one way and every column the rules use has data.'));
+  return h('div', { class: 'checks' }, CHECK_KINDS().map(([kind, title]) => {
+    const list = issues.filter(x => x.kind === kind);
+    if (!list.length) return null;
+    return h('section', { class: `chk-group ${kind}`, 'data-kind': kind },
+      h('h3', null, title, h('span', { class: 'cnt' }, list.length)),
+      h('ul', null, list.map(x => h('li', null,
+        h('span', { class: 'chk-rows' }, x.rows.map(r => h('button', { type: 'button', class: 'rowchip', title: T('在轉換結果中顯示這一列', 'Show this row in the result'), onClick: () => jumpTo(r) }, T(`列 ${r}`, `Row ${r}`)))),
+        h('span', { class: 'chk-text' }, x.pn ? h('b', null, x.pn) : null, x.text),
+        x.fixes?.length ? h('button', { type: 'button', class: 'btn ghost-l', onClick: () => unifyUnit(x) }, T(`統一為「${x.unit}」`, `Use “${x.unit}”`)) : null))));
+  }));
+}
+
+// ── writing .xlsx: zip with CompressionStream, RSI_BOM added to the original workbook ───────────
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function deflateRaw(bytes) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+}
+/** A zip (deflated entries) of Map name → Uint8Array | string. */
+async function zip(files) {
+  const now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
+  const date = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
+  const parts = [], central = []; let offset = 0;
+  for (const [name, value] of files) {
+    const data = typeof value === 'string' ? enc.encode(value) : value, packed = await deflateRaw(data), nameBytes = enc.encode(name), crc = crc32(data);
+    const head = (sig, extra) => {
+      const b = new Uint8Array(extra), v = new DataView(b.buffer);
+      v.setUint32(0, sig, true); return [b, v];
+    };
+    const [loc, lv] = head(0x04034b50, 30);
+    lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 8, true); lv.setUint16(10, time, true); lv.setUint16(12, date, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, packed.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, nameBytes.length, true);
+    const [cen, cv] = head(0x02014b50, 46);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, 8, true); cv.setUint16(12, time, true); cv.setUint16(14, date, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, packed.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true);
+    parts.push(loc, nameBytes, packed); central.push(cen, nameBytes);
+    offset += 30 + nameBytes.length + packed.length;
+  }
+  const size = central.reduce((n, b) => n + b.length, 0), [end, ev] = (() => { const b = new Uint8Array(22), v = new DataView(b.buffer); v.setUint32(0, 0x06054b50, true); return [b, v]; })();
+  ev.setUint16(8, files.size, true); ev.setUint16(10, files.size, true); ev.setUint32(12, size, true); ev.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const serialize = doc => new XMLSerializer().serializeToString(doc);
+
+/** Adds the cell styles RSI_BOM uses to styles.xml; returns style name → cellXfs index. */
+function addStyles(doc, wanted) {
+  const top = doc.documentElement, part = name => kids(top, name)[0] || top.appendChild(doc.createElementNS(NS_MAIN, name));
+  const fonts = part('fonts'), fills = part('fills'), borders = part('borders'), xfs = part('cellXfs');
+  const add = (list, xml) => {
+    const el = parseXml(`<x xmlns="${NS_MAIN}">${xml}</x>`).documentElement.firstElementChild;
+    list.append(doc.importNode(el, true));
+    const n = kids(list, el.localName).length;
+    list.setAttribute('count', String(n));
+    return n - 1;
+  };
+  const seen = new Map(), once = (key, make) => { if (!seen.has(key)) seen.set(key, make()); return seen.get(key); };
+  const font = f => f ? once(`font${JSON.stringify(f)}`, () => add(fonts, `<font>${f.b ? '<b/>' : ''}<sz val="${f.sz || 11}"/>${f.color ? `<color rgb="FF${f.color}"/>` : ''}<name val="Calibri"/><family val="2"/></font>`)) : 0;
+  const fill = c => once(`fill${c}`, () => c ? add(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`) : 0);
+  const side = (tag, on) => on ? `<${tag} style="thin"><color rgb="FFA6A6A6"/></${tag}>` : `<${tag}/>`;
+  const border = (sides = 'lrtb') => once(`border${sides}`, () => add(borders, `<border>${side('left', sides.includes('l'))}${side('right', sides.includes('r'))}${side('top', sides.includes('t'))}${side('bottom', sides.includes('b'))}<diagonal/></border>`));
+  const out = {};
+  for (const [name, st] of Object.entries(wanted)) {
+    const align = st.align ? `<alignment horizontal="${st.align}" vertical="center"${st.wrap ? ' wrapText="1"' : ''}/>` : '';
+    out[name] = add(xfs, `<xf numFmtId="0" fontId="${font(st.font)}" fillId="${fill(st.fill)}" borderId="${st.border === false ? 0 : border(st.border)}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${align ? ' applyAlignment="1"' : ''}>${align}</xf>`);
+  }
+  return out;
+}
+
+const EMPTY_STYLES = `<styleSheet xmlns="${NS_MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>`;
+
+/**
+ * The original workbook with RSI_BOM added (an earlier RSI_BOM and an "Info" sheet are replaced):
+ * the conversion info, the header, rows with a part number, then rows without one, and the total.
+ */
+async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
+  const files = new Map(book.files), text = n => utf8.decode(files.get(n));
+  const wb = parseXml(text('xl/workbook.xml')), rels = parseXml(text('xl/_rels/workbook.xml.rels')), types = parseXml(text('[Content_Types].xml'));
+  const sheetsEl = all(wb, 'sheets')[0], target = layout.sheet, report = info.report;
+  for (const s of all(wb, 'sheet')) {
+    const name = s.getAttribute('name');
+    if (name !== target && name !== 'Info' && name !== report?.sheet) continue;
+    const index = all(wb, 'sheet').indexOf(s), id = s.getAttributeNS(NS_REL, 'id') || s.getAttribute('r:id');
+    const rel = all(rels, 'Relationship').find(r => r.getAttribute('Id') === id);
+    if (rel) {
+      const p = resolvePath('xl/workbook.xml', rel.getAttribute('Target'));
+      files.delete(p); files.delete(p.replace(/worksheets\//, 'worksheets/_rels/') + '.rels');
+      all(types, 'Override').filter(o => o.getAttribute('PartName') === `/${p}`).forEach(o => o.remove());
+      rel.remove();
+    }
+    s.remove();
+    for (const d of all(wb, 'definedName')) {
+      const local = d.getAttribute('localSheetId');
+      if (local !== null) Number(local) === index ? d.remove() : Number(local) > index && d.setAttribute('localSheetId', String(Number(local) - 1));
+    }
+  }
+  const view = all(wb, 'workbookView')[0], count = all(wb, 'sheet').length;
+  if (view) for (const a of ['activeTab', 'firstSheet']) if (Number(view.getAttribute(a) || 0) >= count) view.setAttribute(a, '0');
+  if (files.has('xl/calcChain.xml')) {
+    files.delete('xl/calcChain.xml');
+    all(rels, 'Relationship').filter(r => /calcChain/.test(r.getAttribute('Type'))).forEach(r => r.remove());
+    all(types, 'Override').filter(o => /calcChain/.test(o.getAttribute('PartName'))).forEach(o => o.remove());
+  }
+  let styles;
+  if (files.has('xl/styles.xml')) styles = parseXml(text('xl/styles.xml'));
+  else {
+    styles = parseXml(EMPTY_STYLES);
+    rels.documentElement.append(rels.importNode(parseXml('<Relationship xmlns="http://schemas.openxmlformats.org/package/2006/relationships" Id="rIdAfStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>').documentElement, true));
+    types.documentElement.append(types.importNode(parseXml('<Override xmlns="http://schemas.openxmlformats.org/package/2006/content-types" PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>').documentElement, true));
+  }
+  const white = { color: 'FFFFFF' };
+  const st = addStyles(styles, {
+    title: { font: { b: true, sz: 14, ...white }, fill: '2F5496', align: 'left' },
+    projLabel: { font: { b: true, sz: 11, ...white }, fill: 'F4B084', align: 'center' },
+    projValue: { font: {}, fill: 'FEE4C4', align: 'left' },
+    info: { font: white, fill: '5B9BD5', align: 'left', wrap: true },
+    spacer: { font: null }, spacerGrey: { font: null, fill: 'F0F0F0' },
+    head: { font: { b: true, sz: 12, ...white }, fill: '2F5496', align: 'center', wrap: true },
+    sep: { font: { b: true, ...white }, fill: '6C8EBF', align: 'center' }, sepRest: { font: { b: true, ...white }, fill: '6C8EBF' },
+    mTB: { font: null, border: 'tb' }, mTBR: { font: null, border: 'rtb' },
+    ...Object.fromEntries(['FFFFFF', 'E7E6E6', 'E8E8E8', 'D3D3D3'].flatMap(c => [
+      [`d${c}`, { font: {}, fill: c, align: 'center', wrap: true }], [`s${c}`, { font: null, fill: c, align: 'center', wrap: true }], [`b${c}`, { font: { b: true }, fill: c, align: 'center', wrap: true }]])),
+    ...(report ? { rLabel: { font: { b: true }, fill: 'F2F2F2', align: 'left', wrap: true }, rValue: { font: {}, fill: 'FFFFFF', align: 'left', wrap: true }, rSub: { font: { b: true, sz: 12 }, fill: 'DDEBF7', align: 'left', wrap: true } } : {}),
+  });
+  files.set('xl/styles.xml', serialize(styles));
+
+  const c0 = layout.startCol, cols = layout.cols, n = cols.length, sheetRows = new Map(), merges = [];
+  const put = (r, c, xml) => { if (!sheetRows.has(r)) sheetRows.set(r, { cells: [] }); sheetRows.get(r).cells.push([c0 + c, xml]); };
+  const ref = (r, c) => `${colName(c0 + c)}${r}`;
+  const str = (r, c, s, v) => put(r, c, v === undefined || v === '' ? `<c r="${ref(r, c)}" s="${s}"/>` : `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`);
+  const num = (r, c, s, v) => {
+    v = String(v ?? '').trim().replace(/^(-?[0-9]{1,3}(,[0-9]{3})+)$/, m => m.replace(/,/g, ''));
+    return /^-?[0-9]+([.][0-9]+)?$/.test(v) ? put(r, c, `<c r="${ref(r, c)}" s="${s}"><v>${v}</v></c>`) : str(r, c, s, v);
+  };
+  const rich = (r, c, s, segs) => {
+    if (!segs.some(x => x.mpn)) return str(r, c, s, segs.map(x => x.text).join(''));
+    put(r, c, `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is>${segs.filter(x => x.text).map(x => `<r><rPr>${x.mpn ? '<b/>' : ''}<sz val="11"/><color rgb="FF${x.mpn ? cfg.mpnColor : '000000'}"/><rFont val="Calibri"/><family val="2"/></rPr><t xml:space="preserve">${xmlEsc(x.text)}</t></r>`).join('')}</is></c>`);
+  };
+  const merge = (r, a, b) => { if (b <= a) return; merges.push(`${ref(r, a)}:${ref(r, b)}`); for (let c = a + 1; c <= b; c++) str(r, c, c === b ? st.mTBR : st.mTB); };
+  const height = (r, ht) => { if (!sheetRows.has(r)) sheetRows.set(r, { cells: [] }); sheetRows.get(r).height = ht; };
+
+  const withPn = rows.filter(x => x.pn), noPn = rows.filter(x => !x.pn);
+  let r = layout.infoRow;
+  if (r) { // title and project name on the first row (the RSI format: title C:E, label F, name G:H), the summary below, a spacer
+    height(r, 18.75); str(r, 0, st.title, 'RSI BOM Converter - Conversion Info'); merge(r, 0, n >= 4 ? n - 4 : n - 1);
+    if (n >= 4) { str(r, n - 3, st.projLabel, 'Project Name:'); str(r, n - 2, st.projValue, info.project || ''); merge(r, n - 2, n - 1); }
+    r++; height(r, 15.75);
+    str(r, 0, st.info, `${n < 4 && info.project ? `Project Name: ${info.project}  |  ` : ''}Conversion Time: ${info.time}  |  Total: ${rows.length}  |  With Part#: ${withPn.length}  |  Without Part#: ${noPn.length}`); merge(r, 0, n - 1);
+    r++; height(r, 6); str(r, 0, st.spacer); merge(r, 0, Math.min(1, n - 1));
+    for (let c = 2; c < n; c++) str(r, c, st.spacerGrey);
+  }
+  r = layout.headerRow; height(r, 31.5); cols.forEach((col, c) => str(r, c, st.head, col.header));
+  const line = (row, x, shade) => {
+    let ht = 18;
+    cols.forEach((col, c) => {
+      const s = col.bold ? st[`b${shade}`] : st[`d${shade}`];
+      if (col.key === 'spec') { // about 45 characters a line in the RSI column (53.6 wide)
+        rich(row, c, st[`s${shade}`], x.segs);
+        if (x.spec) ht = Math.min(60, Math.max(ht, Math.max(18, Math.floor(x.spec.length / Math.max(8, Math.round(col.width * 45 / 53.6)) * 18) + 18)));
+      } else if ((col.key === 'qty' && layout.numericQty) || col.key === 'src') num(row, c, s, outCell(col.key, x));
+      else str(row, c, s, outCell(col.key, x));
+    });
+    height(row, ht);
+  };
+  let y = layout.headerRow + 1;
+  const section = layout.noPnSection !== false;
+  (section ? withPn : rows).forEach((x, i) => line(y++, x, i % 2 ? 'E7E6E6' : 'FFFFFF'));
+  if (section && noPn.length) {
+    y++; height(y, 22); str(y, 0, st.sep, '--- Items without Part Number ---');
+    for (let c = Math.min(3, n); c < n; c++) str(y, c, st.sepRest);
+    merge(y, 0, Math.min(2, n - 1)); y++;
+    noPn.forEach((x, i) => line(y++, x, i % 2 ? 'D3D3D3' : 'E8E8E8'));
+  }
+  const qi = cols.findIndex(col => col.key === 'qty');
+  if (qi >= 0 && rows.length && layout.totalRow !== false && layout.numericQty) {
+    let total = 0;
+    for (const x of rows) { const v = String(x.qty ?? '').trim().replace(/,/g, ''); if (/^-?[0-9]+([.][0-9]+)?$/.test(v)) total += Number(v); }
+    y++; height(y, 22);
+    const col = colName(c0 + qi);
+    if (qi > 0 || n > 1) str(y, qi > 0 ? qi - 1 : 1, st.head, 'Total # of parts');
+    put(y, qi, `<c r="${ref(y, qi)}" s="${st.head}"><f>SUM(${col}${layout.headerRow + 1}:${col}${y - 2})</f><v>${Math.round(total * 1e6) / 1e6}</v></c>`);
+    y++;
+  }
+  const last = Math.max(y - 1, layout.headerRow), first = `${colName(c0)}${layout.headerRow + 1}`;
+  const colsXml = cols.map((col, c) => `<col min="${c0 + c}" max="${c0 + c}" width="${col.width}" customWidth="1"/>`).join('');
+  const rowsXml = [...sheetRows.entries()].sort((a, b) => a[0] - b[0]).map(([rr, d]) => `<row r="${rr}"${d.height ? ` ht="${d.height}" customHeight="1"` : ''}>${d.cells.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</row>`).join('');
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="${colName(c0)}${layout.infoRow || layout.headerRow}:${colName(c0 + n - 1)}${last}"/><sheetViews><sheetView workbookViewId="0"><selection activeCell="${first}" sqref="${first}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+  const addSheet = (name, xml) => {
+    let k = 1;
+    while (files.has(`xl/worksheets/sheet${k}.xml`)) k++;
+    const path = `xl/worksheets/sheet${k}.xml`;
+    files.set(path, xml);
+    const ids = new Set(all(rels, 'Relationship').map(x => x.getAttribute('Id')));
+    let id = 1;
+    while (ids.has(`rId${id}`)) id++;
+    const rel = rels.createElementNS('http://schemas.openxmlformats.org/package/2006/relationships', 'Relationship');
+    rel.setAttribute('Id', `rId${id}`); rel.setAttribute('Type', `${NS_REL}/worksheet`); rel.setAttribute('Target', `worksheets/sheet${k}.xml`);
+    rels.documentElement.append(rel);
+    const ov = types.createElementNS('http://schemas.openxmlformats.org/package/2006/content-types', 'Override');
+    ov.setAttribute('PartName', `/${path}`); ov.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml');
+    types.documentElement.append(ov);
+    const maxId = Math.max(0, ...all(wb, 'sheet').map(x => Number(x.getAttribute('sheetId')) || 0)), sh = wb.createElementNS(NS_MAIN, 'sheet');
+    sh.setAttribute('name', name); sh.setAttribute('sheetId', String(maxId + 1)); sh.setAttributeNS(NS_REL, 'r:id', `rId${id}`);
+    sheetsEl.append(sh);
+  };
+  addSheet(target, sheetXml);
+  if (report) addSheet(report.sheet, reportXml(report, st));
+  files.set('xl/workbook.xml', serialize(wb)); files.set('xl/_rels/workbook.xml.rels', serialize(rels)); files.set('[Content_Types].xml', serialize(types));
+  return zip(files);
+}
+
+/* RBA4: the 轉換資訊 sheet after RSI_BOM: where the conversion came from (file, checksum, sheet, header row), when, with
+ * which rules (name, version, base, rule tests) and the part numbers no rule matched. Columns A–E; values span B–E. */
+function reportXml(rep, st) {
+  const rows = [], merges = [], ref = (r, c) => `${colName(c)}${r}`;
+  const cell = (r, c, s, v) => v === undefined || v === '' ? `<c r="${ref(r, c)}" s="${s}"/>` : `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  const lines = (v, width) => String(v ?? '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil([...l].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2E7F ? 2 : 1), 0) / width)), 0);
+  const row = (r, cells, ht) => rows.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${cells.join('')}</row>`);
+  const span = (r, c, s, v, to = 5) => { merges.push(`${ref(r, c)}:${ref(r, to)}`); return [cell(r, c, s, v), ...Array.from({ length: to - c }, (_, i) => cell(r, c + 1 + i, s))]; };
+  let r = 1;
+  row(r, span(r, 1, st.title, rep.title), 21); r += 2;
+  for (const [label, value] of rep.rows) { row(r, [cell(r, 1, st.rLabel, label), ...span(r, 2, st.rValue, value)], Math.min(150, 15 * lines(value, 90) + 3)); r++; }
+  r++;
+  row(r, span(r, 1, st.rSub, rep.table.title), 20); r++;
+  row(r, rep.table.head.map((x, c) => cell(r, c + 1, st.head, x)), 20); r++;
+  if (!rep.table.rows.length) { row(r, span(r, 1, st.rValue, rep.table.empty)); r++; }
+  for (const x of rep.table.rows) { row(r, x.map((v, c) => cell(r, c + 1, st.dFFFFFF, v)), Math.min(60, 15 * lines(x[2], 50) + 3)); r++; }
+  const cols = [22, 24, 50, 11, 11].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="A1:E${r - 1}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols><sheetData>${rows.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+}
+/** What the 轉換資訊 sheet says about this conversion. */
+function conversionReport(items, time) {
+  const m = S.info.meta, withPn = items.filter(x => x.pn), unmatched = withPn.filter(x => !x.prefix), checks = sampleChecks(S.cfg), bad = checks.filter(c => !c.ok);
+  const named = x => `${x.name || T('未命名的規則', 'Untitled rules')}${x.version ? ` v${x.version}` : ''}${x.date ? T(`（修改於 ${x.date}）`, ` (changed ${x.date})`) : ''}`;
+  const diffs = S.base ? diffRules(S.base.config, S.cfg).length : 0;
+  return {
+    sheet: T('轉換資訊', 'Conversion Info'),
+    title: T('RSI BOM Converter 轉換資訊', 'RSI BOM Converter — conversion info'),
+    rows: [
+      [T('來源檔案', 'Source file'), S.fileName],
+      [S.digest?.alg || 'SHA-256', S.digest?.hex || ''],
+      [T('工作表', 'Sheet'), S.sheet],
+      [T('標題列', 'Header row'), String(S.headerRow)],
+      [T('料號欄位', 'Part-number column'), S.keyField || T('（沒有，全部當成沒有料號）', '(none: every row has no part number)')],
+      [T('轉換時間', 'Converted'), time],
+      [T('專案名稱', 'Project name'), S.project],
+      [T('轉換列數', 'Rows'), T(`${items.length}（有料號 ${withPn.length}，沒有料號 ${items.length - withPn.length}）`, `${items.length} (${withPn.length} with a part number, ${items.length - withPn.length} without)`)],
+      [T('規則', 'Rules'), named(m)],
+      ...(m.notes ? [[T('規則說明', 'Rule notes'), m.notes]] : []),
+      [T('基準規則', 'Base rules'), S.base ? named({ ...S.base.meta, name: S.base.meta.name || S.base.file }) + (diffs ? T(`；與基準不同 ${diffs} 處`, `; ${diffs} difference${diffs === 1 ? '' : 's'}`) : T('；與基準相同', '; same as the base')) : T('（沒有）', '(none)')],
+      [T('BOM 檢查', 'BOM checks'), (() => { const found = bomChecks(items); return found.length ? CHECK_KINDS().map(([k, title]) => [title, found.filter(x => x.kind === k).length]).filter(([, n]) => n).map(([title, n]) => `${title} ${n}`).join(T('、', ', ')) : T('沒有發現問題', 'no problems found'); })()],
+      ...(activeFormat() === BUILTIN_FORMAT ? [] : [[T('輸出格式', 'Output format'), T(`${formatName(activeFormat())}（工作表 ${activeFormat().sheet}）`, `${formatName(activeFormat())} (sheet ${activeFormat().sheet})`)]]),
+      [T('規則測試', 'Rule tests'), !checks.length ? T('（沒有範例）', '(none)') : bad.length ? T(`${bad.length} 個範例的結果變了：${bad.map(c => c.smp.pn).join('、')}`, `${bad.length} result${bad.length === 1 ? '' : 's'} changed: ${bad.map(c => c.smp.pn).join(', ')}`) : T(`${checks.length} 個範例都符合`, `all ${checks.length} pass`)],
+      ...(() => { // RBC: the version compare, when one is open
+        const res = S.cmp ? compareNow() : null;
+        if (!res?.diffs) return [];
+        const [oldName, newName] = sideNames();
+        return [[T('版本比對', 'Version compare'), `${oldName} → ${newName}${T('：', ': ')}${res.diffs.length ? compareCounts(res.diffs).map(([, label, n]) => `${label} ${n}`).join(T('、', ', ')) : T('沒有差異', 'no differences')}`]];
+      })(),
+    ],
+    table: {
+      title: T(`未分類的料號：${unmatched.length} 列（沒有符合的料號開頭，使用「${S.cfg.fallback.type}」）`, `Part numbers no rule matched: ${unmatched.length} (they use “${S.cfg.fallback.type}”)`),
+      head: ['part_number', 'Component_Type', 'Specifications', '# of parts', T('來源列', 'Source row')],
+      rows: unmatched.map(x => [x.pn, x.type, x.spec, x.qty, String(x.src)]),
+      empty: T('（沒有）', '(none)'),
+    },
+  };
+}
+/** The opened file's checksum: SHA-256 (the page is a secure context, file:// included), else CRC-32. */
+async function fileDigest(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  try { if (globalThis.crypto?.subtle) return { alg: 'SHA-256', hex: [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('') }; } catch {}
+  return { alg: 'CRC-32', hex: crc32(bytes).toString(16).padStart(8, '0') };
+}
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+async function download() {
+  const items = rowsNow();
+  if (!S.book || !items.length || S.busy) return;
+  const fmt = activeFormat(), problems = formatProblems(fmt, S.sheet);
+  if (problems.length) { say(T(`輸出格式「${formatName(fmt)}」要先修正：${problems[0]}`, `Fix the output format “${formatName(fmt)}” first: ${problems[0]}`)); return; }
+  S.busy = true; renderActions();
+  try {
+    const time = stamp();
+    const blob = await buildRsi(S.book, items, S.cfg, { project: S.project, time, report: conversionReport(items, time) }, fmt);
+    const a = h('a', { href: URL.createObjectURL(blob), download: `${S.fileName.replace(/\.[^.]+$/, '')}_${fmt === BUILTIN_FORMAT ? 'RSI' : safeFile(formatName(fmt))}.xlsx` });
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    say(T(`已下載 ${a.download}：保留原本工作表並加上 ${fmt.sheet} 與轉換資訊。`, `Downloaded ${a.download}: your sheets plus ${fmt.sheet} and the conversion info.`));
+  } catch (e) {
+    console.error(e);
+    say(T('產生 Excel 時發生錯誤。', 'Something went wrong while building the Excel file.'));
+  } finally { S.busy = false; renderActions(); }
+}
+
+/** Copies the result as a table (HTML for Excel/Word, tab-separated text for the rest). */
+async function copyTable() {
+  const fmt = activeFormat(), items = rowsNow(), rows = fmt.noPnSection ? [...items.filter(x => x.pn), ...items.filter(x => !x.pn)] : items, heads = fmt.cols.map(c => c.header);
+  const plain = [heads, ...rows.map(x => fmt.cols.map(c => c.key === 'spec' ? x.spec : outCell(c.key, x)))].map(r => r.join('\t')).join('\n');
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cell = 'border:1px solid #A6A6A6;padding:3px 8px;font:11pt Calibri,sans-serif;text-align:center';
+  const td = (c, x) => `<td style="${cell}${c.bold ? ';font-weight:bold' : ''}">${c.key === 'spec' ? x.segs.map(s => s.mpn ? `<b style="color:#${S.cfg.mpnColor}">${esc(s.text)}</b>` : esc(s.text)).join('') : esc(outCell(c.key, x))}</td>`;
+  const html = `<table style="border-collapse:collapse"><tr>${heads.map(x => `<th style="${cell};background:#2F5496;color:#fff">${esc(x)}</th>`).join('')}</tr>${rows.map(x => `<tr>${fmt.cols.map(c => td(c, x)).join('')}</tr>`).join('')}</table>`;
+  const done = () => say(T(`已複製 ${rows.length} 列，可貼到 Excel 或 Word。`, `Copied ${rows.length} rows for Excel or Word.`));
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); done(); return; } catch {}
+  // fallback: copy the rendered table with the selection (keeps the formatting in Excel and Word)
+  const box = h('div', { style: 'position:fixed;left:-9999px;top:0', contentEditable: 'true' });
+  box.innerHTML = html; document.body.append(box);
+  const range = document.createRange(); range.selectNodeContents(box);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  sel.removeAllRanges(); box.remove();
+  ok ? done() : say(T('瀏覽器不允許複製，請改用下載。', 'The browser blocked copying. Use Download instead.'));
+}
+
+/** The check against a hand-made RSI table in Sheet2 / 工作表2: column G part number, column F Specifications. */
+let checkToken = 0;
+async function updateCheck(items) {
+  const token = ++checkToken, sheet = S.book?.sheets.find(s => ['Sheet2', '工作表2'].includes(s.name));
+  let check = null;
+  if (sheet) {
+    const g = await S.book.grid(sheet.name), want = new Map();
+    for (let r = 1; r <= g.maxR; r++) {
+      const pn = String(await cellValue(S.book, sheet.name, r, 7)).trim();
+      if (pn && pn !== 'part_number') want.set(pn, String(await cellValue(S.book, sheet.name, r, 6)));
+    }
+    if (want.size) {
+      const rows = items.filter(x => x.pn).map(x => ({ pn: x.pn, got: x.spec, want: want.has(x.pn) ? want.get(x.pn) : null }));
+      check = { sheet: sheet.name, rows, ok: rows.filter(x => x.got === x.want).length };
+    }
+  }
+  if (token !== checkToken) return;
+  if (JSON.stringify(check) === JSON.stringify(S.check)) return;
+  S.check = check;
+  renderResults({ check: false });
+}
+function checkTable(q) {
+  return h('div', { class: 'tbl-wrap' },
+    h('p', { class: 'muted small pad' }, T(`依 ${q.sheet} 的 G 欄（part_number）對照 F 欄（Specifications），和 Python 版的驗證相同。`, `Matches ${q.sheet} column G (part_number) against column F (Specifications), like the Python script.`)),
+    h('table', { class: 'tbl compact' },
+      h('thead', null, h('tr', null, h('th', null, 'part_number'), h('th', null, T('結果', 'Result')), h('th', null, T('預期', 'Expected')), h('th', null, T('轉換結果', 'Converted')))),
+      h('tbody', null,
+        q.rows.map(x => h('tr', { class: x.got === x.want ? '' : 'bad-row' },
+          h('td', { class: 'mono' }, x.pn),
+          h('td', null, x.got === x.want ? h('span', { class: 'ok-t' }, icon('ok'), T('相符', 'Match'))
+            : h('span', { class: 'bad-t' }, icon('alert'), x.want === null ? T(`不在${q.sheet}`, `Not in ${q.sheet}`) : T('不同', 'Differs'))),
+          h('td', null, x.want ?? '—'),
+          h('td', null, x.got || '—'))),
+        q.rows.length ? null : h('tr', null, h('td', { colSpan: 4, class: 'empty' }, T('沒有含料號的列可比對。', 'No rows with a part number to compare.'))))));
+}
+
+/** The copy and download buttons in the top bar follow the rows and the busy state. */
+function renderActions() {
+  const n = rowsNow().length;
+  const copy = root.querySelector('.bar [data-act=copy]'), dl = root.querySelector('.bar [data-act=download]');
+  if (copy) copy.disabled = !n;
+  if (dl) { dl.disabled = !n || !!S.busy; dl.replaceChildren(icon('download'), S.busy ? T('產生中…', 'Building…') : activeFormat() === BUILTIN_FORMAT ? T('下載 RSI Excel', 'Download RSI Excel') : T(`下載 Excel（${formatName(activeFormat())}）`, `Download Excel (${formatName(activeFormat())})`)); }
+}
+
+// ── RBD: output formats ─────────────────────────────────────────────────────────────────────────
+/* The RSI layout is the built-in format and cannot be changed. Other formats are made by copying one (or importing a
+ * format file someone shared), kept in this browser and chosen next to the source settings; the download, Copy table
+ * and the conversion info follow the chosen one. A column is one of the results or any column of the BOM itself. */
+const FORMAT_KEY = 'archflow-rsi-formats-v1', FORMAT_MAX = 30, FORMAT_COLS_MAX = 30, FORMAT_APP = 'ArchFlow RSI BOM Converter';
+const BUILTIN_FORMAT = { id: 'rsi', name: 'RSI', ...clone(LAYOUT), noPnSection: true, totalRow: true };
+const COL_KEYS = ['fn', 'type', 'spec', 'vendor', 'pn', 'qty', 'src'];
+const REPORT_SHEETS = ['轉換資訊', 'Conversion Info'];
+const colLabel = key => key.startsWith('bom:') ? key.slice(4) : ({ fn: 'Function', type: 'Component_Type', spec: 'Specifications', vendor: 'vendor', pn: 'part_number', qty: '# of parts', src: T('來源列', 'Source row') })[key];
+/** A result row's text for an output column (Specifications has its own coloured runs). */
+const outCell = (key, x) => key.startsWith('bom:') ? text(x.row?.[key.slice(4)]) : key === 'src' ? String(x.src ?? '') : String(x[key] ?? '');
+const intIn = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && String(v).trim() !== '' ? Math.max(lo, Math.min(hi, n)) : d; };
+const colNumber = v => typeof v === 'string' && /^\s*[A-Za-z]{1,2}\s*$/.test(v) ? [...v.trim().toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) : v;
+/** A format with every value in range (names are kept as typed; formatProblems says what still has to change). */
+function cleanFormat(f) {
+  f = f && typeof f === 'object' ? f : {};
+  const cols = (Array.isArray(f.cols) ? f.cols : []).filter(c => c && typeof c.key === 'string' && (COL_KEYS.includes(c.key) || /^bom:./.test(c.key))).slice(0, FORMAT_COLS_MAX)
+    .map(c => ({ key: c.key.slice(0, 64), header: String(c.header ?? colLabel(c.key)).slice(0, 60), width: Math.round(Math.max(2, Math.min(100, Number(c.width) || 15)) * 10) / 10, ...(c.bold ? { bold: true } : {}) }));
+  return {
+    name: String(f.name ?? '').slice(0, 40), sheet: String(f.sheet ?? '').slice(0, 31), startCol: intIn(colNumber(f.startCol), 1, 50, 1),
+    infoRow: f.infoRow ? intIn(f.infoRow, 1, 197, 0) : 0, headerRow: intIn(f.headerRow, 1, 200, 1),
+    numericQty: f.numericQty !== false, noPnSection: f.noPnSection !== false, totalRow: f.totalRow !== false, cols,
+  };
+}
+const formatName = f => f.name.trim() || T('未命名格式', 'Untitled format');
+/** What keeps a format from being written: the sheet name, rows that overlap, no columns. */
+function formatProblems(f, source = '') {
+  const out = [], sheet = f.sheet, low = sheet.trim().toLowerCase();
+  if (!sheet.trim()) out.push(T('請填寫工作表名稱。', 'Enter a sheet name.'));
+  else if (/[[\]:*?/\\]/.test(sheet) || /^'|'$/.test(sheet)) out.push(T('工作表名稱不能有 [ ] : * ? / \\，也不能以 \' 開頭或結尾。', 'A sheet name cannot contain [ ] : * ? / \\ or start or end with \'.'));
+  else if (REPORT_SHEETS.some(x => x.toLowerCase() === low)) out.push(T(`「${sheet}」是轉換資訊工作表的名稱，請換一個。`, `“${sheet}” is the conversion info sheet's name; choose another.`));
+  else if (source && source.trim().toLowerCase() === low) out.push(T(`和來源工作表「${source}」同名，下載時會取代 BOM，請換一個名稱。`, `It has the name of the source sheet “${source}”, which the download would replace; choose another.`));
+  if (!f.cols.length) out.push(T('至少要有一欄。', 'Add at least one column.'));
+  if (f.infoRow && f.infoRow + 2 >= f.headerRow) out.push(T(`轉換資訊占第 ${f.infoRow}–${f.infoRow + 2} 列，標題列要在第 ${f.infoRow + 3} 列以後。`, `The conversion info takes rows ${f.infoRow}–${f.infoRow + 2}, so the header row has to be ${f.infoRow + 3} or later.`));
+  return out;
+}
+function loadFormats() {
+  try {
+    const d = JSON.parse(localStorage.getItem(FORMAT_KEY));
+    if (d && Array.isArray(d.list)) {
+      const list = d.list.filter(x => x && typeof x.id === 'string' && x.id !== 'rsi').slice(0, FORMAT_MAX).map(x => ({ id: x.id, ...cleanFormat(x) }));
+      return { active: list.some(x => x.id === d.active) ? d.active : 'rsi', list };
+    }
+  } catch {}
+  return { active: 'rsi', list: [] };
+}
+const saveFormats = () => { try { localStorage.setItem(FORMAT_KEY, JSON.stringify(S.formats)); } catch {} };
+const allFormats = () => [BUILTIN_FORMAT, ...S.formats.list];
+const activeFormat = () => S.formats.list.find(x => x.id === S.formats.active) || BUILTIN_FORMAT;
+const newFormatId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const safeFile = name => name.trim().replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_') || 'format';
+function useFormat(id) { S.formats.active = id; saveFormats(); renderFormats(); }
+function setFormat(fn) {
+  const f = S.formats.list.find(x => x.id === S.formats.active);
+  if (!f) return;
+  fn(f); Object.assign(f, cleanFormat(f)); saveFormats(); renderFormats();
+}
+function copyFormat() {
+  if (S.formats.list.length >= FORMAT_MAX) { say(T(`最多 ${FORMAT_MAX} 個格式。`, `At most ${FORMAT_MAX} formats.`)); return; }
+  const from = activeFormat(), names = new Set(allFormats().map(formatName));
+  let name = T(`${formatName(from)} 副本`, `${formatName(from)} copy`);
+  for (let i = 2; names.has(name); i++) name = T(`${formatName(from)} 副本 ${i}`, `${formatName(from)} copy ${i}`);
+  const f = { id: newFormatId(), ...cleanFormat({ ...clone(from), name }) };
+  S.formats.list.push(f); useFormat(f.id);
+  requestAnimationFrame(() => S.fmtDlg?.querySelector('[data-k="fmt:name"]')?.select());
+}
+function removeFormat() {
+  const f = activeFormat();
+  if (f === BUILTIN_FORMAT) return;
+  S.formats.list = S.formats.list.filter(x => x !== f); useFormat('rsi');
+  say(T(`已刪除格式「${formatName(f)}」，改用 RSI。`, `Deleted “${formatName(f)}”; RSI is used now.`));
+}
+function exportFormat() {
+  const f = activeFormat(), { name, ...rest } = cleanFormat(f);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: FORMAT_APP, kind: 'output-format', version: 1, format: { name: formatName(f), ...rest } }, null, 2)], { type: 'application/json' }));
+  a.download = `${safeFile(formatName(f))}_format.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+/** A format file adds a format, or replaces the one with the same name (a newer copy of a shared format). */
+async function importFormat(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch {}
+  if (data?.kind !== 'output-format' || !data.format || typeof data.format !== 'object') {
+    say(data && (data.config || Array.isArray(data.rules)) ? T('這是規則檔，請在「轉換規則」面板匯入。', 'This is a rules file: import it in the Rules panel.') : T('無法讀取格式檔。', 'Could not read that format file.'));
+    return;
+  }
+  const f = cleanFormat(data.format), problems = formatProblems(f);
+  f.name = f.name.trim();
+  if (!f.name || problems.length) { say(T(`無法使用這個格式檔：${f.name ? problems[0] : '沒有格式名稱。'}`, `This format file cannot be used: ${f.name ? problems[0] : 'it has no name.'}`)); return; }
+  const same = S.formats.list.find(x => formatName(x) === f.name);
+  if (!same && S.formats.list.length >= FORMAT_MAX) { say(T(`最多 ${FORMAT_MAX} 個格式。`, `At most ${FORMAT_MAX} formats.`)); return; }
+  if (f.name === BUILTIN_FORMAT.name) f.name = T(`${f.name}（匯入）`, `${f.name} (imported)`);
+  if (same) Object.assign(same, f); else S.formats.list.push({ id: newFormatId(), ...f });
+  useFormat((same || S.formats.list[S.formats.list.length - 1]).id);
+  say(same ? T(`已更新格式「${f.name}」。`, `Updated the format “${f.name}”.`) : T(`已加入格式「${f.name}」並改用它。`, `Added the format “${f.name}” and switched to it.`));
+}
+
+function openFormats() {
+  if (S.fmtDlg) return;
+  closePop();
+  const d = h('dialog', { class: 'fmtdlg', 'aria-labelledby': 'fmt-title', onClose: () => {
+    S.fmtDlg = null; d.remove(); renderFormats(); root.querySelector('[data-act=formats]')?.focus();
+  } });
+  S.fmtDlg = d; document.body.append(d); renderFormats(); d.showModal();
+  d.querySelector('.fmt-item[aria-checked=true]')?.focus();
+}
+/** Redraws what shows the chosen format: the picker, the download button and (open) the dialog. */
+function renderFormats() {
+  const sel = root.querySelector('.fmt-select');
+  if (sel) { sel.replaceChildren(...allFormats().map(f => h('option', { value: f.id }, formatName(f)))); sel.value = activeFormat().id; }
+  const fmt = activeFormat(), project = root.querySelector('.src .project');
+  if (project) project.placeholder = fmt.infoRow ? T(`寫入 ${fmt.sheet} 的專案名稱`, `Written into ${fmt.sheet}`) : T('這個格式不寫轉換資訊，只記在轉換資訊工作表', 'Kept in the conversion info sheet only');
+  renderActions();
+  if (S.fmtDlg) keepFocus(() => S.fmtDlg.replaceChildren(...formatDialog()), S.fmtDlg);
+}
+function formatDialog() {
+  const f = activeFormat(), ro = f === BUILTIN_FORMAT, problems = formatProblems(f, S.book ? S.sheet : ''), k = name => `fmt:${name}`, n = f.cols.length;
+  const field = (label, input, cls = '') => h('label', { class: `ff ${cls}` }, h('span', null, label), input);
+  const num = (key, lo, hi, label) => h('input', { type: 'number', min: String(lo), max: String(hi), value: String(f[key]), disabled: ro, 'data-k': k(key), 'aria-label': label, onChange: e => setFormat(x => { x[key] = intIn(e.target.value, lo, hi, x[key]); }) });
+  const check = (key, label, on, onChange, disabled = false) => h('label', { class: 'fchk' }, h('input', { type: 'checkbox', checked: on, disabled: ro || disabled, 'data-k': k(key), onChange }), h('span', null, label));
+  const bomNames = [...new Set([...(S.table?.headers.map(x => x.name) || []), ...f.cols.filter(c => c.key.startsWith('bom:')).map(c => c.key.slice(4))])].filter(x => x && !x.startsWith('__'));
+  const keySelect = (c, i) => {
+    const sel = h('select', { disabled: ro, 'data-k': k(`key${i}`), 'aria-label': T(`第 ${i + 1} 欄的內容`, `Column ${i + 1} content`), onChange: e => setFormat(x => {
+      const old = x.cols[i], key = e.target.value;
+      x.cols[i] = { ...old, key, header: old.header === colLabel(old.key) || !old.header ? colLabel(key) : old.header };
+    }) }, h('optgroup', { label: T('轉換結果', 'Result') }, COL_KEYS.map(key => h('option', { value: key }, colLabel(key)))),
+      bomNames.length ? h('optgroup', { label: T('BOM 欄位（原樣輸出）', 'BOM columns (as they are)') }, bomNames.map(name => h('option', { value: `bom:${name}` }, name))) : null);
+    sel.value = c.key;
+    return sel;
+  };
+  const move = (i, d) => setFormat(x => { const j = i + d; [x.cols[i], x.cols[j]] = [x.cols[j], x.cols[i]]; });
+  const colRow = (c, i) => h('tr', null,
+    h('td', { class: 'mono letter' }, colName(f.startCol + i)),
+    h('td', null, keySelect(c, i)),
+    h('td', null, h('input', { value: c.header, maxLength: 60, disabled: ro, 'data-k': k(`head${i}`), 'aria-label': T(`第 ${i + 1} 欄標題`, `Column ${i + 1} header`), onInput: e => setFormat(x => { x.cols[i].header = e.target.value; }) })),
+    h('td', null, h('input', { type: 'number', min: '2', max: '100', step: '0.1', value: String(c.width), disabled: ro, 'data-k': k(`width${i}`), 'aria-label': T(`第 ${i + 1} 欄寬度`, `Column ${i + 1} width`), onChange: e => setFormat(x => { x.cols[i].width = Number(e.target.value) || x.cols[i].width; }) })),
+    h('td', { class: 'ctr' }, h('input', { type: 'checkbox', checked: !!c.bold, disabled: ro, 'data-k': k(`bold${i}`), 'aria-label': T(`第 ${i + 1} 欄粗體`, `Column ${i + 1} bold`), onChange: e => setFormat(x => { x.cols[i].bold = e.target.checked; }) })),
+    ro ? h('td') : h('td', { class: 'acts' },
+      h('button', { type: 'button', class: 'ib', disabled: i === 0, 'aria-label': T(`第 ${i + 1} 欄往前`, `Move column ${i + 1} left`), onClick: () => move(i, -1) }, icon('up')),
+      h('button', { type: 'button', class: 'ib', disabled: i === n - 1, 'aria-label': T(`第 ${i + 1} 欄往後`, `Move column ${i + 1} right`), onClick: () => move(i, 1) }, icon('down')),
+      h('button', { type: 'button', class: 'ib', disabled: n === 1, 'aria-label': T(`移除第 ${i + 1} 欄`, `Remove column ${i + 1}`), onClick: () => setFormat(x => { x.cols.splice(i, 1); }) }, icon('x'))));
+  const input = fileInput('.json,application/json', importFormat);
+  const where = f.infoRow ? T(`轉換資訊在第 ${f.infoRow}–${f.infoRow + 2} 列，`, `conversion info in rows ${f.infoRow}–${f.infoRow + 2}, `) : '';
+  return [
+    h('header', { class: 'fmt-head' }, h('h2', { id: 'fmt-title' }, T('輸出格式', 'Output formats')),
+      h('span', { class: 'muted small' }, T('下載與複製表格都依選擇的格式；格式存在這個瀏覽器。', 'Download and Copy table use the chosen format; formats are kept in this browser.')),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'ib', 'aria-label': T('關閉', 'Close'), onClick: () => S.fmtDlg.close() }, icon('x'))),
+    h('div', { class: 'fmt-body' },
+      h('div', { class: 'fmt-side' },
+        h('div', { class: 'fmt-list', role: 'radiogroup', 'aria-label': T('格式', 'Formats') }, allFormats().map(x => h('button', {
+          type: 'button', role: 'radio', class: 'fmt-item', 'aria-checked': String(x === f), 'data-id': x.id, onClick: () => useFormat(x.id),
+        }, h('strong', null, formatName(x)), h('span', null, x === BUILTIN_FORMAT ? T(`內建 · ${x.sheet}`, `Built-in · ${x.sheet}`) : x.sheet || '—')))),
+        h('button', { type: 'button', class: 'btn ghost-l edge', onClick: copyFormat }, icon('plus'), T('複製成新格式', 'Copy as new format')),
+        h('button', { type: 'button', class: 'btn ghost-l edge', onClick: () => input.click() }, icon('upload'), T('匯入格式檔', 'Import format file')), input),
+      h('div', { class: 'fmt-edit' },
+        ro ? h('p', { class: 'info-line' }, T('內建的 RSI 格式不能修改。要調整欄位、標題或位置，按「複製成新格式」建立自己的格式。', 'The built-in RSI format cannot be changed. To change columns, headers or positions, use Copy as new format.')) : null,
+        h('div', { class: 'fmt-grid' },
+          field(T('格式名稱', 'Name'), h('input', { value: f.name, maxLength: 40, disabled: ro, 'data-k': k('name'), placeholder: T('未命名格式', 'Untitled format'), onInput: e => setFormat(x => { x.name = e.target.value; }) }), 'wide'),
+          field(T('工作表名稱', 'Sheet name'), h('input', { value: f.sheet, maxLength: 31, disabled: ro, 'data-k': k('sheet'), onInput: e => setFormat(x => { x.sheet = e.target.value; }) })),
+          field(T('起始欄', 'First column'), h('input', { class: 'mono', value: colName(f.startCol), maxLength: 2, disabled: ro, 'data-k': k('startCol'), onChange: e => setFormat(x => { x.startCol = intIn(colNumber(e.target.value), 1, 50, x.startCol); }) }), 'narrow'),
+          field(T('標題列', 'Header row'), num('headerRow', 1, 200, T('標題列', 'Header row')), 'narrow')),
+        h('div', { class: 'fmt-opts' },
+          h('span', { class: 'fchk-row' },
+            check('info', T('在標題列上方寫入轉換資訊，從第', 'Write the conversion info above the header, from row'), !!f.infoRow, e => setFormat(x => { x.infoRow = e.target.checked ? Math.max(1, Math.min(5, x.headerRow - 3)) : 0; })),
+            f.infoRow ? num('infoRow', 1, 197, T('轉換資訊開始的列', 'Conversion info row')) : null, f.infoRow ? h('span', null, T('列開始', '')) : null),
+          check('numericQty', T('數量寫成數字', 'Write quantities as numbers'), f.numericQty, e => setFormat(x => { x.numericQty = e.target.checked; })),
+          check('noPnSection', T('沒有料號的列另成一段放在最後', 'Put rows without a part number in a section at the end'), f.noPnSection, e => setFormat(x => { x.noPnSection = e.target.checked; })),
+          check('totalRow', T('最後一列加總數量（要有數量欄並寫成數字）', 'Add a total row (needs the quantity column, as numbers)'), f.totalRow, e => setFormat(x => { x.totalRow = e.target.checked; }), !f.numericQty)),
+        h('table', { class: 'fmt-cols' },
+          h('thead', null, h('tr', null, h('th', null, T('欄', 'Col')), h('th', null, T('內容', 'Content')), h('th', null, T('標題', 'Header')), h('th', null, T('欄寬', 'Width')), h('th', null, T('粗體', 'Bold')), h('th'))),
+          h('tbody', null, f.cols.map(colRow))),
+        ro ? null : h('button', { type: 'button', class: 'btn ghost-l edge add-col', disabled: n >= FORMAT_COLS_MAX, onClick: () => setFormat(x => { x.cols.push({ key: 'spec', header: colLabel('spec'), width: 20 }); }) }, icon('plus'), T('加一欄', 'Add a column')),
+        problems.length ? h('ul', { class: 'fmt-err', role: 'alert' }, problems.map(p => h('li', null, icon('alert'), p)))
+          : h('p', { class: 'fmt-prev' }, T(`寫到工作表「${f.sheet}」：${where}標題在第 ${f.headerRow} 列，${colName(f.startCol)} 到 ${colName(f.startCol + n - 1)} 欄。`, `Written to the sheet “${f.sheet}”: ${where}header in row ${f.headerRow}, columns ${colName(f.startCol)} to ${colName(f.startCol + n - 1)}.`)))),
+    h('footer', { class: 'fmt-foot' },
+      h('button', { type: 'button', class: 'btn ghost-l edge', onClick: exportFormat }, icon('download'), T('匯出格式檔', 'Export format file')),
+      ro ? null : h('button', { type: 'button', class: 'btn ghost-l edge danger-t', onClick: removeFormat }, icon('trash'), T('刪除這個格式', 'Delete this format')),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'btn primary', onClick: () => S.fmtDlg.close() }, T('完成', 'Done'))),
+  ];
+}
+
+// ── RBC: compare two versions of a BOM ──────────────────────────────────────────────────────────
+/* The open BOM is the new version; another file is opened as the old version (its sheet, header row and part-number
+ * column are found the same way and can be changed). Both are converted with the current rules, so a change of rules
+ * shows no difference. Parts are matched by part number (rows without one by type and Specifications), with their
+ * quantities added up and their reference designators expanded (C1-C3 → C1, C2, C3). */
+const REF_EXPAND_MAX = 5000;
+const refName = (p, n) => p.toUpperCase() + Number(n);
+function expandRefs(v) {
+  const out = [];
+  for (const p of String(v ?? '').replace(/\s*[-~～]\s*/g, '-').split(/[\s,;，、]+/).filter(Boolean)) {
+    const m = /^([A-Za-z_]+)(\d+)-([A-Za-z_]+)?(\d+)$/.exec(p), one = /^([A-Za-z_]+)(\d+)$/.exec(p);
+    if (m && (!m[3] || m[3].toUpperCase() === m[1].toUpperCase()) && +m[4] >= +m[2] && +m[4] - +m[2] < REF_EXPAND_MAX) for (let i = +m[2]; i <= +m[4]; i++) out.push(refName(m[1], i));
+    else out.push(one ? refName(one[1], one[2]) : p.toUpperCase());
+  }
+  return out;
+}
+const qtyNum = v => { const t = String(v ?? '').trim().replace(/,/g, ''); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
+function bomGroups(items) {
+  const map = new Map();
+  for (const x of items) {
+    const key = x.pn ? `p:${x.pn.trim().toUpperCase()}` : `n:${x.type}|${x.spec}`;
+    let g = map.get(key);
+    if (!g) map.set(key, g = { pn: x.pn, types: [], specs: [], vendors: [], qty: 0, other: [], refs: [], refText: [], rows: [] });
+    const q = qtyNum(x.qty);
+    q === null ? g.other.push(String(x.qty)) : g.qty += q;
+    for (const [list, v] of [[g.types, x.type], [g.specs, x.spec], [g.vendors, x.vendor]]) if (!list.includes(v)) list.push(v);
+    const refs = text(x.row?.['Part Reference']);
+    if (refs) { g.refText.push(refs); g.refs.push(...expandRefs(refs)); }
+    g.rows.push(x.src);
+  }
+  for (const g of map.values()) g.qtyText = [String(Math.round(g.qty * 1e6) / 1e6), ...g.other].join(' + ');
+  return map;
+}
+const sameSet = (a, b) => a.length === b.length && [...a].sort().every((v, i) => v === [...b].sort()[i]);
+/** Changes from the old items to the new: added, removed, and changed (quantity, specification, reference designators). */
+function compareBoms(oldItems, newItems) {
+  const a = bomGroups(oldItems), b = bomGroups(newItems), out = [];
+  for (const [key, g] of b) {
+    const o = a.get(key);
+    if (!o) { out.push({ kind: 'added', key, pn: g.pn, new: g }); continue; }
+    const changes = [], ro = new Set(o.refs), rn = new Set(g.refs);
+    const refsAdded = [...rn].filter(r => !ro.has(r)), refsRemoved = [...ro].filter(r => !rn.has(r));
+    if (o.qtyText !== g.qtyText) changes.push('qty');
+    if (!sameSet(o.specs, g.specs) || !sameSet(o.types, g.types) || !sameSet(o.vendors, g.vendors)) changes.push('spec');
+    if (refsAdded.length || refsRemoved.length) changes.push('refs');
+    if (changes.length) out.push({ kind: 'changed', key, pn: g.pn, old: o, new: g, changes, refsAdded, refsRemoved });
+  }
+  for (const [key, o] of a) if (!b.has(key)) out.push({ kind: 'removed', key, pn: o.pn, old: o });
+  const order = { added: 0, removed: 1, changed: 2 };
+  return out.sort((x, y) => order[x.kind] - order[y.kind]);
+}
+const COMPARE_KINDS = () => [['added', T('新增', 'Added')], ['removed', T('移除', 'Removed')], ['qty', T('數量變更', 'Quantity changed')], ['spec', T('規格變更', 'Specification changed')], ['refs', T('位置變更', 'Places changed')]];
+/** How many changes of each kind (a part whose quantity changed is not counted again for its places). */
+function compareCounts(diffs) {
+  const n = { added: 0, removed: 0, qty: 0, spec: 0, refs: 0 };
+  for (const d of diffs) {
+    if (d.kind !== 'changed') { n[d.kind]++; continue; }
+    if (d.changes.includes('qty')) n.qty++;
+    if (d.changes.includes('spec')) n.spec++;
+    if (d.changes.includes('refs') && !d.changes.includes('qty')) n.refs++;
+  }
+  return COMPARE_KINDS().map(([k, label]) => [k, label, n[k]]).filter(x => x[2]);
+}
+const readErrorText = e => e instanceof ReadError
+  ? { encrypted: T('這個 .xls 有密碼保護。請在 Excel 移除密碼後再開啟。', 'This .xls is password-protected. Remove the password in Excel, then open it here.'),
+    biff5: T('這是 Excel 95 以前的格式。請在 Excel 另存為 .xlsx 後再開啟。', 'This is an Excel 95 or older file. Save it as .xlsx in Excel, then open it here.') }[e.code]
+    || T('無法讀取這個 .xls 檔。請在 Excel 另存為 .xlsx 後再試一次。', 'This .xls file could not be read. Save it as .xlsx in Excel and try again.')
+  : T('無法讀取這個檔案，請確認是 Excel .xlsx。', 'This file could not be read. Make sure it is an Excel .xlsx file.');
+async function openCompare(file) {
+  S.tab = 'compare';
+  if (!/\.(xlsx|xls)$/i.test(file.name)) { S.cmpError = T('請選擇 Excel 檔（.xlsx 或 .xls）。', 'Choose an Excel file (.xlsx or .xls).'); renderResults({ check: false }); return; }
+  let res;
+  try { res = await readWorkbook(await file.arrayBuffer()); } catch (e) { S.cmpError = readErrorText(e); renderResults({ check: false }); return; }
+  const found = await detect(res.book, S.cfg);
+  S.cmp = { name: file.name, book: res.book, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, swap: false };
+  S.cmpError = '';
+  await readCompare();
+  renderResults({ check: false });
+}
+/** Reads the old version's sheet again (after its sheet, header row or the rules changed). */
+async function readCompare() {
+  const c = S.cmp;
+  if (!c) return;
+  const table = await readTable(c.book, c.sheet, c.headerRow, S.cfg);
+  if (S.cmp !== c) return;
+  c.table = table;
+  const names = table.headers.map(x => x.name);
+  c.keyField = c.keyField && names.includes(c.keyField) ? c.keyField : [S.keyField, ...S.cfg.keyCandidates].map(k => k && findName(names, k)).find(Boolean) || '';
+}
+const itemsOf = (table, keyField, fns = {}) => {
+  const byRow = new Map(table.rows.map((r, i) => [r.__row ?? i, r]));
+  return convert(S.cfg, table.rows, keyField).map(x => ({ ...x, fn: fns[x.src] || '', row: byRow.get(x.src) }));
+};
+/** The changes, or null with the reason when the old version cannot be compared yet. */
+function compareNow() {
+  const c = S.cmp;
+  if (!c?.table) return null;
+  if (c.table.empty) return { problem: T(`舊版的工作表「${c.sheet}」沒有資料，請選擇放 BOM 的工作表。`, `The old version's sheet “${c.sheet}” is empty; pick the sheet that holds the BOM.`) };
+  if (!c.keyField) return { problem: T(`舊版第 ${c.headerRow} 列找不到料號欄位，請調整標題列或選擇料號欄位。`, `Row ${c.headerRow} of the old version has no part number column; change the header row or choose the column.`) };
+  if (c.table.qtyMissing) return { problem: T(`舊版第 ${c.headerRow} 列找不到數量欄位，請調整標題列。`, `Row ${c.headerRow} of the old version has no quantity column; change the header row.`) };
+  const older = itemsOf(c.table, c.keyField), newer = rowsNow();
+  return { diffs: c.swap ? compareBoms(newer, older) : compareBoms(older, newer), parts: new Set([...older, ...newer].filter(x => x.pn).map(x => x.pn.trim().toUpperCase())).size };
+}
+const sideNames = () => S.cmp.swap ? [S.fileName, S.cmp.name] : [S.cmp.name, S.fileName];
+/** A change as the columns of the change list: kind, part number, type, old/new quantity and Specifications, places. */
+function changeLine(d) {
+  const o = d.old, n = d.new, what = d.kind === 'changed' ? T(`變更（${d.changes.map(k => ({ qty: '數量', spec: '規格', refs: '位置' })[k]).join('、')}）`, `Changed (${d.changes.map(k => ({ qty: 'quantity', spec: 'specification', refs: 'places' })[k]).join(', ')})`)
+    : d.kind === 'added' ? T('新增', 'Added') : T('移除', 'Removed');
+  return [what, d.pn || '', (n || o).types.join(' / '), o ? o.qtyText : '', n ? n.qtyText : '', o ? o.specs.join(' | ') : '', n ? n.specs.join(' | ') : '',
+    d.kind === 'changed' ? d.refsAdded.join(', ') : n ? n.refText.join(', ') : '', d.kind === 'changed' ? d.refsRemoved.join(', ') : o ? o.refText.join(', ') : ''];
+}
+async function copyChanges() {
+  const res = compareNow();
+  if (!res?.diffs?.length) return;
+  const [oldName, newName] = sideNames();
+  const heads = [T('變更', 'Change'), 'part_number', 'Component_Type', T('舊數量', 'Old qty'), T('新數量', 'New qty'), T('舊 Specifications', 'Old Specifications'), T('新 Specifications', 'New Specifications'), T('增加的位置', 'Places added'), T('移除的位置', 'Places removed')];
+  const lines = res.diffs.map(changeLine), esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const title = T(`BOM 變更：${oldName} → ${newName}`, `BOM changes: ${oldName} → ${newName}`);
+  const plain = [title, heads.join('\t'), ...lines.map(l => l.join('\t'))].join('\n');
+  const cell = 'border:1px solid #A6A6A6;padding:3px 8px;font:11pt Calibri,sans-serif';
+  const html = `<p style="font:bold 11pt Calibri,sans-serif">${esc(title)}</p><table style="border-collapse:collapse"><tr>${heads.map(x => `<th style="${cell};background:#2F5496;color:#fff">${esc(x)}</th>`).join('')}</tr>${lines.map(l => `<tr>${l.map(v => `<td style="${cell}">${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const done = () => say(T(`已複製 ${lines.length} 項變更，可貼到 Excel、Word 或郵件。`, `Copied ${lines.length} changes for Excel, Word or e-mail.`));
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); done(); return; } catch {}
+  const box = h('div', { style: 'position:fixed;left:-9999px;top:0', contentEditable: 'true' });
+  box.innerHTML = html; document.body.append(box);
+  const range = document.createRange(); range.selectNodeContents(box);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  sel.removeAllRanges(); box.remove();
+  ok ? done() : say(T('瀏覽器不允許複製。', 'The browser blocked copying.'));
+}
+function compareView(res) {
+  const c = S.cmp, input = fileInput('.xls,.xlsx,application/vnd.ms-excel', openCompare);
+  const err = S.cmpError ? h('p', { class: 'drop-err', role: 'alert' }, icon('alert'), S.cmpError) : null;
+  if (!c) return h('div', { class: 'cmp-empty' },
+    h('p', null, T('選另一版 BOM（例如上一版）和目前的檔案比較：哪些料號新增、移除，數量、規格或零件位置有沒有改變。兩版都用目前的轉換規則轉換後再比較。', 'Choose another version of the BOM (the previous one, say) to compare with this file: which part numbers were added or removed, and which changed quantity, specification or places. Both are converted with the current rules first.')),
+    h('button', { type: 'button', class: 'btn primary', onClick: () => input.click() }, icon('upload'), T('選擇舊版 BOM', 'Choose the old BOM')), err, input);
+  const [oldName, newName] = sideNames(), redo = async () => { await readCompare(); renderResults({ check: false }); };
+  const sheet = h('select', { 'aria-label': T('舊版工作表', 'Old version sheet'), onChange: e => { c.sheet = e.target.value; c.keyField = ''; redo(); } }, c.book.sheets.map(s => h('option', { value: s.name }, s.name)));
+  sheet.value = c.sheet;
+  const key = h('select', { 'aria-label': T('舊版料號欄位', 'Old version part number column'), onChange: e => { c.keyField = e.target.value; renderResults({ check: false }); } },
+    h('option', { value: '' }, T('（沒有）', '(none)')), (c.table?.headers || []).map(x => h('option', { value: x.name }, x.name)));
+  key.value = c.keyField;
+  const row = h('input', { type: 'number', min: '1', max: '200', value: String(c.headerRow), 'aria-label': T('舊版標題列', 'Old version header row'), onChange: e => { c.headerRow = intIn(e.target.value, 1, 200, c.headerRow); redo(); } });
+  const diffs = res?.diffs, ownRows = d => (c.swap ? d.old : d.new)?.rows;
+  const cellPair = (a, b, changed) => changed ? h('div', { class: 'chg' }, h('del', null, a), h('ins', null, b)) : h('span', null, b ?? a);
+  const tag = (cls, label) => h('span', { class: `ctag ${cls}` }, label);
+  return h('div', { class: 'cmp' },
+    h('div', { class: 'cmp-bar' },
+      h('div', { class: 'cmp-files' },
+        h('span', { class: 'cmp-file' }, h('small', null, T('舊版', 'Old')), h('b', null, oldName)), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'),
+        h('span', { class: 'cmp-file' }, h('small', null, T('新版', 'New')), h('b', null, newName))),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'btn ghost-l edge', onClick: () => { c.swap = !c.swap; renderResults({ check: false }); } }, T('對調新舊', 'Swap')),
+      h('button', { type: 'button', class: 'btn ghost-l edge', onClick: () => input.click() }, icon('upload'), T('換比較檔', 'Other file')),
+      h('button', { type: 'button', class: 'btn ghost-l edge danger-t', onClick: () => { S.cmp = null; S.cmpError = ''; renderResults({ check: false }); } }, icon('x'), T('結束比對', 'Stop comparing')),
+      h('button', { type: 'button', class: 'btn primary', disabled: !diffs?.length, onClick: copyChanges }, icon('copy'), T('複製變更清單', 'Copy change list')), input),
+    h('div', { class: 'cmp-src' }, h('span', null, T(`比較檔（${c.name}）：`, `Compared file (${c.name}):`)),
+      h('label', null, T('工作表', 'Sheet'), sheet), h('label', null, T('標題列', 'Header row'), row), h('label', null, T('料號欄位', 'Part number'), key)),
+    err,
+    res?.problem ? h('p', { class: 'warn-line' }, icon('alert'), res.problem) : null,
+    diffs && !diffs.length ? h('div', { class: 'checks-ok' }, icon('ok'), T(`兩版沒有差異（${res.parts} 個料號）。`, `No differences (${res.parts} part numbers).`)) : null,
+    diffs?.length ? h('p', { class: 'cmp-sum' }, compareCounts(diffs).map(([k, label, n]) => h('span', { class: `ctag ${k}` }, `${label} ${n}`))) : null,
+    diffs?.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl compact cmp-tbl' },
+      h('thead', null, h('tr', null, h('th', null, T('變更', 'Change')), h('th', null, 'part_number'), h('th', null, 'Component_Type'), h('th', { class: 'num' }, T('數量', 'Qty')), h('th', null, 'Specifications'), h('th', null, T('零件位置', 'Places')), h('th', null, T('列', 'Row')))),
+      h('tbody', null, diffs.map(d => {
+        const o = d.old, n = d.new, ch = d.changes || [];
+        return h('tr', { class: `k-${d.kind}`, 'data-key': d.key },
+          h('td', null, d.kind === 'changed' ? ch.map(k => tag(k, ({ qty: T('數量', 'Qty'), spec: T('規格', 'Spec'), refs: T('位置', 'Places') })[k])) : tag(d.kind, d.kind === 'added' ? T('新增', 'Added') : T('移除', 'Removed'))),
+          h('td', { class: 'mono' }, d.pn || h('span', { class: 'muted' }, T('（沒有料號）', '(no part number)'))),
+          h('td', null, (n || o).types.join(' / ')),
+          h('td', { class: 'num' }, cellPair(o?.qtyText, n?.qtyText, ch.includes('qty'))),
+          h('td', { class: 'spec' }, cellPair(o?.specs.join('\n'), n?.specs.join('\n'), ch.includes('spec'))),
+          h('td', { class: 'refs' }, d.kind === 'changed' ? [...d.refsAdded.map(r => h('ins', null, `+${r}`)), ...d.refsRemoved.map(r => h('del', null, `−${r}`))] : (n || o).refText.join(', ')),
+          h('td', null, ownRows(d)?.map(r => h('button', { type: 'button', class: 'rowchip', onClick: () => jumpTo(r) }, T(`列 ${r}`, `Row ${r}`))) ?? ''));
+      })))) : null);
+}
+
+// ── screen ──────────────────────────────────────────────────────────────────────────────────────
+const S = {
+  cfg: loadCfg(), info: loadInfo(), base: loadBase(), rulesOpen: false, infoOpen: false, baseOpen: false, focus: null, scrollTo: null, find: '',
+  book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
+  project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null, cmp: null, cmpError: '',
+};
+let readToken = 0;
+const root = document.getElementById('root');
+
+function rowsNow() {
+  if (!S.table) return [];
+  return itemsOf(S.table, S.keyField, S.fns);
+}
+function stats(items) {
+  const withPn = items.filter(x => x.pn), byPrefix = new Map(), preview = new Map(), unmatched = new Map();
+  for (const x of withPn) {
+    byPrefix.set(x.prefix, (byPrefix.get(x.prefix) || 0) + 1);
+    if (!preview.has(x.prefix)) preview.set(x.prefix, `${x.pn} → ${x.spec || '—'}`);
+    if (!x.prefix) { const p = x.pn.slice(0, 2); unmatched.set(p, (unmatched.get(p) || 0) + 1); }
+  }
+  return { byPrefix, preview, noPn: items.length - withPn.length, unmatched };
+}
+
+function say(msg) {
+  if (HOST) { try { HOST.toast(msg); return; } catch {} }
+  S.toast = msg; renderToast();
+}
+let toastTimer = 0;
+function renderToast() {
+  root.querySelector('.toast')?.remove();
+  clearTimeout(toastTimer);
+  if (!S.toast) return;
+  root.querySelector('.app').append(h('div', { class: 'toast', role: 'status' }, h('span', null, S.toast),
+    h('button', { type: 'button', class: 'x', 'aria-label': T('關閉', 'Close'), onClick: () => { S.toast = null; renderToast(); } }, icon('x'))));
+  toastTimer = setTimeout(() => { S.toast = null; renderToast(); }, 3200);
+}
+
+const fileInput = (accept, onFile = openFile) => h('input', { type: 'file', accept, hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; } });
+
+async function openFile(file) {
+  if (!/\.(xlsx|xls)$/i.test(file.name)) { S.error = T('請選擇 Excel 檔（.xlsx 或 .xls）。', 'Choose an Excel file (.xlsx or .xls).'); render(); return; }
+  await openBuffer(await file.arrayBuffer(), file.name);
+}
+async function openBuffer(buf, name) {
+  S.error = '';
+  let res;
+  const digest = await fileDigest(buf);
+  try { res = await readWorkbook(buf); }
+  catch (e) {
+    S.error = readErrorText(e);
+    render();
+    return;
+  }
+  const found = await detect(res.book, S.cfg);
+  Object.assign(S, { book: res.book, digest, fileName: name, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, fns: {}, tab: 'result', project: '', check: null });
+  render();
+  await reread();
+  if (res.converted) say(T('已讀取 .xls。下載的 RSI Excel 為 .xlsx，原工作表保留數值，不含原本的格式。', 'Opened the .xls. The RSI download is an .xlsx; the original sheets keep their values but not their formatting.'));
+}
+/** Reads the BOM again after the sheet, header row or rules changed. */
+async function reread() {
+  if (!S.book || !S.sheet) return;
+  const token = ++readToken, table = await readTable(S.book, S.sheet, S.headerRow, S.cfg);
+  if (token !== readToken) return;
+  S.table = table;
+  const names = table.headers.map(x => x.name);
+  S.keyField = S.keyField && names.includes(S.keyField) ? S.keyField : S.cfg.keyCandidates.map(k => findName(names, k)).find(Boolean) || '';
+  if (S.cmp) { await readCompare(); if (token !== readToken) return; } // the old version is read with the same rules
+  renderResults();
+}
+
+function render() {
+  closePop();
+  const app = h('div', { class: `app${S.rulesOpen ? ' with-rules' : ''}` }, header(), h('main', { class: 'main' }, S.book ? work() : dropZone()));
+  root.replaceChildren(app);
+  if (S.book) { renderFormats(); renderResults(); }
+  renderRules();
+  renderToast();
+}
+
+function header() {
+  const input = fileInput('.xlsx,.xls,application/vnd.ms-excel');
+  return h('header', { class: 'bar' },
+    HOST ? h('div', { class: 'brand tool' }, h('span', { class: 'tool-icon', 'aria-hidden': 'true' }, icon('file')), h('span', { class: 'word' }, 'RSI BOM Converter'))
+      : h('div', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }), h('span', { class: 'word' }, 'ArchFlow'), h('span', { class: 'chip' }, 'RSI BOM Converter')),
+    S.book ? h('span', { class: 'file' }, icon('file'), h('span', { class: 'fname' }, S.fileName), h('button', { type: 'button', class: 'link', onClick: () => input.click() }, T('換檔案', 'Change'))) : null,
+    h('span', { class: 'spacer' }),
+    h('button', { type: 'button', class: 'btn ghost-l', 'aria-pressed': String(S.rulesOpen), 'data-act': 'rules', onClick: () => toggleRules() }, icon('sliders'), T('轉換規則', 'Rules')),
+    S.book ? h('button', { type: 'button', class: 'btn ghost-l', 'data-act': 'copy', disabled: true, onClick: copyTable }, icon('copy'), T('複製表格', 'Copy table')) : null,
+    S.book ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'download', disabled: true, onClick: download }, icon('download'), T('下載 RSI Excel', 'Download RSI Excel')) : null,
+    HOST ? h('button', { type: 'button', class: 'ib close', 'aria-label': T('關閉 RSI BOM Converter', 'Close RSI BOM Converter'), title: T('關閉（Esc）', 'Close (Esc)'), onClick: () => HOST.close() }, icon('x')) : null,
+    input);
+}
+
+function dropZone() {
+  const input = fileInput('.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel');
+  const zone = h('div', {
+    class: 'drop',
+    onDragover: e => { e.preventDefault(); zone.classList.add('over'); },
+    onDragleave: () => zone.classList.remove('over'),
+    onDrop: e => { e.preventDefault(); zone.classList.remove('over'); const f = e.dataTransfer.files?.[0]; if (f) openFile(f); },
+  }, h('div', { class: 'drop-card' },
+    h('span', { class: 'drop-icon', 'aria-hidden': 'true' }, icon('file')),
+    h('h1', null, T('把 BOM 轉成 RSI 格式', 'Turn a BOM into the RSI format')),
+    h('p', null, T('拖曳 BOM Excel 到這裡，或選擇檔案。依料號開頭分類元件、組出 Specifications，下載時保留原本的工作表並加上 RSI_BOM。', 'Drop a BOM Excel file here or choose one. Parts are classified by part-number prefix and Specifications are built for each row; the download keeps your sheets and adds RSI_BOM.')),
+    h('div', { class: 'drop-acts' }, h('button', { type: 'button', class: 'btn primary big', onClick: () => input.click() }, icon('upload'), T('選擇 BOM 檔案', 'Choose a BOM file'))),
+    h('p', { class: 'drop-note' }, T('支援 .xlsx 與 .xls。檔案只在這台電腦上處理，不會上傳。', 'Works with .xlsx and .xls. Files are processed on this computer and never uploaded.')),
+    S.error ? h('p', { class: 'drop-err', role: 'alert' }, icon('alert'), S.error) : null,
+    input));
+  return zone;
+}
+
+function work() {
+  const header = h('input', { type: 'number', min: '1', max: '200', value: String(S.headerRow), onInput: e => {
+    const n = Math.max(1, Math.min(200, Number(e.target.value) || 1));
+    if (e.target.value !== String(n)) e.target.value = String(n);
+    if (n !== S.headerRow) { S.headerRow = n; reread(); }
+  } });
+  return h('div', { class: 'work' },
+    S.error ? h('p', { class: 'drop-err', role: 'alert' }, icon('alert'), S.error) : null,
+    h('section', { class: 'src', 'aria-label': T('來源設定', 'Source') },
+      h('label', null, h('span', null, T('來源工作表', 'Source sheet')),
+        sheetSelect()),
+      h('label', null, h('span', null, T('標題列', 'Header row')), header),
+      h('label', { class: 'pn-field' }, h('span', null, T('料號欄位', 'Part number column')),
+        h('select', { class: 'pn-select', onChange: e => { S.keyField = e.target.value; renderResults(); } })),
+      h('div', { class: 'fmt-pick' }, h('label', null, h('span', null, T('輸出格式', 'Output format')),
+        h('select', { class: 'fmt-select', onChange: e => useFormat(e.target.value) })),
+        h('button', { type: 'button', class: 'btn ghost-l edge', 'data-act': 'formats', onClick: openFormats }, icon('table'), T('管理格式', 'Formats'))),
+      h('label', { class: 'grow' }, h('span', null, 'Project Name'),
+        h('input', { class: 'project', value: S.project, maxLength: 120, onInput: e => { S.project = e.target.value; } }))),
+    h('div', { class: 'results' }));
+}
+
+function sheetSelect() {
+  const sel = h('select', { onChange: e => { S.sheet = e.target.value; reread(); } }, S.book.sheets.map(s => h('option', { value: s.name }, s.name)));
+  sel.value = S.sheet;
+  return sel;
+}
+
+/** Notes, summary, tabs and table: everything that follows the sheet, header row, part-number column and rules. */
+function renderResults({ check = true } = {}) {
+  const box = root.querySelector('.results');
+  if (!box) return;
+  const t = S.table, names = t?.headers.map(x => x.name) || [], noKey = !!t && !S.keyField, key0 = S.cfg.keyCandidates[0];
+  // the part-number select follows the header row
+  const sel = root.querySelector('.pn-select');
+  sel.replaceChildren(h('option', { value: '' }, T('（不使用：全部視為沒有料號）', '(none: no part numbers)')), ...names.map(n => h('option', { value: n }, n)));
+  sel.value = S.keyField;
+  sel.closest('label').className = noKey ? 'bad' : '';
+  const items = rowsNow(), withPn = items.filter(x => x.pn), noPn = items.filter(x => !x.pn), st = stats(items);
+  const warn = msg => h('p', { class: 'warn-line' }, icon('alert'), msg), info = msg => h('p', { class: 'info-line' }, msg);
+  const notes = [
+    t?.empty ? warn(T(`工作表「${S.sheet}」沒有資料。請在「來源工作表」選擇放 BOM 的工作表，或換一個檔案。`, `Sheet "${S.sheet}" is empty. Pick the sheet that holds the BOM under Source sheet, or choose another file.`))
+      : noKey ? warn(T(`在第 ${S.headerRow} 列找不到 ${S.cfg.keyCandidates.join(' 或 ')}，所有列都會被當成「沒有料號」。請選擇料號欄位或調整標題列。`, `Row ${S.headerRow} has no ${S.cfg.keyCandidates.join(' or ')} column, so every row counts as having no part number. Choose the column or change the header row.`)) : null,
+    !noKey && S.keyField && !findName([S.keyField], key0) && !findName(names, key0)
+      ? info(T(`這份檔案沒有 ${key0} 欄，已改用 ${S.keyField}。原程式只認 ${key0}，會把每一列都當成沒有料號；要得到和原程式一樣的結果，請把料號欄位改成空白。`, `This file has no ${key0} column, so ${S.keyField} is used. The original script only reads ${key0} and would treat every row as having no part number; clear the part number column to get its exact result.`)) : null,
+    !t?.empty && t?.qtyMissing ? warn(T(`第 ${S.headerRow} 列找不到數量欄位（Quantity／Qty／數量），所有料都會被略過。請調整標題列，或在轉換規則的 aliases 加入這份 BOM 的數量欄名。`, `Row ${S.headerRow} has no quantity column (Quantity, Qty, ...), so every item is skipped. Change the header row, or add the column name to aliases in the conversion rules.`))
+      : t?.noQty?.length ? warn(T(`有 ${t.noQty.length} 列有資料但沒有數量，不會輸出：第 ${t.noQty.slice(0, 12).join('、')}${t.noQty.length > 12 ? ' …' : ''} 列。`, `${t.noQty.length} rows have data but no quantity and are left out: row ${t.noQty.slice(0, 12).join(', ')}${t.noQty.length > 12 ? ' ...' : ''}.`)) : null,
+    t?.mapped?.length ? info(T(`已自動對應欄位：${t.mapped.map(m => m[0] + ' → ' + m[1]).join('、')}`, `Columns matched automatically: ${t.mapped.map(m => m[0] + ' → ' + m[1]).join(', ')}`)) : null,
+  ];
+  const card = (n, label) => h('div', { class: 'card' }, h('strong', null, n), h('span', null, label));
+  const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === id), onClick: () => { S.tab = id; renderResults({ check: false }); } }, label);
+  const q = S.check, bad = q ? q.rows.length - q.ok : 0, issues = bomChecks(items), cmp = t ? compareNow() : null;
+  box.replaceChildren(...[...notes,
+    h('section', { class: 'cards', 'aria-label': T('摘要', 'Summary') },
+      card(items.length, T('元件列', 'Part rows')), card(withPn.length, T('有料號', 'With part number')),
+      card(noPn.length, T('沒有料號', 'Without part number')), card(st.byPrefix.size, T('分類', 'Categories')),
+      q ? h('button', { type: 'button', class: `card check ${bad ? 'bad' : 'good'}`, onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
+        h('strong', null, bad ? icon('alert') : icon('ok'), q.ok, '/', q.rows.length), h('span', null, T(`與${q.sheet}相符`, `Match ${q.sheet}`))) : null),
+    h('div', { class: 'tabs', role: 'tablist' }, tab('result', T('轉換結果', 'Result')), tab('group', T('分類統計', 'By category')),
+      t ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'checks'), onClick: () => { S.tab = 'checks'; renderResults({ check: false }); } },
+        T('BOM 檢查', 'BOM checks'), issues.length ? h('span', { class: 'badge warn' }, issues.length) : null) : null,
+      t ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'compare'), onClick: () => { S.tab = 'compare'; renderResults({ check: false }); } },
+        T('版本比對', 'Compare versions'), cmp?.diffs?.length ? h('span', { class: 'badge info' }, cmp.diffs.length) : null) : null,
+      q ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'check'), onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
+        T(`與${q.sheet}比對`, `Check against ${q.sheet}`), bad ? h('span', { class: 'badge' }, bad) : null) : null,
+      h('span', { class: 'spacer' }),
+      S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel', 'Click a type to change it; Function goes into the Excel file')) : null),
+    S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
+    S.tab === 'group' ? groupTable(withPn, noPn, st) : null,
+    S.tab === 'checks' ? checksView(issues) : null,
+    S.tab === 'compare' && t ? compareView(cmp) : null,
+    S.tab === 'check' && q ? checkTable(q) : null].filter(Boolean));
+  renderActions();
+  if (check) updateCheck(items);
+  if (S.rulesOpen) renderRules();
+}
+
+const specCell = segs => segs.length ? segs.map(s => s.mpn ? h('b', { style: `color:#${S.cfg.mpnColor}` }, s.text) : h('span', null, s.text)) : h('span', { class: 'muted' }, '—');
+
+function resultRow(x, nopn) {
+  return h('tr', { class: nopn ? 'nopn' : '', title: x.pn ? T(`規則：${x.prefix || '其他'} → ${x.ruleType}`, `Rule: ${x.prefix || 'other'} → ${x.ruleType}`) : '' },
+    h('td', { class: 'c-src' }, x.src),
+    h('td', { class: 'c-fn' }, h('input', { value: x.fn, 'aria-label': `Function ${x.pn || x.src}`, placeholder: '—', onInput: e => { S.fns[x.src] = e.target.value; } })),
+    h('td', { class: 'c-type' }, h('button', { type: 'button', class: 'type-btn', title: T('點一下修改這一類的類型', 'Click to change the type for this group'), onClick: e => openPop(x, e.currentTarget) }, x.type || h('span', { class: 'muted' }, T('（空白）', '(blank)')))),
+    h('td', { class: 'c-spec' }, specCell(x.segs)),
+    h('td', null, x.vendor),
+    h('td', { class: 'mono' }, x.pn),
+    h('td', { class: 'num' }, x.qty));
+}
+function resultTable(items, withPn, noPn) {
+  return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+    h('thead', null, h('tr', null, h('th', { class: 'c-src' }, T('列', 'Row')), LAYOUT.cols.map(c => h('th', { class: `c-${c.key}` }, c.header)))),
+    h('tbody', null,
+      withPn.map(x => resultRow(x, false)),
+      noPn.length ? h('tr', { class: 'sep' }, h('td'), h('td', { colSpan: 6 }, '--- Items without Part Number ---')) : null,
+      noPn.map(x => resultRow(x, true)),
+      items.length ? null : h('tr', null, h('td', { colSpan: 7, class: 'empty' }, T('沒有可轉換的列：Quantity 欄位空白的列會被略過。', 'No rows to convert: rows without a Quantity are skipped.'))))));
+}
+function groupTable(withPn, noPn, st) {
+  return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl compact' },
+    h('thead', null, h('tr', null, h('th', null, T('料號開頭', 'Prefix')), h('th', null, 'Component_Type'), h('th', { class: 'num' }, T('列數', 'Rows')), h('th', null, T('範例', 'Example')))),
+    h('tbody', null,
+      [...st.byPrefix.entries()].map(([p, n]) => {
+        const first = withPn.find(x => x.prefix === p);
+        return h('tr', null, h('td', { class: 'mono' }, p || T('（其他）', '(other)')), h('td', null, h('b', null, first?.ruleType)), h('td', { class: 'num' }, n),
+          h('td', { class: 'ex' }, first?.pn, ' → ', specCell(first?.segs || [])));
+      }),
+      noPn.length ? h('tr', { class: 'sep' }, h('td', { colSpan: 4 }, T('沒有料號', 'Without part number'))) : null,
+      [...new Set(noPn.map(x => x.type))].map(type => h('tr', null, h('td', { class: 'muted' }, '—'), h('td', null, h('b', null, type)), h('td', { class: 'num' }, noPn.filter(x => x.type === type).length), h('td'))))));
+}
+
+// Esc closes the tool (the App also handles it: 20-tool-esc.js); the type popover or the rules panel closes first
+if (HOST) window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.typepop')) return;
+  if (S.fmtDlg) { e.preventDefault(); S.fmtDlg.close(); return; } // the dialog closes itself on Esc; in the App Esc would also close the tool
+  if (S.rulesOpen) { e.preventDefault(); toggleRules(false); return; }
+  HOST.close();
+});
+
+saveCfg(); // rules fixed on load are kept (as the original did)
+render();
+
+// test hook
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, countRefs, bomChecks, expandRefs, compareBoms, FORMAT_KEY, cleanFormat, formatProblems, buildRsi, zip, unzip };
+</script>
+</body>
+</html>
