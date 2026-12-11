@@ -2,6 +2,7 @@
 // and the items after it. What the page writes is locked by edid-page.spec.js.
 import { test, expect } from '@playwright/test';
 import { openEdidPage, loadCase, CASES } from './edid-shared.js';
+import { openIndex } from './helpers.js';
 
 test('EG1: H and V timing sit side by side in one table with totals, blanking and frequency', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 820 });
@@ -301,4 +302,87 @@ test('EG6: an .ini value a list does not offer is shown and named, not dropped',
   await expect(page.locator('#interlaced')).toBeFocused();
   await page.locator('#interlaced').selectOption('0');
   await expect(page.locator('#status')).toHaveClass('status ok');
+});
+
+test('EG7: a standard timing fills the timing, clock and sync polarities', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  const val = id => page.locator(`#${id}`);
+  await page.locator('#preset').selectOption('cea1080');
+  for (const [id, v] of [['h_active', '1920'], ['h_fp', '88'], ['h_sync', '44'], ['h_bp', '148'], ['v_active', '1080'], ['v_fp', '4'], ['v_sync', '5'], ['v_bp', '36'], ['pixel_clock', '148.5'], ['frame_rate', '60']]) await expect(val(id), id).toHaveValue(v);
+  expect(await page.evaluate(() => window.__edid.state.link)).toBe('clock');
+  await expect.poll(() => page.evaluate(() => window.__edid.state.edid && window.__edid.state.edid.slice(54, 56).concat(window.__edid.state.edid[71]).join(' '))).toBe('0x02 0x3A 0x1E');   // 14850 × 10 kHz; digital separate, +H +V
+  await expect(page.locator('#status')).toHaveClass('status ok');
+  // every preset is a valid EDID at its own rate
+  for (const [key, hz] of [['cea720', '60.00'], ['cvt1200', '59.95'], ['cea2160', '30.00'], ['cvt800', '59.91'], ['dmt768', '60.00']]) {
+    await page.locator('#preset').selectOption(key);
+    await expect(page.locator('#v_freq'), key).toHaveText(`${hz}Hz`);
+    await expect(page.locator('#status'), key).toHaveClass('status ok');
+  }
+  await expect(val('hsync_polarity')).toHaveValue('0');                    // DMT 1024 × 768: −H −V
+  // typing in the timing leaves the preset
+  await val('h_fp').fill('30');
+  await expect(page.locator('#preset')).toHaveValue('');
+  expect(errors).toEqual([]);
+});
+
+test('EG7: the datasheet dialog takes Min / Typ / Max (pasted from a PDF too) and applies Typ', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('#bSheet').click();
+  const dlg = page.locator('#sheetDlg');
+  await expect(dlg).toBeVisible();
+  await expect(page.locator('#sh_h_active_typ')).toHaveValue('1920');      // starts from the current values
+  await expect(page.locator('#sh_pixel_clock_min')).toBeFocused();
+  await page.locator('#shClear').click();
+  // a datasheet table copied from a PDF: rows of min typ max, "-" where empty
+  const table = ['65 71 75', '1280 1280 1280', '- 48 -', '- 32 -', '- 80 -', '800 800 800', '- 3 -', '- 6 -', '- 14 -', '55 60 65'].join('\n');
+  await page.locator('#sh_pixel_clock_min').evaluate((el, text) => { const dt = new DataTransfer(); dt.setData('text/plain', text); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, table);
+  await expect(page.locator('#sh_pixel_clock_typ')).toHaveValue('71');
+  await expect(page.locator('#sh_h_fp_min')).toHaveValue('48');            // "-" is skipped: the numbers fill the cells in order
+  await page.locator('#shClear').click();
+  for (const [k, v] of [['pixel_clock', ['65', '71', '75']], ['h_active', ['', '1280', '']], ['h_fp', ['', '48', '']], ['h_sync', ['', '32', '']], ['h_bp', ['', '80', '']], ['v_active', ['', '800', '']], ['v_fp', ['', '3', '']], ['v_sync', ['', '6', '']], ['v_bp', ['', '14', '']], ['frame_rate', ['55', '60', '65']]])
+    for (const [i, c] of ['min', 'typ', 'max'].entries()) if (v[i]) await page.locator(`#sh_${k}_${c}`).fill(v[i]);
+  await expect(page.locator('#shSum')).toHaveText('Typ：總長 1440 × 823，71 MHz → 59.91 Hz');
+  // Typ outside Min–Max stops Apply
+  await page.locator('#sh_pixel_clock_typ').fill('80');
+  await expect(page.locator('#shSum')).toHaveClass('shsum bad');
+  await page.locator('#shApply').click();
+  await expect(dlg).toBeVisible();
+  await expect(page.locator('#sh_pixel_clock_typ')).toBeFocused();
+  await page.locator('#sh_pixel_clock_typ').fill('71');
+  await page.locator('#sh_frame_rate_max').fill('58');
+  await expect(page.locator('#shSum')).toHaveClass('shsum bad');           // Typ 60 above Max 58
+  await page.locator('#sh_frame_rate_max').fill('65');
+  await page.locator('#sh_frame_rate_min').fill('59.95');                  // the Typ timing gives 59.91 Hz: below Min, a warning only
+  await expect(page.locator('#shSum')).toHaveClass('shsum warn');
+  await expect(page.locator('#shSum')).toHaveText('Typ：總長 1440 × 823，71 MHz → 59.91 Hz，不在更新率的 Min～Max 內');
+  await page.locator('#shApply').click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('#bSheet')).toBeFocused();
+  await expect(page.locator('#h_active')).toHaveValue('1280');
+  await expect(page.locator('#pixel_clock')).toHaveValue('71');
+  await expect(page.locator('#frame_rate')).toHaveValue('59.91');
+  expect(await page.evaluate(() => window.__edid.state.link)).toBe('clock');
+  await expect.poll(() => page.evaluate(() => window.__edid.state.edid.slice(54, 57).join(' '))).toBe('0xBC 0x1B 0x00');   // 7100 = 0x1BBC; 1280 & 0xFF
+  // Esc and Cancel close it without changing anything
+  await page.locator('#bSheet').click();
+  await page.locator('#sh_h_active_typ').fill('999');
+  await page.keyboard.press('Escape');
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('#h_active')).toHaveValue('1280');
+  expect(errors).toEqual([]);
+});
+
+test('EG7: inside the App, Esc closes the datasheet dialog before the tool', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await app.getByRole('button', { name: /^EDID Generator/ }).first().click();
+  const inner = app.frameLocator('iframe.af2-tool-frame[title="EDID Generator"]');
+  await inner.locator('#bSheet').click();
+  await expect(inner.locator('#sheetDlg')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(inner.locator('#sheetDlg')).toBeHidden();
+  await expect(app.locator('iframe.af2-tool-frame[title="EDID Generator"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(app.locator('.af2-tool-scrim:not([hidden])')).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

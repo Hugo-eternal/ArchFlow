@@ -150,6 +150,16 @@ dl.dec{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0;font-s
 dl.dec dt{color:#5A6B7D}dl.dec dd{margin:0;font-variant-numeric:tabular-nums}
 .toast{position:fixed;right:22px;bottom:22px;z-index:60;background:#1E2935;color:#F1F5F9;padding:10px 16px;border-radius:10px;box-shadow:0 10px 26px rgba(15,23,42,.25);font-size:13px;max-width:min(640px,90vw)}
 .toast[hidden]{display:none}
+.tmtools{display:flex;gap:8px;margin-top:8px}.tmtools select{flex:1;min-width:0;height:32px;border:1px solid #D5DEE8;border-radius:8px;padding:0 8px;background:#fff;font-size:13px}.tmtools .btn{height:32px;font-size:13px}
+dialog.sheet{border:0;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3);width:min(560px,96vw);padding:20px}
+dialog.sheet::backdrop{background:rgba(15,23,42,.45)}
+dialog.sheet h3{margin:0 0 6px;font-size:16px}
+.shgrid{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,84px) 44px;gap:6px 8px;align-items:center;margin:12px 0 6px;font-size:13px}
+.shgrid input{width:100%;height:30px;border:1px solid #D5DEE8;border-radius:7px;padding:0 8px;text-align:right;font-variant-numeric:tabular-nums}
+.shgrid input.bad{border-color:#B3402E;background:#FFF7F7}
+.shh{font-size:12px;font-weight:600;color:#5F7082;text-align:right;padding-right:8px}.shu{font-size:12px;color:#5F7082}
+.shsum{min-height:20px;margin:6px 0 0;font-size:12.5px;color:#405366}.shsum.warn{color:#9B5A00}.shsum.bad{color:#9B3344}
+dialog.sheet .actions{align-items:center}dialog.sheet .grow{flex:1}
 .modal{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.45);display:grid;place-items:center;padding:20px}
 .modal[hidden]{display:none}
 .dialog{background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3);width:min(420px,94vw);padding:20px}
@@ -208,6 +218,7 @@ footer a{color:#2B5C8A}
 
     <div class="card">
       <h2 id="tmTitle"><span data-t="時序|Timing"></span><small data-t="依訊號順序：有效 → 前廊 → 同步 → 後廊|In signal order: active → front porch → sync → back porch"></small></h2>
+      <div class="tmtools"><select id="preset" aria-label="標準時序" data-a="標準時序|Standard timing"><option value="" data-t="套用標準時序…|Apply a standard timing…"></option><option value="cea1080">1920×1080p60 · CEA VIC 16</option><option value="cea720">1280×720p60 · CEA VIC 4</option><option value="cvt1200">1920×1200 60 Hz · CVT-RB</option><option value="cea2160">3840×2160p30 · CEA VIC 95</option><option value="cvt800">1280×800 60 Hz · CVT-RB</option><option value="dmt768">1024×768 60 Hz · VESA DMT</option></select><button class="btn" type="button" id="bSheet" data-t="從 datasheet 填入…|From a datasheet…"></button></div>
       <div class="ttable" role="group" aria-labelledby="tmTitle">
         <span class="th" style="grid-row:1;grid-column:1"></span><span class="th num" style="grid-row:1;grid-column:2" data-t="水平 H（px）|H (px)"></span><span class="th num" style="grid-row:1;grid-column:3" data-t="垂直 V（行）|V (lines)"></span>
         <span class="tl" id="tl_active" style="grid-row:2" data-t="有效 Active|Active"></span>
@@ -292,6 +303,13 @@ footer a{color:#2B5C8A}
 </main>
 <footer><span>EDID Generator · Web Demo</span><a href="https://people.freedesktop.org/~imirkin/edid-decode/" target="_blank" rel="noopener" data-t="EDID Decoder Web（另開分頁）|EDID Decoder Web (new tab)"></a><span class="grow"></span><span>GuoWei Chiu</span></footer>
 
+<dialog class="sheet" id="sheetDlg" aria-labelledby="shTitle">
+  <h3 id="shTitle" data-t="從 datasheet 填入|From a datasheet"></h3>
+  <p class="hint" data-t="照面板規格書的時序表填 Min／Typ／Max，套用時用 Typ。可以從 PDF 複製一列或整張表的數字，貼到第一格。|Copy the Min / Typ / Max of the panel datasheet's timing table; Typ is applied. Numbers copied from a PDF (a row or the whole table) can be pasted into the first cell."></p>
+  <div class="shgrid"><span></span><span class="shh">Min</span><span class="shh">Typ</span><span class="shh">Max</span><span></span><span class="shl" data-t="Pixel Clock|Pixel clock"></span><input id="sh_pixel_clock_min" inputmode="decimal" data-a="Pixel Clock Min|Pixel clock Min"><input id="sh_pixel_clock_typ" inputmode="decimal" data-a="Pixel Clock Typ|Pixel clock Typ"><input id="sh_pixel_clock_max" inputmode="decimal" data-a="Pixel Clock Max|Pixel clock Max"><span class="shu">MHz</span><span class="shl" data-t="水平 有效|H active"></span><input id="sh_h_active_min" inputmode="decimal" data-a="水平 有效 Min|H active Min"><input id="sh_h_active_typ" inputmode="decimal" data-a="水平 有效 Typ|H active Typ"><input id="sh_h_active_max" inputmode="decimal" data-a="水平 有效 Max|H active Max"><span class="shu">px</span><span class="shl" data-t="水平 前廊|H front porch"></span><input id="sh_h_fp_min" inputmode="decimal" data-a="水平 前廊 Min|H front porch Min"><input id="sh_h_fp_typ" inputmode="decimal" data-a="水平 前廊 Typ|H front porch Typ"><input id="sh_h_fp_max" inputmode="decimal" data-a="水平 前廊 Max|H front porch Max"><span class="shu">px</span><span class="shl" data-t="水平 同步寬度|H sync width"></span><input id="sh_h_sync_min" inputmode="decimal" data-a="水平 同步寬度 Min|H sync width Min"><input id="sh_h_sync_typ" inputmode="decimal" data-a="水平 同步寬度 Typ|H sync width Typ"><input id="sh_h_sync_max" inputmode="decimal" data-a="水平 同步寬度 Max|H sync width Max"><span class="shu">px</span><span class="shl" data-t="水平 後廊|H back porch"></span><input id="sh_h_bp_min" inputmode="decimal" data-a="水平 後廊 Min|H back porch Min"><input id="sh_h_bp_typ" inputmode="decimal" data-a="水平 後廊 Typ|H back porch Typ"><input id="sh_h_bp_max" inputmode="decimal" data-a="水平 後廊 Max|H back porch Max"><span class="shu">px</span><span class="shl" data-t="垂直 有效|V active"></span><input id="sh_v_active_min" inputmode="decimal" data-a="垂直 有效 Min|V active Min"><input id="sh_v_active_typ" inputmode="decimal" data-a="垂直 有效 Typ|V active Typ"><input id="sh_v_active_max" inputmode="decimal" data-a="垂直 有效 Max|V active Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="垂直 前廊|V front porch"></span><input id="sh_v_fp_min" inputmode="decimal" data-a="垂直 前廊 Min|V front porch Min"><input id="sh_v_fp_typ" inputmode="decimal" data-a="垂直 前廊 Typ|V front porch Typ"><input id="sh_v_fp_max" inputmode="decimal" data-a="垂直 前廊 Max|V front porch Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="垂直 同步寬度|V sync width"></span><input id="sh_v_sync_min" inputmode="decimal" data-a="垂直 同步寬度 Min|V sync width Min"><input id="sh_v_sync_typ" inputmode="decimal" data-a="垂直 同步寬度 Typ|V sync width Typ"><input id="sh_v_sync_max" inputmode="decimal" data-a="垂直 同步寬度 Max|V sync width Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="垂直 後廊|V back porch"></span><input id="sh_v_bp_min" inputmode="decimal" data-a="垂直 後廊 Min|V back porch Min"><input id="sh_v_bp_typ" inputmode="decimal" data-a="垂直 後廊 Typ|V back porch Typ"><input id="sh_v_bp_max" inputmode="decimal" data-a="垂直 後廊 Max|V back porch Max"><span class="shu" data-t="行|lines"></span><span class="shl" data-t="更新率|Frame rate"></span><input id="sh_frame_rate_min" inputmode="decimal" data-a="更新率 Min|Frame rate Min"><input id="sh_frame_rate_typ" inputmode="decimal" data-a="更新率 Typ|Frame rate Typ"><input id="sh_frame_rate_max" inputmode="decimal" data-a="更新率 Max|Frame rate Max"><span class="shu">Hz</span></div>
+  <p class="shsum" id="shSum" aria-live="polite"></p>
+  <div class="actions"><button class="btn" type="button" id="shClear" data-t="清空|Clear"></button><span class="grow"></span><button class="btn" type="button" id="shCancel" data-t="取消|Cancel"></button><button class="btn primary" type="button" id="shApply" data-t="套用 Typ|Apply Typ"></button></div>
+</dialog>
 <div class="drop" id="drop" hidden data-t="放開以匯入 .ini、.bin 或 .hex|Drop to import a .ini, .bin or .hex file"></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="modal" id="modal" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h3 id="mTitle"></h3><p id="mText"></p><div class="actions"><button class="btn" id="mNo" type="button"></button><button class="btn primary" id="mYes" type="button"></button></div></div></div>
@@ -514,7 +532,7 @@ function bar(id, parts) {
   if (!total) { el.innerHTML = `<span style="flex:1;color:#687685">${T('尚未輸入', 'Nothing entered yet')}</span>`; return; }
   for (const [v, cls, lab] of parts) { if (v <= 0) continue; const s = document.createElement('span'); s.className = cls; s.style.flex = String(Math.max(v / total, 0.012)); s.title = `${lab}: ${v}`; s.textContent = v / total > 0.06 ? `${lab} ${v}` : ''; el.append(s); }
 }
-document.querySelectorAll('main input, main select').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
+document.querySelectorAll('main input, main select:not(#preset)').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) $('preset').value = ''; if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
 // the output format, ports and swap only change the Python code
 document.querySelectorAll('.seg:not(#sLink) button').forEach(b => b.addEventListener('click', () => { if (state.code && state.canPy) generateCode(true); }));
 $('bRegen').onclick = () => generate(false);
@@ -544,6 +562,72 @@ function relink(src) {
 // after an import: keep the values; the clock is the kept one unless it is just the rate worked out
 function linkFromValues() { const c = calcClock(), pc = floatOr0($('pixel_clock').value); setLink(c && pc && Math.abs(Number(c) - pc) > 0.005 ? 'clock' : 'rate', false); }
 $('sLink').addEventListener('click', e => { if (e.target.closest('button')) { setLink(state.link); updateLive(); autoGen(); } });
+
+/* ---------- standard timings and datasheet values (EG7) ---------- */
+// [h active, fp, sync, bp, v active, fp, sync, bp, MHz, h polarity, v polarity] (1 = positive)
+const PRESETS = {
+  cea1080: [1920, 88, 44, 148, 1080, 4, 5, 36, '148.5', 1, 1], cea720: [1280, 110, 40, 220, 720, 5, 5, 20, '74.25', 1, 1],
+  cvt1200: [1920, 48, 32, 80, 1200, 3, 6, 26, '154', 1, 0], cea2160: [3840, 176, 88, 296, 2160, 8, 10, 72, '297', 1, 1],
+  cvt800: [1280, 48, 32, 80, 800, 3, 6, 14, '71', 1, 0], dmt768: [1024, 24, 136, 160, 768, 3, 6, 29, '65', 0, 0],
+};
+// the values given are set as if typed (marked as typed, the EDID follows); the clock or the rate is kept
+function fillTiming(vals, keep) {
+  for (const [id, v] of Object.entries(vals)) { if (v === undefined || v === '') continue; if ($(id).tagName === 'SELECT') setAdv(id, v); else $(id).value = String(v); $(id).classList.remove('bad'); state.touched.add(id); }
+  setLink(keep, false); relink(); updateLive(); autoGen();
+}
+function applyPreset(key) {
+  const p = PRESETS[key]; if (!p) return;
+  const ids = ['h_active', 'h_fp', 'h_sync', 'h_bp', 'v_active', 'v_fp', 'v_sync', 'v_bp'];
+  fillTiming({ ...Object.fromEntries(ids.map((id, i) => [id, p[i]])), pixel_clock: p[8], interlaced: 0, output_type: 3, hsync_polarity: p[9], vsync_polarity: p[10] }, 'clock');
+}
+$('preset').addEventListener('change', () => applyPreset($('preset').value));
+const SHEET = ['pixel_clock', 'h_active', 'h_fp', 'h_sync', 'h_bp', 'v_active', 'v_fp', 'v_sync', 'v_bp', 'frame_rate'];
+const shIn = (k, c) => $(`sh_${k}_${c}`);
+function openSheet() {
+  for (const k of SHEET) if (!shIn(k, 'typ').value.trim()) shIn(k, 'typ').value = $(k).value.trim();
+  checkSheet(); $('sheetDlg').showModal(); shIn('pixel_clock', 'min').focus();
+}
+// min <= typ <= max where given; the Typ timing's refresh against the frame rate's Min-Max
+function checkSheet() {
+  let bad = 0;
+  const num = el => { const t = el.value.trim(); if (!t) return null; const n = Number(t); if (!Number.isFinite(n) || n < 0) { el.classList.add('bad'); bad++; return null; } return n; };
+  const typ = {};
+  for (const k of SHEET) {
+    const [lo, ty, hi] = ['min', 'typ', 'max'].map(c => { shIn(k, c).classList.remove('bad'); return num(shIn(k, c)); });
+    if (ty !== null && ((lo !== null && ty < lo) || (hi !== null && ty > hi))) { shIn(k, 'typ').classList.add('bad'); bad++; }
+    if (lo !== null && hi !== null && lo > hi) { shIn(k, 'min').classList.add('bad'); bad++; }
+    typ[k] = ty;
+  }
+  const sum = $('shSum'); sum.className = 'shsum';
+  if (bad) { sum.classList.add('bad'); sum.textContent = T('標紅的格子不是數字，或 Typ 不在 Min～Max 之間。', 'The cells in red are not numbers, or Typ is not between Min and Max.'); return false; }
+  const ht = ['h_active', 'h_fp', 'h_sync', 'h_bp'].reduce((s, k) => s + (typ[k] || 0), 0), vt = ['v_active', 'v_fp', 'v_sync', 'v_bp'].reduce((s, k) => s + (typ[k] || 0), 0);
+  if (!typ.pixel_clock || !ht || !vt) { sum.textContent = T('填入 Typ 的時脈與時序，這裡會算出更新率。', 'Fill in the Typ clock and timing to see the refresh rate.'); return true; }
+  const rate = typ.pixel_clock * 1e6 / ht / vt, lo = num(shIn('frame_rate', 'min')), hi = num(shIn('frame_rate', 'max'));
+  sum.textContent = T(`Typ：總長 ${ht} × ${vt}，${typ.pixel_clock} MHz → ${rate.toFixed(2)} Hz`, `Typ: total ${ht} × ${vt}, ${typ.pixel_clock} MHz → ${rate.toFixed(2)} Hz`);
+  if ((lo !== null && rate < lo) || (hi !== null && rate > hi)) { sum.classList.add('warn'); sum.textContent += T('，不在更新率的 Min～Max 內', ', outside the frame rate Min–Max'); }
+  return true;
+}
+document.querySelectorAll('.shgrid input').forEach(el => {
+  el.addEventListener('input', checkSheet);
+  // numbers copied from a PDF table: fill this cell and the ones after it, row by row
+  el.addEventListener('paste', e => {
+    const nums = (e.clipboardData.getData('text') || '').split(/[\s,;|]+/).filter(t => t && t !== '-' && t !== '–').map(t => t.replace(/[^\d.]/g, '')).filter(Boolean);
+    if (nums.length < 2) return;
+    e.preventDefault();
+    const all = [...document.querySelectorAll('.shgrid input')];
+    nums.forEach((n, i) => { const c = all[all.indexOf(el) + i]; if (c) c.value = n; });
+    checkSheet();
+  });
+});
+$('bSheet').onclick = openSheet;
+$('shCancel').onclick = () => $('sheetDlg').close();
+$('shClear').onclick = () => { document.querySelectorAll('.shgrid input').forEach(i => { i.value = ''; }); checkSheet(); shIn('pixel_clock', 'min').focus(); };
+$('shApply').onclick = () => {
+  if (!checkSheet()) { document.querySelector('.shgrid input.bad')?.focus(); return; }
+  const vals = Object.fromEntries(SHEET.map(k => [k, shIn(k, 'typ').value.trim()]));
+  $('sheetDlg').close(); $('preset').value = '';
+  fillTiming(vals, vals.pixel_clock ? 'clock' : 'rate');
+};
 
 /* ---------- generate ---------- */
 // The EDID follows the inputs (EG3). It is not replaced while it came from a .bin / .hex file or was edited by hand
@@ -812,7 +896,7 @@ function loadIni(text, name) {
   for (const k of IDS) $(k).value = k in e ? e[k] : '';
   showErrors(missing.length ? [T(`讀取 INI 時缺少欄位：${missing.join(', ')}`, `Error reading INI file: missing ${missing.join(', ')}`)] : []);
   if (Object.keys(ADV).some(k => k in e)) $('adv').open = true;
-  state.touched = new Set(); linkFromValues(); updateLive(); dnCount();
+  state.touched = new Set(); $('preset').value = ''; linkFromValues(); updateLive(); dnCount();
   if (missing.length) { setStale('bad'); return; }
   // a complete .ini goes straight to the EDID: no extra click on Generate
   if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) $('pixel_clock').value = c; }
@@ -911,7 +995,7 @@ document.addEventListener('drop', e => {
   else showErrors([T(`不支援的檔案：${f.name}（請用 .ini、.bin、.hex 或 .py 範本）`, `Unsupported file: ${f.name} (use .ini, .bin, .hex or a .py template)`)]);
 });
 // Inside ArchFlow, Esc closes the tool once nothing in it (menu, confirm dialog) wants Esc itself.
-if (HOST) window.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && $('modal').hidden && !document.querySelector('.menu:not([hidden])')) { try { HOST.close(); } catch { /* ignore */ } } });
+if (HOST) window.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && $('modal').hidden && !document.querySelector('dialog[open]') && !document.querySelector('.menu:not([hidden])')) { try { HOST.close(); } catch { /* ignore */ } } });
 if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 EDID Generator', 'Close EDID Generator')); $('bClose').onclick = () => { try { HOST.close(); } catch { /* ignore */ } }; document.querySelector('.lang').hidden = true; document.querySelector('.brand .tag').hidden = true; }
 
 /* ---------- reset ---------- */
@@ -920,7 +1004,7 @@ $('bReset').onclick = async () => {
   for (const id of FIELDS) $(id).value = '';
   for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
-  state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); $('bPy').disabled = true; $('codeCard').hidden = true; $('edidLen').textContent = '';
+  $('preset').value = ''; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); $('bPy').disabled = true; $('codeCard').hidden = true; $('edidLen').textContent = '';
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };
