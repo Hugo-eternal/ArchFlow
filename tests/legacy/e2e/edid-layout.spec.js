@@ -89,7 +89,7 @@ test('EG2: the pixel clock and frame rate follow each other; the one typed last 
   await val('frame_rate').fill('60');
   await expect(val('pixel_clock')).toHaveValue('145.09');
   await page.locator('.lang button[data-lang=en]').click();
-  await expect(page.locator('#sLink button[data-v=clock]')).toHaveText('Keep the pixel clock');
+  await expect(page.locator('#sLink button[data-v=clock]')).toHaveText('Pixel clock');
   await expect(page.locator('#calcText')).toContainText('actual refresh 59.999 Hz');
   expect(errors).toEqual([]);
 });
@@ -204,7 +204,7 @@ test('EG4: one status line says what the EDID is; wrong fields say why right und
   await page.locator('#v_bp').fill('-1');
   await page.locator('.lang button[data-lang=en]').click();
   await expect(text).toHaveText('1 input is wrong; the EDID below is the last one generated.');
-  await expect(page.locator('#err_v_bp')).toHaveText('Vertical Back Porch not be negative');
+  await expect(page.locator('#err_v_bp')).toHaveText('Vertical Back Porch must not be negative');
   expect(errors).toEqual([]);
 });
 
@@ -594,4 +594,31 @@ test('EG14: on a phone the page does not scroll sideways; the title shares its r
     expect(open.y).toBeGreaterThan(brand.y + brand.height - 2);
     expect(errors).toEqual([]);
   }
+});
+
+test('EG15: English labels in sentence case, the link switch on one row, short ID hints that fit, named choice groups', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 820 });
+  const { errors } = await openEdidPage(page, 'en');
+  // the two link choices sit on one row (they wrapped in English)
+  const [a, b] = await page.locator('#sLink button').evaluateAll(bs => bs.map(x => x.getBoundingClientRect().top));
+  expect(Math.abs(a - b)).toBeLessThan(2);
+  await expect(page.locator('#lLink')).toHaveText('Keep fixed');
+  await expect(page.locator('label[for=frame_rate]')).toHaveText('Frame rate');
+  await expect(page.locator('label[for=pixel_clock]')).toHaveText('Pixel clock');
+  await expect(page.locator('label[for=model_name]')).toHaveText('Model name');
+  // the timing subtitle stays on one line
+  const sub = page.locator('#tmTitle small');
+  expect(await sub.evaluate(e => e.getClientRects().length)).toBe(1);
+  // the ID hints say the default and are not cut off, in both languages
+  for (const lang of ['en', 'zh']) {
+    await page.locator(`.lang button[data-lang=${lang}]`).click();
+    for (const id of ['vendor_id', 'product_code', 'serial_number', 'display_name', 'model_name']) {
+      const fits = await page.locator(`#${id}`).evaluate(el => { const c = document.createElement('canvas').getContext('2d'), s = getComputedStyle(el), ph = getComputedStyle(el, '::placeholder'); c.font = `${ph.fontSize} ${ph.fontFamily}`; return c.measureText(el.placeholder).width <= el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); });
+      expect(fits, `${lang} ${id}`).toBe(true);
+    }
+  }
+  await expect(page.locator('#serial_number')).toHaveAttribute('placeholder', '空白＝9437184');
+  // the choice groups are named by their labels
+  for (const [g, name] of [['sFormat', '輸出格式'], ['sPorts', 'LVDS 埠數'], ['sSwap', 'A／B 埠交換'], ['sLink', '連動']]) await expect(page.getByRole('radiogroup', { name })).toHaveAttribute('id', g);
+  expect(errors).toEqual([]);
 });

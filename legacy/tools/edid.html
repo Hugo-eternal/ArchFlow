@@ -83,6 +83,7 @@ main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-colu
 .row .unit{color:#5F7082;font-size:12.5px}
 .row input,.row select{width:100%;height:34px;border:1px solid #D5DEE8;border-radius:8px;padding:0 10px;background:#fff;text-align:right;font-variant-numeric:tabular-nums}
 .row input[type=text]{text-align:left}
+.row input.mono::placeholder{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif}
 .row input.bad,.row select.bad{border-color:#B3402E;background:#FFF7F7}
 .row select{text-align:left;padding:0 8px;grid-column:2/4}
 .pair{display:flex;align-items:center;gap:8px}.pair input{min-width:0;flex:1}.pair span{color:#5F7082}
@@ -217,7 +218,7 @@ footer a{color:#2B5C8A}
 <main>
   <section aria-label="Inputs">
     <div class="card">
-      <h2 id="tmTitle"><span data-t="時序|Timing"></span><small data-t="依訊號順序：有效 → 前廊 → 同步 → 後廊|In signal order: active → front porch → sync → back porch"></small></h2>
+      <h2 id="tmTitle"><span data-t="時序|Timing"></span><small data-t="依訊號順序：有效 → 前廊 → 同步 → 後廊|Active → front porch → sync → back porch"></small></h2>
       <div class="tmtools"><select id="preset" aria-label="標準時序" data-a="標準時序|Standard timing"><option value="" data-t="套用標準時序…|Apply a standard timing…"></option><option value="cea1080">1920×1080p60 · CEA VIC 16</option><option value="cea720">1280×720p60 · CEA VIC 4</option><option value="cvt1200">1920×1200 60 Hz · CVT-RB</option><option value="cea2160">3840×2160p30 · CEA VIC 95</option><option value="cvt800">1280×800 60 Hz · CVT-RB</option><option value="dmt768">1024×768 60 Hz · VESA DMT</option></select><button class="btn" type="button" id="bSheet" data-t="從 datasheet 填入…|From a datasheet…"></button></div>
       <div class="ttable" role="group" aria-labelledby="tmTitle">
         <span class="th" style="grid-row:1;grid-column:1"></span><span class="th num" style="grid-row:1;grid-column:2" data-t="水平 H（px）|H (px)"></span><span class="th num" style="grid-row:1;grid-column:3" data-t="垂直 V（行）|V (lines)"></span>
@@ -241,23 +242,23 @@ footer a{color:#2B5C8A}
 
     <div class="card">
       <h2 data-t="更新率與像素時脈|Frame rate and pixel clock"></h2>
-      <div class="segrow"><label id="lLink" data-t="連動|Linked"></label><div class="seg" id="sLink" role="radiogroup" aria-labelledby="lLink"><button type="button" role="radio" data-v="rate" data-t="固定更新率|Keep the frame rate"></button><button type="button" role="radio" data-v="clock" data-t="固定 Pixel Clock|Keep the pixel clock"></button></div></div>
-      <div class="row"><label for="frame_rate" data-t="更新率 Frame Rate|Frame Rate"></label><input id="frame_rate" inputmode="decimal" data-p="Frame Rate|Frame Rate"><span class="unit">Hz</span></div>
-      <div class="row"><label for="pixel_clock" data-t="像素時脈 Pixel Clock|Pixel Clock"></label><input id="pixel_clock" inputmode="decimal" data-p="Pixel Clock|Pixel Clock"><span class="unit">MHz</span></div>
+      <div class="segrow"><label id="lLink" data-t="連動|Keep fixed"></label><div class="seg" id="sLink" role="radiogroup" aria-labelledby="lLink"><button type="button" role="radio" data-v="rate" data-t="固定更新率|Frame rate"></button><button type="button" role="radio" data-v="clock" data-t="固定 Pixel Clock|Pixel clock"></button></div></div>
+      <div class="row"><label for="frame_rate" data-t="更新率 Frame Rate|Frame rate"></label><input id="frame_rate" inputmode="decimal" data-p="Frame Rate|Frame rate"><span class="unit">Hz</span></div>
+      <div class="row"><label for="pixel_clock" data-t="像素時脈 Pixel Clock|Pixel clock"></label><input id="pixel_clock" inputmode="decimal" data-p="Pixel Clock|Pixel clock"><span class="unit">MHz</span></div>
       <div class="calc" id="calcRow"><span id="calcText" aria-live="polite"></span></div>
     </div>
 
     <div class="card">
       <h2><span data-t="基本資訊|General"></span><small data-t="都有預設值，通常不用改|All have defaults; usually left as they are"></small></h2>
       <p class="sub" data-t="產生 EDID 基本區塊（128 bytes）與 CEA 擴充區塊（128 bytes），並產出燒錄用的 Python 程式碼。|Builds the EDID base block (128 bytes) and a CEA extension block (128 bytes), and the Python code that writes them."></p>
-      <div class="row"><label for="model_name" data-t="型號 Model Name|Model Name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional, e.g. Demo"><span></span></div>
-      <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Empty = model name"><span class="count" id="dnCount">0/12</span></div>
-      <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="3 個字母，空白＝UKN|3 letters; empty = UKN"><span></span></div>
-      <div class="row"><label for="product_code" data-t="產品代碼|Product code"></label><input type="text" id="product_code" spellcheck="false" class="mono" data-p="0–65535 或 0x…，空白＝0|0–65535 or 0x…; empty = 0"><span></span></div>
-      <div class="row"><label for="serial_number" data-t="序號|Serial number"></label><input type="text" id="serial_number" spellcheck="false" class="mono" data-p="32 位元數字或 0x…，空白＝不變|32-bit number or 0x…; empty = unchanged"><span></span></div>
-      <div class="segrow"><label data-t="輸出格式|Output Format"></label><div class="seg" id="sFormat" role="radiogroup"><button type="button" role="radio" data-v="OLDI">OLDI</button><button type="button" role="radio" data-v="VESA">VESA</button></div></div>
-      <div class="segrow"><label data-t="LVDS 埠數|LVDS Ports"></label><div class="seg" id="sPorts" role="radiogroup"><button type="button" role="radio" data-v="1_port" data-t="1 埠|1 port"></button><button type="button" role="radio" data-v="2_port" data-t="2 埠|2 ports"></button></div></div>
-      <div class="segrow"><label data-t="A／B 埠交換|A/B ports"></label><div class="seg" id="sSwap" role="radiogroup"><button type="button" role="radio" data-v="Ports A and B not Swapped" data-t="不交換|Normal"></button><button type="button" role="radio" data-v="Ports A and B Swapped" data-t="交換 A／B|Swapped"></button></div></div>
+      <div class="row"><label for="model_name" data-t="型號 Model Name|Model name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional"><span></span></div>
+      <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Same as model"><span class="count" id="dnCount">0/12</span></div>
+      <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="空白＝UKN|Empty = UKN"><span></span></div>
+      <div class="row"><label for="product_code" data-t="產品代碼|Product code"></label><input type="text" id="product_code" spellcheck="false" class="mono" data-p="空白＝0x0000|Empty = 0x0000"><span></span></div>
+      <div class="row"><label for="serial_number" data-t="序號|Serial number"></label><input type="text" id="serial_number" spellcheck="false" class="mono" data-p="空白＝9437184|Empty = 9437184"><span></span></div>
+      <div class="segrow"><label id="lFormat" data-t="輸出格式|Output format"></label><div class="seg" id="sFormat" role="radiogroup" aria-labelledby="lFormat"><button type="button" role="radio" data-v="OLDI">OLDI</button><button type="button" role="radio" data-v="VESA">VESA</button></div></div>
+      <div class="segrow"><label id="lPorts" data-t="LVDS 埠數|LVDS ports"></label><div class="seg" id="sPorts" role="radiogroup" aria-labelledby="lPorts"><button type="button" role="radio" data-v="1_port" data-t="1 埠|1 port"></button><button type="button" role="radio" data-v="2_port" data-t="2 埠|2 ports"></button></div></div>
+      <div class="segrow"><label id="lSwap" data-t="A／B 埠交換|A/B ports"></label><div class="seg" id="sSwap" role="radiogroup" aria-labelledby="lSwap"><button type="button" role="radio" data-v="Ports A and B not Swapped" data-t="不交換|Normal"></button><button type="button" role="radio" data-v="Ports A and B Swapped" data-t="交換 A／B|Swapped"></button></div></div>
     </div>
 
     <div class="card">
@@ -407,12 +408,12 @@ const CHECKS = [
   ['pixel_clock', d => d.pixel_clock <= 0, ['Pixel Clock 必須大於 0', 'Pixel Clock must be greater than 0']],
   ['frame_rate', d => d.frame_rate <= 0, ['Frame Rate 必須大於 0', 'Frame Rate must be greater than 0']],
   ['h_active', d => d.horizontal_active <= 0, ['Horizontal Active 必須大於 0', 'Horizontal Active must be greater than 0']],
-  ['h_fp', d => d.horizontal_front_porch < 0, ['Horizontal Front Porch 不可為負', 'Horizontal Front Porch not be negative']],
-  ['h_bp', d => d.horizontal_back_porch < 0, ['Horizontal Back Porch 不可為負', 'Horizontal Back Porch not be negative']],
+  ['h_fp', d => d.horizontal_front_porch < 0, ['Horizontal Front Porch 不可為負', 'Horizontal Front Porch must not be negative']],
+  ['h_bp', d => d.horizontal_back_porch < 0, ['Horizontal Back Porch 不可為負', 'Horizontal Back Porch must not be negative']],
   ['h_sync', d => d.horizontal_sync_width <= 0, ['Horizontal Sync Width 必須大於 0', 'Horizontal Sync Width must be greater than 0']],
   ['v_active', d => d.vertical_active <= 0, ['Vertical Active 必須大於 0', 'Vertical Active must be greater than 0']],
-  ['v_fp', d => d.vertical_front_porch < 0, ['Vertical Front Porch 不可為負', 'Vertical Front Porch not be negative']],
-  ['v_bp', d => d.vertical_back_porch < 0, ['Vertical Back Porch 不可為負', 'Vertical Back Porch not be negative']],
+  ['v_fp', d => d.vertical_front_porch < 0, ['Vertical Front Porch 不可為負', 'Vertical Front Porch must not be negative']],
+  ['v_bp', d => d.vertical_back_porch < 0, ['Vertical Back Porch 不可為負', 'Vertical Back Porch must not be negative']],
   ['v_sync', d => d.vertical_sync_width <= 0, ['Vertical Sync Width 必須大於 0', 'Vertical Sync Width must be greater than 0']],
   ['pixel_clock', d => d.pixel_clock > 0 && (d.pixel_clock < 0.01 || d.pixel_clock > 655.35), ['Pixel Clock 必須在 0.01～655.35 MHz 之間（EDID 以 10 kHz 為單位、16 位元）', 'Pixel Clock must be between 0.01 and 655.35 MHz (16 bits in 10 kHz units)']],
   ['h_active', d => d.horizontal_active > 4095, ['Horizontal Active 最大 4095（EDID 為 12 位元）', 'Horizontal Active can be at most 4095 (12 bits in EDID)']],
