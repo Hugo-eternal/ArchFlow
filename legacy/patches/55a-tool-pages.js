@@ -1,24 +1,27 @@
 /**
  * @patch TL1
- * @title 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限
+ * @title 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限
  * @layer shell
  * @anchor tool .af2-tool-scrim:not([hidden]) [role=dialog]
  * @embed EDID_TOOL_HTML legacy/tools/edid.html
+ * @embed HEX_TOOL_HTML legacy/tools/hex.html
  * @embed PATTERN_TOOL_HTML legacy/tools/pattern.html
  */
 /* TL1 (2026-12-11, user: 同步檢視所有小工具，使其未來更加好修改優化): the shell builds each built-in tool's iframe with
- * the page from an escaped string in the engine (G4 in the shell: mg = EDID Generator, xg = Pattern Generator). Fixes had to be search-and-replace
+ * the page from an escaped string in the engine (G4 in the shell: mg = EDID Generator, vg = Hex/Bin Editor & Compare, xg = Pattern Generator). Fixes had to be search-and-replace
  * entries applied to that string as the frame was inserted (FRAME_SRC_FIXES), so the page could not be edited or read
  * as a page. Now the page is an ordinary file in legacy/tools/, embedded with @embed, and put into the frame here as it
  * is inserted, before it runs; later openings reuse the shell's frame, so the tool keeps its state.
  * TL2: the Pattern Generator's page (its script is the vendor's minified bundle; its HTML and CSS read as usual) holds
  * VS15's group-count colour, which 82e-tool-contrast.js used to patch in; that patch and its frame hook are gone.
+ * TL3: the Hex/Bin tool's page (HX0, legacy/tools/hex.html) is loaded here too; 55b-hex-tool.js keeps only its
+ * unsaved-edits checks (HX3).
  * To move another shell tool here: add its page to legacy/tools/, an @embed line above and one entry to TOOL_PAGES
  * (key = the iframe's title).
  * The shell gives tool frames allow="clipboard-read; clipboard-write" without an origin, which a srcdoc frame opened from
  * file:// never matches (as EX1, 39c-frame-clipboard.js), so copy buttons fell back or failed; the policy is read when the
  * frame navigates, so it is set before the page is put in. */
-const TOOL_PAGES = { 'EDID Generator': () => EDID_TOOL_HTML, 'Pattern Generator': () => PATTERN_TOOL_HTML };
+const TOOL_PAGES = { 'EDID Generator': () => EDID_TOOL_HTML, 'Hex/Bin Editor & Compare': () => HEX_TOOL_HTML, 'Pattern Generator': () => PATTERN_TOOL_HTML };
 function toolPage(f) {
   const page = TOOL_PAGES[f?.title]; if (!page || f.dataset.v2fPage) return;
   f.dataset.v2fPage = '1';
