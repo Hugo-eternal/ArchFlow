@@ -95,3 +95,105 @@ export function badFiles() {
     ['locked.xls', renameStream(xls, 'Workbook', 'EncryptedPackage')],
   ];
 }
+
+// ── rule editing (RB2): the same steps on the original and on the rebuilt page ─────────────────
+export const STORE_KEY = 'archflow-rsi-demo-v1';
+
+/** Change a type with the popover on the result row from BOM row `src`. */
+async function retype(rsi, src, type, { prefix, all } = {}) {
+  const row = rsi.locator('.tbl tbody tr').filter({ has: rsi.locator('td.c-src', { hasText: new RegExp(`^${src}$`) }) });
+  await row.locator('.type-btn').click();
+  const pop = rsi.locator('.typepop');
+  await expect(pop.getByLabel('Component_Type')).toBeFocused();
+  if (prefix !== undefined) await pop.locator('.tp-row', { hasText: '料號開頭' }).locator('input').fill(prefix);
+  await pop.getByLabel('Component_Type').fill(type);
+  if (all) await pop.locator('.tp-check input').check();
+  await pop.locator('.tp-acts .btn.primary').click();
+  await expect(pop).toHaveCount(0);
+}
+
+/** Exported rules (the 匯出規則 button; the rules panel must be open). */
+export async function exportRules(page, rsi) {
+  const [dl] = await Promise.all([page.waitForEvent('download'), rsi.getByRole('button', { name: '匯出規則' }).click()]);
+  return { name: dl.suggestedFilename(), json: JSON.parse(fs.readFileSync(await dl.path(), 'utf8')) };
+}
+
+/** A rules file as another person would share it: the defaults with their own changes. */
+export function customRules() {
+  const cfg = readGolden('rules-default').config;
+  cfg.rules.unshift({ prefix: '99', type: 'Mechanical', spec_fields: ['Maker_Part_Number', 'Value'], separator: ' | ', skip_empty: false, vendor_field: 'Maker' });
+  cfg.rules.find(r => r.prefix === '33').separator = ' ';
+  cfg.transforms.push({ field: 'Rate_Voltage', suffix: 'V' });
+  cfg.mpnColor = '0070C0';
+  cfg.typeFallback = true;
+  return { app: 'ArchFlow RSI BOM Converter', version: 1, config: cfg };
+}
+
+/** Rules saved by an earlier version: lower-case key candidate and the old Connector format (both migrated on load). */
+export function storedRules() {
+  const cfg = readGolden('rules-default').config;
+  cfg.keyCandidates = ['auo_part_number', 'Part_Number'];
+  Object.assign(cfg.rules.find(r => r.prefix === '20'), { spec_fields: ['Value', 'Package'] });
+  cfg.rules.find(r => r.prefix === '38').type = 'Ferrite Bead';
+  return cfg;
+}
+
+const open = (rsi, key) => rsi.locator(`.rrow[data-prefix="${key}"]`);
+async function panel(rsi) {
+  const btn = rsi.getByRole('button', { name: '轉換規則' });
+  if ((await btn.getAttribute('aria-pressed')) !== 'true') await btn.click();
+  await expect(rsi.locator('aside.rules')).toBeVisible();
+}
+
+/**
+ * Rule-editing scenarios: each loads a BOM, edits the rules the way a person would and returns what the tool shows
+ * and the exported rules. `rsi` is the tool's frame (or the page); `load(file)` opens a test BOM.
+ */
+export const RULE_SCENARIOS = {
+  async popover(page, rsi, load) {
+    await load('basic.xlsx');
+    await retype(rsi, 10, 'MLCC'); // a 28 part: every 28 part changes
+    await retype(rsi, 20, 'Heatsink', { prefix: '99' }); // 99 has no rule yet: the popover creates one
+    await retype(rsi, 17, 'Diode', { all: true }); // 40 takes its type from Part_Type; tick to use the rule's type for all
+    await retype(rsi, 22, 'Hardware'); // a row without a part number: the no-part-number rule
+    const ui = await screen(rsi);
+    await panel(rsi);
+    return { ui, rules: (await exportRules(page, rsi)).json };
+  },
+  async panel(page, rsi, load) {
+    await load('basic.xlsx');
+    await panel(rsi);
+    await rsi.locator('.suggest .sg', { hasText: 'ab' }).click(); // a prefix in this file without a rule
+    await expect(open(rsi, 'ab').locator('.typ')).toBeFocused();
+    await page.keyboard.type('Misc');
+    await open(rsi, '28').locator('.rrow-sum').click(); // edit how 28 builds Specifications
+    await open(rsi, '28').getByRole('button', { name: '移除 Temperature_Characteristics' }).click();
+    await open(rsi, '28').getByRole('button', { name: '往前' }).nth(2).click(); // Rate_Voltage before Package
+    await open(rsi, '28').locator('.sep-in').fill(' / ');
+    await open(rsi, '28').locator('select.add-f').selectOption('Tolerance');
+    await rsi.locator('.rules .find').fill('Res'); // find: 33 and 34
+    const found = await rsi.locator('.rules-list > .rrow').evaluateAll(rs => rs.map(r => r.dataset.prefix));
+    await rsi.locator('.rules .find').fill('');
+    await rsi.locator('.rules .fmt').getByRole('button', { name: '＋ 自動補單位' }).click(); // Rate_Voltage + V
+    await rsi.locator('.rules .fmt .chk input').check(); // type from an empty field: use the rule's type
+    const ui = await screen(rsi);
+    const rules = (await exportRules(page, rsi)).json;
+    await rsi.getByRole('button', { name: '恢復預設' }).click();
+    const reset = (await exportRules(page, rsi)).json;
+    return { found, ui, rules, resetMatchesDefault: JSON.stringify(reset) === JSON.stringify(readGolden('rules-default')) };
+  },
+  async imported(page, rsi, load) {
+    await panel(rsi);
+    await rsi.locator('.rules-foot input[type=file]').setInputFiles({ name: 'team_rules.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(customRules())) });
+    await load('basic.xlsx');
+    const ui = await screen(rsi);
+    const mpn = await rsi.locator('.c-spec b').first().evaluate(b => getComputedStyle(b).color);
+    return { ui, mpn, rules: (await exportRules(page, rsi)).json };
+  },
+  async stored(page, rsi, load) {
+    await load('basic.xlsx');
+    const ui = await screen(rsi);
+    await panel(rsi);
+    return { ui, rules: (await exportRules(page, rsi)).json };
+  },
+};

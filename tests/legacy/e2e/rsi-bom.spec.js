@@ -9,14 +9,15 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { openIndex } from './helpers.js';
+import { openIndex, engine } from './helpers.js';
 import { cellText } from './xlsx-read.js';
-import { DIR, UPDATE, screen, checkTab, workbook, golden, readGolden, badFiles } from './rsi-bom-shared.js';
+import { DIR, UPDATE, screen, checkTab, workbook, golden, readGolden, badFiles, RULE_SCENARIOS, STORE_KEY, storedRules } from './rsi-bom-shared.js';
 
 const TITLE = 'RSI BOM Converter';
 
-async function openRsi(page) {
+async function openRsi(page, { stored } = {}) {
   const { app, errors } = await openIndex(page);
+  if (stored) await engine(page).evaluate(([k, v]) => localStorage.setItem(k, v), [STORE_KEY, JSON.stringify(stored)]);
   await app.getByRole('button', { name: /^RSI BOM Converter/ }).first().click();
   const rsi = app.frameLocator(`iframe.af2-tool-frame[title="${TITLE}"]`);
   await expect(rsi.locator('body')).toContainText('把 BOM 轉成 RSI 格式', { timeout: 15000 });
@@ -119,3 +120,12 @@ test('unreadable files show their message', async ({ page }) => {
   golden('errors', messages);
   expect(errors).toEqual([]);
 });
+
+// Editing the rules: the type popover, the rules panel, importing a rules file, rules saved by an earlier version
+for (const [name, run] of Object.entries(RULE_SCENARIOS)) {
+  test(`rules: ${name}`, async ({ page }) => {
+    const { rsi, errors } = await openRsi(page, { stored: name === 'stored' ? storedRules() : undefined });
+    golden('rules-' + name, await run(page, rsi, file => load(rsi, file)));
+    expect(errors).toEqual([]);
+  });
+}

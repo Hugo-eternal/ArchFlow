@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>RSI BOM Converter</title>
-<!-- RSI BOM Converter (v2-fix RB1–RB3). Styles: vendor/rsi-bom/style.css of the original, unchanged below this line. -->
+<!-- RSI BOM Converter (v2-fix RB1–RB3). Styles: vendor/rsi-bom/style.css of the original, then the few rules the rebuilt page adds at the end. -->
 <style>
 :root{
  --ink:#1C2733;--text:#1C2733;--text2:#4A5765;--muted:#647080;--faint:#97A2AD;
@@ -231,6 +231,8 @@ svg{flex:0 0 auto}
 .fname{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ib.close{margin-left:4px;width:32px;height:32px}
 .ib.close svg{width:18px;height:18px}
+/* rebuilt page (RB1): the box that is redrawn after each change takes no part in the layout */
+.results{display:contents}
 </style>
 </head>
 <body>
@@ -874,9 +876,230 @@ function convert(cfg, rows, keyField) {
   return out;
 }
 
+// ── rules: each person's own, kept in this browser (localStorage); a shared base file comes with RBA ──
+const STORE_KEY = 'archflow-rsi-demo-v1';
+const TYPE_SUGGESTIONS = ['IC', 'ASIC', 'MCU', 'PMIC', 'LDO', 'DC/DC', 'MOSFET', 'Transistor', 'Diode', 'TVS', 'LED', 'Capacitor', 'Resistor', 'Precision Resistor', 'Inductor', 'Bead', 'Crystal', 'Oscillator', 'Connector', 'Fuse', 'Switch', 'Thermistor', 'Test Point', 'PCB', 'Other'];
+const fixKeyCase = list => list.map(k => String(k).toLowerCase() === 'auo_part_number' ? 'AUO_Part_Number' : k);
+/** Rules saved in this browser, with two fixes for rules saved by earlier versions. */
+function loadCfg() {
+  try {
+    const t = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (t?.rules) {
+      if (Array.isArray(t.keyCandidates)) t.keyCandidates = fixKeyCase(t.keyCandidates);
+      const con = t.rules.find(r => r.prefix === '20');
+      if (con && con.type === 'Connector' && JSON.stringify(con.spec_fields) === '["Value","Package"]') con.spec_fields = ['Maker_Part_Number', 'Package'];
+      return { ...clone(DEFAULTS), ...t };
+    }
+  } catch {}
+  return clone(DEFAULTS);
+}
+function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.cfg)); } catch {} }
+/** Changes the rules: saves them, redraws the rules panel (unless `panel: false`) and converts again. */
+function setCfg(change, { panel = true } = {}) {
+  const c = clone(S.cfg); change(c); S.cfg = c; saveCfg();
+  if (panel) renderRules();
+  if (S.book) reread();
+}
+const fieldLabel = f => f === 'Maker_Part_Number' ? 'MPN' : f.replace(/_/g, ' ').replace(/ Characteristics| Unit W| Unit Uh/, '');
+const typeList = (id = 'rsi-types') => h('datalist', { id }, [...new Set([...S.cfg.rules.map(r => r.type), S.cfg.fallback.type, S.cfg.noPart.type, ...TYPE_SUGGESTIONS].filter(Boolean))].map(t => h('option', { value: t })));
+
+/** Redraws a part of the screen and puts the keyboard focus (and caret) back on the same control (data-k). */
+function keepFocus(draw) {
+  const a = document.activeElement, key = a?.dataset?.k;
+  let sel = null;
+  try { if (key && typeof a.selectionStart === 'number') sel = [a.selectionStart, a.selectionEnd]; } catch {}
+  draw();
+  if (!key) return;
+  const el = root.querySelector(`[data-k="${CSS.escape(key)}"]`);
+  if (!el || el === a) return;
+  el.focus();
+  if (sel) try { el.setSelectionRange(...sel); } catch {}
+}
+
+function toggleRules(open = !S.rulesOpen) { S.rulesOpen = open; renderRules(); }
+function renderRules() {
+  const app = root.querySelector('.app');
+  if (!app) return;
+  app.classList.toggle('with-rules', S.rulesOpen);
+  root.querySelector('.bar [data-act=rules]')?.setAttribute('aria-pressed', String(S.rulesOpen));
+  const old = app.querySelector('aside.rules');
+  if (!S.rulesOpen) { old?.remove(); return; }
+  const scroll = old?.querySelector('.rules-list')?.scrollTop ?? 0;
+  keepFocus(() => {
+    const aside = rulesPanel();
+    old ? old.replaceWith(aside) : app.querySelector('main').after(aside);
+    aside.querySelector('.rules-list').scrollTop = scroll;
+  });
+  if (S.scrollTo) { root.querySelector('.rules .rrow.open')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); S.scrollTo = null; }
+}
+function setFocusRow(key) { S.focus = key; S.scrollTo = key; }
+
+function addRule(prefix = '', from = null) {
+  setFocusRow(`p:${prefix}`); S.find = '';
+  setCfg(c => { c.rules.unshift({ prefix, type: '', spec_fields: from ? [...from.spec_fields] : ['Value', 'Package', 'Maker_Part_Number'], separator: '/', skip_empty: true, vendor_field: 'Maker' }); });
+  requestAnimationFrame(() => root.querySelector(`.rrow[data-prefix="${CSS.escape(prefix)}"] .typ`)?.focus());
+}
+function exportRules() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg }, null, 2)], { type: 'application/json' }));
+  a.download = 'BOM_rules.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+async function importRules(file) {
+  try {
+    const data = JSON.parse(await file.text()), c = data.config || data;
+    if (!Array.isArray(c.rules)) throw new Error('rules');
+    if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
+    S.cfg = { ...clone(DEFAULTS), ...c }; saveCfg(); renderRules(); if (S.book) reread();
+    say(T(`已匯入 ${c.rules.length} 條規則。`, `Imported ${c.rules.length} rules.`));
+  } catch { say(T('無法讀取規則檔。', 'Could not read that rules file.')); }
+}
+
+/** The Specifications fields of a rule, in order, with buttons to move and remove them and a menu to add one. */
+function fieldChips(value, fields, onChange) {
+  const move = (i, d) => { const l = [...value], j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; onChange(l); };
+  const rest = fields.filter(f => !value.includes(f));
+  return h('div', { class: 'chips' },
+    value.map((f, i) => h('span', { class: `chip-f${f === 'Maker_Part_Number' ? ' mpn' : ''}`, title: f },
+      h('button', { type: 'button', class: 'mv', 'aria-label': T('往前', 'Earlier'), disabled: i === 0, onClick: () => move(i, -1) }, icon('left')),
+      h('span', { class: 'nm' }, f),
+      h('button', { type: 'button', class: 'mv', 'aria-label': T('往後', 'Later'), disabled: i === value.length - 1, onClick: () => move(i, 1) }, icon('right')),
+      h('button', { type: 'button', class: 'rm', 'aria-label': T(`移除 ${f}`, `Remove ${f}`), onClick: () => onChange(value.filter(x => x !== f)) }, icon('x')))),
+    rest.length ? h('select', { class: 'add-f', 'aria-label': T('加入欄位', 'Add a field'), onChange: e => { if (e.target.value) onChange([...value, e.target.value]); } },
+      h('option', { value: '' }, T('＋ 欄位', '+ Field')), rest.map(f => h('option', { value: f }, f))) : null);
+}
+
+/** One rule in the panel: prefix → type, the count in this file, and (opened) how Specifications is built. */
+function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields, count, preview, others }) {
+  const set = patch => onChange({ ...r, ...patch }), k = name => `${name}:${id}`;
+  const fixed = kind === 'fallback' ? T('其他', 'Other') : kind === 'nopart' ? T('無料號', 'No P/N') : null;
+  return h('div', { class: `rrow${open ? ' open' : ''}`, 'data-prefix': kind === 'prefix' ? r.prefix : kind, 'data-k-row': id },
+    h('div', { class: 'rrow-line' },
+      kind === 'prefix' ? h('input', { class: 'pfx', 'data-k': k('pfx'), value: r.prefix, maxLength: 12, placeholder: '28', 'aria-label': T('料號開頭', 'Prefix'), title: T('料號開頭', 'Prefix'), onInput: e => set({ prefix: e.target.value.trim() }) })
+        : h('span', { class: 'pfx fixed', title: kind === 'fallback' ? T('沒有符合任何開頭的料號', 'Part numbers no prefix matches') : T('沒有料號的列', 'Rows without a part number') }, fixed),
+      h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'),
+      h('input', { class: 'typ', 'data-k': k('typ'), list: 'rsi-types', value: r.type, 'aria-label': 'Component_Type', placeholder: T('類型，例如 Capacitor', 'Type, e.g. Capacitor'), onInput: e => set({ type: e.target.value }) }),
+      h('span', { class: `cnt${count ? ' on' : ''}`, title: T('目前檔案中符合的列數', 'Rows in the current file') }, count ?? ''),
+      h('button', { type: 'button', class: 'ib exp', 'data-k': k('exp'), 'aria-expanded': String(open), 'aria-label': open ? T('收合', 'Collapse') : T('編輯格式', 'Edit format'), onClick: onToggle }, icon('down'))),
+    open ? h('div', { class: 'rrow-edit' },
+      h('span', { class: 'lbl' }, T('Specifications 依序組合', 'Specifications, in order')),
+      fieldChips(r.spec_fields, fields, v => set({ spec_fields: v })),
+      h('div', { class: 'rule-opts' },
+        h('label', null, h('span', null, T('分隔', 'Separator')), h('input', { class: 'sep-in', 'data-k': k('sep'), value: r.separator, maxLength: 4, onInput: e => set({ separator: e.target.value }) })),
+        h('label', null, h('span', null, 'vendor'), (() => { const s = h('select', { 'data-k': k('vendor'), onChange: e => set({ vendor_field: e.target.value }) }, fields.map(f => h('option', null, f))); s.value = r.vendor_field || 'Maker'; return s; })()),
+        kind === 'prefix' ? h('label', null, h('span', null, T('類型取自', 'Type from')), (() => {
+          const s = h('select', { 'data-k': k('from'), onChange: e => set({ use_field_as_type: e.target.value || undefined }) }, h('option', { value: '' }, T('上方固定類型', 'The type above')), fields.map(f => h('option', { value: f }, f)));
+          s.value = r.use_field_as_type || ''; return s;
+        })()) : null,
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', 'data-k': k('skip'), checked: r.skip_empty !== false, onChange: e => set({ skip_empty: e.target.checked }) }), T('略過空白欄位', 'Skip empty fields'))),
+      h('div', { class: 'rrow-foot' },
+        others.length ? h('select', { class: 'copy-from', 'aria-label': T('套用其他規則的格式', 'Copy another rule’s format'), onChange: e => { const o = others[Number(e.target.value)]; if (o) set({ spec_fields: [...o.spec_fields], separator: o.separator, skip_empty: o.skip_empty }); } },
+          h('option', { value: '' }, T('套用其他規則的格式…', 'Copy the format of…')), others.map((o, i) => h('option', { value: String(i) }, o.prefix ? `${o.prefix} · ${o.type}` : o.type))) : null,
+        h('span', { class: 'spacer' }),
+        onRemove ? h('button', { type: 'button', class: 'btn ghost-l danger-t', onClick: onRemove }, icon('trash'), T('刪除規則', 'Delete rule')) : null),
+      preview ? h('p', { class: 'rule-prev', title: T('第一筆符合的資料', 'First matching row') }, preview) : null)
+      : h('button', { type: 'button', class: 'rrow-sum', 'data-k': k('sum'), onClick: onToggle, title: T('點一下編輯 Specifications 組合', 'Click to edit how Specifications is built') },
+        r.spec_fields.map((f, i) => h('span', { class: f === 'Maker_Part_Number' ? 'mpn' : '' }, i ? h('i', null, r.separator) : null, fieldLabel(f))),
+        r.use_field_as_type ? h('em', null, T(`類型取自 ${r.use_field_as_type}`, `type from ${r.use_field_as_type}`)) : null));
+}
+
+function rulesPanel() {
+  const cfg = S.cfg, fields = [...new Set([...FIELDS, ...(S.table?.headers.map(x => x.name) || [])])], st = stats(rowsNow());
+  const toggle = key => { S.focus = S.focus === key ? null : key; S.scrollTo = S.focus; renderRules(); };
+  const q = S.find.toLowerCase();
+  const shown = cfg.rules.map((r, i) => ({ r, i })).filter(({ r }) => !q || r.prefix.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
+  const importInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) importRules(f); e.target.value = ''; } });
+  return h('aside', { class: 'rules', 'aria-label': T('轉換規則', 'Conversion rules') },
+    typeList(),
+    h('div', { class: 'rules-head' }, h('strong', null, T('轉換規則', 'Conversion rules')), h('span', { class: 'muted' }, T('料號開頭 → 類型；較長的開頭優先', 'Prefix → type; longer prefixes win')),
+      h('button', { type: 'button', class: 'ib', 'aria-label': T('關閉', 'Close'), onClick: () => toggleRules(false) }, icon('x'))),
+    h('div', { class: 'rules-tools' },
+      h('input', { class: 'find', 'data-k': 'find', placeholder: T('找開頭或類型…', 'Find a prefix or type…'), value: S.find, onInput: e => { S.find = e.target.value; renderRules(); } }),
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => addRule() }, icon('plus'), T('新增規則', 'Add rule'))),
+    h('div', { class: 'rules-list' },
+      st.unmatched.size ? h('div', { class: 'suggest' },
+        h('span', null, icon('sparkles'), T('這份檔案有尚未分類的料號開頭：', 'Prefixes in this file without a rule:')),
+        h('div', { class: 'suggest-chips' }, [...st.unmatched.entries()].map(([p, n]) => h('button', { type: 'button', class: 'sg', onClick: () => addRule(p), title: T(`為 ${p} 開頭建立規則`, `Create a rule for ${p}`) },
+          h('b', null, p), T(` · ${n} 列`, ` · ${n}`), icon('plus'))))) : null,
+      shown.map(({ r, i }) => ruleRow({
+        rule: r, kind: 'prefix', id: `i:${i}`, fields, open: S.focus === `p:${r.prefix}` || S.focus === `i:${i}`, onToggle: () => toggle(`i:${i}`),
+        count: st.byPrefix.get(r.prefix) || 0, preview: st.preview.get(r.prefix), others: cfg.rules.filter((_, j) => j !== i),
+        onChange: nr => { if (S.focus === `p:${r.prefix}`) S.focus = `i:${i}`; setCfg(c => { c.rules[i] = nr; }); },
+        onRemove: () => { S.focus = null; setCfg(c => { c.rules.splice(i, 1); }); },
+      })),
+      shown.length ? null : h('p', { class: 'muted small' }, T('沒有符合的規則。', 'No matching rules.')),
+      h('h4', null, T('其他情況', 'Everything else')),
+      ruleRow({ rule: cfg.fallback, kind: 'fallback', id: 'fallback', fields, open: S.focus === 'fallback', onToggle: () => toggle('fallback'), count: st.byPrefix.get('') || 0, preview: st.preview.get(''), others: cfg.rules, onChange: nr => setCfg(c => { c.fallback = nr; }) }),
+      ruleRow({ rule: cfg.noPart, kind: 'nopart', id: 'nopart', fields, open: S.focus === 'nopart', onToggle: () => toggle('nopart'), count: st.noPn, others: cfg.rules, onChange: nr => setCfg(c => { c.noPart = nr; }) }),
+      h('h4', null, T('格式', 'Format')),
+      h('div', { class: 'fmt' },
+        h('label', { class: 'row-l' }, h('span', null, T('Maker_Part_Number 顏色', 'Maker_Part_Number colour')),
+          h('input', { type: 'color', value: `#${cfg.mpnColor}`, onInput: e => { const v = e.target.value.slice(1).toUpperCase(); setCfg(c => { c.mpnColor = v; }, { panel: false }); e.target.nextElementSibling.textContent = `#${v}`; } }),
+          h('code', null, '#', cfg.mpnColor)),
+        cfg.transforms.map((t, i) => h('label', { class: 'row-l' }, h('span', null, T('自動補單位', 'Add unit')),
+          (() => { const s = h('select', { 'data-k': `tf:${i}`, onChange: e => setCfg(c => { c.transforms[i].field = e.target.value; }) }, fields.map(f => h('option', null, f))); s.value = t.field; return s; })(),
+          h('input', { class: 'sep-in', 'data-k': `ts:${i}`, value: t.suffix, 'aria-label': T('單位', 'Unit'), onInput: e => setCfg(c => { c.transforms[i].suffix = e.target.value; }) }),
+          h('button', { type: 'button', class: 'ib', 'aria-label': T('移除', 'Remove'), onClick: () => setCfg(c => { c.transforms.splice(i, 1); }) }, icon('x')))),
+        h('button', { type: 'button', class: 'link', onClick: () => setCfg(c => { c.transforms.push({ field: 'Rate_Voltage', suffix: 'V' }); }) }, T('＋ 自動補單位', '+ Add a unit rule')),
+        h('label', { class: 'row-l chk' }, h('input', { type: 'checkbox', 'data-k': 'typeFallback', checked: !!cfg.typeFallback, onChange: e => setCfg(c => { c.typeFallback = e.target.checked; }) }),
+          T('「類型取自」的欄位空白時，改用規則的類型（原程式會留空）', 'When the "Type from" field is empty, use the rule\'s type (the script leaves it blank)')))),
+    h('div', { class: 'rules-foot' },
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: exportRules }, icon('download'), T('匯出規則', 'Export rules')),
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => importInput.click() }, icon('upload'), T('匯入', 'Import')),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => { S.focus = null; S.cfg = clone(DEFAULTS); saveCfg(); renderRules(); if (S.book) reread(); say(T('規則已恢復預設。', 'Rules reset to the defaults.')); } }, icon('reset'), T('恢復預設', 'Reset')),
+      importInput));
+}
+
+/** The popover of a result row's type button: change the type of its group, or create a rule for its prefix. */
+let closePop = () => {};
+function openPop(x, btn) {
+  closePop();
+  const cfg = S.cfg, rect = btn.getBoundingClientRect(), r = x.pn ? matchRule(cfg, x.pn) : null;
+  const kind = x.pn ? (r ? 'prefix' : 'fallback') : 'nopart';
+  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 12 });
+  const typeIn = h('input', { list: 'rsi-types-pop', value: kind === 'nopart' ? cfg.noPart.type : kind === 'fallback' ? '' : r.type, placeholder: T('例如 Capacitor', 'e.g. Capacitor'), onInput: () => { ok.disabled = !typeIn.value.trim(); } });
+  const allIn = h('input', { type: 'checkbox' });
+  const apply = () => {
+    const type = typeIn.value.trim(), prefix = prefixIn.value;
+    if (!type) return;
+    setCfg(c => {
+      if (kind === 'nopart') c.noPart.type = type;
+      else if (kind === 'fallback') c.rules.unshift({ prefix: prefix.trim() || x.pn.slice(0, 2), type, spec_fields: [...c.fallback.spec_fields], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+      else { const rr = c.rules.find(q => q.prefix === r.prefix); rr.type = type; if (allIn.checked) delete rr.use_field_as_type; }
+    });
+    say(kind === 'fallback' ? T(`已為 ${prefix} 開頭建立「${type}」規則。`, `Created a “${type}” rule for ${prefix}.`) : T(`已改為「${type}」。`, `Changed to “${type}”.`));
+    closePop();
+  };
+  const ok = h('button', { type: 'button', class: 'btn primary', disabled: !typeIn.value.trim(), onClick: apply }, kind === 'fallback' ? T('建立規則', 'Create rule') : T('套用', 'Apply'));
+  const pop = h('div', {
+    class: 'typepop', role: 'dialog', 'aria-label': T('修改類型', 'Change type'), style: `top:${Math.min(rect.bottom + 6, innerHeight - 250)}px;left:${Math.max(8, Math.min(rect.left, innerWidth - 330))}px`,
+    onKeydown: e => {
+      if (e.key === 'Escape') { e.preventDefault(); closePop(); }
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); apply(); }
+    },
+  },
+  typeList('rsi-types-pop'),
+  h('p', { class: 'tp-head' }, kind === 'prefix' ? T(`料號 ${r.prefix} 開頭的這一類`, `Every part starting with ${r.prefix}`) : kind === 'fallback' ? T('這個料號還沒有規則', 'No rule matches this part number') : T('沒有料號的列', 'Rows without a part number')),
+  kind === 'fallback' ? h('label', { class: 'tp-row' }, h('span', null, T('料號開頭', 'Prefix')), prefixIn) : null,
+  h('label', { class: 'tp-row' }, h('span', null, 'Component_Type'), typeIn),
+  kind === 'prefix' && r.use_field_as_type ? h('label', { class: 'tp-check' }, allIn, T(`這一類目前取自 ${r.use_field_as_type} 欄位；勾選後全部改用上面的類型`, `This group takes its type from ${r.use_field_as_type}; tick to use the type above for all`)) : null,
+  h('div', { class: 'tp-acts' },
+    h('button', { type: 'button', class: 'link', onClick: () => { const key = kind === 'prefix' ? `p:${r.prefix}` : kind; closePop(); setFocusRow(key); toggleRules(true); } }, T('編輯格式…', 'Edit format…')),
+    h('span', { class: 'spacer' }),
+    h('button', { type: 'button', class: 'btn ghost-l', onClick: () => closePop() }, T('取消', 'Cancel')),
+    ok));
+  const outside = e => { if (!e.target.closest?.('.typepop')) closePop(); };
+  closePop = () => { pop.remove(); document.removeEventListener('pointerdown', outside, true); closePop = () => {}; };
+  document.addEventListener('pointerdown', outside, true);
+  const toast = root.querySelector('.app > .toast');
+  toast ? toast.before(pop) : root.querySelector('.app').append(pop);
+  typeIn.focus(); typeIn.select();
+}
+
 // ── screen ──────────────────────────────────────────────────────────────────────────────────────
 const S = {
-  cfg: clone(DEFAULTS),
+  cfg: loadCfg(), rulesOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
   project: '', fns: {}, tab: 'result', error: '', toast: null,
 };
@@ -948,9 +1171,11 @@ async function reread() {
 }
 
 function render() {
-  const app = h('div', { class: 'app' }, header(), h('main', { class: 'main' }, S.book ? work() : dropZone()));
+  closePop();
+  const app = h('div', { class: `app${S.rulesOpen ? ' with-rules' : ''}` }, header(), h('main', { class: 'main' }, S.book ? work() : dropZone()));
   root.replaceChildren(app);
   if (S.book) renderResults();
+  renderRules();
   renderToast();
 }
 
@@ -961,7 +1186,7 @@ function header() {
       : h('div', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }), h('span', { class: 'word' }, 'ArchFlow'), h('span', { class: 'chip' }, 'RSI BOM Converter')),
     S.book ? h('span', { class: 'file' }, icon('file'), h('span', { class: 'fname' }, S.fileName), h('button', { type: 'button', class: 'link', onClick: () => input.click() }, T('換檔案', 'Change'))) : null,
     h('span', { class: 'spacer' }),
-    h('button', { type: 'button', class: 'btn ghost-l', 'aria-pressed': 'false', 'data-act': 'rules' }, icon('sliders'), T('轉換規則', 'Rules')),
+    h('button', { type: 'button', class: 'btn ghost-l', 'aria-pressed': String(S.rulesOpen), 'data-act': 'rules', onClick: () => toggleRules() }, icon('sliders'), T('轉換規則', 'Rules')),
     HOST ? h('button', { type: 'button', class: 'ib close', 'aria-label': T('關閉 RSI BOM Converter', 'Close RSI BOM Converter'), title: T('關閉（Esc）', 'Close (Esc)'), onClick: () => HOST.close() }, icon('x')) : null,
     input);
 }
@@ -1032,7 +1257,7 @@ function renderResults() {
   ];
   const card = (n, label) => h('div', { class: 'card' }, h('strong', null, n), h('span', null, label));
   const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === id), onClick: () => { S.tab = id; renderResults(); } }, label);
-  box.replaceChildren(...notes.filter(Boolean),
+  box.replaceChildren(...[...notes,
     h('section', { class: 'cards', 'aria-label': T('摘要', 'Summary') },
       card(items.length, T('元件列', 'Part rows')), card(withPn.length, T('有料號', 'With part number')),
       card(noPn.length, T('沒有料號', 'Without part number')), card(st.byPrefix.size, T('分類', 'Categories'))),
@@ -1040,7 +1265,8 @@ function renderResults() {
       h('span', { class: 'spacer' }),
       S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel', 'Click a type to change it; Function goes into the Excel file')) : null),
     S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
-    S.tab === 'group' ? groupTable(withPn, noPn, st) : null);
+    S.tab === 'group' ? groupTable(withPn, noPn, st) : null].filter(Boolean));
+  if (S.rulesOpen) renderRules();
 }
 
 const specCell = segs => segs.length ? segs.map(s => s.mpn ? h('b', { style: `color:#${S.cfg.mpnColor}` }, s.text) : h('span', null, s.text)) : h('span', { class: 'muted' }, '—');
@@ -1049,7 +1275,7 @@ function resultRow(x, nopn) {
   return h('tr', { class: nopn ? 'nopn' : '', title: x.pn ? T(`規則：${x.prefix || '其他'} → ${x.ruleType}`, `Rule: ${x.prefix || 'other'} → ${x.ruleType}`) : '' },
     h('td', { class: 'c-src' }, x.src),
     h('td', { class: 'c-fn' }, h('input', { value: x.fn, 'aria-label': `Function ${x.pn || x.src}`, placeholder: '—', onInput: e => { S.fns[x.src] = e.target.value; } })),
-    h('td', { class: 'c-type' }, h('button', { type: 'button', class: 'type-btn', title: T('點一下修改這一類的類型', 'Click to change the type for this group') }, x.type || h('span', { class: 'muted' }, T('（空白）', '(blank)')))),
+    h('td', { class: 'c-type' }, h('button', { type: 'button', class: 'type-btn', title: T('點一下修改這一類的類型', 'Click to change the type for this group'), onClick: e => openPop(x, e.currentTarget) }, x.type || h('span', { class: 'muted' }, T('（空白）', '(blank)')))),
     h('td', { class: 'c-spec' }, specCell(x.segs)),
     h('td', null, x.vendor),
     h('td', { class: 'mono' }, x.pn),
@@ -1077,16 +1303,18 @@ function groupTable(withPn, noPn, st) {
       [...new Set(noPn.map(x => x.type))].map(type => h('tr', null, h('td', { class: 'muted' }, '—'), h('td', null, h('b', null, type)), h('td', { class: 'num' }, noPn.filter(x => x.type === type).length), h('td'))))));
 }
 
-// Esc closes the tool (the App also handles it: 20-tool-esc.js); a popup or the rules panel closes first
+// Esc closes the tool (the App also handles it: 20-tool-esc.js); the type popover or the rules panel closes first
 if (HOST) window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.typepop')) return;
+  if (S.rulesOpen) { e.preventDefault(); toggleRules(false); return; }
   HOST.close();
 });
 
+saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY };
 </script>
 </body>
 </html>

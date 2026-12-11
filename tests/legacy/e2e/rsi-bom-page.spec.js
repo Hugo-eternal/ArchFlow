@@ -4,16 +4,20 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { DIR, screen, readGolden, badFiles } from './rsi-bom-shared.js';
+import { DIR, screen, readGolden, badFiles, RULE_SCENARIOS, STORE_KEY, storedRules, exportRules } from './rsi-bom-shared.js';
 
 const PAGE = pathToFileURL(path.resolve('legacy/tools/rsi-bom.html')).href;
 const FILES = ['basic.xlsx', 'basic.xls', 'variants.xlsx', 'variants.xls', 'html-table.xls', 'xml2003.xls'];
 
-async function openPage(page) {
+async function openPage(page, { stored } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(PAGE);
+  if (stored) {
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORE_KEY, JSON.stringify(stored)]);
+    await page.reload();
+  }
   const rsi = page.locator('body');
   await expect(rsi).toContainText('把 BOM 轉成 RSI 格式');
   return { rsi: page, errors };
@@ -81,5 +85,57 @@ test('unreadable files show the original messages', async ({ page }) => {
   got['locked.xls, with a BOM open'] = (await rsi.locator('.work > .drop-err').textContent()).trim();
   got['the open BOM stays'] = (await rsi.locator('.fname').textContent()) + ' · ' + (await rsi.locator('.tbl tbody tr').count()) + ' rows';
   expect(got).toEqual(want);
+  expect(errors).toEqual([]);
+});
+
+// RB2: editing the rules gives what the original gives (same steps, rsi-bom-shared.js RULE_SCENARIOS)
+for (const [name, run] of Object.entries(RULE_SCENARIOS)) {
+  test(`rules: ${name}`, async ({ page }) => {
+    const { rsi, errors } = await openPage(page, { stored: name === 'stored' ? storedRules() : undefined });
+    const got = await run(page, rsi, file => load(rsi, file)), want = readGolden('rules-' + name);
+    got.ui = withoutCheck(got.ui); want.ui = withoutCheck(want.ui);
+    expect(got).toEqual(want);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('rules: the defaults export as the original exports them, and edits are kept in this browser', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await rsi.getByRole('button', { name: '轉換規則' }).click();
+  const out = await exportRules(page, rsi);
+  expect(out.name).toBe('BOM_rules.json');
+  expect(out.json).toEqual(readGolden('rules-default'));
+  await rsi.locator('.rrow[data-prefix="38"] .typ').fill('Ferrite Bead');
+  await page.reload();
+  expect(JSON.parse(await page.evaluate(k => localStorage.getItem(k), STORE_KEY)).rules.find(r => r.prefix === '38').type).toBe('Ferrite Bead');
+  await rsi.getByRole('button', { name: '轉換規則' }).click();
+  await expect(rsi.locator('.rrow[data-prefix="38"] .typ')).toHaveValue('Ferrite Bead');
+  expect(errors).toEqual([]);
+});
+
+test('rules: typing in the panel keeps the focus and the caret', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  await rsi.getByRole('button', { name: '轉換規則' }).click();
+  const typ = rsi.locator('.rrow[data-prefix="28"] .typ');
+  await typ.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' (MLCC)');
+  await page.keyboard.press('Home');
+  await page.keyboard.type('X ');
+  await expect(rsi.locator('.rrow[data-prefix="28"] .typ')).toHaveValue('X Capacitor (MLCC)');
+  await expect(rsi.locator('.rrow[data-prefix="28"] .typ')).toBeFocused();
+  await expect(rsi.locator('.tbl tbody tr').filter({ hasText: '28.10404.0K1' }).locator('.type-btn')).toHaveText('X Capacitor (MLCC)');
+  expect(errors).toEqual([]);
+});
+
+test('the redrawn results keep the original layout (no stray text, gaps between the parts)', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const work = await rsi.locator('.work').evaluate(w => ({
+    text: [...w.querySelectorAll('*')].flatMap(e => [...e.childNodes]).concat([...w.childNodes]).filter(n => n.nodeType === 3 && n.textContent.trim() === 'null').length,
+    gap: (() => { const a = w.querySelector('.cards').getBoundingClientRect(), b = w.querySelector('.tabs').getBoundingClientRect(); return Math.round(b.top - a.bottom); })(),
+  }));
+  expect(work).toEqual({ text: 0, gap: 14 });
   expect(errors).toEqual([]);
 });

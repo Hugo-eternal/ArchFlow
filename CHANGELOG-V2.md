@@ -8,6 +8,7 @@
 ### RSI BOM Converter 重做（RB 系列，使用者 2026-12-11）
 - **RB0（鎖定現有行為）**：只加測試，行為不變。自製測試用 BOM（`tests/legacy/fixtures/rsi-bom/`，.xlsx 與 .xls）用目前的 RSI BOM Converter 轉換，下載的 Excel 每一格、畫面上的結果與預設規則存成標準答案；重做後的頁面必須得到相同結果，刻意的改變會記在這裡。測試：E2E `rsi-bom.spec.js`。
 - **RB1（新頁面：讀檔與結果表）**：還沒接到 App，行為不變。重做的頁面 `legacy/tools/rsi-bom.html`（不用 React；讀 .xlsx，以及 .xls 的 BIFF8、HTML 表格與 Excel 2003 XML 三種），對同樣的測試檔顯示的內容與舊版逐格相同。測試：E2E `rsi-bom-page.spec.js`；`rsi-bom.spec.js` 多了 HTML／XML 的 .xls、分類統計與錯誤訊息的標準答案。
+- **RB2（新頁面：規則編輯）**：還沒接到 App，行為不變。規則面板、點類型改類型的小視窗、匯入／匯出規則檔、恢復預設，以及沿用瀏覽器裡已存的規則（含舊版存的兩個修正）；同樣的編輯步驟在舊版與新頁面得到相同的畫面與規則檔。測試：E2E `rsi-bom.spec.js`「rules:」4 項（舊版的標準答案）、`rsi-bom-page.spec.js` 7 項。
 
 ### 修正
 - **LS1（切換語言時閃出舊版畫面）**：切換語言時，App 會換成另一種語言的頁面；頁面由上往下解析，所以大約 1 秒內會先看到舊版（V1）起始畫面「Clearer architecture. More intuitive design.」與半成品的編輯畫面，殼層蓋上後才變成新介面。第一次開啟時 `index.html` 會先把 App 隱藏、載入完成才淡入，切換語言卻沒有。現在切換語言時也先隱藏，載入完成後淡入（最晚 4 秒）；隱藏是立即的，不會淡出時露出新頁面。開啟後 4 秒內就切換語言時，第一次載入的保底計時器也不會在切換途中把畫面提早顯示。測試：E2E `language-switch-cover.spec.js`（用真正的 `index.html`；舊版確認會失敗）。
