@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.18.3**（2026-12-11，VS1–VS39＋TB10–TB11；`release`＝PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。上一版 V2.18.2（PR Hugo-eternal/ArchFlow#20 合併 6671b8a）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：TB11 之後的**完整驗證**（unit＋golden 428/428、E2E 237/237，146 s＋216 s），已推送 `v2-fix`。V2.18.3 版本 commit 另跑完整驗證（見封存檔）。
+- **最後通過的驗證**：HX0 之後的**完整驗證**（unit＋golden 428/428、E2E 237/237，136 s＋211 s），已推送 `v2-fix`。再上一次：TB11 之後的**完整驗證**（unit＋golden 428/428、E2E 237/237，146 s＋216 s），已推送 `v2-fix`。V2.18.3 版本 commit 另跑完整驗證（見封存檔）。
 
-**下一步**：等使用者指示（TB10–TB11 PCB 線寬 IPC-2221 對照已完成）。
+**下一步**：Hex/Bin 編輯比對升級（清單「Hex/Bin 編輯比對升級」，使用者 2026-12-11 同意依編號做，不做 S-record）：HX0 完成，下一項 **HX1**（修改後 SHA-256 更新）。工具頁原始檔 `legacy/tools/hex.html`（改完 `npm run patches`），補丁 `55b-hex-tool.js`；HX17 等使用者。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -333,6 +333,27 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
 - 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### Hex/Bin 編輯比對升級（使用者 2026-12-11：照建議開始修改，從 HX0 開始；**不做 Motorola S-record**；依編號逐項，每項一個 commit）
+目標：從通用 Hex 檢視器升級成「韌體與燒錄檔工作台」。工具頁原本以跳脫過的字串 `vg` 嵌在引擎（L6763–7486，兩份相同），HX0 起改由 `legacy/tools/hex.html` 提供；`vendor/tools/hex.html` 保留為 V2.10.1 原版參考，不修改。
+- [x] HX0 工具頁搬到 `legacy/tools/hex.html`（補丁 `@embed`，工具 iframe 插入時換成這份），行為不變；引擎的 `vg` 先保留（避免兩份引擎行號移動），之後確認沒有作用再刪
+- [ ] HX1 修改後 SHA-256 跟著更新（目前只在開檔時算一次，改了位元組仍顯示原檔的值）
+- [ ] HX2 大檔不卡：左側欄每次移動游標都重算整檔 CRC-32／Sum8（32 MB 每按一次方向鍵約 115 ms）→ 整檔校驗只在內容改變時重算
+- [ ] HX3 有未匯出的修改時，按 Esc／× 關閉前提醒（App 內沒有 beforeunload 保護）
+- [ ] HX4 「全部還原」可以復原
+- [ ] HX5 Intel HEX：03 記錄匯出不再變成 05；02 與 04 記錄互相取代而不是相加；匯出可選每筆 16／32 bytes
+- [ ] HX6 捲動時斑馬紋不再閃（依列號而非 `nth-child`）；位址欄與欄標題 `#8193A6`（3.2:1）改為 muted-ink
+- [ ] HX7 校驗工作台：CRC-8 SAE-J1850、CRC-16/CCITT-FALSE、CRC-16/MODBUS、CRC-32、CRC-32/MPEG-2、CRC-32P4（AUTOSAR）、Sum8／Sum16、2 的補數、XOR；指定範圍、空隙 0xFF／0x00；結果「寫入位址」（LE／BE）
+- [ ] HX8 編輯：Ctrl+V 貼上（hex 文字或 ASCII）、填滿範圍（固定值／樣式／遞增）、只匯出選取範圍、複製成 C 陣列／Python bytes／Base64；復原以一次動作為單位
+- [ ] HX9 資料檢視器：游標處 int8–int64（LE／BE）、float32／64、二進位；文字欄編碼 ASCII／UTF-8／Big5
+- [ ] HX10 搜尋：萬用字元 `??`、反向搜尋、全部符合數量與標示；列出檔內字串（找版本字串）
+- [ ] HX11 比對自動對齊：插入／刪除位元組時找到重新對齊處，報告「0x100 插入 1 byte，之後相同（位移 +1）」；可切換依位址／自動對齊
+- [ ] HX12 比對畫面：全檔差異縮圖（捲軸旁）、ASCII 欄、忽略範圍（時間戳記、檢查碼欄位）、「空隙＝0xFF」視為相同
+- [ ] HX13 比對合併與報告：把 B 的差異段套用到 A；差異報告匯出 CSV／HTML
+- [ ] HX14 Flash 記憶體地圖：自訂區域（Bootloader／App／Calibration／EEPROM），超出或重疊警告；合併多個燒錄檔、依範圍切割、補到指定大小
+- [ ] HX15 結構範本：欄位以顏色標在 hex 上、側欄列出解碼值；內建 EDID／DisplayID（修正區塊檢查碼）；使用者 JSON 範本
+- [ ] HX16 工具互通：EDID 送到 EDID Generator、Gamma／Pattern 資料在 Hex 工具開啟與送回
+- [ ] HX17 記錄到設計：檔名、大小、CRC、SHA-256、版本字串寫進選取方塊（**等使用者**：存在方塊哪個欄位）
 
 ### 審核待修（impeccable audit 2026-11-30；AU10 以外已完成）
 - [x] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`
