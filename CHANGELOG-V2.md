@@ -12,6 +12,7 @@
 - **RV4（RSI 不刪使用者的 Info 工作表）**：下載 RSI Excel 時，原本（含舊版 React bundle）會刪掉任何名為 `Info` 的工作表——那是更早的版本寫轉換資訊用的名稱；使用者自己的 Info（封面、改版紀錄，甚至 BOM 本身）會從下載檔消失而沒有提示。現在只有前 10 列寫著 Conversion Info／Conversion Time／RSI BOM Converter（轉換產生的）才取代。測試：E2E `rsi-bom-format.spec.js`（RV4）。
 - **RV5（EDID 生產週 53、54）**：生產週原本只接受 0–52（沿用桌面版），但 ISO 年有第 53 週，EDID 1.3 也允許 1–54；填 53 會擋下產生。現在允許 0–54。測試：E2E `edid-layout.spec.js`（RV5）。
 - **RV6（datasheet 貼上）**：從 PDF 貼上「Min. 1,900 Typ. 1,920 Max. 2,000」時，原本 `Min.` 變成一格「.」（標紅），`1,920` 被逗號拆成 1 和 920，後面的值全部錯位；現在沒有數字的字略過，千分位逗號留在數字裡。測試：E2E `edid-layout.spec.js`（RV6）。
+- **RV7（RSI .xls 工作表名稱）**：Excel 2003 XML 等格式裡有同名工作表時，第三張起名稱原本變成 `BOM_2_3`；現在是 `BOM_3`。測試：E2E `rsi-bom-page.spec.js`（RV7）。
 
 ## V2.21.0（2026-12-11）
 

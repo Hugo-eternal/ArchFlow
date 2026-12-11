@@ -798,8 +798,9 @@ function readXml2003(text) {
 
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 function sheetName(name, used) {
-  let n = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
-  for (let k = 2; used.has(n.toLowerCase()); k++) n = `${n.slice(0, 28)}_${k}`;
+  const base = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
+  let n = base;
+  for (let k = 2; used.has(n.toLowerCase()); k++) n = `${base.slice(0, 28)}_${k}`;   // RV7: from the name, not the last try (was Sheet_2_3)
   used.add(n.toLowerCase());
   return n;
 }
