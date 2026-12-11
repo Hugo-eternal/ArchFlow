@@ -354,6 +354,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CT3 Pattern Generator：腳本編輯器行號 #9AA8B6（2.22:1）→ muted-ink #5F6C77（行號欄底 #F3F5F8 上約 4.9:1）。測試：`tool-windows.spec.js` CT3
 - [x] CT4 架構圖（功能檢視）：電源線名稱（例「3V3」）跟著線 35% 透明（約 1.9:1）；線保持淡，名稱改成可讀。完成：`71-view-emphasis.js` 名稱不再降透明度，淡化時改 hint-ink #607386（inline `!important`，因引擎 `.netlabel` 的 fill 是 `!important`），回到強調檢視時還原線色。測試：`view-emphasis.test.js` CT4
 - [x] CT5 上電時序：軌名下方的電壓／上升時間 #7A8694（3.57:1）、壓縮區段說明（3.57:1）、「可能回落」80% 透明（約 3.7:1）。完成：補丁 `49h-seq-svg-contrast.js`（frameSrcFix，同 AC2）：三處文字（另含「運作中」）改 muted-ink #5F6C77，「可能回落」去掉 fillOpacity；箭頭、圓點等非文字維持 #7A8694；匯出同一個 SVG。測試：`contrast-fixes.spec.js` CT5
+- [x] CT6 上電時序表：「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（約 2:1，控制元件需 3:1），只有滑鼠移到該列才完整；鍵盤與觸控看不清。完成：補丁 `49i-seq-eye-contrast.js`（frameSrcFix）平時 80%（約 3.4:1，灰底列 3.2:1），該列有鍵盤焦點時同懸停完整顯示；「已隱藏」紅色不變。測試：`contrast-fixes.spec.js` CT6
 - 設計審查其他發現（**等使用者**，未經同意不做）：
   - DR1 小工具頁字級：EDID／RSI／Hex／Pattern／Gamma 都有半像素字級（11.5、12.5、13.5、10.83 px）與 17／22 px。VS7（2026-12-10）列為「不處理」的理由是頁面原始碼在殼層 bundle 內；TL1 起都已是 `legacy/tools/` 的原始檔，理由不再成立，可逐頁改回字級表（11／12／13／14／15／18／24）。
   - DR2 小工具頁共用小工具：toast、複製（含後備）、下載、時間戳記、確認框在 EDID、RSI、Hex、Gamma 各寫一份（行為略有不同，例如複製失敗的提示）；可抽成 `legacy/tools/_kit.js` 由產生器嵌入各頁。
