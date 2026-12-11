@@ -13,6 +13,9 @@ checks.xlsx (v2-fix RBB) holds what the BOM checks look for: a quantity that doe
 match its reference designators, a part number with two different specifications,
 units written several ways and without a unit, columns the rules need but the BOM
 lacks, and an empty maker.
+checks-old.xls (v2-fix RBC) is an earlier version of checks.xlsx for the version compare: a part removed and
+one added, quantities changed (one through its reference designators), a specification changed and
+reference designators moved with the same quantity; an .xls with title rows and Location for Part Reference.
 
 Run from the repository root (needs openpyxl and xlwt):
     python3 tests/legacy/fixtures/rsi-bom/make.py [file ...]
@@ -95,6 +98,24 @@ CHECK_ROWS = [
     # a range written with ~
     [7, 2, '18.IND00100.0A1', 'L1~L2', 'Inductor', '10uH', 'Coilcraft', 'XAL4030-103', '', '', '', ''],
     # no part number: not checked
+    [8, 1, '', 'TP1, TP2', 'Test Point', 'TP', '', '', '', 'PAD', '', ''],
+]
+
+OLD_HEADER = ['ItemNumber', 'Quantity', 'Part_Number', 'Location', 'Part_Type', 'Value', 'Maker',
+              'Maker_Part_Number', 'Temperature_Characteristics', 'Package', 'Rate_Voltage', 'Power_Raing_Unit_W']
+OLD_ROWS = [
+    # the same quantity, other places: C1-C3, C9 → C1-C4
+    [1, 4, '28.10404.0K1', 'C1-C3, C9', 'Capacitor', '0.1uF', 'Murata', 'GRM155R71C104KA88D', 'X7R', '0402', '16V', ''],
+    [2, 3, '28.10404.0K1', 'C5-C8', 'Capacitor', '0.1UF', 'Murata', 'GRM155R71C104KA88D', 'X7R', '0402', '16 V', ''],
+    # one more in the new version
+    [3, 1, '28.22606.0M1', 'C20', 'Capacitor', '22µF', 'Samsung', 'CL21A226MAQNNNE', 'X5R', '0805', '25', ''],
+    # R4 left out in the new version
+    [4, 3, '33.10002.0F1', 'R1 R2 R4', 'Resistor', '10K', 'Yageo', 'RC0402FR-0710KL', '', '0402', '', '1/16'],
+    [5, 1, '33.10002.0F1', 'R3', 'Resistor', '10K', 'Yageo', 'RC0402FR-0710KL', '', '0402', '', '1/16'],
+    # another part under the same part number
+    [6, 1, '40.DIO00001.001', 'D1', 'Schottky Diode', 'BAT54C', '', 'BAT54,215', '', 'SOT-23', '30V', ''],
+    # removed in the new version (and 18.IND00100.0A1 added)
+    [7, 2, '28.47206.0K1', 'C30, C31', 'Capacitor', '47nF', 'Murata', 'GRM155R71H473KA01D', 'X7R', '0402', '50V', ''],
     [8, 1, '', 'TP1, TP2', 'Test Point', 'TP', '', '', '', 'PAD', '', ''],
 ]
 
@@ -224,10 +245,11 @@ def main(only=None):
                 ('RSI_BOM', OLD_RSI),
                 ('Sheet2', REF)]
     checks = [('Sheet1', [CHECK_HEADER] + CHECK_ROWS)]
+    checks_old = [('BOM', [['BOM rev A'], []] + [OLD_HEADER] + OLD_ROWS)]
     for name, write, sheets in [('basic.xlsx', write_xlsx, basic), ('basic.xls', write_xls, basic),
                                 ('variants.xlsx', write_xlsx, variants), ('variants.xls', write_xls, variants),
                                 ('html-table.xls', write_html, basic), ('xml2003.xls', write_xml2003, variants),
-                                ('checks.xlsx', write_xlsx, checks)]:
+                                ('checks.xlsx', write_xlsx, checks), ('checks-old.xls', write_xls, checks_old)]:
         if not only or name in only:
             write(os.path.join(HERE, name), sheets)
 

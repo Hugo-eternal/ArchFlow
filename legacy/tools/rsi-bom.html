@@ -324,6 +324,33 @@ svg{flex:0 0 auto}
 .chk-group li .btn:hover{background:var(--soft)}
 .checks-ok{display:flex;align-items:center;gap:8px;padding:14px;border:1px solid #CFE6D9;border-radius:10px;background:#EEF7F2;color:#1E6B45;font-size:13px}
 .checks-ok svg{width:16px;height:16px;flex:none}
+.cmp-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:18px;border:1px dashed var(--line);border-radius:10px;background:#fff;font-size:13px;color:var(--text2)}
+.cmp-empty p{margin:0;max-width:720px;line-height:1.6}
+.cmp{display:flex;flex-direction:column;gap:10px}
+.cmp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmp-files{display:flex;align-items:center;gap:10px;font-size:13px;min-width:0}
+.cmp-file{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cmp-file small{font-size:11px;color:var(--muted)}
+.cmp-file b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:280px}
+.cmp-files .arrow{color:var(--muted)}
+.cmp-src{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cmp-src label{display:inline-flex;align-items:center;gap:6px}
+.cmp-src select,.cmp-src input{height:30px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 6px;font-size:13px}
+.cmp-src input{width:64px}
+.cmp-sum{display:flex;gap:6px;flex-wrap:wrap;margin:0}
+.ctag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:600;margin:1px 4px 1px 0;background:#EEF1F4;color:var(--text2);white-space:nowrap}
+.ctag.added{background:#E6F4EC;color:#1E6B45}.ctag.removed{background:#FBEDEC;color:#8A2B22}
+.ctag.qty{background:#FFF1D6;color:#7A4E00}.ctag.spec{background:#E2ECF5;color:#1F4E79}.ctag.refs{background:#EEE8F7;color:#4B3A75}
+.cmp-tbl td{vertical-align:top}
+.cmp-tbl td.spec{white-space:pre-line;max-width:420px}
+.cmp-tbl .chg{display:flex;flex-direction:column;gap:2px}
+.cmp-tbl del{color:#8A2B22;text-decoration:line-through;text-decoration-color:rgba(138,43,34,.5)}
+.cmp-tbl ins{color:#1E6B45;text-decoration:none}
+.cmp-tbl td.refs{font-family:var(--mono);font-size:12px}
+.cmp-tbl td.refs ins,.cmp-tbl td.refs del{margin-right:6px}
+.cmp-tbl .rowchip{margin:0 4px 2px 0}
+.cmp-tbl tr.k-removed td{color:var(--muted)}
+.badge.info{background:#2B5C8A}
 /* RBD: output formats */
 .btn.edge{border-color:var(--line);background:#fff}
 .btn.edge:hover{background:var(--soft)}
@@ -1865,6 +1892,12 @@ function conversionReport(items, time) {
       [T('BOM 檢查', 'BOM checks'), (() => { const found = bomChecks(items); return found.length ? CHECK_KINDS().map(([k, title]) => [title, found.filter(x => x.kind === k).length]).filter(([, n]) => n).map(([title, n]) => `${title} ${n}`).join(T('、', ', ')) : T('沒有發現問題', 'no problems found'); })()],
       ...(activeFormat() === BUILTIN_FORMAT ? [] : [[T('輸出格式', 'Output format'), T(`${formatName(activeFormat())}（工作表 ${activeFormat().sheet}）`, `${formatName(activeFormat())} (sheet ${activeFormat().sheet})`)]]),
       [T('規則測試', 'Rule tests'), !checks.length ? T('（沒有範例）', '(none)') : bad.length ? T(`${bad.length} 個範例的結果變了：${bad.map(c => c.smp.pn).join('、')}`, `${bad.length} result${bad.length === 1 ? '' : 's'} changed: ${bad.map(c => c.smp.pn).join(', ')}`) : T(`${checks.length} 個範例都符合`, `all ${checks.length} pass`)],
+      ...(() => { // RBC: the version compare, when one is open
+        const res = S.cmp ? compareNow() : null;
+        if (!res?.diffs) return [];
+        const [oldName, newName] = sideNames();
+        return [[T('版本比對', 'Version compare'), `${oldName} → ${newName}${T('：', ': ')}${res.diffs.length ? compareCounts(res.diffs).map(([, label, n]) => `${label} ${n}`).join(T('、', ', ')) : T('沒有差異', 'no differences')}`]];
+      })(),
     ],
     table: {
       title: T(`未分類的料號：${unmatched.length} 列（沒有符合的料號開頭，使用「${S.cfg.fallback.type}」）`, `Part numbers no rule matched: ${unmatched.length} (they use “${S.cfg.fallback.type}”)`),
@@ -2149,19 +2182,197 @@ function formatDialog() {
   ];
 }
 
+// ── RBC: compare two versions of a BOM ──────────────────────────────────────────────────────────
+/* The open BOM is the new version; another file is opened as the old version (its sheet, header row and part-number
+ * column are found the same way and can be changed). Both are converted with the current rules, so a change of rules
+ * shows no difference. Parts are matched by part number (rows without one by type and Specifications), with their
+ * quantities added up and their reference designators expanded (C1-C3 → C1, C2, C3). */
+const REF_EXPAND_MAX = 5000;
+const refName = (p, n) => p.toUpperCase() + Number(n);
+function expandRefs(v) {
+  const out = [];
+  for (const p of String(v ?? '').replace(/\s*[-~～]\s*/g, '-').split(/[\s,;，、]+/).filter(Boolean)) {
+    const m = /^([A-Za-z_]+)(\d+)-([A-Za-z_]+)?(\d+)$/.exec(p), one = /^([A-Za-z_]+)(\d+)$/.exec(p);
+    if (m && (!m[3] || m[3].toUpperCase() === m[1].toUpperCase()) && +m[4] >= +m[2] && +m[4] - +m[2] < REF_EXPAND_MAX) for (let i = +m[2]; i <= +m[4]; i++) out.push(refName(m[1], i));
+    else out.push(one ? refName(one[1], one[2]) : p.toUpperCase());
+  }
+  return out;
+}
+const qtyNum = v => { const t = String(v ?? '').trim().replace(/,/g, ''); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
+function bomGroups(items) {
+  const map = new Map();
+  for (const x of items) {
+    const key = x.pn ? `p:${x.pn.trim().toUpperCase()}` : `n:${x.type}|${x.spec}`;
+    let g = map.get(key);
+    if (!g) map.set(key, g = { pn: x.pn, types: [], specs: [], vendors: [], qty: 0, other: [], refs: [], refText: [], rows: [] });
+    const q = qtyNum(x.qty);
+    q === null ? g.other.push(String(x.qty)) : g.qty += q;
+    for (const [list, v] of [[g.types, x.type], [g.specs, x.spec], [g.vendors, x.vendor]]) if (!list.includes(v)) list.push(v);
+    const refs = text(x.row?.['Part Reference']);
+    if (refs) { g.refText.push(refs); g.refs.push(...expandRefs(refs)); }
+    g.rows.push(x.src);
+  }
+  for (const g of map.values()) g.qtyText = [String(Math.round(g.qty * 1e6) / 1e6), ...g.other].join(' + ');
+  return map;
+}
+const sameSet = (a, b) => a.length === b.length && [...a].sort().every((v, i) => v === [...b].sort()[i]);
+/** Changes from the old items to the new: added, removed, and changed (quantity, specification, reference designators). */
+function compareBoms(oldItems, newItems) {
+  const a = bomGroups(oldItems), b = bomGroups(newItems), out = [];
+  for (const [key, g] of b) {
+    const o = a.get(key);
+    if (!o) { out.push({ kind: 'added', key, pn: g.pn, new: g }); continue; }
+    const changes = [], ro = new Set(o.refs), rn = new Set(g.refs);
+    const refsAdded = [...rn].filter(r => !ro.has(r)), refsRemoved = [...ro].filter(r => !rn.has(r));
+    if (o.qtyText !== g.qtyText) changes.push('qty');
+    if (!sameSet(o.specs, g.specs) || !sameSet(o.types, g.types) || !sameSet(o.vendors, g.vendors)) changes.push('spec');
+    if (refsAdded.length || refsRemoved.length) changes.push('refs');
+    if (changes.length) out.push({ kind: 'changed', key, pn: g.pn, old: o, new: g, changes, refsAdded, refsRemoved });
+  }
+  for (const [key, o] of a) if (!b.has(key)) out.push({ kind: 'removed', key, pn: o.pn, old: o });
+  const order = { added: 0, removed: 1, changed: 2 };
+  return out.sort((x, y) => order[x.kind] - order[y.kind]);
+}
+const COMPARE_KINDS = () => [['added', T('新增', 'Added')], ['removed', T('移除', 'Removed')], ['qty', T('數量變更', 'Quantity changed')], ['spec', T('規格變更', 'Specification changed')], ['refs', T('位置變更', 'Places changed')]];
+/** How many changes of each kind (a part whose quantity changed is not counted again for its places). */
+function compareCounts(diffs) {
+  const n = { added: 0, removed: 0, qty: 0, spec: 0, refs: 0 };
+  for (const d of diffs) {
+    if (d.kind !== 'changed') { n[d.kind]++; continue; }
+    if (d.changes.includes('qty')) n.qty++;
+    if (d.changes.includes('spec')) n.spec++;
+    if (d.changes.includes('refs') && !d.changes.includes('qty')) n.refs++;
+  }
+  return COMPARE_KINDS().map(([k, label]) => [k, label, n[k]]).filter(x => x[2]);
+}
+const readErrorText = e => e instanceof ReadError
+  ? { encrypted: T('這個 .xls 有密碼保護。請在 Excel 移除密碼後再開啟。', 'This .xls is password-protected. Remove the password in Excel, then open it here.'),
+    biff5: T('這是 Excel 95 以前的格式。請在 Excel 另存為 .xlsx 後再開啟。', 'This is an Excel 95 or older file. Save it as .xlsx in Excel, then open it here.') }[e.code]
+    || T('無法讀取這個 .xls 檔。請在 Excel 另存為 .xlsx 後再試一次。', 'This .xls file could not be read. Save it as .xlsx in Excel and try again.')
+  : T('無法讀取這個檔案，請確認是 Excel .xlsx。', 'This file could not be read. Make sure it is an Excel .xlsx file.');
+async function openCompare(file) {
+  S.tab = 'compare';
+  if (!/\.(xlsx|xls)$/i.test(file.name)) { S.cmpError = T('請選擇 Excel 檔（.xlsx 或 .xls）。', 'Choose an Excel file (.xlsx or .xls).'); renderResults({ check: false }); return; }
+  let res;
+  try { res = await readWorkbook(await file.arrayBuffer()); } catch (e) { S.cmpError = readErrorText(e); renderResults({ check: false }); return; }
+  const found = await detect(res.book, S.cfg);
+  S.cmp = { name: file.name, book: res.book, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, swap: false };
+  S.cmpError = '';
+  await readCompare();
+  renderResults({ check: false });
+}
+/** Reads the old version's sheet again (after its sheet, header row or the rules changed). */
+async function readCompare() {
+  const c = S.cmp;
+  if (!c) return;
+  const table = await readTable(c.book, c.sheet, c.headerRow, S.cfg);
+  if (S.cmp !== c) return;
+  c.table = table;
+  const names = table.headers.map(x => x.name);
+  c.keyField = c.keyField && names.includes(c.keyField) ? c.keyField : [S.keyField, ...S.cfg.keyCandidates].map(k => k && findName(names, k)).find(Boolean) || '';
+}
+const itemsOf = (table, keyField, fns = {}) => {
+  const byRow = new Map(table.rows.map((r, i) => [r.__row ?? i, r]));
+  return convert(S.cfg, table.rows, keyField).map(x => ({ ...x, fn: fns[x.src] || '', row: byRow.get(x.src) }));
+};
+/** The changes, or null with the reason when the old version cannot be compared yet. */
+function compareNow() {
+  const c = S.cmp;
+  if (!c?.table) return null;
+  if (c.table.empty) return { problem: T(`舊版的工作表「${c.sheet}」沒有資料，請選擇放 BOM 的工作表。`, `The old version's sheet “${c.sheet}” is empty; pick the sheet that holds the BOM.`) };
+  if (!c.keyField) return { problem: T(`舊版第 ${c.headerRow} 列找不到料號欄位，請調整標題列或選擇料號欄位。`, `Row ${c.headerRow} of the old version has no part number column; change the header row or choose the column.`) };
+  if (c.table.qtyMissing) return { problem: T(`舊版第 ${c.headerRow} 列找不到數量欄位，請調整標題列。`, `Row ${c.headerRow} of the old version has no quantity column; change the header row.`) };
+  const older = itemsOf(c.table, c.keyField), newer = rowsNow();
+  return { diffs: c.swap ? compareBoms(newer, older) : compareBoms(older, newer), parts: new Set([...older, ...newer].filter(x => x.pn).map(x => x.pn.trim().toUpperCase())).size };
+}
+const sideNames = () => S.cmp.swap ? [S.fileName, S.cmp.name] : [S.cmp.name, S.fileName];
+/** A change as the columns of the change list: kind, part number, type, old/new quantity and Specifications, places. */
+function changeLine(d) {
+  const o = d.old, n = d.new, what = d.kind === 'changed' ? T(`變更（${d.changes.map(k => ({ qty: '數量', spec: '規格', refs: '位置' })[k]).join('、')}）`, `Changed (${d.changes.map(k => ({ qty: 'quantity', spec: 'specification', refs: 'places' })[k]).join(', ')})`)
+    : d.kind === 'added' ? T('新增', 'Added') : T('移除', 'Removed');
+  return [what, d.pn || '', (n || o).types.join(' / '), o ? o.qtyText : '', n ? n.qtyText : '', o ? o.specs.join(' | ') : '', n ? n.specs.join(' | ') : '',
+    d.kind === 'changed' ? d.refsAdded.join(', ') : n ? n.refText.join(', ') : '', d.kind === 'changed' ? d.refsRemoved.join(', ') : o ? o.refText.join(', ') : ''];
+}
+async function copyChanges() {
+  const res = compareNow();
+  if (!res?.diffs?.length) return;
+  const [oldName, newName] = sideNames();
+  const heads = [T('變更', 'Change'), 'part_number', 'Component_Type', T('舊數量', 'Old qty'), T('新數量', 'New qty'), T('舊 Specifications', 'Old Specifications'), T('新 Specifications', 'New Specifications'), T('增加的位置', 'Places added'), T('移除的位置', 'Places removed')];
+  const lines = res.diffs.map(changeLine), esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const title = T(`BOM 變更：${oldName} → ${newName}`, `BOM changes: ${oldName} → ${newName}`);
+  const plain = [title, heads.join('\t'), ...lines.map(l => l.join('\t'))].join('\n');
+  const cell = 'border:1px solid #A6A6A6;padding:3px 8px;font:11pt Calibri,sans-serif';
+  const html = `<p style="font:bold 11pt Calibri,sans-serif">${esc(title)}</p><table style="border-collapse:collapse"><tr>${heads.map(x => `<th style="${cell};background:#2F5496;color:#fff">${esc(x)}</th>`).join('')}</tr>${lines.map(l => `<tr>${l.map(v => `<td style="${cell}">${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+  const done = () => say(T(`已複製 ${lines.length} 項變更，可貼到 Excel、Word 或郵件。`, `Copied ${lines.length} changes for Excel, Word or e-mail.`));
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); done(); return; } catch {}
+  const box = h('div', { style: 'position:fixed;left:-9999px;top:0', contentEditable: 'true' });
+  box.innerHTML = html; document.body.append(box);
+  const range = document.createRange(); range.selectNodeContents(box);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  sel.removeAllRanges(); box.remove();
+  ok ? done() : say(T('瀏覽器不允許複製。', 'The browser blocked copying.'));
+}
+function compareView(res) {
+  const c = S.cmp, input = fileInput('.xls,.xlsx,application/vnd.ms-excel', openCompare);
+  const err = S.cmpError ? h('p', { class: 'drop-err', role: 'alert' }, icon('alert'), S.cmpError) : null;
+  if (!c) return h('div', { class: 'cmp-empty' },
+    h('p', null, T('選另一版 BOM（例如上一版）和目前的檔案比較：哪些料號新增、移除，數量、規格或零件位置有沒有改變。兩版都用目前的轉換規則轉換後再比較。', 'Choose another version of the BOM (the previous one, say) to compare with this file: which part numbers were added or removed, and which changed quantity, specification or places. Both are converted with the current rules first.')),
+    h('button', { type: 'button', class: 'btn primary', onClick: () => input.click() }, icon('upload'), T('選擇舊版 BOM', 'Choose the old BOM')), err, input);
+  const [oldName, newName] = sideNames(), redo = async () => { await readCompare(); renderResults({ check: false }); };
+  const sheet = h('select', { 'aria-label': T('舊版工作表', 'Old version sheet'), onChange: e => { c.sheet = e.target.value; c.keyField = ''; redo(); } }, c.book.sheets.map(s => h('option', { value: s.name }, s.name)));
+  sheet.value = c.sheet;
+  const key = h('select', { 'aria-label': T('舊版料號欄位', 'Old version part number column'), onChange: e => { c.keyField = e.target.value; renderResults({ check: false }); } },
+    h('option', { value: '' }, T('（沒有）', '(none)')), (c.table?.headers || []).map(x => h('option', { value: x.name }, x.name)));
+  key.value = c.keyField;
+  const row = h('input', { type: 'number', min: '1', max: '200', value: String(c.headerRow), 'aria-label': T('舊版標題列', 'Old version header row'), onChange: e => { c.headerRow = intIn(e.target.value, 1, 200, c.headerRow); redo(); } });
+  const diffs = res?.diffs, ownRows = d => (c.swap ? d.old : d.new)?.rows;
+  const cellPair = (a, b, changed) => changed ? h('div', { class: 'chg' }, h('del', null, a), h('ins', null, b)) : h('span', null, b ?? a);
+  const tag = (cls, label) => h('span', { class: `ctag ${cls}` }, label);
+  return h('div', { class: 'cmp' },
+    h('div', { class: 'cmp-bar' },
+      h('div', { class: 'cmp-files' },
+        h('span', { class: 'cmp-file' }, h('small', null, T('舊版', 'Old')), h('b', null, oldName)), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'),
+        h('span', { class: 'cmp-file' }, h('small', null, T('新版', 'New')), h('b', null, newName))),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'btn ghost-l edge', onClick: () => { c.swap = !c.swap; renderResults({ check: false }); } }, T('對調新舊', 'Swap')),
+      h('button', { type: 'button', class: 'btn ghost-l edge', onClick: () => input.click() }, icon('upload'), T('換比較檔', 'Other file')),
+      h('button', { type: 'button', class: 'btn ghost-l edge danger-t', onClick: () => { S.cmp = null; S.cmpError = ''; renderResults({ check: false }); } }, icon('x'), T('結束比對', 'Stop comparing')),
+      h('button', { type: 'button', class: 'btn primary', disabled: !diffs?.length, onClick: copyChanges }, icon('copy'), T('複製變更清單', 'Copy change list')), input),
+    h('div', { class: 'cmp-src' }, h('span', null, T(`比較檔（${c.name}）：`, `Compared file (${c.name}):`)),
+      h('label', null, T('工作表', 'Sheet'), sheet), h('label', null, T('標題列', 'Header row'), row), h('label', null, T('料號欄位', 'Part number'), key)),
+    err,
+    res?.problem ? h('p', { class: 'warn-line' }, icon('alert'), res.problem) : null,
+    diffs && !diffs.length ? h('div', { class: 'checks-ok' }, icon('ok'), T(`兩版沒有差異（${res.parts} 個料號）。`, `No differences (${res.parts} part numbers).`)) : null,
+    diffs?.length ? h('p', { class: 'cmp-sum' }, compareCounts(diffs).map(([k, label, n]) => h('span', { class: `ctag ${k}` }, `${label} ${n}`))) : null,
+    diffs?.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl compact cmp-tbl' },
+      h('thead', null, h('tr', null, h('th', null, T('變更', 'Change')), h('th', null, 'part_number'), h('th', null, 'Component_Type'), h('th', { class: 'num' }, T('數量', 'Qty')), h('th', null, 'Specifications'), h('th', null, T('零件位置', 'Places')), h('th', null, T('列', 'Row')))),
+      h('tbody', null, diffs.map(d => {
+        const o = d.old, n = d.new, ch = d.changes || [];
+        return h('tr', { class: `k-${d.kind}`, 'data-key': d.key },
+          h('td', null, d.kind === 'changed' ? ch.map(k => tag(k, ({ qty: T('數量', 'Qty'), spec: T('規格', 'Spec'), refs: T('位置', 'Places') })[k])) : tag(d.kind, d.kind === 'added' ? T('新增', 'Added') : T('移除', 'Removed'))),
+          h('td', { class: 'mono' }, d.pn || h('span', { class: 'muted' }, T('（沒有料號）', '(no part number)'))),
+          h('td', null, (n || o).types.join(' / ')),
+          h('td', { class: 'num' }, cellPair(o?.qtyText, n?.qtyText, ch.includes('qty'))),
+          h('td', { class: 'spec' }, cellPair(o?.specs.join('\n'), n?.specs.join('\n'), ch.includes('spec'))),
+          h('td', { class: 'refs' }, d.kind === 'changed' ? [...d.refsAdded.map(r => h('ins', null, `+${r}`)), ...d.refsRemoved.map(r => h('del', null, `−${r}`))] : (n || o).refText.join(', ')),
+          h('td', null, ownRows(d)?.map(r => h('button', { type: 'button', class: 'rowchip', onClick: () => jumpTo(r) }, T(`列 ${r}`, `Row ${r}`))) ?? ''));
+      })))) : null);
+}
+
 // ── screen ──────────────────────────────────────────────────────────────────────────────────────
 const S = {
   cfg: loadCfg(), info: loadInfo(), base: loadBase(), rulesOpen: false, infoOpen: false, baseOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
-  project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null,
+  project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null, cmp: null, cmpError: '',
 };
 let readToken = 0;
 const root = document.getElementById('root');
 
 function rowsNow() {
   if (!S.table) return [];
-  const byRow = new Map(S.table.rows.map((r, i) => [r.__row ?? i, r]));
-  return convert(S.cfg, S.table.rows, S.keyField).map(x => ({ ...x, fn: S.fns[x.src] || '', row: byRow.get(x.src) }));
+  return itemsOf(S.table, S.keyField, S.fns);
 }
 function stats(items) {
   const withPn = items.filter(x => x.pn), byPrefix = new Map(), preview = new Map(), unmatched = new Map();
@@ -2199,11 +2410,7 @@ async function openBuffer(buf, name) {
   const digest = await fileDigest(buf);
   try { res = await readWorkbook(buf); }
   catch (e) {
-    if (e instanceof ReadError) {
-      S.error = { encrypted: T('這個 .xls 有密碼保護。請在 Excel 移除密碼後再開啟。', 'This .xls is password-protected. Remove the password in Excel, then open it here.'),
-        biff5: T('這是 Excel 95 以前的格式。請在 Excel 另存為 .xlsx 後再開啟。', 'This is an Excel 95 or older file. Save it as .xlsx in Excel, then open it here.') }[e.code]
-        || T('無法讀取這個 .xls 檔。請在 Excel 另存為 .xlsx 後再試一次。', 'This .xls file could not be read. Save it as .xlsx in Excel and try again.');
-    } else S.error = T('無法讀取這個檔案，請確認是 Excel .xlsx。', 'This file could not be read. Make sure it is an Excel .xlsx file.');
+    S.error = readErrorText(e);
     render();
     return;
   }
@@ -2221,6 +2428,7 @@ async function reread() {
   S.table = table;
   const names = table.headers.map(x => x.name);
   S.keyField = S.keyField && names.includes(S.keyField) ? S.keyField : S.cfg.keyCandidates.map(k => findName(names, k)).find(Boolean) || '';
+  if (S.cmp) { await readCompare(); if (token !== readToken) return; } // the old version is read with the same rules
   renderResults();
 }
 
@@ -2316,7 +2524,7 @@ function renderResults({ check = true } = {}) {
   ];
   const card = (n, label) => h('div', { class: 'card' }, h('strong', null, n), h('span', null, label));
   const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === id), onClick: () => { S.tab = id; renderResults({ check: false }); } }, label);
-  const q = S.check, bad = q ? q.rows.length - q.ok : 0, issues = bomChecks(items);
+  const q = S.check, bad = q ? q.rows.length - q.ok : 0, issues = bomChecks(items), cmp = t ? compareNow() : null;
   box.replaceChildren(...[...notes,
     h('section', { class: 'cards', 'aria-label': T('摘要', 'Summary') },
       card(items.length, T('元件列', 'Part rows')), card(withPn.length, T('有料號', 'With part number')),
@@ -2326,6 +2534,8 @@ function renderResults({ check = true } = {}) {
     h('div', { class: 'tabs', role: 'tablist' }, tab('result', T('轉換結果', 'Result')), tab('group', T('分類統計', 'By category')),
       t ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'checks'), onClick: () => { S.tab = 'checks'; renderResults({ check: false }); } },
         T('BOM 檢查', 'BOM checks'), issues.length ? h('span', { class: 'badge warn' }, issues.length) : null) : null,
+      t ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'compare'), onClick: () => { S.tab = 'compare'; renderResults({ check: false }); } },
+        T('版本比對', 'Compare versions'), cmp?.diffs?.length ? h('span', { class: 'badge info' }, cmp.diffs.length) : null) : null,
       q ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'check'), onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
         T(`與${q.sheet}比對`, `Check against ${q.sheet}`), bad ? h('span', { class: 'badge' }, bad) : null) : null,
       h('span', { class: 'spacer' }),
@@ -2333,6 +2543,7 @@ function renderResults({ check = true } = {}) {
     S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
     S.tab === 'group' ? groupTable(withPn, noPn, st) : null,
     S.tab === 'checks' ? checksView(issues) : null,
+    S.tab === 'compare' && t ? compareView(cmp) : null,
     S.tab === 'check' && q ? checkTable(q) : null].filter(Boolean));
   renderActions();
   if (check) updateCheck(items);
@@ -2385,7 +2596,7 @@ saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, countRefs, bomChecks, FORMAT_KEY, cleanFormat, formatProblems, buildRsi, zip, unzip };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, countRefs, bomChecks, expandRefs, compareBoms, FORMAT_KEY, cleanFormat, formatProblems, buildRsi, zip, unzip };
 </script>
 </body>
 </html>
