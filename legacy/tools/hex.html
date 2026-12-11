@@ -153,6 +153,17 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid #DCE3EA;border-
 .chip .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#D99A00;margin-left:6px;vertical-align:middle}
 .chip button:focus-visible{outline:2px solid #2B5C8A;outline-offset:-2px}
 .cmp .hx i{cursor:pointer}
+/* HX8: selection actions, the fill dialog, "export the selection only" */
+.selacts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.selacts .lbl{font-size:12px;color:#5B6B7C;width:100%;margin-bottom:-2px}
+#dlgFill{width:400px}
+#dlgFill .frm{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;font-size:13px;margin:6px 0 4px}
+#dlgFill .frm label,#dlgFill .frm .lbl{color:#5B6B7C}
+#dlgFill .frm [hidden]{display:none}
+#fMsg{min-height:18px;margin:2px 0 12px}#fMsg.bad{color:#A3321F}
+.menu hr{border:0;border-top:1px solid #E1E7EE;margin:4px 6px}
+.menu [role=menuitemcheckbox] b::before{content:'';display:inline-block;width:12px;height:12px;border:1.5px solid #8A99A8;border-radius:3px;margin-right:8px;vertical-align:-2px;box-sizing:border-box}
+.menu [role=menuitemcheckbox][aria-checked=true] b::before{content:'✓';background:#2B5C8A;border-color:#2B5C8A;color:#fff;font-size:10px;line-height:10px;text-align:center}
 </style>
 </head>
 <body>
@@ -171,6 +182,8 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid #DCE3EA;border-
       <button role="menuitem" id="xIhex"><b data-t="Intel HEX（.hex）|Intel HEX (.hex)"></b><small data-t="保留原位址與空隙，含檢查碼|Keeps addresses and gaps, with checksums"></small></button>
       <div class="rec" role="group" id="ihexW" data-t-label="Intel HEX 每筆資料量|Intel HEX data per record"><span data-t="每筆資料|Per record"></span><button role="menuitemradio" data-w="16">16 bytes</button><button role="menuitemradio" data-w="32">32 bytes</button></div>
       <button role="menuitem" id="xText"><b data-t="文字 Hex（.txt）|Text hex (.txt)"></b><small data-t="0x00, 0x01 … 每行 16 個|0x00, 0x01 … 16 per line"></small></button>
+      <hr>
+      <button role="menuitemcheckbox" id="xSel" aria-checked="false"><b data-t="只匯出選取範圍|Export the selection only"></b><small id="xSelR"></small></button>
     </div>
   </div>
   <div class="lang" id="lang"><button data-l="zh">中文</button><button data-l="en">EN</button></div>
@@ -185,6 +198,7 @@ kbd{font:11.5px ui-monospace,Consolas,monospace;border:1px solid #DCE3EA;border-
 
 <div id="dropAll" hidden data-t="放開以開啟檔案|Drop to open the file"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlgFill" aria-labelledby="fT"></dialog>
 <dialog id="dlg"><h4 id="dlgT"></h4><p id="dlgP"></p><div class="acts"><button class="btn" id="dlgNo"></button><button class="btn pri" id="dlgYes"></button></div></dialog>
 
 <script>
@@ -422,7 +436,7 @@ function renderSide() {
   const el = $('side'), A = S.A;
   if (S.mode === 'cmp') return renderCmpSide();
   if (!A) { el.innerHTML = `<h3>${T('支援的格式', 'Formats')}</h3><p class="note">${T('Binary（任何副檔名）、Intel HEX（.hex／.ihx／.mcs，含 02／04 延伸位址）、文字 Hex（00 FF 或 0x00, 0xFF）。檔案只在這個頁面內處理，不會上傳。', 'Binary (any extension), Intel HEX (.hex / .ihx / .mcs, with 02 / 04 extended addresses), text hex (00 FF or 0x00, 0xFF). Files are handled inside this page and never uploaded.')}</p>
-    <h3>${T('編輯快捷鍵', 'Editing keys')}</h3><p class="note">${T('點選位元組後直接打 0–9／A–F 覆寫；在右側 ASCII 欄打字則寫入字元。方向鍵移動，Shift 加方向鍵或 Shift 點選可選取範圍，', 'Click a byte and type 0–9 / A–F to overwrite it; typing in the ASCII column writes characters. Arrow keys move; Shift with arrows or Shift-click selects a range; ')}<kbd>Ctrl</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd> ${T('復原／重做', 'undo / redo')}，<kbd>Ctrl</kbd>+<kbd>G</kbd> ${T('跳到位址', 'go to address')}，<kbd>Ctrl</kbd>+<kbd>F</kbd> ${T('搜尋', 'find')}。</p>`; return; }
+    <h3>${T('編輯快捷鍵', 'Editing keys')}</h3><p class="note">${T('點選位元組後直接打 0–9／A–F 覆寫；在右側 ASCII 欄打字則寫入字元。方向鍵移動，Shift 加方向鍵或 Shift 點選可選取範圍，', 'Click a byte and type 0–9 / A–F to overwrite it; typing in the ASCII column writes characters. Arrow keys move; Shift with arrows or Shift-click selects a range; ')}<kbd>Ctrl</kbd>+<kbd>C</kbd>／<kbd>Ctrl</kbd>+<kbd>V</kbd> ${T('複製／貼上（覆寫，檔案大小不變）', 'copy / paste (overwrites; the file keeps its size)')}，<kbd>Ctrl</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd> ${T('復原／重做', 'undo / redo')}，<kbd>Ctrl</kbd>+<kbd>G</kbd> ${T('跳到位址', 'go to address')}，<kbd>Ctrl</kbd>+<kbd>F</kbd> ${T('搜尋', 'find')}。</p>`; return; }
   const segs = segInfo(A).list, e = edidCheck(A), fs = fileSums(A);
   const [s0, s1] = selRange(); const selN = s1 - s0 + 1, ss = selSums(A, s0, s1);
   let h = infoBlock(A, '');
@@ -433,12 +447,16 @@ function renderSide() {
   if (segs.length > 1) h += `<h3>${T(`區段（${segs.length}）`, `Segments (${segs.length})`)}</h3><div class="list">${segs.map(([a, b]) => `<button data-go="${a}"><span class="mono">${hx(A.base + a, addrW(A))}</span><span>${fmtN(b - a)} B</span></button>`).join('')}</div>`;
   h += `<h3>${T('選取', 'Selection')}</h3><dl class="kv"><dt>${T('範圍', 'Range')}</dt><dd class="mono">${hx(A.base + s0, addrW(A))}${selN > 1 ? '–' + hx(A.base + s1, addrW(A)) : ''}</dd><dt>${T('長度', 'Length')}</dt><dd class="mono">${fmtN(selN)} B</dd>
     <dt>Sum8</dt><dd class="mono" id="vSelSum8">${ss ? '0x' + h2(ss.s8) : busy()}</dd><dt>CRC-32</dt><dd class="mono" id="vSelCrc">${ss ? hx(ss.crc) : busy()}</dd>
-    ${selN <= 4 ? `<dt>${T('數值 (LE)', 'Value (LE)')}</dt><dd class="mono">${fmtN([...A.data.slice(s0, s1 + 1)].reverse().reduce((s, x) => s * 256 + x, 0))}</dd>` : ''}</dl>`;
+    ${selN <= 4 ? `<dt>${T('數值 (LE)', 'Value (LE)')}</dt><dd class="mono">${fmtN([...A.data.slice(s0, s1 + 1)].reverse().reduce((s, x) => s * 256 + x, 0))}</dd>` : ''}</dl>
+    <div class="selacts"><button class="btn sm" id="bFill">${T('填滿…', 'Fill…')}</button></div>
+    <div class="selacts"><span class="lbl">${T('複製成', 'Copy as')}</span>${Object.entries(COPY_AS).map(([k, f]) => `<button class="btn sm" data-cp="${k}">${f.name()}</button>`).join('')}</div>`;
   h += `<h3>${T('修改', 'Changes')}</h3><p class="note" id="vMods">${S.mods.size ? (dirty(S.A) ? T(`已修改 ${nB(S.mods.size)}（黃色標示），記得匯出。`, `${nB(S.mods.size)} changed (yellow); export to keep them.`) : T(`已修改 ${nB(S.mods.size)}（黃色標示），已匯出。`, `${nB(S.mods.size)} changed (yellow), exported.`)) : T('尚未修改。', 'No changes yet.')}</p>
     ${S.mods.size ? `<button class="btn sm" id="bRevert" style="margin-top:6px">${T('全部還原', 'Revert all')}</button>` : ''}`;
   if (A.errors.length) h += `<h3>${T('警告', 'Warnings')}</h3><ul class="errs">${A.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { moveTo(+b.dataset.go, false); focusView(); });
+  el.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copyAs(b.dataset.cp));
+  $('bFill').onclick = openFill;
   if ($('bRevert')) $('bRevert').onclick = async () => { if (await ask(T('全部還原？', 'Revert all changes?'), T(`${S.mods.size} 個已修改的位元組會改回開檔時的值；之後可以用「復原」（Ctrl+Z）取回。`, `${S.mods.size} changed bytes go back to the values the file was opened with; Undo (Ctrl+Z) brings them back.`), T('全部還原', 'Revert all'), T('取消', 'Cancel'))) { revertAll(); } };
 }
 
@@ -476,6 +494,7 @@ function renderWork() {
     addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
   });
   VIEW.addEventListener('keydown', onKey);
+  VIEW.addEventListener('paste', e => { e.preventDefault(); pasteText(e.clipboardData ? e.clipboardData.getData('text/plain') : ''); });
   $('bGo').onclick = goAddr; $('iGo').onkeydown = e => { if (e.key === 'Enter') goAddr(); };
   $('bFind').onclick = find; $('iFind').onkeydown = e => { if (e.key === 'Enter') find(); };
   $('bUndo').onclick = () => history(-1); $('bRedo').onclick = () => history(1);
@@ -532,17 +551,40 @@ function setByte(i, v, mergeNibble) {
   A.data[i] = v; if (A.known) { if (!oldK) A.st.segs = null; A.known[i] = 1; }
   markMod(i);
 }
-function markMod(i) {
+function updMod(i) {
   const A = S.A, same = A.data[i] === S.orig[i] && (!A.known || A.known[i] === S.origKnown[i]);
   if (same) S.mods.delete(i); else S.mods.add(i);
+}
+function markMod(i) { updMod(i); S.diff = null; rehash(S.A); }
+/* HX8: paste and fill write a run of bytes as one undo step: { r: first index, ov / ok: values and presence before,
+   nv: values after (all present), label: [zh, en] } */
+const EDIT_MAX = 8 << 20;   // one paste or fill writes at most 8 MB (the change list is a Set, which tops out near 16 M)
+function putRange(i0, vals, known) {   // known null = every byte present
+  const A = S.A; A.data.set(vals, i0);
+  if (A.known) { if (known) A.known.set(known, i0); else A.known.fill(1, i0, i0 + vals.length); A.st.segs = null; }
+  for (let i = i0; i < i0 + vals.length; i++) updMod(i);
   S.diff = null; rehash(A);
 }
+function writeRange(i0, vals, label) {
+  const A = S.A, n = vals.length;
+  S.undo.push({ r: i0, ov: A.data.slice(i0, i0 + n), ok: A.known ? A.known.slice(i0, i0 + n) : null, nv: vals.slice(), label }); S.redo = [];
+  putRange(i0, vals, null);
+}
+function selectRun(i0, n) { S.cur = i0; S.anchor = null; moveTo(i0 + n - 1, true); }   // the written bytes stay selected
 function history(dir) {
   const from = dir < 0 ? S.undo : S.redo, to = dir < 0 ? S.redo : S.undo, e = from.pop(); if (!e) return;
   to.push(e); const A = S.A;
+  if (e.r != null) {
+    if (dir < 0) putRange(e.r, e.ov, e.ok); else putRange(e.r, e.nv, null);
+    S.pend = false; selectRun(e.r, e.nv.length); syncButtons(); renderSide();
+    const n = nB(e.nv.length);
+    status(dir < 0 ? T(`已復原「${e.label[0]}」（${n}）`, `Undid "${e.label[1]}" (${n})`) : T(`已重做「${e.label[0]}」（${n}）`, `Redid "${e.label[1]}" (${n})`));
+    return;
+  }
   if (e.items) {   // HX4: "Revert all" is one step: [index, value before, known before, value after, known after]
-    for (const [i, v0, k0, v1, k1] of e.items) { const [v, k] = dir < 0 ? [v0, k0] : [v1, k1]; A.data[i] = v; if (A.known) A.known[i] = k; markMod(i); }
+    for (const [i, v0, k0, v1, k1] of e.items) { const [v, k] = dir < 0 ? [v0, k0] : [v1, k1]; A.data[i] = v; if (A.known) A.known[i] = k; updMod(i); }
     if (A.known) A.st.segs = null;
+    S.diff = null; rehash(A);
     S.pend = false; S.anchor = null; moveTo(e.items[0][0], false); syncButtons(); renderSide();
     status(dir < 0 ? T(`已復原「全部還原」（${nB(e.items.length)}）`, `Undid "Revert all" (${nB(e.items.length)})`) : T(`已重做「全部還原」（${nB(e.items.length)}）`, `Redid "Revert all" (${nB(e.items.length)})`));
     return;
@@ -593,6 +635,99 @@ function onKey(e) {
     e.preventDefault(); S.anchor = null; setByte(S.cur, c, false); if (S.cur < A.data.length - 1) S.cur++; drawRows();
   }
   syncButtons(); renderSideSoon(); status();
+}
+/* HX8: Ctrl+V writes the clipboard over the bytes from the cursor (or the start of the selection); the file keeps its size.
+   In the hex column the text is read as hex bytes (DE AD, DEAD, 0xDE,0xAD, \xDE\xAD, and what "Copy as" writes: a C array
+   or Python bytes); in the ASCII column as text (UTF-8). One paste is one undo step. */
+function parseHexText(t) {
+  let s = String(t).replace(/(\/\/|#)[^\n]*/g, '');   // comment lines, as "Copy as" writes them
+  const a = s.indexOf('{'), z = s.lastIndexOf('}'); if (a >= 0 && z > a) s = s.slice(a + 1, z);   // a C array: what is inside { }
+  s = s.replace(/^\s*[\w\s[\]]*=\s*/, '').replace(/(^|[\s(+])b(['"])/g, '$1$2').replace(/\\x/gi, ' ').replace(/['"(),;[\]]/g, ' ');
+  const toks = s.trim().split(/\s+/).filter(Boolean), out = [];
+  if (!toks.length) return null;
+  for (let k of toks) {
+    k = k.replace(/^0x/i, '');
+    if (!/^[0-9a-f]+$/i.test(k)) return null;
+    if (k.length <= 2) out.push(parseInt(k, 16)); else if (k.length % 2) return null; else for (let j = 0; j < k.length; j += 2) out.push(parseInt(k.slice(j, j + 2), 16));
+  }
+  return Uint8Array.from(out);
+}
+function pasteText(t) {
+  const A = S.A; if (!A) return;
+  let v = S.pane === 'asc' ? new TextEncoder().encode(t) : parseHexText(t);
+  if (!v || !v.length) { status(S.pane === 'asc' ? T('剪貼簿裡沒有文字', 'The clipboard has no text') : T('剪貼簿不是十六進位位元組（例：DE AD BE EF）；要貼上文字，先按 Tab 切到 ASCII 欄', 'The clipboard is not hex bytes (e.g. DE AD BE EF); to paste text, press Tab for the ASCII column first'), true); return; }
+  const [s0] = selRange(), all = v.length; v = v.subarray(0, A.data.length - s0);
+  if (v.length > EDIT_MAX) { status(T(`一次最多貼上 ${nB(EDIT_MAX)}`, `At most ${nB(EDIT_MAX)} can be pasted at once`), true); return; }
+  writeRange(s0, v, ['貼上', 'Paste']); selectRun(s0, v.length); syncButtons(); renderSideSoon();
+  status(all > v.length ? T(`已貼上 ${nB(v.length)}：到檔案結尾為止，其餘 ${nB(all - v.length)} 沒有貼上`, `Pasted ${nB(v.length)} up to the end of the file; ${nB(all - v.length)} left out`) : T(`已貼上 ${nB(v.length)}（Ctrl+Z 可復原）`, `Pasted ${nB(v.length)} (Ctrl+Z undoes)`));
+}
+/* HX8: fill a range with one value, a repeated pattern, or counting (byte k = start + k × step, wrapping past 0xFF) */
+const FILL = { mode: 'val', val: { val: 'FF', pat: '', inc: '00' }, step: '1' };
+function openFill() {
+  const A = S.A; if (!A) return;
+  const [s0, s1] = selRange(), w = addrW(A), d = $('dlgFill');
+  d.innerHTML = `<h4 id="fT">${T('填滿範圍', 'Fill a range')}</h4>
+    <div class="frm">
+      <label for="fFrom">${T('從', 'From')}</label><input class="txt mono" id="fFrom" value="${hx(A.base + s0, w)}">
+      <label for="fTo">${T('到（含）', 'To (inclusive)')}</label><input class="txt mono" id="fTo" value="${hx(A.base + s1, w)}">
+      <span class="lbl" id="fModeL">${T('填入', 'Fill with')}</span><span class="seg" role="radiogroup" aria-labelledby="fModeL"><button role="radio" data-fm="val">${T('固定值', 'One value')}</button><button role="radio" data-fm="pat">${T('重複樣式', 'A pattern')}</button><button role="radio" data-fm="inc">${T('遞增', 'Counting')}</button></span>
+      <label for="fVal" id="fValL"></label><input class="txt mono" id="fVal">
+      <label for="fStep" data-inc>${T('每次加', 'Step')}</label><input class="txt mono" id="fStep" data-inc value="${esc(FILL.step)}">
+    </div>
+    <p class="note" id="fMsg"></p>
+    <div class="acts"><button class="btn" id="fNo">${T('取消', 'Cancel')}</button><button class="btn pri" id="fYes">${T('填滿', 'Fill')}</button></div>`;
+  const mode = m => {
+    if (FILL.mode !== m) { FILL.val[FILL.mode] = $('fVal').value; FILL.mode = m; }
+    d.querySelectorAll('[data-fm]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.fm === m)));
+    d.querySelectorAll('[data-inc]').forEach(x => { x.hidden = m !== 'inc'; });
+    $('fValL').textContent = { val: T('值（hex）', 'Value (hex)'), pat: T('樣式（hex）', 'Pattern (hex)'), inc: T('起始值（hex）', 'Start (hex)') }[m];
+    $('fVal').placeholder = { val: 'FF', pat: T('例：DE AD BE EF', 'e.g. DE AD BE EF'), inc: '00' }[m];
+    $('fVal').value = FILL.val[m]; $('fMsg').textContent = ''; $('fMsg').className = 'note';
+  };
+  d.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => mode(b.dataset.fm));
+  mode(FILL.mode);
+  $('fNo').onclick = () => { d.close(); focusView(); };
+  $('fYes').onclick = () => { const err = doFill(); if (err) { $('fMsg').textContent = err; $('fMsg').className = 'note bad'; } else { d.close(); focusView(); } };
+  d.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('fYes').click(); } };
+  d.showModal(); $('fVal').focus(); $('fVal').select();
+}
+function doFill() {
+  const A = S.A, w = addrW(A), lo = A.base, hi = A.base + A.data.length - 1;
+  const a = parseAddr($('fFrom').value), b = parseAddr($('fTo').value);
+  if (a == null || b == null) return T('位址請用十六進位，例如 0x1F0', 'Write the addresses in hex, e.g. 0x1F0');
+  if (a < lo || b > hi) return T(`位址要在檔案範圍 ${hx(lo, w)}–${hx(hi, w)} 內`, `The addresses must be inside ${hx(lo, w)}–${hx(hi, w)}`);
+  if (b < a) return T('「到」不能小於「從」', '"To" cannot be before "From"');
+  const n = b - a + 1; if (n > EDIT_MAX) return T(`一次最多填滿 ${nB(EDIT_MAX)}`, `At most ${nB(EDIT_MAX)} can be filled at once`);
+  const m = FILL.mode, pat = parseHexText($('fVal').value); FILL.val[m] = $('fVal').value;
+  if (!pat || (m !== 'pat' && pat.length !== 1)) return m === 'pat' ? T('樣式請輸入十六進位位元組，例如 DE AD BE EF', 'Enter the pattern as hex bytes, e.g. DE AD BE EF') : T('請輸入一個位元組的十六進位值，例如 FF', 'Enter one byte in hex, e.g. FF');
+  const out = new Uint8Array(n);
+  if (m === 'val') out.fill(pat[0]);
+  else if (m === 'pat') for (let k = 0; k < n; k++) out[k] = pat[k % pat.length];
+  else {
+    const t = $('fStep').value.trim(); FILL.step = t;
+    if (!/^-?(0x[0-9a-f]+|\d+)$/i.test(t)) return T('每次加：請輸入整數，例如 1、-1 或 0x10', 'Step: enter a whole number, e.g. 1, -1 or 0x10');
+    const st = (t[0] === '-' ? -1 : 1) * parseInt(t.replace(/^-/, ''), /0x/i.test(t) ? 16 : 10);
+    for (let k = 0; k < n; k++) out[k] = (((pat[0] + k * st) % 256) + 256) % 256;
+  }
+  writeRange(a - A.base, out, ['填滿', 'Fill']); selectRun(a - A.base, n); syncButtons(); renderSideSoon();
+  status(T(`已填滿 ${nB(n)}（Ctrl+Z 可復原）`, `Filled ${nB(n)} (Ctrl+Z undoes)`));
+  return '';
+}
+/* HX8: copy the selection as hex text, a C array, Python bytes or Base64 (paste in the hex column reads the first three) */
+const COPY_AS_MAX = 1 << 20;
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const COPY_AS = {
+  hex: { name: () => 'Hex', run: b => [...b].map(h2).join(' ') },
+  c: { name: () => T('C 陣列', 'C array'), run: (b, note) => `// ${note}\nconst uint8_t data[${b.length}] = {\n${rowsOf(b, r => '  ' + [...r].map(v => '0x' + h2(v)).join(', ')).join(',\n')}\n};\n` },
+  py: { name: () => 'Python', run: (b, note) => `# ${note}\ndata = (\n${rowsOf(b, r => "    b'" + [...r].map(v => '\\x' + h2(v).toLowerCase()).join('') + "'").join('\n')}\n)\n` },
+  b64: { name: () => 'Base64', run: b => b64(b) }
+};
+function rowsOf(b, f) { const o = []; for (let i = 0; i < b.length; i += 16) o.push(f(b.subarray(i, i + 16))); return o; }
+function copyAs(kind) {
+  const A = S.A, [s0, s1] = selRange(), n = s1 - s0 + 1, w = addrW(A), f = COPY_AS[kind];
+  if (n > COPY_AS_MAX) { toast(T(`一次最多複製 ${nB(COPY_AS_MAX)}`, `At most ${nB(COPY_AS_MAX)} can be copied at once`)); return; }
+  const note = `${A.name} ${hx(A.base + s0, w)}–${hx(A.base + s1, w)} (${n} bytes)`;
+  copyText(f.run(A.data.subarray(s0, s1 + 1), note)).then(ok => toast(ok ? T(`已複製 ${nB(n)}（${f.name()}）`, `Copied ${nB(n)} (${f.name()})`) : T('瀏覽器不允許複製', 'The browser blocked copying')));
 }
 function parseAddr(s) { s = s.trim().replace(/_/g, ''); if (!/^(0x)?[0-9a-f]+$/i.test(s)) return null; return parseInt(s.replace(/^0x/i, ''), 16); }
 function goAddr() {
@@ -982,11 +1117,31 @@ $('fB').onchange = () => { const f = [...$('fB').files]; if (f.length) openFiles
 $('bOpen').onclick = () => { $('fA').multiple = S.mode === 'cmp'; pick(S.mode === 'cmp' && S.A ? 'B' : 'A'); };
 const stem = () => (S.A ? S.A.name.replace(/\.[^.]+$/, '') : 'data') + (S.mods.size ? '_edited' : '');
 const EXPORTS = {
-  xBin: () => download(stem() + '.bin', S.A.data),
-  xIhex: () => download(stem() + '.hex', toIntelHex(S.A, IHEX_W), 'text/plain'),
-  xText: () => download(stem() + '.txt', toText(S.A), 'text/plain')
+  xBin: (img, nm) => download(nm + '.bin', img.data),
+  xIhex: (img, nm) => download(nm + '.hex', toIntelHex(img, IHEX_W), 'text/plain'),
+  xText: (img, nm) => download(nm + '.txt', toText(img), 'text/plain')
 };
-for (const [id, run] of Object.entries(EXPORTS)) $(id).onclick = () => { closeMenu(); if (!S.A) { toast(T('請先開啟檔案。', 'Open a file first.')); return; } run(); S.A.st.savedVer = S.A.st.ver; syncChips(); renderSideSoon(); toast(T(`已匯出 ${stem()}`, `Exported ${stem()}`)); };
+/* HX8: "Export the selection only": the selected bytes at their own addresses (Intel HEX keeps them); the file still
+   counts as not exported. The choice is cleared each time the menu opens. */
+let EXP_SEL = false;
+const hasSel = () => S.mode === 'view' && !!S.A && S.anchor != null && S.anchor !== S.cur;
+function selPart() {
+  const A = S.A, [s0, s1] = selRange(), w = addrW(A);
+  return [{ ...A, base: A.base + s0, data: A.data.slice(s0, s1 + 1), known: A.known ? A.known.slice(s0, s1 + 1) : null, start: null },
+    `${stem()}_${hx(A.base + s0, w)}-${hx(A.base + s1, w)}`];
+}
+for (const [id, run] of Object.entries(EXPORTS)) $(id).onclick = () => {
+  closeMenu(); if (!S.A) { toast(T('請先開啟檔案。', 'Open a file first.')); return; }
+  if (EXP_SEL && hasSel()) { const [img, nm] = selPart(); run(img, nm); toast(T(`已匯出選取範圍 ${nm}（整個檔案還沒匯出）`, `Exported the selection ${nm} (the whole file is not exported yet)`)); return; }
+  run(S.A, stem()); S.A.st.savedVer = S.A.st.ver; syncChips(); renderSideSoon(); toast(T(`已匯出 ${stem()}`, `Exported ${stem()}`));
+};
+function syncExpSel() {
+  const on = hasSel(), x = $('xSel'); if (!on) EXP_SEL = false;
+  x.disabled = !on; x.setAttribute('aria-checked', String(EXP_SEL));
+  if (on) { const [s0, s1] = selRange(), w = addrW(S.A); $('xSelR').textContent = `${hx(S.A.base + s0, w)}–${hx(S.A.base + s1, w)}，${nB(s1 - s0 + 1)}`; }
+  else $('xSelR').textContent = T('先在「解析／編輯」選取一段位元組', 'Select bytes in Inspect / edit first');
+}
+$('xSel').onclick = e => { e.stopPropagation(); EXP_SEL = !EXP_SEL; syncExpSel(); };
 /* HX5: Intel HEX bytes per record (16 or 32), chosen in the export menu and remembered; choosing does not close the menu */
 let IHEX_W = (() => { try { return localStorage.getItem('hexbin-ihex-width') === '32' ? 32 : 16; } catch { return 16; } })();
 function syncIhexW() { document.querySelectorAll('#ihexW [data-w]').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.w === IHEX_W))); }
@@ -997,6 +1152,7 @@ $('bExportBtn').onclick = e => {
   e.stopPropagation(); const open = $('mExport').hidden; closeMenu(); if (!open) return;
   $('mExport').hidden = false; $('bExportBtn').setAttribute('aria-expanded', 'true');
   $('mExport').querySelectorAll('button').forEach(b => { b.disabled = !S.A; });
+  EXP_SEL = false; syncExpSel();
   $('mExport').querySelector('button:not(:disabled)')?.focus();
 };
 document.addEventListener('click', e => { if (!e.target.closest('.menu-wrap')) closeMenu(); });
@@ -1014,6 +1170,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'F3' && S.mode === 'cmp' && S.diff) { e.preventDefault(); goDiff(S.di + (e.shiftKey ? -1 : 1)); return; }
   // Esc while the dialog is open answers it (as its Cancel button) and must not reach the App's Esc, which closes the tool
   if (e.key === 'Escape' && $('dlg').open) { e.preventDefault(); $('dlgNo').click(); return; }
+  if (e.key === 'Escape' && $('dlgFill').open) { e.preventDefault(); $('fNo').click(); return; }
   if (HOST && e.key === 'Escape' && !e.defaultPrevented && !(e.target.closest && e.target.closest('input,select')) && S.anchor == null && !S.pend) { e.preventDefault(); requestClose(); }
 });
 let dragDepth = 0;
@@ -1038,7 +1195,7 @@ document.querySelectorAll('#lang button').forEach(b => b.onclick = () => { LANG 
 window.addEventListener('beforeunload', e => { if (dirtyFiles().length && !HOST) { e.preventDefault(); e.returnValue = ''; } });
 if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 Hex/Bin Editor & Compare', 'Close Hex/Bin Editor & Compare')); $('bClose').onclick = () => requestClose(); $('lang').hidden = true; document.querySelector('.brand .tag').hidden = true; }
 applyLang();
-window.__hex = { S, parseIntelHex, parseTextHex, toIntelHex, toText, crc32, sum8, computeDiff, alignBytes,
+window.__hex = { S, parseHexText, parseIntelHex, parseTextHex, toIntelHex, toText, crc32, sum8, computeDiff, alignBytes,
   // HX3, for 55b-hex-tool.js: changed bytes not exported yet, whether closing should ask first, and the close request
   unsaved: () => dirtyFiles().reduce((n, [, img]) => n + img.st.mods.size, 0),
   mustAsk: () => dirtyFiles().some(([, img]) => img.st.ackVer !== img.st.ver), requestClose };
