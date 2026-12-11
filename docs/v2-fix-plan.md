@@ -317,9 +317,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；發版 PR Hugo-eternal/ArchFlow#22 待使用者合併）。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
+- 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；`release`＝PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。`v2-fix` 之後有 TL 系列（小工具整理），未發版。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：TL 系列結束後 **完整驗證** `npm run v2:check`（2026-12-11，TL6：unit＋golden 全部通過 156 s、E2E 261/261 250 s），已推送 `v2-fix`。V2.19.0 發版 PR Hugo-eternal/ArchFlow#22 開著，未包含 TL 系列。
+- **最後通過的驗證**：TL 系列結束後 **完整驗證** `npm run v2:check`（2026-12-11，TL6：unit＋golden 全部通過 156 s、E2E 261/261 250 s），已推送 `v2-fix`。TL 系列尚未發版。
 
 **下一步**：小工具整理（清單「小工具整理（TL 系列）」，使用者 2026-12-11：「同步檢視所有小工具，使其未來更加好修改優化，vg 可以刪除」）：依編號做，每項只跑快速檢查，整批做完跑一次完整驗證。TL1（EDID 頁面 → `legacy/tools/edid.html`，載入補丁 `55a-tool-pages.js`）、TL2（Pattern → `legacy/tools/pattern.html`）、TL3（Hex 也由 55a 載入）、TL4（刪除引擎死字串 mg／vg／xg，引擎 18,349 → 13,931 行；原第 10375 行以後的行號減 4,418）、TL5（共用工具視窗 `79b-tool-window.js`）完成；TL6（`legacy/tools/README.md` 工具頁約定；CLAUDE.md 加上指引）完成，TL 系列結束。沒有指定的下一項：等使用者指示。`docs/code-map.html` 的行號是 V2.14.0 的快照，本來就不準，未更新。Hex/Bin 系列已結束（HX7、HX9、HX10、HX12b、HX14–HX17 不做）。
 
