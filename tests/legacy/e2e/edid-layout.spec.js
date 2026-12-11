@@ -1,5 +1,6 @@
 // module: tools:edid — the EDID Generator page layout (v2-fix EG series): the H/V timing table, the results column,
 // and the items after it. What the page writes is locked by edid-page.spec.js.
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { openEdidPage, loadCase, CASES } from './edid-shared.js';
 import { openIndex } from './helpers.js';
@@ -385,4 +386,55 @@ test('EG7: inside the App, Esc closes the datasheet dialog before the tool', asy
   await page.keyboard.press('Escape');
   await expect(app.locator('.af2-tool-scrim:not([hidden])')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('EG8: downloads only in Export; the Python tab follows the EDID, template and output format', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  for (const id of ['bPy', 'bGen', 'codeCard', 'bBin', 'bHex', 'bC', 'bDlMain', 'bDlOut']) await expect(page.locator(`#${id}`), id).toHaveCount(0);
+  await page.locator('#tPy').click();
+  await expect(page.locator('#codeView')).toHaveValue('');
+  await loadCase(page, CASES.example);
+  const code = () => page.locator('#codeView').inputValue();
+  expect(await code()).toMatch(/^# Model: Demo - Generated on /);
+  // output format, ports and swap: the OLDI line follows at once
+  await page.locator('#tOut').click();
+  expect(await code()).toContain('bytearray([0xce, 0x07]))');
+  await page.locator('#sFormat button[data-v=VESA]').click();
+  expect(await code()).toContain('bytearray([0xce, 0x47]))');
+  // the timing: the EDID lines follow
+  await page.locator('#h_fp').fill('100');
+  await expect.poll(code).toContain('bytearray([0x3E, 0x64]))');            // byte 62: H front porch 100
+  // a kept (imported) EDID: the code uses its bytes
+  const bin = await page.evaluate(() => window.__edid.state.edid.map(s => parseInt(s, 16)));
+  bin[8] = 0x10; bin[127] = (bin[127] + 0x55 - 0x10) % 256;
+  await page.locator('#fBin').setInputFiles({ name: 'p.bin', mimeType: 'application/octet-stream', buffer: Buffer.from(bin) });
+  await expect.poll(code).toContain('bytearray([0x08, 0x10]))');
+  // the copy button copies the open tab
+  await expect(page.locator('#bCopyCode')).toBeVisible();
+  await expect(page.locator('#bCopyEdid')).toBeHidden();
+  await page.locator('#tMap').click();
+  await expect(page.locator('#bCopyEdid')).toBeVisible();
+  await expect(page.locator('#bCopyCode')).toBeHidden();
+  // Export: main.py and output.txt are what the tab shows
+  for (const [id, name, key] of [['xPy', 'main.py', 'main'], ['xOut', 'output.txt', 'out']]) {
+    await page.locator('#mExportBtn').click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.locator(`#${id}`).click()]);
+    expect(dl.suggestedFilename()).toBe(name);
+    const text = fs.readFileSync(await dl.path(), 'utf8');
+    expect(text).toBe(await page.evaluate(k => window.__edid.state.code[k], key));
+  }
+  expect(errors).toEqual([]);
+});
+
+test('EG8: a template change regenerates the code in the Python tab', async ({ page }) => {
+  await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('#tPy').click();
+  await page.locator('#fTpl').setInputFiles({ name: 'mine.py', mimeType: 'text/x-python', buffer: Buffer.from('import x\n# @OLDI\nprint(1)\n# @EDID\nend()\n') });
+  await expect(page.locator('#tplName')).toHaveText('mine.py');
+  const main = await page.locator('#codeView').inputValue();
+  expect(main.split('\n').slice(1, 3)).toEqual(['import x', '    i2c.writeto_mem(0x90>>1, 0x01, bytearray([0xce, 0x07]))']);
+  expect(main.trimEnd().endsWith('end()')).toBe(true);
+  await page.locator('#bTplDefault').click();
+  expect((await page.locator('#codeView').inputValue()).split('\n').length).toBeGreaterThan(380);
 });

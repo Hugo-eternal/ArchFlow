@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR Hugo-eternal/ArchFlow#23，等使用者合併）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：EG7 **快速檢查** `--changed`（見封存檔 EG7）；最後一次完整驗證是 V2.20.0 發版 commit 15bd647。之前：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
+- **最後通過的驗證**：EG8 **快速檢查** `--changed`（見封存檔 EG8）；最後一次完整驗證是 V2.20.0 發版 commit 15bd647。之前：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
 
-**下一步**：**EG 系列**（EDID Generator 佈局改版，清單「EDID Generator 佈局改版」，使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生）：EG0–EG11 依序，每項只跑快速檢查並在本機 commit，全部做完跑一次完整驗證再一起推送（EG0 已推送，所以也在 PR Hugo-eternal/ArchFlow#23 裡）。進度：EG0–EG7 完成。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。前一批：RB 系列（RSI BOM Converter 重做）已發版 V2.20.0。
+**下一步**：**EG 系列**（EDID Generator 佈局改版，清單「EDID Generator 佈局改版」，使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生）：EG0–EG11 依序，每項只跑快速檢查並在本機 commit，全部做完跑一次完整驗證再一起推送（EG0 已推送，所以也在 PR Hugo-eternal/ArchFlow#23 裡）。進度：EG0–EG8 完成。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。前一批：RB 系列（RSI BOM Converter 重做）已發版 V2.20.0。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -344,7 +344,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] EG5 廠商 PNP ID、產品代碼、序號：可設定（空白＝維持原本的位元組），寫入／讀取 .ini（有設定才寫），解析頁提示尚未設定廠商代碼。完成：基本資訊卡加「廠商 PNP ID」（3 個字母，寫入位元組 8–9）、「產品代碼」（0–65535 或 0x…，10–11 小端）、「序號」（32 位元，12–15 小端）；空白＝保留原本的位元組（UKN、0x0000、0x00900000）；.ini 只在有填時多寫 `vendor_id`／`product_code`／`serial_number`，匯入時讀回；解析分頁在 UKN 時提示可填廠商代碼，並多一列序號。標準答案只有解析分頁兩列不同（`EDID_GOLDEN_UPDATE=1` 更新，位元組／.ini／Python 不變）。測試：`edid-layout.spec.js` EG5、`edid-page.spec.js`
 - [x] EG6 進階欄位改用正確控制項：交錯、立體顯示（原標「立體聲」是誤譯）、同步類型、極性改為下拉選單；週／年、尺寸 H×V 各一列，自動算出對角線吋數。完成：進階欄位的交錯、立體顯示、同步類型、V／H 同步極性改成下拉清單（選項寫出意義；欄位名稱「立體聲 Sound」是誤譯，改為「立體顯示 Stereo」，.ini 鍵仍是 `sound`）；生產週／年、影像寬×高各一列，影像尺寸下顯示對角線吋數與基本區塊存的公分；.ini 匯入空白＝預設（與以前相同），不在清單中的值顯示為「5（不在清單中）」並照樣報錯；錯誤標示與焦點也涵蓋 select。測試：`edid-layout.spec.js` EG6 兩項
 - [x] EG7 常用時序預設與「從 datasheet 填入」（min／typ／max，套用 typ 並標出超出範圍的值）。完成：時序卡頂端「套用標準時序…」清單（1920×1080p60 CEA VIC 16、1280×720p60 VIC 4、1920×1200 CVT-RB、3840×2160p30 VIC 95、1280×800 CVT-RB、1024×768 DMT）：填入時序、時脈（改成固定 Pixel Clock）、同步類型與極性；改時序欄位後清單回到空白。「從 datasheet 填入…」對話框（原生 `<dialog>`）：10 列 Min／Typ／Max，開啟時 Typ 帶入目前值；可從 PDF 貼上一列或整張表（「-」略過，依序填入）；檢查非數字與 Typ 不在 Min～Max（擋下套用），Typ 時序算出的更新率不在更新率 Min～Max 時只提醒；套用 Typ（有 Typ 時脈則固定時脈，否則固定更新率）。App 內 Esc 先關對話框。測試：`edid-layout.spec.js` EG7 三項
-- [ ] EG8 匯出只留一處：結果區只留「複製」，下載都在「匯出」選單；Python 範本與程式碼移到結果區的「Python」分頁，自動更新
+- [x] EG8 匯出只留一處：結果區只留「複製」，下載都在「匯出」選單；Python 範本與程式碼移到結果區的「Python」分頁，自動更新。完成：下載只在標題列「匯出」（.ini、.bin、.hex、Intel HEX、C 陣列、main.py，新增 output.txt）；拿掉「產生 Python 程式碼」按鈕、結果區的下載 .bin／.hex／C 陣列與程式碼卡片的下載鈕；EDID 卡片多「Python」分頁（範本列＋main.py／output.txt＋說明），程式碼在 EDID、範本、輸出格式／埠數／交換、型號變更時自動更新（`syncCode`）；卡片底下只留一個複製鈕（Python 分頁時複製目前分頁）；換範本一律提示。測試：`edid-layout.spec.js` EG8 兩項
 - [ ] EG9 位元組檢視：點選位元組固定顯示位址、值（hex／dec／二進位）、區域與欄位意義
 - [ ] EG10 時序圖每段標出數值與總長
 - [ ] EG11 標題列與頁尾：拿掉「Web Demo」，頁尾只留作者與 EDID Decoder 連結，縮小

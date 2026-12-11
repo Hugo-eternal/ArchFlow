@@ -34,7 +34,7 @@ header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .btn.primary{background:#2B5C8A;border-color:#2B5C8A;color:#fff;font-weight:600}
 .btn.primary:hover:not(:disabled){background:#244E76}
 .btn.big{height:44px;padding:0 20px;font-size:15px}
-.tpl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:-4px 0 14px;font-size:12.5px;color:#5B6B7C}
+.tpl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 4px;font-size:12.5px;color:#5B6B7C}
 .tpl b{color:#1F2D3A;font-weight:600}
 .tpl .tag2{font-size:11px;padding:1px 7px;border-radius:9px;background:#EEF2F6;color:#4A5B6C}
 .tpl .tag2.mine{background:#E7EFF7;color:#2B5C8A}
@@ -122,8 +122,6 @@ details.adv summary small{font-weight:400;font-size:12px;color:#5F7082}
 .s-sync{background:#2B5C8A;color:#fff}.s-bp{background:#BCD0E6;color:#1E3F6B}.s-act{background:#E6F3EF;color:#1F6B57}.s-fp{background:#F6E6CC;color:#6B4612}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#5A6B7D}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.gen{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.gen .note{font-size:12.5px;color:#5A6B7D}
 .banner{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:13px;line-height:1.5}
 .banner.err{background:#FBEBEE;color:#7A2333;border:1px solid #F1C8CF}
 .banner.warn{background:#FFF8E8;color:#6B4612;border:1px solid #F0DDB0}
@@ -142,6 +140,7 @@ details.adv summary small{font-weight:400;font-size:12px;color:#5F7082}
 .byte.hl{outline:2px solid #2563EB;outline-offset:-1px}
 .inspect{min-height:20px;font-size:12.5px;color:#405366;margin-top:8px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid #E1E7EE;margin:0 0 10px}
+.tabs.sub{margin-top:12px}
 .tabs button{border:0;background:transparent;padding:8px 12px;cursor:pointer;color:#5A6B7D;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected=true]{color:#14202C;font-weight:700;border-bottom-color:#2B5C8A}
 textarea.code{width:100%;min-height:200px;border:1px solid #D5DEE8;border-radius:9px;padding:10px 12px;resize:vertical;font-size:12.5px;line-height:1.55;background:#FBFCFD;white-space:pre;overflow:auto}
@@ -193,7 +192,8 @@ footer a{color:#2B5C8A}
       <button type="button" role="menuitem" data-need="edid" id="xIhex"><b>Intel HEX (.hex)</b><small data-t="燒錄器常用的位址＋檢查碼格式|Address + checksum records used by programmers"></small></button>
       <button type="button" role="menuitem" data-need="edid" id="xC"><b data-t="C 陣列 (.h)|C array (.h)"></b><small data-t="韌體直接 #include|Ready to #include in firmware"></small></button>
       <span class="menu-sep" role="separator"></span>
-      <button type="button" role="menuitem" data-need="edid" id="xPy"><b data-t="Python 程式碼（main.py）|Python code (main.py)"></b><small data-t="同「產生 Python 程式碼」|Same as Generate Python Code"></small></button>
+      <button type="button" role="menuitem" data-need="edid" id="xPy"><b data-t="Python 程式碼（main.py）|Python code (main.py)"></b><small data-t="照目前的範本插入 EDID|The EDID put into the current template"></small></button>
+      <button type="button" role="menuitem" data-need="edid" id="xOut"><b data-t="插入的程式碼（output.txt）|Inserted code (output.txt)"></b><small data-t="只有寫入 OLDI 與 EDID 的幾行|Just the OLDI and EDID lines"></small></button>
     </div></div>
   <button class="btn ghost" id="bReset" type="button" data-t="全部重設|Reset all"></button>
   <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="zh">中</button><button type="button" data-lang="en">EN</button></div>
@@ -271,10 +271,13 @@ footer a{color:#2B5C8A}
       <div class="legend" style="margin-top:10px"><span><i class="s-act"></i><span data-t="有效區|Active"></span></span><span><i class="s-fp"></i><span data-t="前廊|Front porch"></span></span><span><i class="s-sync"></i><span data-t="同步|Sync"></span></span><span><i class="s-bp"></i><span data-t="後廊|Back porch"></span></span></div>
     </div>
 
-    <div class="gen">
-      <button class="btn big" id="bPy" type="button" disabled data-t="產生 Python 程式碼|Generate Python Code"></button>
-      <span class="note" id="genNote" data-t="EDID 會隨輸入自動更新|The EDID follows the inputs"></span>
-    </div>
+    <div class="card">
+      <h2><span data-t="EDID 資料|EDID Data"></span><small id="edidLen"></small></h2>
+      <div class="tabs" role="tablist"><button type="button" role="tab" id="tMap" aria-selected="true" data-t="位元組圖|Byte map"></button><button type="button" role="tab" id="tText" aria-selected="false" data-t="文字（可編輯）|Text (editable)"></button><button type="button" role="tab" id="tDec" aria-selected="false" data-t="解析|Decoded"></button><button type="button" role="tab" id="tPy" aria-selected="false">Python</button></div>
+      <div id="pMap"><div class="blocks" id="blocks"></div><div class="legend" id="mapLegend" style="margin-top:10px"></div><div class="inspect" id="inspect" aria-live="polite"></div></div>
+      <div id="pText" hidden><textarea class="code mono" id="edidText" spellcheck="false" data-p="EDID 資料|EDID Data"></textarea><p class="hint" id="textWarn" style="color:#9B3344" hidden></p><p class="hint" data-t="與桌面版相同：Python 程式碼用的是這裡的文字，可直接修改位元組。|As in the desktop tool, the Python code uses this text, so bytes can be edited here."></p></div>
+      <div id="pDec" hidden><dl class="dec" id="dec"></dl></div>
+      <div id="pPy" hidden>
     <div class="tpl" id="tpl" aria-live="polite">
       <span data-t="Python 範本|Python template"></span><b id="tplName">origin.py</b><span class="tag2" id="tplTag"></span>
       <button type="button" class="linkbtn" id="bTpl" data-t="上傳自己的版本|Upload your own"></button>
@@ -282,23 +285,13 @@ footer a{color:#2B5C8A}
       <button type="button" class="linkbtn" id="bTplDl" data-t="下載目前範本|Download this template"></button>
       <span class="hint2" id="tplHint"></span>
     </div>
-
-    <div class="card">
-      <h2><span data-t="EDID 資料|EDID Data"></span><small id="edidLen"></small></h2>
-      <div class="tabs" role="tablist"><button type="button" role="tab" id="tMap" aria-selected="true" data-t="位元組圖|Byte map"></button><button type="button" role="tab" id="tText" aria-selected="false" data-t="文字（可編輯）|Text (editable)"></button><button type="button" role="tab" id="tDec" aria-selected="false" data-t="解析|Decoded"></button></div>
-      <div id="pMap"><div class="blocks" id="blocks"></div><div class="legend" id="mapLegend" style="margin-top:10px"></div><div class="inspect" id="inspect" aria-live="polite"></div></div>
-      <div id="pText" hidden><textarea class="code mono" id="edidText" spellcheck="false" data-p="EDID 資料|EDID Data"></textarea><p class="hint" id="textWarn" style="color:#9B3344" hidden></p><p class="hint" data-t="與桌面版相同：「產生 Python 程式碼」讀取的是這裡的文字，可直接修改位元組。|As in the desktop tool, Generate Python Code reads this text, so bytes can be edited here."></p></div>
-      <div id="pDec" hidden><dl class="dec" id="dec"></dl></div>
-      <div class="actions"><button class="btn" id="bCopyEdid" type="button" data-t="複製 EDID 文字|Copy EDID text"></button><button class="btn" id="bBin" type="button" data-t="下載 .bin|Download .bin"></button><button class="btn" id="bHex" type="button" data-t="下載 .hex|Download .hex"></button><button class="btn" id="bC" type="button" data-t="下載 C 陣列|Download C array"></button></div>
+        <div class="tabs sub" role="tablist"><button type="button" role="tab" id="tMain" aria-selected="true">main.py</button><button type="button" role="tab" id="tOut" aria-selected="false">output.txt</button></div>
+        <textarea class="code mono" id="codeView" readonly spellcheck="false" style="min-height:320px" data-p="有 EDID 後這裡會出現程式碼。|The code appears here once there is an EDID."></textarea>
+        <p class="hint" data-t="會隨 EDID、範本與輸出格式自動更新。桌面版會寫入 output/main.py 與 output/output.txt；這裡用上方「匯出」下載。|Follows the EDID, the template and the output format. The desktop tool writes output/main.py and output/output.txt; here, download them from Export above."></p>
+      </div>
+      <div class="actions"><button class="btn" id="bCopyEdid" type="button" data-t="複製 EDID 文字|Copy EDID text"></button><button class="btn" id="bCopyCode" type="button" hidden data-t="複製目前分頁|Copy this tab"></button></div>
     </div>
 
-    <div class="card" id="codeCard" hidden>
-      <h2 data-t="產生的程式碼|Generated code"></h2>
-      <div class="tabs" role="tablist"><button type="button" role="tab" id="tMain" aria-selected="true">main.py</button><button type="button" role="tab" id="tOut" aria-selected="false">output.txt</button></div>
-      <textarea class="code mono" id="codeView" readonly spellcheck="false" style="min-height:320px"></textarea>
-      <div class="actions"><button class="btn primary" id="bDlMain" type="button" data-t="下載 main.py|Download main.py"></button><button class="btn" id="bDlOut" type="button" data-t="下載 output.txt|Download output.txt"></button><button class="btn" id="bCopyCode" type="button" data-t="複製目前分頁|Copy this tab"></button></div>
-      <p class="hint" data-t="桌面版會寫入 output/main.py 與 output/output.txt；網頁版改為下載。|The desktop tool writes output/main.py and output/output.txt; the web version downloads them instead."></p>
-    </div>
   </section>
 </main>
 <footer><span>EDID Generator · Web Demo</span><a href="https://people.freedesktop.org/~imirkin/edid-decode/" target="_blank" rel="noopener" data-t="EDID Decoder Web（另開分頁）|EDID Decoder Web (new tab)"></a><span class="grow"></span><span>GuoWei Chiu</span></footer>
@@ -327,7 +320,7 @@ const $ = id => document.getElementById(id);
 const IDS = ['vendor_id', 'product_code', 'serial_number'];
 const FIELDS = ['model_name', 'display_name', ...IDS, 'h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync', 'frame_rate', 'pixel_clock'];
 const ADV = { week_number: 1, year_number: new Date().getFullYear(), max_h_image_size: 165, max_v_image_size: 100, interlaced: 0, sound: 0, output_type: 3, vsync_polarity: 0, hsync_polarity: 0 };
-const state = { msgs: [], warns: [], fieldErrs: [], touched: new Set(), src: '', stale: '', link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main', canPy: false };
+const state = { msgs: [], warns: [], fieldErrs: [], touched: new Set(), src: '', stale: '', link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main' };
 
 /* ---------- language ---------- */
 function applyLang() {
@@ -534,7 +527,8 @@ function bar(id, parts) {
 }
 document.querySelectorAll('main input, main select:not(#preset)').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) $('preset').value = ''; if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
 // the output format, ports and swap only change the Python code
-document.querySelectorAll('.seg:not(#sLink) button').forEach(b => b.addEventListener('click', () => { if (state.code && state.canPy) generateCode(true); }));
+document.querySelectorAll('.seg:not(#sLink) button').forEach(b => b.addEventListener('click', syncCode));
+$('model_name').addEventListener('input', () => { if (state.edid && !state.fromInputs) syncCode(); });   // the code's header line; a kept EDID is not regenerated
 $('bRegen').onclick = () => generate(false);
 const calcClock = () => { const v = id => $(id).value.trim(), ints = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync']; if (ints.some(id => !/^[+-]?\d+$/.test(v(id))) || !(parseFloat(v('frame_rate')) > 0)) return null; const n = id => parseInt(v(id), 10); return ((n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')) * parseFloat(v('frame_rate')) / 1e6).toFixed(2); };
 const dnCount = () => { const d = inputData(), n = nameOf(d); $('dnCount').textContent = `${n.length}/12`; $('dnCount').classList.toggle('over', n.length > 12 || !/^[\x20-\x7E]*$/.test(n)); $('dnCount').title = T(`寫入 EDID 的名稱：${n}`, `Name written to the EDID: ${n}`); };
@@ -685,8 +679,7 @@ function rangeWarnings(d) {
 function setEdid(arr, src) {
   state.src = src; state.fromInputs = src === 'gen'; state.edid = arr; setStale(''); $('textWarn').hidden = true;
   $('edidText').value = displayText(arr);
-  state.canPy = true; $('bPy').disabled = false;
-  renderMap(); renderDecoded(); edidLen();
+  renderMap(); renderDecoded(); edidLen(); syncCode();
 }
 function edidLen() { $('edidLen').textContent = state.edid ? `${state.edid.length} bytes · ${state.src === 'gen' ? T('由輸入產生', 'from the inputs') : state.src === 'edit' ? T('手動修改', 'edited') : state.src}` : ''; }
 let autoT = 0;
@@ -706,10 +699,9 @@ function generate(auto) {
   }
   state.warns = rangeWarnings(d);
   setEdid(buildEdid(d), 'gen');
-  if (state.code) generateCode(true);
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(false); } });
-$('edidText').addEventListener('input', () => { const arr = parseHexText($('edidText').value); $('textWarn').hidden = !!arr; if (!arr) $('textWarn').textContent = T('有無法辨識的值（每個位元組請寫 0x00～0xFF，以逗號或空白分隔）；位元組圖暫不更新。', 'Some values are not bytes (write 0x00 to 0xFF, separated by commas or spaces); the byte map is paused.'); if (arr) { state.edid = arr.map(hex2); state.src = 'edit'; state.fromInputs = false; setStale(''); renderMap(); renderDecoded(); edidLen(); } });
+$('edidText').addEventListener('input', () => { const arr = parseHexText($('edidText').value); $('textWarn').hidden = !!arr; if (!arr) $('textWarn').textContent = T('有無法辨識的值（每個位元組請寫 0x00～0xFF，以逗號或空白分隔）；位元組圖暫不更新。', 'Some values are not bytes (write 0x00 to 0xFF, separated by commas or spaces); the byte map is paused.'); if (arr) { state.edid = arr.map(hex2); state.src = 'edit'; state.fromInputs = false; setStale(''); renderMap(); renderDecoded(); edidLen(); syncCode(); } });
 const parseHexText = text => { const parts = text.replace(/,/g, ' ').replace(/0x/gi, '').split(/\s+/).filter(Boolean); if (!parts.length || parts.some(p => !/^[0-9a-f]{1,2}$/i.test(p))) return null; return parts.map(p => parseInt(p, 16)); };
 
 /* ---------- byte map ---------- */
@@ -781,7 +773,9 @@ function renderDecoded() {
   for (const [k, v] of rows) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
 }
 function tabs(ids, panes) { ids.forEach((id, i) => { $(id).onclick = () => { ids.forEach((x, j) => { $(x).setAttribute('aria-selected', String(i === j)); $(panes[j]).hidden = i !== j; }); }; }); }
-tabs(['tMap', 'tText', 'tDec'], ['pMap', 'pText', 'pDec']);
+tabs(['tMap', 'tText', 'tDec', 'tPy'], ['pMap', 'pText', 'pDec', 'pPy']);
+// the card's copy button copies what the open tab shows: the EDID text, or the code in the Python tab
+['tMap', 'tText', 'tDec', 'tPy'].forEach(id => $(id).addEventListener('click', () => { $('bCopyEdid').hidden = id === 'tPy'; $('bCopyCode').hidden = id !== 'tPy'; }));
 
 /* ---------- controllers/edid_controller.py handle_generate_python_code ---------- */
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
@@ -808,13 +802,11 @@ function generateCode(quiet) {
   vals.forEach((v, i) => { py += `    i2c.writeto_mem(0x80>>1, 0x2E, bytearray([0x${i.toString(16).toUpperCase().padStart(2, '0')}, ${v}]))\n`; });
   place(lines, MARK.edid, 236, py);
   state.code = { main: lines.join(''), out: `${oldi}\n${py}` };
-  $('codeCard').hidden = false; showCode();
-  if (quiet) return;
-  $('codeCard').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-  toast(T('已產生 Python 程式碼，可下載 main.py 與 output.txt。', 'Python code generated. Download main.py and output.txt.'));
+  showCode();
 }
-function showCode() { $('codeView').value = state.codeTab === 'main' ? state.code.main : state.code.out; $('tMain').setAttribute('aria-selected', String(state.codeTab === 'main')); $('tOut').setAttribute('aria-selected', String(state.codeTab !== 'main')); }
-$('bPy').onclick = () => generateCode();
+// EG8: the code follows the EDID, the template, the output format and the model name (no Generate button)
+function syncCode() { if (state.edid) generateCode(true); else { state.code = null; showCode(); } }
+function showCode() { $('codeView').value = !state.code ? '' : state.codeTab === 'main' ? state.code.main : state.code.out; $('tMain').setAttribute('aria-selected', String(state.codeTab === 'main')); $('tOut').setAttribute('aria-selected', String(state.codeTab !== 'main')); }
 function showTpl() {
   const t = state.tpl, text = tplText(), n = (text.match(/\n/g) || []).length + (text.endsWith('\n') ? 0 : 1);
   const marks = t ? ['oldi', 'edid'].filter(k => text.split('\n').some(l => MARK[k].test(l))) : [];
@@ -828,22 +820,20 @@ function showTpl() {
     : (marks.length ? T(`只找到 <code># @${marks[0].toUpperCase()}</code>；另一段照桌面版行號插入。`, `Only <code># @${marks[0].toUpperCase()}</code> found; the other part goes in at the desktop line number.`) : T('沒有 <code># @OLDI</code>／<code># @EDID</code> 標記，照桌面版插在第 191、236 行。', 'No <code># @OLDI</code> / <code># @EDID</code> markers: the code goes in at lines 191 and 236 like the desktop tool.'))
       + (marks.length < 2 && n < 236 ? T(`這個範本只有 ${n} 行，未標記的部分會接在檔案最後。`, ` This template has only ${n} lines, so an unmarked part ends up at the end of the file.`) : '');
 }
-function setTpl(t) { state.tpl = t; showTpl(); if (state.code) { generateCode(true); toast(T('已用新的範本重新產生 Python 程式碼。', 'Python code regenerated with the new template.')); } }
+function setTpl(t) { state.tpl = t; showTpl(); syncCode(); }
 async function loadTpl(f) {
   if (f.size > 1024 * 1024) { showErrors([T(`範本太大：${f.name}（上限 1 MB）`, `Template too large: ${f.name} (1 MB at most)`)]); return; }
   const text = await f.text();
   if (!text.trim() || text.includes('\0')) { showErrors([T(`${f.name} 不是文字檔或是空的，請選 Python 原始碼（.py）。`, `${f.name} is empty or not text; pick a Python source file (.py).`)]); return; }
   showErrors([]); setTpl({ name: f.name, text: text.replace(/\r\n/g, '\n') });
-  if (!state.code) toast(T(`已使用 ${f.name} 作為 Python 範本。`, `Using ${f.name} as the Python template.`));
+  toast(T(`已使用 ${f.name} 作為 Python 範本。`, `Using ${f.name} as the Python template.`));
 }
 $('bTpl').onclick = $('bImportTpl').onclick = () => { closeMenus(); $('fTpl').value = ''; $('fTpl').click(); };
 $('fTpl').onchange = () => { const f = $('fTpl').files[0]; if (f) loadTpl(f); };
-$('bTplDefault').onclick = () => { setTpl(null); if (!state.code) toast(T('已改回內建 origin.py。', 'Back to the built-in origin.py.')); };
+$('bTplDefault').onclick = () => { setTpl(null); toast(T('已改回內建 origin.py。', 'Back to the built-in origin.py.')); };
 $('bTplDl').onclick = () => download(state.tpl ? state.tpl.name : 'origin.py', tplText(), 'text/x-python');
 $('tMain').onclick = () => { state.codeTab = 'main'; showCode(); };
 $('tOut').onclick = () => { state.codeTab = 'out'; showCode(); };
-$('bDlMain').onclick = () => download('main.py', state.code.main, 'text/x-python');
-$('bDlOut').onclick = () => download('output.txt', state.code.out);
 $('bCopyCode').onclick = () => copy($('codeView').value);
 $('bCopyEdid').onclick = () => { if (!state.edid) return toast(T('還沒有 EDID。', 'No EDID yet.')); copy($('edidText').value); };
 const baseName = () => ($('model_name').value.trim() || nameOf(inputData()) || 'edid').replace(/[\\/:*?"<>|\s]+/g, '_');
@@ -869,12 +859,10 @@ const EXPORTS = {
   xHex: () => download(`${baseName()}.hex`, displayText(state.edid)),
   xIhex: () => download(`${baseName()}_intel.hex`, intelHex(edidBytes())),
   xC: () => download(`${baseName()}_edid.h`, cArray(edidBytes())),
-  xPy: () => { generateCode(); download('main.py', state.code.main, 'text/x-python'); }
+  xPy: () => { generateCode(true); download('main.py', state.code.main, 'text/x-python'); },
+  xOut: () => { generateCode(true); download('output.txt', state.code.out); }
 };
 for (const [id, run] of Object.entries(EXPORTS)) $(id).onclick = () => { closeMenus(); if (needEdid()) run(); };
-$('bC').onclick = () => { if (needEdid()) EXPORTS.xC(); };
-$('bBin').onclick = () => { if (!state.edid) return toast(T('還沒有 EDID。', 'No EDID yet.')); download(`${($('model_name').value || 'edid').replace(/[\\/:*?"<>|]+/g, '_')}.bin`, new Uint8Array(state.edid.map(s => parseInt(s, 16) & 0xFF)), 'application/octet-stream'); };
-$('bHex').onclick = () => { if (!state.edid) return toast(T('還沒有 EDID。', 'No EDID yet.')); download(`${($('model_name').value || 'edid').replace(/[\\/:*?"<>|]+/g, '_')}.hex`, displayText(state.edid)); };
 
 /* ---------- .ini import / export (views/main_window.py) ---------- */
 const INI_MAP = { model_name: 'model_name', display_name: 'display_name', pixel_clock: 'pixel_clock', frame_rate: 'frame_rate', horizontal_active: 'h_active', horizontal_front_porch: 'h_fp', horizontal_back_porch: 'h_bp', horizontal_sync_width: 'h_sync', vertical_active: 'v_active', vertical_front_porch: 'v_fp', vertical_back_porch: 'v_bp', vertical_sync_width: 'v_sync' };
@@ -905,7 +893,6 @@ function loadIni(text, name) {
   if (errs.length) { setStale('bad'); document.querySelector('main .bad:is(input, select)')?.focus(); return; }
   state.warns = rangeWarnings(inputData());
   setEdid(buildEdid(inputData()), 'gen');
-  if (state.code) generateCode(true);
   toast(T(`已匯入 ${name} 並產生 EDID。`, `Imported ${name} and generated the EDID.`));
 }
 $('bExample').onclick = () => loadIni(EXAMPLE_INI, 'example.ini');
@@ -1004,7 +991,7 @@ $('bReset').onclick = async () => {
   for (const id of FIELDS) $(id).value = '';
   for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
-  $('preset').value = ''; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); $('bPy').disabled = true; $('codeCard').hidden = true; $('edidLen').textContent = '';
+  $('preset').value = ''; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); $('edidLen').textContent = '';
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };
