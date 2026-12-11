@@ -340,7 +340,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] RV3 EDID Generator：Python 程式碼依解析後的位元組產生（原本讀文字分頁原文，`ff` 這種沒有 0x 的寫法會產生無效的 Python）；文字分頁說明改寫（不再說「用的是這裡的文字」）。標準答案不變。測試：`edid-layout.spec.js` RV3、`edid-page.spec.js`
 - [x] RV4 RSI BOM Converter：下載不再刪除使用者名為 `Info` 的工作表（只刪舊版轉換產生的 Info：前 10 列有 Conversion Info／Conversion Time／RSI BOM Converter）。原版 bundle 也一律刪 Info，屬有意的行為修正。測試：`rsi-bom-format.spec.js` RV4
 - [x] RV5 EDID Generator：生產週允許 53、54（EDID 1.3 為 1–54；ISO 年有第 53 週），訊息與欄位名稱跟著改。測試：`edid-layout.spec.js` RV5
-- [ ] RV6 EDID Generator：datasheet 貼上忽略沒有數字的字（`Min.` 不再填成「.」），`1,920` 這種千分位不拆開
+- [x] RV6 EDID Generator：datasheet 貼上忽略沒有數字的字（`Min.` 不再填成「.」），`1,920` 這種千分位不拆開。測試：`edid-layout.spec.js` RV6、EG7
 - [ ] RV7 RSI BOM Converter：.xls 轉換時重複的工作表名稱編號不累加（`Sheet_2_3` → `Sheet_3`）
 - [ ] RV8 RSI BOM Converter：類型小視窗建立規則時，提示用實際的料號開頭；開頭與這個料號不符時不建立
 - [ ] RV9 RSI BOM Converter：「複製表格」的純文字版把儲存格內的 Tab／換行改成空格

@@ -661,6 +661,21 @@ test('RV5: weeks 53 and 54 are accepted (EDID 1.3 allows 1–54); 55 is not', as
   expect(errors).toEqual([]);
 });
 
+test('RV6: a datasheet paste skips words without digits and keeps thousands separators', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await page.locator('#bSheet').click();
+  await expect(page.locator('#sh_pixel_clock_min')).toBeFocused();
+  await page.locator('#sh_h_active_min').evaluate(el => {
+    const dt = new DataTransfer(); dt.setData('text/plain', 'Min. 1,900  Typ. 1,920  Max. 2,000 px');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(page.locator('#sh_h_active_min')).toHaveValue('1900');
+  await expect(page.locator('#sh_h_active_typ')).toHaveValue('1920');
+  await expect(page.locator('#sh_h_active_max')).toHaveValue('2000');
+  await expect(page.locator('.shgrid input.bad')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behind an open dialog', async ({ page }) => {
   const { errors } = await openEdidPage(page);
   await loadCase(page, CASES.example);
