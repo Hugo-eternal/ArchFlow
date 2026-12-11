@@ -42,7 +42,7 @@ test('Intel HEX import: wrong byte count, extended addresses and gaps are caught
   expect(gap.err).toContain('0x0010–0x001F 沒有資料');
   expect((await parse(EOF)).err).toContain('沒有資料記錄');
   // the tool's own export imports back unchanged, through the file input
-  await ef.evaluate(() => { document.getElementById('bExample').click(); document.getElementById('bGen').click(); });
+  await ef.evaluate(() => document.getElementById('bExample').click());   // the example generates the EDID (EG3: no Generate button)
   const ihex = await ef.evaluate(() => window.__edid.intelHex(window.__edid.state.edid.map(s => parseInt(s, 16))));
   const before = await ef.evaluate(() => window.__edid.state.edid.join(' '));
   await inner.locator('#fBin').setInputFiles({ name: 'demo_intel.hex', mimeType: 'text/plain', buffer: Buffer.from(ihex) });

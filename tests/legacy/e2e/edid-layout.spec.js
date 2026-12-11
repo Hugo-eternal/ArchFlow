@@ -105,3 +105,67 @@ test('EG2: an import keeps both values; a clock that is not the frame rate is ke
   expect(await page.evaluate(() => window.__edid.state.link)).toBe('rate');
   await expect(page.locator('#pixel_clock')).toHaveValue('64.93');
 });
+
+const bytes = page => page.evaluate(() => window.__edid.state.edid && window.__edid.state.edid.join(' '));
+test('EG3: the EDID follows the inputs without a Generate button; a half-filled form is not all red', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await expect(page.locator('#bGen')).toHaveCount(0);
+  await expect(page.locator('#blocks')).toContainText('填好時序後會自動產生 EDID');
+  // typing the first field marks nothing else
+  await page.locator('#h_active').fill('1280');
+  await page.waitForTimeout(300);
+  await expect(page.locator('input.bad')).toHaveCount(0);
+  await expect(page.locator('#errBox')).toBeEmpty();
+  expect(await bytes(page)).toBeNull();
+  for (const [id, v] of [['h_fp', '48'], ['h_sync', '32'], ['h_bp', '80'], ['v_active', '800'], ['v_fp', '3'], ['v_sync', '6'], ['v_bp', '14'], ['frame_rate', '60']]) await page.locator(`#${id}`).fill(v);
+  await expect(page.locator('#pixel_clock')).toHaveValue('71.11');
+  await expect.poll(() => bytes(page)).not.toBeNull();
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · 由輸入產生');
+  // a change regenerates it, without a notice
+  const first = await bytes(page);
+  await page.locator('#h_fp').fill('50');
+  await expect.poll(() => bytes(page)).not.toBe(first);
+  expect(await page.evaluate(() => window.__edid.state.edid[62])).toBe('0x32');
+  await expect(page.locator('#toast')).toBeHidden();
+  // a wrong value keeps the last EDID and says so
+  const good = await bytes(page);
+  await page.locator('#v_fp').fill('99');
+  await expect(page.locator('#stale')).toBeVisible();
+  await expect(page.locator('#staleText')).toHaveText('輸入有誤，下方仍是上一次產生的 EDID。');
+  await expect(page.locator('#bRegen')).toBeHidden();
+  await expect(page.locator('#errBox')).toContainText('Vertical Front Porch 最大 63');
+  await expect(page.locator('#v_fp')).toHaveClass(/bad/);
+  expect(await bytes(page)).toBe(good);
+  await page.locator('#v_fp').fill('3');
+  await expect(page.locator('#stale')).toBeHidden();
+  await expect(page.locator('#errBox')).toBeEmpty();
+  expect(errors).toEqual([]);
+});
+
+test('EG3: an imported or hand-edited EDID is kept until "Generate from the inputs"', async ({ page }) => {
+  await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const generated = await bytes(page);
+  const bin = await page.evaluate(() => { const b = window.__edid.state.edid.map(s => parseInt(s, 16)); b[8] = 0x10; b[127] = (b[127] - 0x10 + 0x55 + 256) % 256; return b; });
+  await page.locator('#fBin').setInputFiles({ name: 'panel.bin', mimeType: 'application/octet-stream', buffer: Buffer.from(bin) });
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · panel.bin');
+  const imported = await bytes(page);
+  await page.locator('#h_fp').fill('70');
+  await expect(page.locator('#staleText')).toHaveText('下方 EDID 來自 panel.bin，輸入的變更不會覆蓋它。');
+  expect(await bytes(page)).toBe(imported);
+  await page.locator('#bRegen').click();
+  await expect(page.locator('#stale')).toBeHidden();
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · 由輸入產生');
+  expect(await bytes(page)).not.toBe(generated);                       // the new front porch
+  // the text tab
+  await page.locator('#tText').click();
+  const text = await page.locator('#edidText').inputValue();
+  await page.locator('#edidText').fill(text.replace(/^0x00/, '0x01'));
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · 手動修改');
+  await page.locator('#h_fp').fill('60');
+  await expect(page.locator('#staleText')).toHaveText('下方 EDID 是手動修改的，輸入的變更不會覆蓋它。');
+  expect((await bytes(page)).startsWith('0x01')).toBe(true);
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(page.locator('#staleText')).toHaveText('The EDID below was edited by hand; changing the inputs does not replace it.');
+  await expect(page.locator('#bRegen')).toHaveText('Generate from the inputs');
+});

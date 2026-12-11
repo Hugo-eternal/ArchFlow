@@ -245,9 +245,8 @@ footer a{color:#2B5C8A}
     </div>
 
     <div class="gen">
-      <button class="btn primary big" id="bGen" type="button" data-t="產生 EDID|Generate EDID"></button>
       <button class="btn big" id="bPy" type="button" disabled data-t="產生 Python 程式碼|Generate Python Code"></button>
-      <span class="note" id="genNote" data-t="Ctrl+Enter 也可產生 EDID|Ctrl+Enter also generates the EDID"></span>
+      <span class="note" id="genNote" data-t="EDID 會隨輸入自動更新|The EDID follows the inputs"></span>
     </div>
     <div class="tpl" id="tpl" aria-live="polite">
       <span data-t="Python 範本|Python template"></span><b id="tplName">origin.py</b><span class="tag2" id="tplTag"></span>
@@ -260,7 +259,7 @@ footer a{color:#2B5C8A}
 
     <div class="card">
       <h2><span data-t="EDID 資料|EDID Data"></span><small id="edidLen"></small></h2>
-      <div class="stale" id="stale" role="status" hidden><span data-t="輸入已變更，下方 EDID 還是舊的。|The inputs changed; the EDID below is out of date."></span><button class="btn" type="button" id="bRegen" data-t="重新產生|Regenerate"></button></div>
+      <div class="stale" id="stale" role="status" hidden><span id="staleText"></span><button class="btn" type="button" id="bRegen" data-t="改用輸入產生|Generate from the inputs"></button></div>
       <div class="tabs" role="tablist"><button type="button" role="tab" id="tMap" aria-selected="true" data-t="位元組圖|Byte map"></button><button type="button" role="tab" id="tText" aria-selected="false" data-t="文字（可編輯）|Text (editable)"></button><button type="button" role="tab" id="tDec" aria-selected="false" data-t="解析|Decoded"></button></div>
       <div id="pMap"><div class="blocks" id="blocks"></div><div class="legend" id="mapLegend" style="margin-top:10px"></div><div class="inspect" id="inspect" aria-live="polite"></div></div>
       <div id="pText" hidden><textarea class="code mono" id="edidText" spellcheck="false" data-p="EDID 資料|EDID Data"></textarea><p class="hint" id="textWarn" style="color:#9B3344" hidden></p><p class="hint" data-t="與桌面版相同：「產生 Python 程式碼」讀取的是這裡的文字，可直接修改位元組。|As in the desktop tool, Generate Python Code reads this text, so bytes can be edited here."></p></div>
@@ -295,7 +294,7 @@ const T = (zh, en) => (LANG === 'en' ? en : zh);
 const $ = id => document.getElementById(id);
 const FIELDS = ['model_name', 'display_name', 'h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync', 'frame_rate', 'pixel_clock'];
 const ADV = { week_number: 1, year_number: new Date().getFullYear(), max_h_image_size: 165, max_v_image_size: 100, interlaced: 0, sound: 0, output_type: 3, vsync_polarity: 0, hsync_polarity: 0 };
-const state = { link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main', canPy: false };
+const state = { touched: new Set(), src: '', stale: '', link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main', canPy: false };
 
 /* ---------- language ---------- */
 function applyLang() {
@@ -304,7 +303,7 @@ function applyLang() {
   for (const el of document.querySelectorAll('[data-p]')) { const [zh, en] = el.dataset.p.split('|'); el.placeholder = T(zh, en); }
   for (const el of document.querySelectorAll('[data-a]')) { const [zh, en] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(zh, en)); }
   for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  setLink(state.link, false); updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
+  setLink(state.link, false); setStale(state.stale); edidLen(); updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
 }
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; try { localStorage.setItem('edid-web-lang', LANG); } catch { /* private mode */ } applyLang(); });
 
@@ -391,10 +390,11 @@ const CHECKS = [
 ];
 // the name written into the monitor-name descriptor: the display name, else the model name
 const nameOf = d => (d.display_name.trim() || d.model_name.trim() || 'Display').replace(/\s+$/, '');
-function validate(d) {
+// only: the ids to mark (null: all of them); each problem says whether its field was marked
+function validate(d, only = null) {
   document.querySelectorAll('input.bad').forEach(i => i.classList.remove('bad'));
   const out = [];
-  for (const [id, bad, msg] of CHECKS) if (bad(d)) { out.push(T(msg[0], msg[1])); $(id).classList.add('bad'); }
+  for (const [id, bad, msg] of CHECKS) if (bad(d)) { const shown = !only || only.has(id); out.push({ id, msg: T(msg[0], msg[1]), shown }); if (shown) $(id).classList.add('bad'); }
   if (document.querySelector('#adv input.bad')) $('adv').open = true;
   return out;
 }
@@ -471,9 +471,10 @@ function bar(id, parts) {
   if (!total) { el.innerHTML = `<span style="flex:1;color:#687685">${T('尚未輸入', 'Nothing entered yet')}</span>`; return; }
   for (const [v, cls, lab] of parts) { if (v <= 0) continue; const s = document.createElement('span'); s.className = cls; s.style.flex = String(Math.max(v / total, 0.012)); s.title = `${lab}: ${v}`; s.textContent = v / total > 0.06 ? `${lab} ${v}` : ''; el.append(s); }
 }
-document.querySelectorAll('main input').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); if (LINKED.includes(i.id)) relink(i.id); updateLive(); setStale(true); }));
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { if (state.code) setStale(true); }));
-$('bRegen').onclick = () => generate();
+document.querySelectorAll('main input').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
+// the output format, ports and swap only change the Python code
+document.querySelectorAll('.seg:not(#sLink) button').forEach(b => b.addEventListener('click', () => { if (state.code && state.canPy) generateCode(true); }));
+$('bRegen').onclick = () => generate(false);
 const calcClock = () => { const v = id => $(id).value.trim(), ints = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync']; if (ints.some(id => !/^[+-]?\d+$/.test(v(id))) || !(parseFloat(v('frame_rate')) > 0)) return null; const n = id => parseInt(v(id), 10); return ((n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')) * parseFloat(v('frame_rate')) / 1e6).toFixed(2); };
 const dnCount = () => { const d = inputData(), n = nameOf(d); $('dnCount').textContent = `${n.length}/12`; $('dnCount').classList.toggle('over', n.length > 12 || !/^[\x20-\x7E]*$/.test(n)); $('dnCount').title = T(`寫入 EDID 的名稱：${n}`, `Name written to the EDID: ${n}`); };
 ['display_name', 'model_name'].forEach(id => $(id).addEventListener('input', dnCount));
@@ -499,29 +500,49 @@ function relink(src) {
 }
 // after an import: keep the values; the clock is the kept one unless it is just the rate worked out
 function linkFromValues() { const c = calcClock(), pc = floatOr0($('pixel_clock').value); setLink(c && pc && Math.abs(Number(c) - pc) > 0.005 ? 'clock' : 'rate', false); }
-$('sLink').addEventListener('click', e => { if (e.target.closest('button')) { setLink(state.link); updateLive(); setStale(true); } });
+$('sLink').addEventListener('click', e => { if (e.target.closest('button')) { setLink(state.link); updateLive(); autoGen(); } });
 
 /* ---------- generate ---------- */
-function setStale(on) { state.stale = !!on && !!state.edid && state.fromInputs; $('stale').hidden = !state.stale; }
+// The EDID follows the inputs (EG3). It is not replaced while it came from a .bin / .hex file or was edited by hand
+// (stale 'kept': the inputs changed, the EDID shown is still that one) or while an input is wrong (stale 'bad').
+function setStale(kind) {
+  state.stale = state.edid && kind ? kind : '';
+  $('stale').hidden = !state.stale;
+  if (!state.stale) return;
+  $('staleText').textContent = state.stale === 'kept'
+    ? (state.src === 'edit' ? T('下方 EDID 是手動修改的，輸入的變更不會覆蓋它。', 'The EDID below was edited by hand; changing the inputs does not replace it.') : T(`下方 EDID 來自 ${state.src}，輸入的變更不會覆蓋它。`, `The EDID below comes from ${state.src}; changing the inputs does not replace it.`))
+    : T('輸入有誤，下方仍是上一次產生的 EDID。', 'An input is wrong; the EDID below is the last one generated.');
+  $('bRegen').hidden = state.stale !== 'kept';
+}
+// src: 'gen' (from the inputs), 'edit' (the text tab) or a file name
 function setEdid(arr, src) {
-  state.fromInputs = src === T('由時序產生', 'generated'); setStale(false); $('textWarn').hidden = true;
+  state.src = src; state.fromInputs = src === 'gen'; setStale(''); $('textWarn').hidden = true;
   state.edid = arr; $('edidText').value = displayText(arr);
   state.canPy = true; $('bPy').disabled = false;
-  renderMap(); renderDecoded();
-  $('edidLen').textContent = T(`${arr.length} bytes · ${src}`, `${arr.length} bytes · ${src}`);
+  renderMap(); renderDecoded(); edidLen();
 }
-function generate() {
-  // Pixel Clock left empty: work it out from the timing instead of stopping with an error
-  if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) { $('pixel_clock').value = c; toast(T(`Pixel Clock 未填，已依時序算出 ${c} MHz。`, `Pixel Clock was empty; calculated ${c} MHz from the timing.`)); updateLive(); } }
-  const d = inputData(), errs = validate(d);
-  showErrors(errs);
-  if (errs.length) { document.querySelector('input.bad')?.focus(); return; }
-  setEdid(buildEdid(d), T('由時序產生', 'generated'));
-  if ($('pixel_clock').value.trim()) toast(T('已產生 EDID（256 bytes，含 CEA 擴充區塊）。', 'EDID generated (256 bytes with the CEA extension).'));
+function edidLen() { $('edidLen').textContent = state.edid ? `${state.edid.length} bytes · ${state.src === 'gen' ? T('由輸入產生', 'from the inputs') : state.src === 'edit' ? T('手動修改', 'edited') : state.src}` : ''; }
+let autoT = 0;
+function autoGen() { clearTimeout(autoT); autoT = setTimeout(() => generate(true), 150); }
+// auto: after an input change; only the fields typed in so far are marked, so a half-filled form is not all red.
+// Otherwise (Generate from the inputs, Ctrl+Enter) every problem is shown and an imported EDID is replaced.
+function generate(auto) {
+  clearTimeout(autoT);
+  if (auto && state.edid && !state.fromInputs) { setStale('kept'); return; }
+  if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) { $('pixel_clock').value = c; updateLive(); } }
+  const d = inputData(), errs = validate(d, auto ? state.touched : null);
+  if (errs.length) {
+    showErrors(errs.filter(e => e.shown).map(e => e.msg));
+    setStale('bad');
+    if (!auto) document.querySelector('input.bad')?.focus();
+    return;
+  }
+  showErrors([]);
+  setEdid(buildEdid(d), 'gen');
+  if (state.code) generateCode(true);
 }
-$('bGen').onclick = generate;
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(); } });
-$('edidText').addEventListener('input', () => { const arr = parseHexText($('edidText').value); $('textWarn').hidden = !!arr; if (!arr) $('textWarn').textContent = T('有無法辨識的值（每個位元組請寫 0x00～0xFF，以逗號或空白分隔）；位元組圖暫不更新。', 'Some values are not bytes (write 0x00 to 0xFF, separated by commas or spaces); the byte map is paused.'); if (arr) { state.edid = arr.map(hex2); renderMap(); renderDecoded(); $('edidLen').textContent = T(`${arr.length} bytes · 手動修改`, `${arr.length} bytes · edited`); } });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(false); } });
+$('edidText').addEventListener('input', () => { const arr = parseHexText($('edidText').value); $('textWarn').hidden = !!arr; if (!arr) $('textWarn').textContent = T('有無法辨識的值（每個位元組請寫 0x00～0xFF，以逗號或空白分隔）；位元組圖暫不更新。', 'Some values are not bytes (write 0x00 to 0xFF, separated by commas or spaces); the byte map is paused.'); if (arr) { state.edid = arr.map(hex2); state.src = 'edit'; state.fromInputs = false; setStale(''); renderMap(); renderDecoded(); edidLen(); } });
 const parseHexText = text => { const parts = text.replace(/,/g, ' ').replace(/0x/gi, '').split(/\s+/).filter(Boolean); if (!parts.length || parts.some(p => !/^[0-9a-f]{1,2}$/i.test(p))) return null; return parts.map(p => parseInt(p, 16)); };
 
 /* ---------- byte map ---------- */
@@ -530,7 +551,7 @@ const DTDF = ['Pixel clock L', 'Pixel clock H', 'H active L', 'H blanking L', 'H
 const REG1 = (i, d) => i < 4 ? ['r-hdr', 'CEA 表頭', 'CEA header'] : i < d ? ['r-cea', 'CEA 資料區塊', 'CEA data blocks'] : i < d + 18 ? ['r-dtd', '詳細時序（複製自 DTD 1）', 'Detailed timing (copy of DTD 1)'] : i === 127 ? ['r-sum', '檢查碼', 'Checksum'] : ['r-pad', '填充', 'Padding'];
 function renderMap() {
   const box = $('blocks'); box.innerHTML = '';
-  if (!state.edid) { box.innerHTML = `<p class="hint">${T('按「產生 EDID」或匯入 .bin／.hex 後，這裡會顯示每個位元組與它的用途。', 'Generate an EDID or import a .bin / .hex file to see every byte and what it is for.')}</p>`; $('mapLegend').innerHTML = ''; return; }
+  if (!state.edid) { box.innerHTML = `<p class="hint">${T('填好時序後會自動產生 EDID（或匯入 .ini／.bin／.hex），這裡會顯示每個位元組與它的用途。', 'Fill in the timing (or import a .ini, .bin or .hex file) and the EDID appears here, with what every byte is for.')}</p>`; $('mapLegend').innerHTML = ''; return; }
   const bytes = state.edid.map(s => parseInt(s, 16));
   for (let b = 0; b * 128 < bytes.length; b++) {
     const blk = bytes.slice(b * 128, b * 128 + 128), ok = blk.length === 128 && blk.reduce((s, x) => s + x, 0) % 256 === 0;
@@ -705,13 +726,13 @@ function loadIni(text, name) {
   for (const k of Object.keys(ADV)) $(k).value = k in e ? e[k] : '';
   showErrors(missing.length ? [T(`讀取 INI 時缺少欄位：${missing.join(', ')}`, `Error reading INI file: missing ${missing.join(', ')}`)] : []);
   if (Object.keys(ADV).some(k => k in e)) $('adv').open = true;
-  linkFromValues(); updateLive(); dnCount();
-  if (missing.length) { setStale(true); return; }
+  state.touched = new Set(); linkFromValues(); updateLive(); dnCount();
+  if (missing.length) { setStale('bad'); return; }
   // a complete .ini goes straight to the EDID: no extra click on Generate
   if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) $('pixel_clock').value = c; }
   const errs = validate(inputData());
-  if (errs.length) { showErrors(errs); setStale(true); document.querySelector('input.bad')?.focus(); return; }
-  setEdid(buildEdid(inputData()), T('由時序產生', 'generated'));
+  if (errs.length) { showErrors(errs.map(e => e.msg)); setStale('bad'); document.querySelector('input.bad')?.focus(); return; }
+  setEdid(buildEdid(inputData()), 'gen');
   if (state.code) generateCode(true);
   toast(T(`已匯入 ${name} 並產生 EDID。`, `Imported ${name} and generated the EDID.`));
 }
@@ -810,7 +831,7 @@ $('bReset').onclick = async () => {
   for (const id of FIELDS) $(id).value = '';
   for (const [k, v] of Object.entries(ADV)) $(k).value = v;
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
-  state.edid = null; state.code = null; setStale(false); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); $('bPy').disabled = true; $('codeCard').hidden = true; $('edidLen').textContent = '';
+  state.edid = null; state.code = null; state.touched = new Set(); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); $('bPy').disabled = true; $('codeCard').hidden = true; $('edidLen').textContent = '';
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };
