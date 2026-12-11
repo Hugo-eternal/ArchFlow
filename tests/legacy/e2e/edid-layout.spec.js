@@ -130,14 +130,14 @@ test('EG3: the EDID follows the inputs without a Generate button; a half-filled 
   // a wrong value keeps the last EDID and says so
   const good = await bytes(page);
   await page.locator('#v_fp').fill('99');
-  await expect(page.locator('#stale')).toBeVisible();
-  await expect(page.locator('#staleText')).toHaveText('輸入有誤，下方仍是上一次產生的 EDID。');
+  await expect(page.locator('#status')).toHaveClass('status bad');
+  await expect(page.locator('#statusText')).toHaveText('輸入有誤（1 項），下方仍是上一次產生的 EDID。');
   await expect(page.locator('#bRegen')).toBeHidden();
-  await expect(page.locator('#errBox')).toContainText('Vertical Front Porch 最大 63');
+  await expect(page.locator('#err_v_fp')).toHaveText('Vertical Front Porch 最大 63（EDID 為 6 位元）');
   await expect(page.locator('#v_fp')).toHaveClass(/bad/);
   expect(await bytes(page)).toBe(good);
   await page.locator('#v_fp').fill('3');
-  await expect(page.locator('#stale')).toBeHidden();
+  await expect(page.locator('#status')).toHaveClass('status ok');
   await expect(page.locator('#errBox')).toBeEmpty();
   expect(errors).toEqual([]);
 });
@@ -151,10 +151,10 @@ test('EG3: an imported or hand-edited EDID is kept until "Generate from the inpu
   await expect(page.locator('#edidLen')).toHaveText('256 bytes · panel.bin');
   const imported = await bytes(page);
   await page.locator('#h_fp').fill('70');
-  await expect(page.locator('#staleText')).toHaveText('下方 EDID 來自 panel.bin，輸入的變更不會覆蓋它。');
+  await expect(page.locator('#statusText')).toHaveText('下方 EDID 來自 panel.bin，輸入的變更不會覆蓋它。');
   expect(await bytes(page)).toBe(imported);
   await page.locator('#bRegen').click();
-  await expect(page.locator('#stale')).toBeHidden();
+  await expect(page.locator('#status')).toHaveClass('status ok');
   await expect(page.locator('#edidLen')).toHaveText('256 bytes · 由輸入產生');
   expect(await bytes(page)).not.toBe(generated);                       // the new front porch
   // the text tab
@@ -163,9 +163,69 @@ test('EG3: an imported or hand-edited EDID is kept until "Generate from the inpu
   await page.locator('#edidText').fill(text.replace(/^0x00/, '0x01'));
   await expect(page.locator('#edidLen')).toHaveText('256 bytes · 手動修改');
   await page.locator('#h_fp').fill('60');
-  await expect(page.locator('#staleText')).toHaveText('下方 EDID 是手動修改的，輸入的變更不會覆蓋它。');
+  await expect(page.locator('#statusText')).toHaveText('下方 EDID 是手動修改的，輸入的變更不會覆蓋它。');
   expect((await bytes(page)).startsWith('0x01')).toBe(true);
   await page.locator('.lang button[data-lang=en]').click();
-  await expect(page.locator('#staleText')).toHaveText('The EDID below was edited by hand; changing the inputs does not replace it.');
+  await expect(page.locator('#statusText')).toHaveText('The EDID below was edited by hand; changing the inputs does not replace it.');
   await expect(page.locator('#bRegen')).toHaveText('Generate from the inputs');
+});
+
+test('EG4: one status line says what the EDID is; wrong fields say why right under them', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const { errors } = await openEdidPage(page);
+  const status = page.locator('#status'), text = page.locator('#statusText');
+  await expect(status).toHaveClass('status ');
+  await expect(text).toHaveText('填好時序後會自動產生 EDID。');
+  await loadCase(page, CASES.example);
+  await expect(status).toHaveClass('status ok');
+  await expect(text).toHaveText('依輸入產生 · 256 bytes · 檢查碼正確');
+  // two wrong fields: each says why under itself (the timing table: under the table), the status counts them
+  await page.locator('#h_sync').fill('0');
+  await page.locator('#display_name').fill('A very long name');
+  await expect(text).toHaveText('輸入有誤（2 項），下方仍是上一次產生的 EDID。');
+  await expect(page.locator('#err_h_sync')).toHaveText('Horizontal Sync Width 必須大於 0');
+  await expect(page.locator('#h_sync')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#h_sync')).toHaveAttribute('aria-describedby', 'err_h_sync');
+  expect(await page.locator('#err_h_sync').evaluate(e => e.previousElementSibling.classList.contains('ttable'))).toBe(true);
+  await expect(page.locator('#err_display_name')).toHaveText('顯示器名稱最多 12 個字元');
+  // the status stays at the top of the results column while it scrolls
+  await page.locator('section.out').evaluate(e => { e.scrollTop = 600; });
+  expect(Math.round((await status.boundingBox()).y)).toBeLessThan(140);
+  await page.locator('#bGoErr').click();                                  // the first wrong field on the page
+  await expect(page.locator('#display_name')).toBeFocused();
+  await page.locator('#h_sync').fill('60');
+  await page.locator('#display_name').fill('');
+  await expect(status).toHaveClass('status ok');
+  await expect(page.locator('.ferr')).toHaveCount(0);
+  await expect(page.locator('#h_sync')).not.toHaveAttribute('aria-invalid', /.*/);
+  // English
+  await page.locator('#v_bp').fill('-1');
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(text).toHaveText('1 input is wrong; the EDID below is the last one generated.');
+  await expect(page.locator('#err_v_bp')).toHaveText('Vertical Back Porch not be negative');
+  expect(errors).toEqual([]);
+});
+
+test('EG4: a timing outside the range limits descriptor is a warning, not an error', async ({ page }) => {
+  await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const before = await bytes(page);
+  await page.locator('#frame_rate').fill('120');                         // 1920 × 1080 at 120 Hz: 282.74 MHz
+  await expect(page.locator('#status')).toHaveClass('status warn');
+  await expect(page.locator('#statusText')).toHaveText('依輸入產生 · 256 bytes · 檢查碼正確 · 1 個提醒');
+  expect(await bytes(page)).not.toBe(before);                             // still generated
+  const warn = page.locator('#errBox .banner.warn');
+  await expect(warn).toContainText('範圍限制描述元（FD）與這組時序不符');
+  await expect(warn.locator('li')).toHaveText(['垂直頻率 120.00 Hz 不在描述元寫的 30–75 Hz 內，部分接收端會不接受這組時序。']);   // H 134.64 kHz is inside
+  await page.locator('#h_active').fill('4095');
+  await page.locator('#h_fp').fill('400');                               // 4615 × 1122 × 120 Hz: above 600, below the 655.35 MHz an EDID holds
+  await expect(warn.locator('li')).toHaveCount(2);
+  await expect(warn.locator('li').nth(1)).toHaveText('Pixel Clock 621.36 MHz 超過描述元寫的上限 600 MHz。');
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(warn.locator('li').first()).toHaveText('The vertical rate 120.00 Hz is outside the 30–75 Hz it states; some receivers will refuse this timing.');
+  await page.locator('#frame_rate').fill('60');
+  await page.locator('#h_active').fill('1920');
+  await page.locator('#h_fp').fill('60');
+  await expect(page.locator('#status')).toHaveClass('status ok');
+  await expect(warn).toHaveCount(0);
 });
