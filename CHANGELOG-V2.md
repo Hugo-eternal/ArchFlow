@@ -40,6 +40,8 @@
 
 - **VS27 編輯器框架內的對話框留住鍵盤焦點**：流程圖、上電時序、魚骨圖的匯出對話框位於各自的編輯器框架內，modal 只對框架有效：Tab 過最後一個控制項後焦點離開框架，走過背後殼層應用列的按鈕，對話框仍開著，Esc 也送不到它。新補丁 `86c-frame-modal-tab.js` 在這三個框架內有 modal 對話框（`dialog:modal` 或 `[role=dialog][aria-modal=true]`）時，讓 Tab 從最後一個控制項回到第一個、Shift+Tab 反之（單選群組算一站）。架構圖、專案時程的對話框在主文件內，本來就留得住。新 E2E `frame-modal-tab`。
 
+- **VS28 說明、指令面板與小工具視窗留住鍵盤焦點**：殼層的「說明與快速鍵」、指令面板（Ctrl+K）與小工具視窗（EDID、Pattern 等）是 aria-modal 的 div，不是原生對話框，Tab 過最後一個控制項後焦點走到背後的應用列與編輯區，Esc 因此關不到視窗。新補丁 `86d-shell-modal-tab.js`：主文件內最上層的殼層 modal 開著時 Tab／Shift+Tab 在視窗內循環（內嵌框架算一站，進入時落在它的第一或最後一個控制項）；小工具頁面在自己的第一、最後一個控制項把焦點交回視窗。原生對話框（匯出、加入／取代）維持瀏覽器行為。VS27 的可聚焦判斷改用 `checkVisibility()`（收合的 `<details>` 內容仍有版面框，會被誤算成一站）。新 E2E `shell-modal-tab`。
+
 ### 驗證工具（不影響 App 行為）
 - **VS18（補丁全部載入的檢查）**：補丁產生器在 `<script id="v2-fix">` 區塊最後設 `window.afPatches.loaded=true`；`patch-anchors` E2E 檢查它，並對五種設計各測一次開著專案切換語系（VS17 那類啟動時拋錯會讓之後的補丁無聲消失）。CLAUDE.md 補上補丁啟動時的寫法規則。
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。

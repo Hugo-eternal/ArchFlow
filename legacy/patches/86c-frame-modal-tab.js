@@ -14,9 +14,10 @@
 const MODAL_FRAME_IDS = ['af2-flow-frame', 'af2-seq-frame', 'af2-fish-frame'];
 function frameModalTabbables(dlg) {
   const radioSeen = new Set();
-  return [...dlg.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')].filter(e => {
-    if (e.disabled || e.tabIndex < 0 || e.closest('[inert]') || !e.getClientRects().length) return false;
-    if (getComputedStyle(e).visibility === 'hidden') return false;
+  return [...dlg.querySelectorAll('a[href],button,input,select,textarea,summary,iframe,[tabindex]')].filter(e => {
+    if (e.disabled || e.tabIndex < 0 || e.closest('[inert]')) return false;
+    // not getClientRects: the content of a closed <details> keeps its boxes (content-visibility), but is no Tab stop
+    if (!e.checkVisibility({ visibilityProperty: true })) return false;
     if (e.type === 'radio' && e.name) {             // a radio group is one Tab stop: its checked button (or the first)
       if (radioSeen.has(e.name)) return false;
       const group = [...dlg.querySelectorAll('input[type=radio]')].filter(r => r.name === e.name);
