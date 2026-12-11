@@ -319,7 +319,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR Hugo-eternal/ArchFlow#23，等使用者合併）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：EG17 **快速檢查** `--changed`（見封存檔 EG17）；EG13 之後的完整驗證通過（2026-12-11）
+- **最後通過的驗證**：EG18 **快速檢查** `--changed`（見封存檔 EG18）；EG13 之後的完整驗證通過（2026-12-11）
 
 **下一步**：EG 系列（EDID Generator 佈局改版）EG0–EG13 完成；EG12（範圍限制自動放寬）與 EG13（時序放最上面）是使用者 2026-12-11 追加；全部通過完整驗證並已推送。這些 commit 也在 PR Hugo-eternal/ArchFlow#23（V2.20.0 發版，未合併）裡，EG 記在 `CHANGELOG-V2.md`「未發佈」；等使用者決定先合併 #23 還是另發。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。RSI BOM 起始畫面改版等使用者回覆。
 
@@ -354,7 +354,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] EG15 英文版與欄位提示：「連動」兩個選項不換行、標籤大小寫一致（Frame rate／Pixel clock）、時序副標不換兩行；廠商／產品／序號的提示寫出預設值且不截斷。完成：英文「連動」改「Keep fixed」，兩個選項改「Frame rate／Pixel clock」（原本 1280 px 時換兩列）；標籤改句首大寫（Frame rate、Pixel clock、Model name、Output format、LVDS ports）；時序副標英文改「Active → front porch → sync → back porch」（一行）；廠商／產品／序號提示改寫預設值（空白＝UKN／0x0000／9437184，等寬欄位的提示用一般字型），顯示器名稱「Same as model」、型號「Optional」；四個選項群組用標籤命名（`aria-labelledby`）；英文錯誤訊息「… not be negative」改「must not be negative」。測試：`edid-layout.spec.js` EG15（同列、標籤文字、副標一行、中英提示都不截斷、群組名稱），EG2／EG4 改新文字
 - [x] EG16 影像尺寸 ≥ 2560 mm 時，基本區塊的公分位元組（21、22）改成上限 255，不再繞回（4095 mm 原本寫成 153 cm）。完成：`sizeCm(mm)` = min(255, floor(mm/10)) 寫位元組 21、22（原本 `% 256`，4095 mm 變成 153 cm）；尺寸提示在 ≥ 2560 mm 時加「（上限 255 cm）」；DTD 的毫米值不變；< 2560 mm 位元組與之前相同（golden 不變）。測試：`edid-layout.spec.js` EG16（4095 × 2300 mm → 0xFF 0xE6，DTD 66–68 不變，2559 mm 仍 0xFF）；EG14 測試改直接展開進階欄位
 - [x] EG17 匯入 .hex 文字檔接受大寫 `0X`（與「文字」分頁同一個解析）；Ctrl+Enter 在對話框開著時不在背後產生。完成：`importEdidFile` 的文字 .hex 拿掉 `0x` 時不分大小寫（原本 `0X1F` 會報「無效的十六進位值」）；Ctrl+Enter 在 `dialog[open]` 或重設確認框開著時不產生（原本會在背後產生並把焦點移到對話框外的欄位）。測試：`edid-layout.spec.js` EG17（大寫 0X 的 .hex 匯入後位元組相同；datasheet 對話框內 Ctrl+Enter 焦點不變、EDID 仍是匯入的；關掉後 Ctrl+Enter 依輸入產生）
-- [ ] EG18 尚無 EDID 時「複製 EDID 文字」停用；工具說明從「基本資訊」卡移到「EDID 資料」標題下
+- [x] EG18 尚無 EDID 時「複製 EDID 文字」停用；工具說明從「基本資訊」卡移到「EDID 資料」標題下。完成：`edidLen()` 同時設定「複製 EDID 文字」與「複製目前分頁」的停用狀態（啟動、匯入、修改、重設都會呼叫）；工具說明（產生 EDID 基本區塊…）從「基本資訊」卡移到結果欄「EDID 資料」標題下；英文「EDID Data」改「EDID data」。測試：`edid-layout.spec.js` EG18（啟動時兩個複製鈕停用、產生後可用、重設後再停用；說明在結果欄）
 - [ ] EG19 選「交錯」時說明 DTD 的垂直值以圖場（field）計、更新率是圖場率
 - [ ] EG20 匯入 .bin／.hex 或手動修改的 EDID 可「帶入欄位」：解析 DTD、名稱、廠商／產品／序號、週／年、尺寸與旗標填回輸入欄（EDID 保留，之後可改用輸入產生）
 

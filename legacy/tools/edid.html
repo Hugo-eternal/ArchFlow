@@ -250,7 +250,6 @@ footer a{color:#2B5C8A}
 
     <div class="card">
       <h2><span data-t="基本資訊|General"></span><small data-t="都有預設值，通常不用改|All have defaults; usually left as they are"></small></h2>
-      <p class="sub" data-t="產生 EDID 基本區塊（128 bytes）與 CEA 擴充區塊（128 bytes），並產出燒錄用的 Python 程式碼。|Builds the EDID base block (128 bytes) and a CEA extension block (128 bytes), and the Python code that writes them."></p>
       <div class="row"><label for="model_name" data-t="型號 Model Name|Model name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional"><span></span></div>
       <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Same as model"><span class="count" id="dnCount">0/12</span></div>
       <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="空白＝UKN|Empty = UKN"><span></span></div>
@@ -285,10 +284,11 @@ footer a{color:#2B5C8A}
     </div>
 
     <div class="card">
-      <h2><span data-t="EDID 資料|EDID Data"></span><small id="edidLen"></small></h2>
+      <h2><span data-t="EDID 資料|EDID data"></span><small id="edidLen"></small></h2>
+      <p class="sub" data-t="產生 EDID 基本區塊（128 bytes）與 CEA 擴充區塊（128 bytes），並產出燒錄用的 Python 程式碼。|Builds the EDID base block (128 bytes) and a CEA extension block (128 bytes), and the Python code that writes them."></p>
       <div class="tabs" role="tablist"><button type="button" role="tab" id="tMap" aria-selected="true" data-t="位元組圖|Byte map"></button><button type="button" role="tab" id="tText" aria-selected="false" data-t="文字（可編輯）|Text (editable)"></button><button type="button" role="tab" id="tDec" aria-selected="false" data-t="解析|Decoded"></button><button type="button" role="tab" id="tPy" aria-selected="false">Python</button></div>
       <div id="pMap"><div class="blocks" id="blocks"></div><div class="legend" id="mapLegend" style="margin-top:10px"></div><div class="inspect" id="inspect" aria-live="polite"></div></div>
-      <div id="pText" hidden><textarea class="code mono" id="edidText" spellcheck="false" data-p="EDID 資料|EDID Data"></textarea><p class="hint" id="textWarn" style="color:#9B3344" hidden></p><p class="hint" data-t="與桌面版相同：Python 程式碼用的是這裡的文字，可直接修改位元組。|As in the desktop tool, the Python code uses this text, so bytes can be edited here."></p></div>
+      <div id="pText" hidden><textarea class="code mono" id="edidText" spellcheck="false" data-p="EDID 資料|EDID data"></textarea><p class="hint" id="textWarn" style="color:#9B3344" hidden></p><p class="hint" data-t="與桌面版相同：Python 程式碼用的是這裡的文字，可直接修改位元組。|As in the desktop tool, the Python code uses this text, so bytes can be edited here."></p></div>
       <div id="pDec" hidden><dl class="dec" id="dec"></dl></div>
       <div id="pPy" hidden>
     <div class="tpl" id="tpl" aria-live="polite">
@@ -727,7 +727,7 @@ function setEdid(arr, src) {
   $('edidText').value = displayText(arr);
   renderMap(); renderDecoded(); edidLen(); syncCode();
 }
-function edidLen() { $('edidLen').textContent = state.edid ? `${state.edid.length} bytes · ${state.src === 'gen' ? T('由輸入產生', 'from the inputs') : state.src === 'edit' ? T('手動修改', 'edited') : state.src}` : ''; }
+function edidLen() { $('bCopyEdid').disabled = $('bCopyCode').disabled = !state.edid; $('edidLen').textContent = state.edid ? `${state.edid.length} bytes · ${state.src === 'gen' ? T('由輸入產生', 'from the inputs') : state.src === 'edit' ? T('手動修改', 'edited') : state.src}` : ''; }
 let autoT = 0;
 function autoGen() { clearTimeout(autoT); autoT = setTimeout(() => generate(true), 150); }
 // auto: after an input change; only the fields typed in so far are marked, so a half-filled form is not all red.
@@ -1104,13 +1104,13 @@ $('bReset').onclick = async () => {
   for (const id of FIELDS) $(id).value = '';
   for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
-  $('preset').value = ''; state.pin = null; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; state.notes = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); $('edidLen').textContent = '';
+  $('preset').value = ''; state.pin = null; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; state.notes = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); edidLen();
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };
 
 for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
-setLink('rate', false); applyLang(); dnCount();
+setLink('rate', false); applyLang(); dnCount(); edidLen();
 $('h_active').focus();
 window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex, cArray, iniText, generateCode };
 })();

@@ -659,3 +659,23 @@ test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behi
   await expect(page.locator('#edidLen')).toHaveText('256 bytes · 由輸入產生');
   expect(errors).toEqual([]);
 });
+
+test('EG18: the copy buttons wait for an EDID; the tool description sits with the EDID data', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await expect(page.locator('#bCopyEdid')).toBeDisabled();
+  await page.locator('#tPy').click();
+  await expect(page.locator('#bCopyCode')).toBeDisabled();
+  await page.locator('#tMap').click();
+  await loadCase(page, CASES.example);
+  await expect(page.locator('#bCopyEdid')).toBeEnabled();
+  await expect(page.locator('#bCopyCode')).toBeEnabled();
+  // the description is under the EDID data heading, not in the general settings
+  const out = page.locator('section.out');
+  await expect(out.locator('p.sub')).toContainText('產生 EDID 基本區塊');
+  expect(await page.locator('section[aria-label=Inputs]').innerText()).not.toContain('產生 EDID 基本區塊');
+  // reset: disabled again
+  await page.locator('#bReset').click();
+  await page.locator('#mYes').click();
+  await expect(page.locator('#bCopyEdid')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
