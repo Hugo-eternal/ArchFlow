@@ -633,6 +633,20 @@ test('RV1: a pinned byte past the end of a shorter EDID is let go; the map keeps
   expect(errors).toEqual([]);
 });
 
+test('RV3: bytes typed without 0x in the text tab give valid Python', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const made = await page.evaluate(() => window.__edid.state.edid.slice());
+  await page.locator('#tText').click();
+  await page.locator('#edidText').fill(made.map(x => x.slice(2).toLowerCase()).join(' '));
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · 手動修改');
+  const out = await page.evaluate(() => window.__edid.state.code.out);
+  const lines = out.split('\n').filter(l => l.includes('0x80>>1'));
+  expect(lines).toHaveLength(256);
+  for (const [i, l] of lines.entries()) expect(l).toMatch(new RegExp(`bytearray\\(\\[0x${i.toString(16).toUpperCase().padStart(2, '0')}, ${made[i]}\\]\\)`));
+  expect(errors).toEqual([]);
+});
+
 test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behind an open dialog', async ({ page }) => {
   const { errors } = await openEdidPage(page);
   await loadCase(page, CASES.example);

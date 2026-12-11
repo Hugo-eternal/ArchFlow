@@ -337,7 +337,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ### 程式審查修正（RV 系列；使用者 2026-12-11：`/code-review` 待發佈的變更（`release...v2-fix`），自動修正並留下紀錄；依編號逐項，每項一個 commit）
 - [x] RV1 EDID Generator：固定的位元組超出新 EDID 長度時（在 CEA 區塊固定後匯入 128 bytes 的 .bin）解除固定；原本整張位元組圖沒有 Tab 停點、滑過也不更新檢視器。測試：`edid-layout.spec.js` RV1
 - [x] RV2 RSI BOM Converter：下載時取代舊的輸出／轉換資訊工作表不分大小寫（原本已有 `Rsi_Bom` 會再加一張 `RSI_BOM`，Excel 視為同名而要求修復）；找 BOM 工作表時略過輸出工作表也不分大小寫。測試：`rsi-bom-format.spec.js` RV2
-- [ ] RV3 EDID Generator：Python 程式碼依解析後的位元組產生（原本讀文字分頁原文，`ff` 這種沒有 0x 的寫法會產生無效的 Python）
+- [x] RV3 EDID Generator：Python 程式碼依解析後的位元組產生（原本讀文字分頁原文，`ff` 這種沒有 0x 的寫法會產生無效的 Python）；文字分頁說明改寫（不再說「用的是這裡的文字」）。標準答案不變。測試：`edid-layout.spec.js` RV3、`edid-page.spec.js`
 - [ ] RV4 RSI BOM Converter：下載不再刪除使用者名為 `Info` 的工作表（只刪舊版轉換產生的 Info）
 - [ ] RV5 EDID Generator：生產週允許 53、54（EDID 1.3 為 1–54；ISO 年有第 53 週）
 - [ ] RV6 EDID Generator：datasheet 貼上忽略沒有數字的字（`Min.` 不再填成「.」），`1,920` 這種千分位不拆開
