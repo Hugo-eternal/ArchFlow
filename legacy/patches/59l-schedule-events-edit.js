@@ -150,7 +150,7 @@ function evOverview() {
     + `<p class="af15-sub">${tr('案子', 'Projects')} · ${kdProjs().length}</p>` + (kdProjs().length ? `<ul class="v2f-ev-cats">${kdProjs().map(p => `<li><i style="background:#4F6175"></i><span>${gtEsc(p.name)}${p.sub ? `<em>${gtEsc(p.sub)}</em>` : ''}</span><small>${kdProjUsed(p.id)}</small><b></b></li>`).join('')}</ul>` : `<p class="v2f-kd-none">${tr('還沒有案子：事件都列在「未分案」。', 'No projects yet: every date is under "No project".')}</p>`)
     + `<button type="button" class="v2f-ev-catbtn" data-act="projs" aria-haspopup="dialog">${tr('管理案子（新增、改名、排序）', 'Manage projects (add, rename, order)')}</button>`
     + `<p class="af15-sub">${tr('編輯方式', 'Editing')}</p><ul class="v2f-ev-help">`
-    + `<li><kbd>${tr('雙擊', 'Double-click')}</kbd>${tr('在一列上：該日、該案子（或類別）新增；月份格中在該月新增', 'a row: add on that day, in that project (or category); in 月份格, in that month')}</li>`
+    + `<li><kbd>${tr('雙擊', 'Double-click')}</kbd>${tr('在一列上：該日、該案子（或類別）新增；月份格中在該月新增', 'a row: adds a date on that day, in that project (or category); in the Months view, in that month')}</li>`
     + `<li><kbd>${tr('拖曳 ◆', 'Drag ◆')}</kbd>${tr('左右改日期，上下換到別的列；Esc 取消', 'sideways for the day, up or down for another row; Esc cancels')}</li>`
     + `<li><kbd>← →</kbd>${tr('前後一天（Shift：一週）', 'a day (Shift: a week)')}</li><li><kbd>↑ ↓</kbd>${tr('換到上、下一列', 'the row above or below')}</li>`
     + `<li><kbd>Delete</kbd>${tr('刪除選取的關鍵日期', 'delete the selected key date')}</li><li><kbd>K</kbd>${tr('新增關鍵日期', 'add a key date')}</li></ul>`;
