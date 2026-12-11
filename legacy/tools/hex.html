@@ -301,10 +301,39 @@ function initSt(img) {
    typing pauses; a digest that finishes after a newer change is dropped, so the panel never shows an old value. */
 function rehash(img, wait = 250) {
   const st = img.st; if (!st) return;
-  st.sha = null; const tok = st.shaTok = (st.shaTok || 0) + 1;
+  st.sha = null; st.sums = null; st.ver = (st.ver || 0) + 1; const tok = st.shaTok = (st.shaTok || 0) + 1;
   clearTimeout(st.shaT);
-  st.shaT = setTimeout(() => sha256(img.data).then(h => { if (st.shaTok !== tok) return; st.sha = h; if (S.mode === 'view' && S.A === img) renderSide(); }), wait);
+  st.shaT = setTimeout(() => {
+    if (st.shaTok !== tok) return;
+    if (!st.sums) { st.sums = { crc: crc32(img.data), s8: sum8(img.data) }; sideOf(img); }
+    sha256(img.data).then(h => { if (st.shaTok !== tok) return; st.sha = h; sideOf(img); });
+  }, wait);
 }
+const sideOf = img => { if ((S.mode === 'view' && S.A === img) || (S.mode === 'cmp' && (S.a === img || S.b === img))) renderSide(); };
+/* HX2: the side panel is redrawn on every cursor move. It used to run CRC-32 and Sum8 over the whole file (and scan the
+   gap map twice) each time: about 115 ms per arrow key on a 32 MB file. Whole-file checks are now kept until the bytes
+   change; above 1 MB they are worked out after typing pauses (the panel shows "computing…" meanwhile), and so are the
+   checks of a selection over 1 MB. Segments and the byte count are kept until a gap byte is filled or emptied again. */
+const BIG = 1 << 20;
+function fileSums(img) {
+  const st = img.st;
+  if (!st.sums && img.data.length <= BIG) st.sums = { crc: crc32(img.data), s8: sum8(img.data) };
+  return st.sums;
+}
+function selSums(img, s0, s1) {
+  const st = img.st, c = st.sel;
+  if (c && c.s0 === s0 && c.s1 === s1 && c.ver === st.ver) return c;
+  const run = () => (st.sel = { s0, s1, ver: st.ver, crc: crc32(img.data, s0, s1 + 1), s8: sum8(img.data, s0, s1 + 1) });
+  if (s1 - s0 + 1 <= BIG) return run();
+  clearTimeout(st.selT); st.selT = setTimeout(() => { const [a, b] = selRange(); if (S.A === img && a === s0 && b === s1) { run(); renderSide(); } }, 250);
+  return null;
+}
+function segInfo(img) {
+  const st = img.st;
+  if (!st || !st.segs) { const v = { list: segments(img), present: img.known ? img.known.reduce((s, x) => s + x, 0) : img.data.length }; if (!st) return v; st.segs = v; }
+  return st.segs;
+}
+const busy = () => T('計算中…', 'computing…');
 function setA(img) { S.A = initSt(img); S.cur = 0; S.anchor = null; S.pend = false; S.hit = null; S.diff = null; }
 function setB(img) { S.B = initSt(img); S.diff = null; }
 
@@ -326,7 +355,7 @@ function edidCheck(img) {
 
 /* ---------- side panel ---------- */
 function infoBlock(img, label) {
-  const segs = segments(img), present = img.known ? img.known.reduce((s, x) => s + x, 0) : img.data.length;
+  const { list: segs, present } = segInfo(img);
   const fmt = { bin: 'Binary', ihex: 'Intel HEX', text: T('文字 Hex', 'Text hex') }[img.fmt];
   return `<div class="fname">${label ? `<span class="pill">${label}</span>` : ''}${esc(img.name)}</div>
     <div style="margin:4px 0 10px"><span class="pill">${fmt}</span>${img.errors.length ? `<span class="pill warn">${T(`${img.errors.length} 個警告`, `${img.errors.length} warnings`)}</span>` : `<span class="pill ok">${T('格式正確', 'Valid')}</span>`}</div>
@@ -341,23 +370,23 @@ function renderSide() {
   if (S.mode === 'cmp') return renderCmpSide();
   if (!A) { el.innerHTML = `<h3>${T('支援的格式', 'Formats')}</h3><p class="note">${T('Binary（任何副檔名）、Intel HEX（.hex／.ihx／.mcs，含 02／04 延伸位址）、文字 Hex（00 FF 或 0x00, 0xFF）。檔案只在這個頁面內處理，不會上傳。', 'Binary (any extension), Intel HEX (.hex / .ihx / .mcs, with 02 / 04 extended addresses), text hex (00 FF or 0x00, 0xFF). Files are handled inside this page and never uploaded.')}</p>
     <h3>${T('編輯快捷鍵', 'Editing keys')}</h3><p class="note">${T('點選位元組後直接打 0–9／A–F 覆寫；在右側 ASCII 欄打字則寫入字元。方向鍵移動，Shift 加方向鍵或 Shift 點選可選取範圍，', 'Click a byte and type 0–9 / A–F to overwrite it; typing in the ASCII column writes characters. Arrow keys move; Shift with arrows or Shift-click selects a range; ')}<kbd>Ctrl</kbd>+<kbd>Z</kbd>／<kbd>Ctrl</kbd>+<kbd>Y</kbd> ${T('復原／重做', 'undo / redo')}，<kbd>Ctrl</kbd>+<kbd>G</kbd> ${T('跳到位址', 'go to address')}，<kbd>Ctrl</kbd>+<kbd>F</kbd> ${T('搜尋', 'find')}。</p>`; return; }
-  const segs = segments(A), e = edidCheck(A);
-  const [s0, s1] = selRange(); const selN = s1 - s0 + 1;
+  const segs = segInfo(A).list, e = edidCheck(A), fs = fileSums(A);
+  const [s0, s1] = selRange(); const selN = s1 - s0 + 1, ss = selSums(A, s0, s1);
   let h = infoBlock(A, '');
-  h += `<h3>${T('校驗', 'Checks')}</h3><dl class="kv"><dt>CRC-32</dt><dd class="mono" id="vCrc">${hx(crc32(A.data))}</dd><dt>Sum8</dt><dd class="mono">0x${h2(sum8(A.data))}</dd><dt>SHA-256</dt><dd class="mono" id="vSha" style="font-size:11px">${S.sha ? S.sha : T('計算中…', 'computing…')}</dd></dl>
+  h += `<h3>${T('校驗', 'Checks')}</h3><dl class="kv"><dt>CRC-32</dt><dd class="mono" id="vCrc">${fs ? hx(fs.crc) : busy()}</dd><dt>Sum8</dt><dd class="mono" id="vSum8">${fs ? '0x' + h2(fs.s8) : busy()}</dd><dt>SHA-256</dt><dd class="mono" id="vSha" style="font-size:11px">${S.sha ? S.sha : T('計算中…', 'computing…')}</dd></dl>
     ${A.known ? `<p class="note">${T('校驗以整段位址計算，空隙以 0xFF 計。', 'Checks cover the whole address range, with gaps counted as 0xFF.')}</p>` : ''}`;
   if (e) h += `<h3>EDID</h3><div>${e.blocks.map((ok, i) => `<span class="pill ${ok ? 'ok' : 'bad'}">${T(`區塊 ${i}`, `Block ${i}`)} ${ok ? T('檢查碼正確', 'checksum OK') : T('檢查碼錯誤', 'bad checksum')}</span>`).join(' ')}</div>
     <dl class="kv" style="margin-top:6px"><dt>${T('製造商', 'Maker')}</dt><dd class="mono">${esc(e.maker)}</dd><dt>${T('產品碼', 'Product')}</dt><dd class="mono">${hx(e.product, 4)}</dd>${e.name ? `<dt>${T('名稱', 'Name')}</dt><dd>${esc(e.name)}</dd>` : ''}<dt>${T('版本', 'Version')}</dt><dd class="mono">${e.ver}</dd><dt>${T('延伸區塊', 'Extensions')}</dt><dd class="mono">${e.ext}</dd></dl>`;
   if (segs.length > 1) h += `<h3>${T(`區段（${segs.length}）`, `Segments (${segs.length})`)}</h3><div class="list">${segs.map(([a, b]) => `<button data-go="${a}"><span class="mono">${hx(A.base + a, addrW(A))}</span><span>${fmtN(b - a)} B</span></button>`).join('')}</div>`;
   h += `<h3>${T('選取', 'Selection')}</h3><dl class="kv"><dt>${T('範圍', 'Range')}</dt><dd class="mono">${hx(A.base + s0, addrW(A))}${selN > 1 ? '–' + hx(A.base + s1, addrW(A)) : ''}</dd><dt>${T('長度', 'Length')}</dt><dd class="mono">${fmtN(selN)} B</dd>
-    <dt>Sum8</dt><dd class="mono">0x${h2(sum8(A.data, s0, s1 + 1))}</dd><dt>CRC-32</dt><dd class="mono">${hx(crc32(A.data, s0, s1 + 1))}</dd>
+    <dt>Sum8</dt><dd class="mono" id="vSelSum8">${ss ? '0x' + h2(ss.s8) : busy()}</dd><dt>CRC-32</dt><dd class="mono" id="vSelCrc">${ss ? hx(ss.crc) : busy()}</dd>
     ${selN <= 4 ? `<dt>${T('數值 (LE)', 'Value (LE)')}</dt><dd class="mono">${fmtN([...A.data.slice(s0, s1 + 1)].reverse().reduce((s, x) => s * 256 + x, 0))}</dd>` : ''}</dl>`;
   h += `<h3>${T('修改', 'Changes')}</h3><p class="note" id="vMods">${S.mods.size ? T(`已修改 ${nB(S.mods.size)}（黃色標示），記得匯出。`, `${nB(S.mods.size)} changed (yellow); export to keep them.`) : T('尚未修改。', 'No changes yet.')}</p>
     ${S.mods.size ? `<button class="btn sm" id="bRevert" style="margin-top:6px">${T('全部還原', 'Revert all')}</button>` : ''}`;
   if (A.errors.length) h += `<h3>${T('警告', 'Warnings')}</h3><ul class="errs">${A.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { moveTo(+b.dataset.go, false); focusView(); });
-  if ($('bRevert')) $('bRevert').onclick = async () => { if (await ask(T('全部還原？', 'Revert all changes?'), T(`${S.mods.size} 個已修改的位元組會改回開檔時的值，此動作無法復原。`, `${S.mods.size} changed bytes go back to the values the file was opened with. This cannot be undone.`), T('全部還原', 'Revert all'), T('取消', 'Cancel'))) { S.A.data.set(S.orig); if (S.origKnown) S.A.known.set(S.origKnown); rehash(S.A); S.mods.clear(); S.undo = []; S.redo = []; refresh(); toast(T('已還原所有修改。', 'All changes reverted.')); } };
+  if ($('bRevert')) $('bRevert').onclick = async () => { if (await ask(T('全部還原？', 'Revert all changes?'), T(`${S.mods.size} 個已修改的位元組會改回開檔時的值，此動作無法復原。`, `${S.mods.size} changed bytes go back to the values the file was opened with. This cannot be undone.`), T('全部還原', 'Revert all'), T('取消', 'Cancel'))) { S.A.data.set(S.orig); if (S.origKnown) S.A.known.set(S.origKnown); S.A.st.segs = null; rehash(S.A); S.mods.clear(); S.undo = []; S.redo = []; refresh(); toast(T('已還原所有修改。', 'All changes reverted.')); } };
 }
 
 /* ---------- view mode ---------- */
@@ -447,7 +476,7 @@ function setByte(i, v, mergeNibble) {
   const last = S.undo[S.undo.length - 1];
   if (mergeNibble && last && last.i === i) last.nv = v; else S.undo.push({ i, ov: old, ok: oldK, nv: v });
   S.redo = [];
-  A.data[i] = v; if (A.known) A.known[i] = 1;
+  A.data[i] = v; if (A.known) { if (!oldK) A.st.segs = null; A.known[i] = 1; }
   markMod(i);
 }
 function markMod(i) {
@@ -459,6 +488,7 @@ function history(dir) {
   const from = dir < 0 ? S.undo : S.redo, to = dir < 0 ? S.redo : S.undo, e = from.pop(); if (!e) return;
   to.push(e); const A = S.A;
   if (dir < 0) { A.data[e.i] = e.ov; if (A.known) A.known[e.i] = e.ok; } else { A.data[e.i] = e.nv; if (A.known) A.known[e.i] = 1; }
+  if (A.known && !e.ok) A.st.segs = null;
   markMod(e.i); S.pend = false; S.anchor = null; moveTo(e.i, false); syncButtons();
   status(dir < 0 ? T(`已復原 ${hx(A.base + e.i, addrW(A))}`, `Undid ${hx(A.base + e.i, addrW(A))}`) : T(`已重做 ${hx(A.base + e.i, addrW(A))}`, `Redid ${hx(A.base + e.i, addrW(A))}`));
 }
@@ -547,7 +577,7 @@ function renderCmpSide() {
     const D = S.diff, same = !D.ranges.length;
     h += `<h3>${T('比對結果', 'Result')}</h3><div class="verdict ${same ? 'same' : 'diff'}">${same ? T('內容完全相同', 'Identical') : T(`${nB(D.cnt + D.onlyA + D.onlyB)} 不同，${D.ranges.length} 段`, `${nB(D.cnt + D.onlyA + D.onlyB)} differ in ${D.ranges.length} range${D.ranges.length > 1 ? 's' : ''}`)}</div>
       <dl class="kv"><dt>${T('值不同', 'Different values')}</dt><dd class="mono">${fmtN(D.cnt)}</dd><dt>${T('只有 A 有', 'Only in A')}</dt><dd class="mono">${fmtN(D.onlyA)}</dd><dt>${T('只有 B 有', 'Only in B')}</dt><dd class="mono">${fmtN(D.onlyB)}</dd>
-      <dt>CRC-32 A</dt><dd class="mono">${hx(crc32(S.A.data))}</dd><dt>CRC-32 B</dt><dd class="mono">${hx(crc32(S.B.data))}</dd></dl>
+      <dt>CRC-32 A</dt><dd class="mono">${fileSums(S.A) ? hx(fileSums(S.A).crc) : busy()}</dd><dt>CRC-32 B</dt><dd class="mono">${fileSums(S.B) ? hx(fileSums(S.B).crc) : busy()}</dd></dl>
       <p class="note">${T('依位址對齊比對；紅色＝值不同，斜線＝只有一邊有資料。', 'Aligned by address; red = different value, stripes = data on one side only.')}</p>`;
     if (D.ranges.length) h += `<h3>${T(`差異（${D.ranges.length}）`, `Differences (${D.ranges.length})`)}</h3><div class="list" id="dl">${D.ranges.slice(0, 2000).map(([a, b], i) => `<button data-di="${i}" class="${i === S.di ? 'on' : ''}"><span class="mono">${hx(a, 8)}</span><span>${fmtN(b - a)} B</span></button>`).join('')}</div>${D.ranges.length > 2000 ? `<p class="note">${T('只列前 2000 段', 'First 2000 ranges listed')}</p>` : ''}`;
   }
