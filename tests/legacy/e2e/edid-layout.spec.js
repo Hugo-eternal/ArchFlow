@@ -263,3 +263,42 @@ test('EG5: vendor PNP ID, product code and serial go into bytes 8–15 and the .
   await expect(page.locator('#dec')).toContainText('UKN · 產品 0x0000（UKN 是未設定時的預設值，可在「廠商 PNP ID」填入）');
   expect(errors).toEqual([]);
 });
+
+test('EG6: the flag fields are lists with their meaning; week/year and the image size share a row', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await expect(page.locator('#adv')).toHaveAttribute('open', '');           // the example sets advanced fields
+  for (const id of ['interlaced', 'sound', 'output_type', 'vsync_polarity', 'hsync_polarity']) expect(await page.locator(`#${id}`).evaluate(e => e.tagName)).toBe('SELECT');
+  await expect(page.locator('label[for=sound]')).toHaveText('立體顯示 Stereo');
+  await expect(page.locator('#sound option')).toHaveText(['無（一般顯示）', '場序列，立體同步 = 1 時為右眼', '場序列，立體同步 = 1 時為左眼', '雙向交錯，偶數行為右眼']);
+  await expect(page.locator('#output_type')).toHaveValue('3');                 // .ini without it: the default, as before
+  const y = async id => Math.round((await page.locator(`#${id}`).boundingBox()).y);
+  expect(await y('year_number')).toBe(await y('week_number'));
+  expect(await y('max_v_image_size')).toBe(await y('max_h_image_size'));
+  await expect(page.locator('#diag')).toHaveText('對角線 16.8 吋 · 基本區塊以公分存：33 × 27 cm');
+  // a choice regenerates the EDID: byte 71 holds the flags
+  expect(await page.evaluate(() => window.__edid.state.edid[71])).toBe('0x18');
+  await page.locator('#output_type').selectOption('2');
+  await page.locator('#hsync_polarity').selectOption('1');
+  await expect.poll(() => page.evaluate(() => window.__edid.state.edid[71])).toBe('0x12');
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(page.locator('#output_type option:checked')).toHaveText('Digital composite');
+  await expect(page.locator('#diag')).toHaveText('Diagonal 16.8″ · the base block stores centimetres: 33 × 27 cm');
+  expect(errors).toEqual([]);
+});
+
+test('EG6: an .ini value a list does not offer is shown and named, not dropped', async ({ page }) => {
+  await openEdidPage(page);
+  await loadCase(page, CASES.uhd);
+  await expect(page.locator('#interlaced')).toHaveValue('1');
+  await expect(page.locator('#sound')).toHaveValue('2');
+  await page.locator('#fIni').setInputFiles({ name: 'odd.ini', mimeType: 'text/plain', buffer: Buffer.from(['[EDID]', 'model_name = Odd', 'pixel_clock = 141.37', 'frame_rate = 60', 'horizontal_active = 1920',
+    'horizontal_front_porch = 60', 'horizontal_back_porch = 60', 'horizontal_sync_width = 60', 'vertical_active = 1080', 'vertical_front_porch = 32', 'vertical_back_porch = 8',
+    'vertical_sync_width = 2', 'interlaced = 5', ''].join('\n')) });
+  await expect(page.locator('#interlaced')).toHaveValue('5');
+  await expect(page.locator('#interlaced option:checked')).toHaveText('5（不在清單中）');
+  await expect(page.locator('#err_interlaced')).toHaveText('Interlaced 只能是 0 或 1');
+  await expect(page.locator('#interlaced')).toBeFocused();
+  await page.locator('#interlaced').selectOption('0');
+  await expect(page.locator('#status')).toHaveClass('status ok');
+});

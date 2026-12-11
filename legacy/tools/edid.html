@@ -85,7 +85,10 @@ main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-colu
 .row .unit{color:#5F7082;font-size:12.5px}
 .row input,.row select{width:100%;height:34px;border:1px solid #D5DEE8;border-radius:8px;padding:0 10px;background:#fff;text-align:right;font-variant-numeric:tabular-nums}
 .row input[type=text]{text-align:left}
-.row input.bad{border-color:#B3402E;background:#FFF7F7}
+.row input.bad,.row select.bad{border-color:#B3402E;background:#FFF7F7}
+.row select{text-align:left;padding:0 8px;grid-column:2/4}
+.pair{display:flex;align-items:center;gap:8px}.pair input{min-width:0;flex:1}.pair span{color:#5F7082}
+.card p.hint3{margin:-4px 0 8px 160px;font-size:12px;color:#5A6B7D}
 .row input:focus{border-color:#2B5C8A;box-shadow:0 0 0 3px rgba(43,92,138,.14);outline:0}
 .seg{display:inline-flex;padding:3px;gap:2px;border-radius:8px;background:#EEF2F6;flex-wrap:wrap}
 .seg button{border:0;background:transparent;height:28px;padding:0 12px;border-radius:6px;cursor:pointer;color:#405366;font-size:13px}
@@ -236,15 +239,14 @@ footer a{color:#2B5C8A}
     <div class="card">
       <details class="adv" id="adv">
         <summary><span data-t="進階欄位|Advanced fields"></span><small data-t="原程式只能由 .ini 設定，這裡可直接修改|Set only through .ini in the desktop tool; editable here"></small></summary>
-        <div class="row"><label for="week_number" data-t="生產週 Week|Week Number"></label><input id="week_number" inputmode="numeric"><span class="unit">0–52</span></div>
-        <div class="row"><label for="year_number" data-t="生產年 Year|Year Number"></label><input id="year_number" inputmode="numeric"><span class="unit">1990–2245</span></div>
-        <div class="row"><label for="max_h_image_size" data-t="水平尺寸 H Size|Max H Image Size"></label><input id="max_h_image_size" inputmode="numeric"><span class="unit">mm</span></div>
-        <div class="row"><label for="max_v_image_size" data-t="垂直尺寸 V Size|Max V Image Size"></label><input id="max_v_image_size" inputmode="numeric"><span class="unit">mm</span></div>
-        <div class="row"><label for="interlaced" data-t="交錯 Interlaced|Interlaced"></label><input id="interlaced" inputmode="numeric"><span class="unit">0/1</span></div>
-        <div class="row"><label for="sound" data-t="立體聲 Sound|Sound"></label><input id="sound" inputmode="numeric"><span class="unit">0–3</span></div>
-        <div class="row"><label for="output_type" data-t="同步類型 Output Type|Output Type"></label><input id="output_type" inputmode="numeric"><span class="unit">0–3</span></div>
-        <div class="row"><label for="vsync_polarity" data-t="V 同步極性|VSync Polarity"></label><input id="vsync_polarity" inputmode="numeric"><span class="unit">0/1</span></div>
-        <div class="row"><label for="hsync_polarity" data-t="H 同步極性|HSync Polarity"></label><input id="hsync_polarity" inputmode="numeric"><span class="unit">0/1</span></div>
+        <div class="row"><label for="week_number" data-t="生產週／年|Week / year"></label><div class="pair"><input id="week_number" inputmode="numeric" data-a="生產週（0–52）|Week (0–52)"><span>/</span><input id="year_number" inputmode="numeric" data-a="生產年（1990–2245）|Year (1990–2245)"></div><span></span></div>
+        <div class="row"><label for="max_h_image_size" data-t="影像尺寸|Image size"></label><div class="pair"><input id="max_h_image_size" inputmode="numeric" data-a="影像寬度（mm）|Image width (mm)"><span>×</span><input id="max_v_image_size" inputmode="numeric" data-a="影像高度（mm）|Image height (mm)"></div><span class="unit">mm</span></div>
+        <p class="hint3" id="diag"></p>
+        <div class="row"><label for="interlaced" data-t="掃描方式|Scan"></label><select id="interlaced"><option value="0" data-t="逐行 Progressive|Progressive"></option><option value="1" data-t="交錯 Interlaced|Interlaced"></option></select></div>
+        <div class="row"><label for="sound" data-t="立體顯示 Stereo|Stereo mode"></label><select id="sound"><option value="0" data-t="無（一般顯示）|None (normal display)"></option><option value="1" data-t="場序列，立體同步 = 1 時為右眼|Field sequential, right when stereo sync = 1"></option><option value="2" data-t="場序列，立體同步 = 1 時為左眼|Field sequential, left when stereo sync = 1"></option><option value="3" data-t="雙向交錯，偶數行為右眼|2-way interleaved, right on even lines"></option></select></div>
+        <div class="row"><label for="output_type" data-t="同步類型 Sync|Sync type"></label><select id="output_type"><option value="0" data-t="類比複合|Analog composite"></option><option value="1" data-t="雙極類比複合|Bipolar analog composite"></option><option value="2" data-t="數位複合|Digital composite"></option><option value="3" data-t="數位分離（面板常用）|Digital separate (panels)"></option></select></div>
+        <div class="row"><label for="vsync_polarity" data-t="V 同步極性|VSync polarity"></label><select id="vsync_polarity"><option value="0" data-t="負 Negative|Negative"></option><option value="1" data-t="正 Positive|Positive"></option></select></div>
+        <div class="row"><label for="hsync_polarity" data-t="H 同步極性|HSync polarity"></label><select id="hsync_polarity"><option value="0" data-t="負 Negative|Negative"></option><option value="1" data-t="正 Positive|Positive"></option></select></div>
       </details>
     </div>
   </section>
@@ -418,10 +420,10 @@ const idNum = t => /^0x[0-9a-f]{1,8}$/i.test(t) ? parseInt(t, 16) : /^\d{1,10}$/
 const nameOf = d => (d.display_name.trim() || d.model_name.trim() || 'Display').replace(/\s+$/, '');
 // only: the ids to mark (null: all of them); each problem says whether its field was marked
 function validate(d, only = null) {
-  document.querySelectorAll('input.bad').forEach(i => i.classList.remove('bad'));
+  document.querySelectorAll('main .bad:is(input, select)').forEach(i => i.classList.remove('bad'));
   const out = [];
   for (const [id, bad, m] of CHECKS) if (bad(d)) { const shown = !only || only.has(id); out.push({ id, m, msg: T(m[0], m[1]), shown }); if (shown) $(id).classList.add('bad'); }
-  if (document.querySelector('#adv input.bad')) $('adv').open = true;
+  if (document.querySelector('#adv .bad')) $('adv').open = true;
   return out;
 }
 
@@ -472,6 +474,16 @@ function buildEdid(t) {
 }
 const displayText = arr => { const rows = []; for (let i = 0; i < arr.length; i += 16) rows.push(arr.slice(i, i + 16).join(', ')); return rows.join(',\n'); };
 
+// EG6: the flag fields are lists. Empty is the default, as before; a value the list does not offer (from an .ini)
+// is shown as it is so validation still names it.
+function setAdv(k, v) {
+  const el = $(k); v = String(v).trim();
+  if (el.tagName !== 'SELECT') { el.value = v; return; }
+  el.querySelector('option.odd')?.remove();
+  if (v === '') v = String(ADV[k]);
+  if (![...el.options].some(o => o.value === v)) el.append(Object.assign(document.createElement('option'), { value: v, className: 'odd', textContent: T(`${v}（不在清單中）`, `${v} (not in the list)`) }));
+  el.value = v;
+}
 /* ---------- live hints: totals, pixel clock, timing bars ---------- */
 function updateLive() {
   const d = inputData();
@@ -491,6 +503,8 @@ function updateLive() {
     ct.textContent = T(`寫入 EDID：${pcE.toFixed(2)} MHz（以 10 kHz 為單位）· 實際更新率 ${real.toFixed(3)} Hz`, `Written to the EDID: ${pcE.toFixed(2)} MHz (10 kHz steps) · actual refresh ${real.toFixed(3)} Hz`);
     if (d.frame_rate > 0 && Math.abs(real - d.frame_rate) / d.frame_rate > 0.001) { ct.className = 'warn'; ct.textContent += T(`，與更新率欄 ${d.frame_rate} Hz 不同`, `, not the ${d.frame_rate} Hz in Frame Rate`); }
   }
+  const hs = d.max_h_image_size, vs = d.max_v_image_size;
+  $('diag').textContent = hs > 0 && vs > 0 ? T(`對角線 ${(Math.hypot(hs, vs) / 25.4).toFixed(1)} 吋 · 基本區塊以公分存：${Math.floor(hs / 10) % 256} × ${Math.floor(vs / 10) % 256} cm`, `Diagonal ${(Math.hypot(hs, vs) / 25.4).toFixed(1)}″ · the base block stores centimetres: ${Math.floor(hs / 10) % 256} × ${Math.floor(vs / 10) % 256} cm`) : '';
   bar('hBar', [[d.horizontal_active, 's-act', 'Active'], [d.horizontal_front_porch, 's-fp', 'FP'], [d.horizontal_sync_width, 's-sync', 'Sync'], [d.horizontal_back_porch, 's-bp', 'BP']]);
   bar('vBar', [[d.vertical_active, 's-act', 'Active'], [d.vertical_front_porch, 's-fp', 'FP'], [d.vertical_sync_width, 's-sync', 'Sync'], [d.vertical_back_porch, 's-bp', 'BP']]);
 }
@@ -500,7 +514,7 @@ function bar(id, parts) {
   if (!total) { el.innerHTML = `<span style="flex:1;color:#687685">${T('尚未輸入', 'Nothing entered yet')}</span>`; return; }
   for (const [v, cls, lab] of parts) { if (v <= 0) continue; const s = document.createElement('span'); s.className = cls; s.style.flex = String(Math.max(v / total, 0.012)); s.title = `${lab}: ${v}`; s.textContent = v / total > 0.06 ? `${lab} ${v}` : ''; el.append(s); }
 }
-document.querySelectorAll('main input').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
+document.querySelectorAll('main input, main select').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
 // the output format, ports and swap only change the Python code
 document.querySelectorAll('.seg:not(#sLink) button').forEach(b => b.addEventListener('click', () => { if (state.code && state.canPy) generateCode(true); }));
 $('bRegen').onclick = () => generate(false);
@@ -559,7 +573,7 @@ const blocksOk = () => { if (!state.edid) return false; const b = state.edid.map
 function showFieldErrors(errs) {
   state.fieldErrs = errs;
   document.querySelectorAll('.ferr').forEach(e => e.remove());
-  document.querySelectorAll('main input[aria-invalid]').forEach(i => { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); });
+  document.querySelectorAll('main [aria-invalid]').forEach(i => { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); });
   const seen = new Set();
   for (const e of errs) {
     if (!e.shown || seen.has(e.id)) continue;
@@ -572,7 +586,7 @@ function showFieldErrors(errs) {
   }
   renderStatus();
 }
-$('bGoErr').onclick = () => { const i = document.querySelector('main input[aria-invalid]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } };
+$('bGoErr').onclick = () => { const i = document.querySelector('main [aria-invalid]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } };
 // The range limits descriptor is written as V 30–75 Hz, H 10–195 kHz, 600 MHz (as the desktop tool): say when the timing is outside.
 function rangeWarnings(d) {
   const pc = Math.floor(d.pixel_clock * 100 + 1e-6) / 100, ht = d.horizontal_active + d.horizontal_front_porch + d.horizontal_sync_width + d.horizontal_back_porch, vt = d.vertical_active + d.vertical_front_porch + d.vertical_sync_width + d.vertical_back_porch;
@@ -603,7 +617,7 @@ function generate(auto) {
   showFieldErrors(errs); state.msgs = [];
   if (errs.length) {
     setStale(!auto || errs.some(e => e.shown) ? 'bad' : 'wait');
-    if (!auto) document.querySelector('input.bad')?.focus();
+    if (!auto) document.querySelector('main .bad:is(input, select)')?.focus();
     return;
   }
   state.warns = rangeWarnings(d);
@@ -794,7 +808,7 @@ function loadIni(text, name) {
   if (!e) { showErrors([T(`讀取 INI 失敗：找不到 [EDID] 區段（${name}）`, `Error reading INI file: no [EDID] section (${name})`)]); return; }
   const missing = [];
   for (const [k, id] of Object.entries(INI_MAP)) { if (k in e) $(id).value = e[k]; else if (k === 'display_name') $(id).value = ''; else missing.push(k); }
-  for (const k of Object.keys(ADV)) $(k).value = k in e ? e[k] : '';
+  for (const k of Object.keys(ADV)) setAdv(k, k in e ? e[k] : '');
   for (const k of IDS) $(k).value = k in e ? e[k] : '';
   showErrors(missing.length ? [T(`讀取 INI 時缺少欄位：${missing.join(', ')}`, `Error reading INI file: missing ${missing.join(', ')}`)] : []);
   if (Object.keys(ADV).some(k => k in e)) $('adv').open = true;
@@ -804,7 +818,7 @@ function loadIni(text, name) {
   if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) $('pixel_clock').value = c; }
   const errs = validate(inputData());
   showFieldErrors(errs);
-  if (errs.length) { setStale('bad'); document.querySelector('input.bad')?.focus(); return; }
+  if (errs.length) { setStale('bad'); document.querySelector('main .bad:is(input, select)')?.focus(); return; }
   state.warns = rangeWarnings(inputData());
   setEdid(buildEdid(inputData()), 'gen');
   if (state.code) generateCode(true);
@@ -904,14 +918,14 @@ if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）',
 $('bReset').onclick = async () => {
   if (!await confirmBox(T('全部重設？', 'Reset all fields?'), T('所有欄位、EDID 資料與產生的程式碼都會清除。', 'Every field, the EDID data and the generated code will be cleared.'), T('全部重設', 'Reset all'), T('取消', 'Cancel'))) return;
   for (const id of FIELDS) $(id).value = '';
-  for (const [k, v] of Object.entries(ADV)) $(k).value = v;
+  for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
   state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); $('bPy').disabled = true; $('codeCard').hidden = true; $('edidLen').textContent = '';
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };
 
-for (const [k, v] of Object.entries(ADV)) $(k).value = v;
+for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
 setLink('rate', false); applyLang(); dnCount();
 $('h_active').focus();
 window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex, cArray, iniText, generateCode };
