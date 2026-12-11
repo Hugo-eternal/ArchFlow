@@ -46,7 +46,9 @@ function openToolsMenu() {
   document.body.append(m);
   const r = toolsBtn.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
   toolsMenu = m; toolsBtn.setAttribute('aria-expanded', 'true');
-  m.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; closeToolsMenu(); EDITOR_TOOLS.find(t => t.id === b.dataset.tool)?.run(); });
+  // VS29: the focus goes back to 小工具 before the tool opens, so the window takes the button as its opener and returns
+  // the focus there when it closes (it took the menu item, removed with the menu, and the focus fell to the page)
+  m.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; closeToolsMenu(true); EDITOR_TOOLS.find(t => t.id === b.dataset.tool)?.run(); });
   m.addEventListener('keydown', e => {
     const items = [...m.querySelectorAll('[role=menuitem]')], i = items.indexOf(document.activeElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); }
