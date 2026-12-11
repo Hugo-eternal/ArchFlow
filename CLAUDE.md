@@ -24,7 +24,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
    - `npm run check:locales`
    - `node tools/pack.mjs`
    - 與本次改動相關的單元測試與 E2E；在 commit 訊息或交接中列出跑了哪些。
-   - 可用 `npm run v2:check -- --changed` 一次跑完上面幾項：依自上次 commit 改動的檔案（補丁檔名或 `@patch` 編號、工具頁名稱、測試檔本身）自動挑出相關的單元／golden／E2E。改到引擎（`legacy/app.*.html`）時，依改動處所在的函式、名稱與 class 自動挑測試（印出用了哪些名稱；都沒有測試提到時會提示自己補跑）。`-- --changed --dry` 只列出會跑哪些。輸出預設精簡（每項一點、失敗才印完整報告），`-- --verbose` 逐項列出。
+   - 可用 `npm run v2:check -- --changed` 一次跑完上面幾項：依自上次 commit 改動的檔案（補丁檔名或 `@patch` 編號、工具頁名稱、測試檔本身）自動挑出相關的單元／golden／E2E。改到引擎（`legacy/app.*.html`）時，依改動處所在的函式、名稱、class 與訊息文字自動挑測試（印出用了哪些名稱；都沒有測試提到時會提示自己補跑）。`-- --changed --dry` 只列出會跑哪些。輸出預設精簡（每項一點、失敗才印完整報告），`-- --verbose` 逐項列出。
 3. **完整驗證 `npm run v2:check`**（含全部單元、golden 與 E2E；約 5 分鐘：單元＋golden 約 2.4 分鐘（6 個 worker）、E2E 約 2.7 分鐘（4 個 worker，同檔測試可分開跑）；兩段 CPU 都接近滿載，減少等待不會變快，所以不要為了趕時間而多跑完整驗證；`V2_E2E_WORKERS=1` 可改回逐一；`-- --e2e-only` 只跑 E2E。E2E 在 App iframe 裡動作很快（一次點擊約 0.1 秒），按鍵前要先等焦點到位，例如 `toBeFocused()`，不要假設畫面已經就緒；建立專案或大量重畫後用 helpers 的 `settle(page)` 等 DOM 穩定，不要加固定 `waitForTimeout`）只在以下時機執行：
    - 一批修改準備推送前（累積數項後一起跑一次）；
    - 發佈新版本前（必跑）；

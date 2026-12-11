@@ -27,7 +27,7 @@ const workers = process.env.V2_E2E_WORKERS || String(Math.max(1, Math.min(4, os.
 function relatedTests() {
   const git = args => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
   const files = [...new Set([...git(['diff', '--name-only', 'HEAD']), ...git(['ls-files', '--others', '--exclude-standard'])])];
-  const keys = new Set(), direct = new Set(), notes = [], engine = new Set();
+  const keys = new Set(), direct = new Set(), notes = [], engine = new Set(); let engineChanged = false;
   for (const f of files) {
     if (/^tests\/legacy\/(unit|golden)\/.*\.test\.js$|^tests\/legacy\/e2e\/.*\.spec\.js$/.test(f)) { direct.add(f); continue; }
     const base = f.split('/').pop().replace(/\.[^.]+$/, '');
@@ -36,14 +36,15 @@ function relatedTests() {
       const id = /@patch\s+(\S+)/.exec(fs.existsSync(root + f) ? fs.readFileSync(root + f, 'utf8') : '')?.[1];
       if (id && id.length >= 3) keys.add(id);
     } else if (f.startsWith('legacy/tools/')) keys.add(base);
-    else if (f === 'legacy/app.zh-Hant.html') for (const k of engineKeys(git, f)) engine.add(k);   // en mirrors zh-Hant line for line
+    else if (f === 'legacy/app.zh-Hant.html') { engineChanged = true; for (const k of engineKeys(git, f)) engine.add(k); }  // en mirrors zh-Hant line for line
+    else if (f === 'legacy/app.en.html') { engineChanged = true; for (const k of engineKeys(git, f, true)) engine.add(k); } // only its English messages differ
   }
   const tests = [];
   for (const [dir, kind] of [['tests/legacy/unit', 'unit'], ['tests/legacy/golden', 'unit'], ['tests/legacy/e2e', 'e2e']])
     for (const name of fs.readdirSync(root + dir)) if (/\.(test|spec)\.js$/.test(name)) tests.push({ f: `${dir}/${name}`, kind, text: fs.readFileSync(root + dir + '/' + name, 'utf8') });
   // engine names that most test files mention (render, model, select…) say nothing about which tests matter
   const engineUsed = [...engine].filter(k => { const n = tests.filter(t => t.text.includes(k)).length; return n > 0 && n <= tests.length * 0.08; });
-  if (engine.size) notes.push(`engine changed: names in or around the changed code ${engineUsed.join(', ') || '—'}`
+  if (engineChanged) notes.push(`engine changed: names and message text in or around the changed code ${engineUsed.join(', ') || '—'}`
     + (engineUsed.length ? '' : ' (none is mentioned by a test: add the related tests by hand or run the full check)'));
   const out = { unit: new Set(), e2e: new Set() };
   for (const t of tests) if (direct.has(t.f) || [...keys, ...engineUsed].some(k => t.text.includes(k))) out[t.kind].add(t.f);
@@ -59,7 +60,7 @@ function relatedTests() {
 const DOM_NAMES = /^(querySelector(All)?|getElementById|addEventListener|removeEventListener|getAttribute|setAttribute|removeAttribute|hasAttribute|classList|textContent|innerHTML|outerHTML|appendChild|removeChild|insertBefore|createElement|createElementNS|preventDefault|stopPropagation|getBoundingClientRect|getComputedStyle|requestAnimationFrame|setTimeout|clearTimeout|dataset|parentNode|parentElement|firstChild|lastChild|nextSibling|previousSibling|children|childNodes|closest|contains|matches|focus|scrollIntoView|offsetWidth|offsetHeight|clientWidth|clientHeight|innerText|setProperty|removeProperty|getPropertyValue|toLowerCase|toUpperCase|localeCompare|toFixed|padStart|startsWith|endsWith|replaceAll|fromEntries|isArray|parseFloat|parseInt|getTime|toISOString|structuredClone|JSON|Promise)$/;
 const BUILTIN = w => DOM_NAMES.test(w) || [Object.prototype, Array.prototype, String.prototype, Number.prototype, Promise.prototype, Map.prototype, Set.prototype, Date.prototype, Function.prototype, Math, Object, Array].some(o => w in o);
 
-function engineKeys(git, file) {
+function engineKeys(git, file, textOnly = false) {
   const diff = spawnSync('git', ['diff', '-U0', 'HEAD', '--', file], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout;
   const oldLines = spawnSync('git', ['show', 'HEAD:' + file], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n');
   const newLines = fs.readFileSync(root + file, 'utf8').split('\n');
@@ -70,6 +71,16 @@ function engineKeys(git, file) {
     for (const re of [/function\s+([A-Za-z_$][\w$]*)\s*\(/g, /([A-Za-z_$][\w$]{3,})\s*=\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*=>)/g])
       while ((m = re.exec(head))) if (!last || m.index > last.i) last = { i: m.index, name: m[1] };
     return last?.name;
+  };
+  // VS35: a change to a message (only text inside a string) has no names; tests that check the message by its words
+  // still need to run (VS33 changed a load-failure message and only the full check found the unit test expecting it)
+  const phrases = region => {
+    for (const q of region.match(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`]*`/g) || [])
+      for (const part of q.slice(1, -1).split(/[，。；：、！？（）「」,.;:!?()"'`$<>{}\[\]]+/)) {
+        const t = part.trim();
+        if (/[\u4e00-\u9fff]{4,}/.test(t) && t.length >= 4) keys.add(t.slice(0, 24));
+        else if (/^[A-Za-z][A-Za-z0-9 -]{10,}$/.test(t) && t.split(' ').length >= 3 && !/^(return|throw|const|let|var|new|typeof|function|await|if|else) /.test(t)) keys.add(t.slice(0, 40));
+      }
   };
   const words = region => {
     for (const w of region.match(/[A-Za-z_$][\w$]{4,}/g) || []) if (/[a-z][A-Z]|^af|^v2f/.test(w) && !BUILTIN(w)) keys.add(w);
@@ -83,6 +94,11 @@ function engineKeys(git, file) {
       let s = 0; while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
       for (const [text, end] of [[a, a.length - s], [b, b.length - s]]) {
         if (!text) continue;
+        // the strings the change touches: widen to the quotes around it
+        const q0 = Math.max(text.lastIndexOf("'", p - 1), text.lastIndexOf('"', p - 1), text.lastIndexOf('`', p - 1));
+        const qs = [text.indexOf("'", end), text.indexOf('"', end), text.indexOf('`', end)].filter(i => i >= 0);
+        phrases(text.slice(Math.max(0, q0, p - 400), Math.min(text.length, qs.length ? Math.min(...qs) + 1 : end, end + 400)));
+        if (textOnly) continue;
         const name = fnBefore(text, p); if (name) keys.add(name);
         words(text.slice(Math.max(0, p - 80), Math.min(text.length, end + 80)));
       }
