@@ -780,7 +780,7 @@ const DEFAULTS = {
 const clone = x => JSON.parse(JSON.stringify(x));
 const findName = (list, name) => list.find(x => String(x).trim().toLowerCase() === String(name).trim().toLowerCase());
 
-/** The RSI_BOM sheet's layout: where it starts and its columns (the purchasing team's format). */
+/** The RSI_BOM sheet's layout: where it starts and its columns (the RSI format). */
 const LAYOUT = {
   sheet: 'RSI_BOM', startCol: 3, infoRow: 5, headerRow: 8, numericQty: true,
   cols: [
@@ -1295,7 +1295,7 @@ function infoBox() {
         h('span', { class: 'muted' }, m.date ? T(`修改於 ${m.date}`, `changed ${m.date}`) : JSON.stringify(S.cfg) === JSON.stringify(DEFAULTS) ? T('內建預設', 'built-in defaults') : T('沒有修改日期', 'no date'))),
       h('button', { type: 'button', class: 'ib exp', 'data-k': 'info', 'aria-expanded': String(!!open), 'aria-label': T('規則檔資訊', 'Rules file details'), title: T('名稱、版本與說明', 'Name, version and notes'), onClick: () => { S.infoOpen = !open; renderRules(); } }, icon('down'))),
     open ? h('div', { class: 'rinfo-edit' },
-      field('name', T('名稱', 'Name'), h('input', { 'data-k': 'meta:name', value: m.name, maxLength: META_LIMITS.name, placeholder: T('例如 採購 RSI 規則', 'e.g. Purchasing RSI rules'), onInput: e => setMeta({ name: e.target.value }) })),
+      field('name', T('名稱', 'Name'), h('input', { 'data-k': 'meta:name', value: m.name, maxLength: META_LIMITS.name, placeholder: T('例如 RSI 轉換規則', 'e.g. RSI conversion rules'), onInput: e => setMeta({ name: e.target.value }) })),
       field('version', T('版本', 'Version'), h('input', { 'data-k': 'meta:version', value: m.version, maxLength: META_LIMITS.version, placeholder: '1.0', onInput: e => setMeta({ version: e.target.value }) })),
       field('notes', T('說明', 'Notes'), h('textarea', { 'data-k': 'meta:notes', value: m.notes, rows: 3, maxLength: META_LIMITS.notes, placeholder: T('這份規則的用途、這一版改了什麼…', 'What these rules are for, what this version changed…'), onInput: e => setMeta({ notes: e.target.value }) })),
       h('p', { class: 'muted small' }, T('會寫進匯出的規則檔；修改日期在改規則或這裡的資訊時自動更新。', 'Saved in the exported rules file; the date updates when the rules or these details change.'))) : null);

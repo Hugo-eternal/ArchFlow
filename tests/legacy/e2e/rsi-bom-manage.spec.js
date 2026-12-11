@@ -21,19 +21,19 @@ test('RBA1: name, version and notes go into the rules file and stay in this brow
   await expect(info.locator('.rinfo-sum')).toHaveText('未命名的規則內建預設');
   await info.getByRole('button', { name: '規則檔資訊' }).click();
   // an ASCII name: this headless Chromium names any download with other characters "download" (about:blank too)
-  await info.getByLabel('名稱').fill('Purchasing RSI');
+  await info.getByLabel('名稱').fill('RSI rules');
   await info.getByLabel('版本').fill('1.2');
   await info.getByLabel('說明').fill('加上 99 機構件');
   await expect(info.getByLabel('說明')).toBeFocused(); // the panel is redrawn while typing
-  await expect(info.locator('.rinfo-sum')).toHaveText(`Purchasing RSIv1.2修改於 ${today()}`);
+  await expect(info.locator('.rinfo-sum')).toHaveText(`RSI rulesv1.2修改於 ${today()}`);
   const out = await exportRules(page, rsi);
-  expect(out.name).toBe('Purchasing RSI v1.2.json');
+  expect(out.name).toBe('RSI rules v1.2.json');
   expect(out.json).toEqual(readGolden('rules-default')); // the rules themselves are unchanged
-  expect(out.extra).toEqual({ meta: { name: 'Purchasing RSI', version: '1.2', date: today(), notes: '加上 99 機構件' } });
-  expect(await page.evaluate(() => rulesFileName({ name: ' 採購/RSI ', version: '2' }))).toBe('採購_RSI v2.json');
+  expect(out.extra).toEqual({ meta: { name: 'RSI rules', version: '1.2', date: today(), notes: '加上 99 機構件' } });
+  expect(await page.evaluate(() => rulesFileName({ name: ' 規則/RSI ', version: '2' }))).toBe('規則_RSI v2.json');
   await page.reload();
   await panel(rsi);
-  await expect(rsi.locator('.rinfo-sum')).toHaveText(`Purchasing RSIv1.2修改於 ${today()}`);
+  await expect(rsi.locator('.rinfo-sum')).toHaveText(`RSI rulesv1.2修改於 ${today()}`);
   await rsi.getByRole('button', { name: '恢復預設' }).click(); // the defaults have no name
   await expect(rsi.locator('.rinfo-sum')).toHaveText('未命名的規則內建預設');
   expect((await exportRules(page, rsi)).name).toBe('BOM_rules.json');
@@ -94,7 +94,7 @@ function baseFile(meta, change) {
   change(config, prefix => config.rules.find(r => r.prefix === prefix));
   return { app: 'ArchFlow RSI BOM Converter', version: 1, config, meta };
 }
-const V1 = baseFile({ name: 'Team', version: '1', date: '2026-11-01', notes: '採購共用規則\n第一版' }, (c, rule) => {
+const V1 = baseFile({ name: 'Team', version: '1', date: '2026-11-01', notes: '團隊規則\n第一版' }, (c, rule) => {
   rule('28').type = 'MLCC';
   rule('33').separator = ' ';
   rule('38').type = 'Bead-B';
@@ -136,7 +136,7 @@ test('RBA2: a base updates the rules you have not changed and keeps yours', asyn
   await expect(rsi.locator('.rrow[data-prefix="38"] .dtag')).toHaveText('已改');
   await expect(rsi.locator('.rrow[data-prefix="28"] .dtag')).toHaveCount(0);
   await rsi.locator('.rbase .dcount').click();
-  await expect(rsi.locator('.rbase .rbase-notes')).toHaveText('採購共用規則\n第一版');
+  await expect(rsi.locator('.rbase .rbase-notes')).toHaveText('團隊規則\n第一版');
   expect(await diffList(rsi)).toEqual(['新增 | 99 → Mechanical | 你新增的規則，基準沒有 | 改回基準', '已改 | 38 → Ferrite Bead | 類型：Bead-B → Ferrite Bead | 改回基準']);
   await page.reload(); // the base stays in this browser
   await panel(rsi);
@@ -341,7 +341,7 @@ test('RBA4: the download adds 轉換資訊 after RSI_BOM: the source, the rules 
 });
 
 test('RBA4: with named rules, a base and rule tests; converting a download again replaces both sheets', async ({ page }) => {
-  const { rsi, errors } = await openPage(page, { stored: myRules(), storage: { [INFO_KEY]: { meta: { name: 'Purchasing', version: '1.2', date: '2026-12-10', notes: 'line one\nline two' } } } });
+  const { rsi, errors } = await openPage(page, { stored: myRules(), storage: { [INFO_KEY]: { meta: { name: 'My rules', version: '1.2', date: '2026-12-10', notes: 'line one\nline two' } } } });
   await panel(rsi);
   await loadBase(rsi, V1);
   await load(rsi, 'basic.xlsx');
@@ -353,7 +353,7 @@ test('RBA4: with named rules, a base and rule tests; converting a download again
   expect(Object.fromEntries(Object.values(info.rows).filter(l => l.length === 2))).toMatchObject({
     來源檔案: 'basic.xlsx',
     'SHA-256': sha('basic.xlsx'),
-    規則: `Purchasing v1.2（修改於 ${today()}）`,
+    規則: `My rules v1.2（修改於 ${today()}）`,
     規則說明: 'line one\nline two',
     基準規則: 'Team v1（修改於 2026-11-01）；與基準不同 3 處', // 99 and 38 are theirs, 28 just changed
     規則測試: '1 個範例的結果變了：28.10404.0K1',
