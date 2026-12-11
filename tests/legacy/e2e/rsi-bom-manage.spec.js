@@ -82,3 +82,143 @@ test('RBA1: a rules file with the new details still imports into the original', 
   expect((await exportRules(old, old)).json.config).toEqual(file.config);
   expect(errors).toEqual([]);
 });
+
+// ── RBA2: a shared base rules file under each person's own rules ──
+const BASE_KEY = 'archflow-rsi-base-v1';
+/** A base rules file: the defaults with `change` applied. */
+function baseFile(meta, change) {
+  const config = readGolden('rules-default').config;
+  change(config, prefix => config.rules.find(r => r.prefix === prefix));
+  return { app: 'ArchFlow RSI BOM Converter', version: 1, config, meta };
+}
+const V1 = baseFile({ name: 'Team', version: '1', date: '2026-11-01', notes: '採購共用規則\n第一版' }, (c, rule) => {
+  rule('28').type = 'MLCC';
+  rule('33').separator = ' ';
+  rule('38').type = 'Bead-B';
+  c.rules = c.rules.filter(r => r.prefix !== '34');
+  c.rules.push({ prefix: '50', type: 'Crystal', spec_fields: ['Value', 'Package'], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+  c.mpnColor = '0070C0';
+});
+const V2 = baseFile({ name: 'Team', version: '2', date: '2026-12-01', notes: '' }, (c, rule) => {
+  rule('28').type = 'Capacitor';
+  rule('33').separator = ' ';
+  rule('38').type = 'Bead-C';
+  c.rules = c.rules.filter(r => r.prefix !== '34');
+  c.rules.push({ prefix: '60', type: 'Oscillator', spec_fields: ['Value'], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+  c.mpnColor = '0070C0';
+});
+/** Someone's own rules before any base: the defaults, 38 renamed, a 99 rule added. */
+function myRules() {
+  const cfg = readGolden('rules-default').config;
+  cfg.rules.find(r => r.prefix === '38').type = 'Ferrite Bead';
+  cfg.rules.unshift({ prefix: '99', type: 'Mechanical', spec_fields: ['Maker_Part_Number'], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+  return cfg;
+}
+const loadBase = (rsi, json, name = 'team.json') => rsi.locator('.rbase input[type=file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)) });
+const rulesNow = async (page, rsi) => Object.fromEntries((await exportRules(page, rsi)).json.config.rules.map(r => [r.prefix, r.type + (r.separator === ' ' ? ' (space)' : '')]));
+const diffList = rsi => rsi.locator('.rbase .dlist li').evaluateAll(lis => lis.map(li => li.innerText.replace(/\s*\n\s*/g, ' | ')));
+
+test('RBA2: a base updates the rules you have not changed and keeps yours', async ({ page }) => {
+  const { rsi, errors } = await openPage(page, { stored: myRules() });
+  await panel(rsi);
+  await expect(rsi.locator('.rbase')).toHaveText('沒有基準規則檔載入基準…');
+  await loadBase(rsi, V1);
+  // updated: 28, 33, 34 (gone), 50 (new), the MPN colour; kept: 38 and 99 are their own
+  await expect(rsi.locator('.toast')).toContainText('已載入基準「Team v1」：更新你的規則 5 處，保留你改過的 2 處。');
+  expect(await rulesNow(page, rsi)).toEqual({ 99: 'Mechanical', '02': 'ASIC', 18: 'Inductor', 20: 'Connector', 28: 'MLCC', 33: 'Resistor (space)', 38: 'Ferrite Bead', 40: 'Diode', 50: 'Crystal' });
+  expect((await exportRules(page, rsi)).json.config.mpnColor).toBe('0070C0');
+  await expect(rsi.locator('.rbase .rbase-sum')).toHaveText('基準Teamv12026-11-01');
+  await expect(rsi.locator('.rbase .dcount')).toHaveText('與基準不同 2 處');
+  await expect(rsi.locator('.rrow[data-prefix="99"] .dtag')).toHaveText('新增');
+  await expect(rsi.locator('.rrow[data-prefix="38"] .dtag')).toHaveText('已改');
+  await expect(rsi.locator('.rrow[data-prefix="28"] .dtag')).toHaveCount(0);
+  await rsi.locator('.rbase .dcount').click();
+  await expect(rsi.locator('.rbase .rbase-notes')).toHaveText('採購共用規則\n第一版');
+  expect(await diffList(rsi)).toEqual(['新增 | 99 → Mechanical | 你新增的規則，基準沒有 | 改回基準', '已改 | 38 → Ferrite Bead | 類型：Bead-B → Ferrite Bead | 改回基準']);
+  await page.reload(); // the base stays in this browser
+  await panel(rsi);
+  await expect(rsi.locator('.rbase .dcount')).toHaveText('與基準不同 2 處');
+
+  // a newer base: 28 and 38 change in the base, 50 is dropped, 60 is new; 38 is theirs, so it stays
+  await loadBase(rsi, V2);
+  await expect(rsi.locator('.toast')).toContainText('已載入基準「Team v2」：更新你的規則 3 處，保留你改過的 2 處。');
+  expect(await rulesNow(page, rsi)).toEqual({ 99: 'Mechanical', '02': 'ASIC', 18: 'Inductor', 20: 'Connector', 28: 'Capacitor', 33: 'Resistor (space)', 38: 'Ferrite Bead', 40: 'Diode', 60: 'Oscillator' });
+  expect(errors).toEqual([]);
+});
+
+test('RBA2: differences go back to the base one by one or all at once; the base can be removed', async ({ page }) => {
+  const { rsi, errors } = await openPage(page, { stored: myRules() });
+  await panel(rsi);
+  await loadBase(rsi, V1);
+  await rsi.locator('.rrow[data-prefix="18"] .exp').click();
+  await rsi.locator('.rrow[data-prefix="18"]').getByRole('button', { name: '刪除規則' }).click();
+  await rsi.locator('.rules .fmt .chk input').check(); // a setting
+  await rsi.locator('.rbase .dcount').click();
+  expect(await diffList(rsi)).toEqual([
+    '新增 | 99 → Mechanical | 你新增的規則，基準沒有 | 改回基準',
+    '已改 | 38 → Ferrite Bead | 類型：Bead-B → Ferrite Bead | 改回基準',
+    '已刪 | 18 → Inductor | 基準有這條規則，你刪掉了 | 改回基準',
+    '已改 | 「類型取自」空白時用規則的類型 | 否 → 是 | 改回基準',
+  ]);
+  await rsi.locator('.rbase .dlist li[data-key="rule:18"]').getByRole('button', { name: '改回基準' }).click(); // back in its place
+  expect((await exportRules(page, rsi)).json.config.rules.map(r => r.prefix)).toEqual(['99', '02', '18', '20', '28', '33', '38', '40', '50']);
+  await rsi.locator('.rrow[data-prefix="38"] .exp').click(); // from the rule itself
+  await rsi.locator('.rrow[data-prefix="38"]').getByRole('button', { name: '改回基準' }).click();
+  await expect(rsi.locator('.rrow[data-prefix="38"] .typ')).toHaveValue('Bead-B');
+  await expect(rsi.locator('.rbase .dcount')).toHaveText('與基準不同 2 處');
+  await rsi.getByRole('button', { name: '全部改回基準' }).click();
+  await expect(rsi.locator('.rbase .dcount')).toHaveText('與基準相同');
+  await expect(rsi.locator('.rbase')).toContainText('你的規則和基準完全相同。');
+  expect((await exportRules(page, rsi)).json.config).toEqual(V1.config);
+  // with a base, Reset goes back to the base instead of the defaults
+  await expect(rsi.getByRole('button', { name: '恢復預設' })).toHaveCount(0);
+  await rsi.locator('.rrow[data-prefix="02"] .typ').fill('IC');
+  await rsi.getByRole('button', { name: '恢復基準' }).click();
+  expect((await exportRules(page, rsi)).json.config).toEqual(V1.config);
+  await rsi.getByRole('button', { name: '移除基準' }).click();
+  await expect(rsi.locator('.toast')).toContainText('已移除基準「Team v1」，你的規則不變。');
+  await expect(rsi.locator('.rbase')).toHaveText('沒有基準規則檔載入基準…');
+  expect((await exportRules(page, rsi)).json.config).toEqual(V1.config);
+  expect(await page.evaluate(k => localStorage.getItem(k), BASE_KEY)).toBeNull();
+  await expect(rsi.getByRole('button', { name: '恢復預設' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('RBA2: a base from an earlier version (no details) and an unreadable base', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await panel(rsi);
+  await loadBase(rsi, { not: 'rules' });
+  await expect(rsi.locator('.toast')).toContainText('無法讀取規則檔。');
+  await expect(rsi.locator('.rbase')).toHaveText('沒有基準規則檔載入基準…');
+  const { meta, ...old } = V1; // as the original exports it
+  await loadBase(rsi, old, 'team_rules.json');
+  // from the defaults: 28, 33, 38, 34 (gone), 50 (new), the MPN colour
+  await expect(rsi.locator('.toast')).toContainText('已載入基準「team_rules.json」：更新你的規則 6 處。');
+  await expect(rsi.locator('.rbase .rbase-sum')).toHaveText('基準team_rules.json');
+  await expect(rsi.locator('.rbase .dcount')).toHaveText('與基準相同');
+  expect(errors).toEqual([]);
+});
+
+test('RBA2: merging a newer base, case by case', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  const got = await rsi.evaluate(() => {
+    const { mergeBase } = window.__rsi;
+    const r = (prefix, type) => ({ prefix, type, spec_fields: ['Value'], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+    const cfg = rules => ({ rules, fallback: r('', 'Other'), noPart: r('', 'Unclassified'), transforms: [], mpnColor: 'C00000', typeFallback: false });
+    const prev = cfg([r('10', 'A'), r('11', 'B'), r('12', 'C'), r('13', 'D')]);
+    const next = cfg([r('10', 'A2'), r('11', 'B2'), r('12', 'C'), r('14', 'E')]);
+    next.mpnColor = '0070C0';
+    // mine: 10 untouched, 11 renamed, 12 deleted, 13 untouched, 14 added by them too, 15 their own; colour theirs
+    const mine = cfg([r('15', 'Mine'), r('10', 'A'), r('11', 'Bx'), r('13', 'D'), r('14', 'Mine14')]);
+    mine.typeFallback = true;
+    const out = mergeBase(prev, next, mine);
+    return { rules: out.rules.map(x => `${x.prefix}:${x.type}`), mpnColor: out.mpnColor, typeFallback: out.typeFallback };
+  });
+  expect(got).toEqual({
+    // 15 theirs; 13 dropped by the base and untouched → gone; 10 follows the base; 11 theirs; 12 they deleted → stays
+    // deleted; 14 both added → theirs; settings: colour follows the base, their typeFallback stays
+    rules: ['15:Mine', '10:A2', '11:Bx', '14:Mine14'],
+    mpnColor: '0070C0', typeFallback: true,
+  });
+  expect(errors).toEqual([]);
+});

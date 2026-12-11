@@ -252,6 +252,35 @@ svg{flex:0 0 auto}
 .rinfo-edit textarea{resize:vertical;min-height:54px;line-height:1.45}
 .rinfo-edit input:focus,.rinfo-edit textarea:focus{outline:none;border-color:var(--trace);box-shadow:0 0 0 3px var(--tint)}
 .rinfo-edit p{margin:0;font-size:11.5px}
+/* RBA2: the base rules file and the differences from it */
+.rbase{border:1px solid var(--line);border-radius:9px;background:#FAFBFC}
+.rbase.none{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:12.5px;border-style:dashed;background:#fff}
+.rbase.none .link{margin-left:auto}
+.rbase>svg,.rbase-line>svg{width:15px;height:15px;color:var(--muted);flex:none}
+.rbase.open{background:#fff}
+.rbase-line{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px}
+.rbase-sum{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.rbase-sum strong{overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.rbase-sum .ver{font:600 11.5px var(--mono);color:var(--trace)}
+.rbase-sum .muted{font-size:11.5px}
+.dcount{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 6px 0 10px;border:1px solid var(--line);border-radius:13px;background:#fff;font-size:12px;color:var(--ok);cursor:pointer;white-space:nowrap}
+.dcount.on{color:#8A5A00;border-color:#E2CF9C;background:#FFFBF0}
+.dcount svg{width:14px;height:14px;transition:rotate .15s}
+.dcount[aria-expanded=true] svg{rotate:180deg}
+.rbase-edit{display:flex;flex-direction:column;gap:8px;padding:2px 10px 10px}
+.rbase-notes{margin:0;padding:7px 9px;border-radius:7px;background:var(--soft);font-size:12px;color:var(--text2);white-space:pre-wrap}
+.dlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.dlist li{display:flex;align-items:flex-start;gap:8px;font-size:12px;padding:6px 0;border-top:1px solid var(--line2)}
+.dlist li:first-child{border-top:0}
+.dk{flex:none;min-width:38px;text-align:center;padding:1px 6px;border-radius:9px;font-size:11px;font-weight:600}
+.dk.added,.dtag.added{background:#E6F2EC;color:#1E6B45}
+.dk.changed,.dtag.changed{background:#FFF1D6;color:#7A4E00}
+.dk.removed{background:#F8E5E3;color:#8F2D26}
+.dbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;color:var(--text2);line-height:1.45}
+.dbody b{color:var(--text);font-weight:600;font-family:var(--mono);font-size:11.5px}
+.dlist .link{flex:none;font-size:12px}
+.rbase-acts{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.dtag{flex:none;padding:1px 6px;border-radius:9px;font-size:10.5px;font-weight:600}
 </style>
 </head>
 <body>
@@ -293,6 +322,7 @@ const ICONS = {
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
 };
 function icon(name) {
   const t = document.createElement('template');
@@ -931,6 +961,118 @@ function setMeta(patch) { Object.assign(S.info.meta, patch, { date: today() }); 
 /** The rules file's name for a download: its name and version, or BOM_rules.json as before. */
 const rulesFileName = m => m.name.trim() ? `${`${m.name.trim()}${m.version.trim() ? ` v${m.version.trim()}` : ''}`.replace(/[\\/:*?"<>|\u0000-\u001F]+/g, '_')}.json` : 'BOM_rules.json';
 
+/** A rules file (exported by this page or the original, or a bare config) → normalized rules and their details. */
+function readRulesFile(content) {
+  const data = JSON.parse(content), c = data?.config || data;
+  if (!c || !Array.isArray(c.rules)) throw new Error('rules');
+  if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
+  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null) };
+}
+
+/* RBA2: a shared base rules file under each person's own rules. Loading a newer base updates every rule the person has
+ * not changed and keeps the ones they have (a three-way merge against the previous base, or the defaults); the panel
+ * shows how their rules differ from the base, and any difference can be put back to the base. */
+const BASE_KEY = 'archflow-rsi-base-v1';
+function loadBase() {
+  try {
+    const t = JSON.parse(localStorage.getItem(BASE_KEY));
+    if (t?.config && Array.isArray(t.config.rules)) return { config: { ...clone(DEFAULTS), ...t.config }, meta: cleanMeta(t.meta), file: String(t.file || '') };
+  } catch {}
+  return null;
+}
+function saveBase() { try { S.base ? localStorage.setItem(BASE_KEY, JSON.stringify(S.base)) : localStorage.removeItem(BASE_KEY); } catch {} }
+/** JSON with sorted object keys, so the same rule saved by different versions compares equal. */
+const canon = x => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v);
+const same = (a, b) => canon(a) === canon(b);
+/** A key per rule: its prefix, with #2, #3… for a prefix that appears again. */
+const ruleKeys = list => { const seen = new Map(); return list.map(r => { const n = (seen.get(r.prefix) || 0) + 1; seen.set(r.prefix, n); return n > 1 ? `${r.prefix}#${n}` : r.prefix; }); };
+const ruleMap = list => { const k = ruleKeys(list); return new Map(list.map((r, i) => [k[i], r])); };
+const SETTING_KEYS = ['fallback', 'noPart', 'transforms', 'mpnColor', 'typeFallback', 'headerRow', 'sheetCandidates', 'keyCandidates', 'aliases'];
+const settingLabel = k => ({
+  fallback: T('其他（沒有符合的料號）', 'Other (no prefix matches)'), noPart: T('沒有料號的列', 'Rows without a part number'),
+  transforms: T('自動補單位', 'Units added'), mpnColor: T('MPN 顏色', 'MPN colour'), typeFallback: T('「類型取自」空白時用規則的類型', 'Rule type when “Type from” is empty'),
+  headerRow: T('預設標題列', 'Default header row'), sheetCandidates: T('預設工作表', 'Default sheets'), keyCandidates: T('料號欄位名稱', 'Part-number column names'), aliases: T('欄位別名', 'Column aliases'),
+})[k];
+const PROPS = ['type', 'spec_fields', 'separator', 'vendor_field', 'use_field_as_type', 'skip_empty'];
+const propLabel = k => ({ type: T('類型', 'Type'), spec_fields: 'Specifications', separator: T('分隔', 'Separator'), vendor_field: 'vendor', use_field_as_type: T('類型取自', 'Type from'), skip_empty: T('略過空白欄位', 'Skip empty fields') })[k];
+function showValue(v, key) {
+  if (v === undefined || v === null || v === '') return '—';
+  if (typeof v === 'boolean') return v ? T('是', 'yes') : T('否', 'no');
+  if (key === 'spec_fields') return v.map(fieldLabel).join(' / ');
+  if (key === 'transforms') return v.map(t => `${t.field} + ${t.suffix}`).join('、') || '—';
+  if (Array.isArray(v)) return v.join('、');
+  if (typeof v === 'object') { const s = JSON.stringify(v); return s.length > 60 ? `${s.slice(0, 57)}…` : s; }
+  return key === 'separator' ? `“${v}”` : String(v);
+}
+/** What differs between two rules (or the other/no-part rules): "類型：Bead → Ferrite Bead；…". */
+const ruleChanges = (base, mine) => PROPS.filter(k => !same(base[k], mine[k])).map(k => `${propLabel(k)}：${showValue(base[k], k)} → ${showValue(mine[k], k)}`).join('；');
+/** How `mine` differs from `base`: [{ kind: 'rule' | 'setting', key, change: 'added' | 'changed' | 'removed', label, desc, base, mine }]. */
+function diffRules(base, mine) {
+  const out = [], B = ruleMap(base.rules), M = ruleMap(mine.rules);
+  const label = r => `${r.prefix || T('（空白開頭）', '(blank prefix)')} → ${r.type || '—'}`;
+  for (const [key, r] of M) {
+    const b = B.get(key);
+    if (!b) out.push({ kind: 'rule', key, change: 'added', label: label(r), desc: T('你新增的規則，基準沒有', 'Your rule; the base has none'), base: undefined, mine: r });
+    else if (!same(b, r)) out.push({ kind: 'rule', key, change: 'changed', label: label(r), desc: ruleChanges(b, r) || T('格式不同', 'Format differs'), base: b, mine: r });
+  }
+  for (const [key, b] of B) if (!M.has(key)) out.push({ kind: 'rule', key, change: 'removed', label: label(b), desc: T('基準有這條規則，你刪掉了', 'In the base; you deleted it'), base: b, mine: undefined });
+  for (const key of SETTING_KEYS) {
+    if (same(base[key], mine[key])) continue;
+    const desc = key === 'fallback' || key === 'noPart' ? ruleChanges(base[key], mine[key]) : `${showValue(base[key], key)} → ${showValue(mine[key], key)}`;
+    out.push({ kind: 'setting', key, change: 'changed', label: settingLabel(key), desc, base: base[key], mine: mine[key] });
+  }
+  return out;
+}
+/** A newer base `next` over the previous base `prev` (or the defaults) and the person's rules `mine`. */
+function mergeBase(prev, next, mine) {
+  // nothing in mine → follow the base unless they deleted it; unchanged from prev → the new base; changed → keep theirs
+  const pick = (p, n, m) => m === undefined ? (p === undefined ? n : undefined) : p !== undefined && same(m, p) ? n : m;
+  const P = ruleMap(prev.rules), N = ruleMap(next.rules), M = ruleMap(mine.rules), rules = [];
+  for (const [key, m] of M) if (!N.has(key)) { const v = pick(P.get(key), undefined, m); if (v) rules.push(v); }
+  for (const [key, n] of N) { const v = pick(P.get(key), n, M.get(key)); if (v) rules.push(v); }
+  const out = { ...clone(mine), rules: clone(rules) };
+  for (const key of SETTING_KEYS) { const v = pick(prev[key], next[key], mine[key]); if (v === undefined) delete out[key]; else out[key] = clone(v); }
+  return out;
+}
+const baseName = (meta, file) => meta.name ? `「${meta.name}${meta.version ? ` v${meta.version}` : ''}」` : file ? `「${file}」` : T('基準規則檔', 'the base rules');
+async function loadBaseFile(file) {
+  let next;
+  try { next = readRulesFile(await file.text()); } catch { say(T('無法讀取規則檔。', 'Could not read that rules file.')); return; }
+  const merged = mergeBase(S.base?.config ?? clone(DEFAULTS), next.config, S.cfg), updated = diffRules(S.cfg, merged).length;
+  S.base = { config: next.config, meta: next.meta, file: file.name }; saveBase();
+  if (updated) { S.cfg = merged; saveCfg(); S.info.meta.date = today(); saveInfo(); }
+  const kept = diffRules(next.config, S.cfg).length;
+  renderRules(); if (S.book && updated) reread();
+  const name = baseName(next.meta, file.name);
+  say(T(`已載入基準${name}：更新你的規則 ${updated} 處${kept ? `，保留你改過的 ${kept} 處` : ''}。`, `Loaded the base ${name.slice(1, -1)}: ${updated} update${updated === 1 ? '' : 's'}${kept ? `, ${kept} of your changes kept` : ''}.`));
+}
+function removeBase() {
+  const name = baseName(S.base.meta, S.base.file);
+  S.base = null; S.baseOpen = false; saveBase(); renderRules();
+  say(T(`已移除基準${name}，你的規則不變。`, `Removed the base ${name.slice(1, -1)}; your rules are unchanged.`));
+}
+/** Puts one difference back to the base. */
+function revertToBase(x) {
+  const base = S.base.config;
+  setCfg(c => {
+    if (x.kind === 'setting') { c[x.key] = clone(base[x.key]); return; }
+    const keys = ruleKeys(c.rules), i = keys.indexOf(x.key);
+    if (x.change === 'added') c.rules.splice(i, 1);
+    else if (x.change === 'changed') c.rules[i] = clone(x.base);
+    else { // removed: back after the base rule before it
+      const bk = ruleKeys(base.rules), j = bk.indexOf(x.key);
+      let at = 0;
+      for (let q = j - 1; q >= 0; q--) { const m = keys.indexOf(bk[q]); if (m >= 0) { at = m + 1; break; } }
+      c.rules.splice(at, 0, clone(x.base));
+    }
+  });
+}
+function revertAllToBase() {
+  S.focus = null;
+  setCfg(c => { for (const k of Object.keys(c)) delete c[k]; Object.assign(c, clone(S.base.config)); });
+  say(T('已全部改回基準。', 'Everything is back to the base.'));
+}
+
 /** Changes the rules: saves them, redraws the rules panel (unless `panel: false`) and converts again. */
 function setCfg(change, { panel = true } = {}) {
   const c = clone(S.cfg); change(c); S.cfg = c; saveCfg();
@@ -985,14 +1127,12 @@ function exportRules() {
 }
 async function importRules(file) {
   try {
-    const data = JSON.parse(await file.text()), c = data.config || data;
-    if (!Array.isArray(c.rules)) throw new Error('rules');
-    if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
-    S.cfg = { ...clone(DEFAULTS), ...c }; saveCfg();
-    S.info.meta = cleanMeta(data.config ? data.meta : null); saveInfo();
+    const { config, meta } = readRulesFile(await file.text()), n = config.rules.length;
+    S.cfg = config; saveCfg();
+    S.info.meta = meta; saveInfo();
     renderRules(); if (S.book) reread();
-    const m = S.info.meta, named = m.name ? `「${m.name}${m.version ? ` v${m.version}` : ''}」` : '';
-    say(named ? T(`已匯入${named}：${c.rules.length} 條規則。`, `Imported ${named.slice(1, -1)}: ${c.rules.length} rules.`) : T(`已匯入 ${c.rules.length} 條規則。`, `Imported ${c.rules.length} rules.`));
+    const named = meta.name ? baseName(meta) : '';
+    say(named ? T(`已匯入${named}：${n} 條規則。`, `Imported ${named.slice(1, -1)}: ${n} rules.`) : T(`已匯入 ${n} 條規則。`, `Imported ${n} rules.`));
   } catch { say(T('無法讀取規則檔。', 'Could not read that rules file.')); }
 }
 
@@ -1011,7 +1151,7 @@ function fieldChips(value, fields, onChange) {
 }
 
 /** One rule in the panel: prefix → type, the count in this file, and (opened) how Specifications is built. */
-function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields, count, preview, others }) {
+function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields, count, preview, others, diff }) {
   const set = patch => onChange({ ...r, ...patch }), k = name => `${name}:${id}`;
   const fixed = kind === 'fallback' ? T('其他', 'Other') : kind === 'nopart' ? T('無料號', 'No P/N') : null;
   return h('div', { class: `rrow${open ? ' open' : ''}`, 'data-prefix': kind === 'prefix' ? r.prefix : kind, 'data-k-row': id },
@@ -1020,6 +1160,7 @@ function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields
         : h('span', { class: 'pfx fixed', title: kind === 'fallback' ? T('沒有符合任何開頭的料號', 'Part numbers no prefix matches') : T('沒有料號的列', 'Rows without a part number') }, fixed),
       h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'),
       h('input', { class: 'typ', 'data-k': k('typ'), list: 'rsi-types', value: r.type, 'aria-label': 'Component_Type', placeholder: T('類型，例如 Capacitor', 'Type, e.g. Capacitor'), onInput: e => set({ type: e.target.value }) }),
+      diff ? h('span', { class: `dtag ${diff.change}`, title: diff.desc }, diff.change === 'added' ? T('新增', 'New') : T('已改', 'Changed')) : null,
       h('span', { class: `cnt${count ? ' on' : ''}`, title: T('目前檔案中符合的列數', 'Rows in the current file') }, count ?? ''),
       h('button', { type: 'button', class: 'ib exp', 'data-k': k('exp'), 'aria-expanded': String(open), 'aria-label': open ? T('收合', 'Collapse') : T('編輯格式', 'Edit format'), onClick: onToggle }, icon('down'))),
     open ? h('div', { class: 'rrow-edit' },
@@ -1037,6 +1178,7 @@ function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields
         others.length ? h('select', { class: 'copy-from', 'aria-label': T('套用其他規則的格式', 'Copy another rule’s format'), onChange: e => { const o = others[Number(e.target.value)]; if (o) set({ spec_fields: [...o.spec_fields], separator: o.separator, skip_empty: o.skip_empty }); } },
           h('option', { value: '' }, T('套用其他規則的格式…', 'Copy the format of…')), others.map((o, i) => h('option', { value: String(i) }, o.prefix ? `${o.prefix} · ${o.type}` : o.type))) : null,
         h('span', { class: 'spacer' }),
+        diff?.change === 'changed' ? h('button', { type: 'button', class: 'btn ghost-l', title: diff.desc, onClick: () => revertToBase(diff) }, icon('reset'), T('改回基準', 'Use the base')) : null,
         onRemove ? h('button', { type: 'button', class: 'btn ghost-l danger-t', onClick: onRemove }, icon('trash'), T('刪除規則', 'Delete rule')) : null),
       preview ? h('p', { class: 'rule-prev', title: T('第一筆符合的資料', 'First matching row') }, preview) : null)
       : h('button', { type: 'button', class: 'rrow-sum', 'data-k': k('sum'), onClick: onToggle, title: T('點一下編輯 Specifications 組合', 'Click to edit how Specifications is built') },
@@ -1063,12 +1205,41 @@ function infoBox() {
       h('p', { class: 'muted small' }, T('會寫進匯出的規則檔；修改日期在改規則或這裡的資訊時自動更新。', 'Saved in the exported rules file; the date updates when the rules or these details change.'))) : null);
 }
 
+/** The base rules file: its name and how these rules differ from it, with a list to put differences back. */
+function baseBox(diffs) {
+  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) loadBaseFile(f); e.target.value = ''; } });
+  if (!S.base) return h('div', { class: 'rbase none' }, icon('layers'), h('span', { class: 'muted' }, T('沒有基準規則檔', 'No base rules file')),
+    h('button', { type: 'button', class: 'link', title: T('團隊共用的規則檔：你沒改過的規則會跟著它更新，改過的保留', 'A shared rules file: rules you have not changed follow it, yours are kept'), onClick: () => input.click() }, T('載入基準…', 'Load a base…')), input);
+  const m = S.base.meta, open = S.baseOpen, n = diffs.length;
+  return h('div', { class: `rbase${open ? ' open' : ''}` },
+    h('div', { class: 'rbase-line' },
+      icon('layers'),
+      h('span', { class: 'rbase-sum' }, h('span', { class: 'muted' }, T('基準', 'Base')), h('strong', null, m.name || S.base.file || T('未命名', 'Untitled')),
+        m.version ? h('span', { class: 'ver' }, `v${m.version}`) : null, m.date ? h('span', { class: 'muted' }, m.date) : null),
+      h('button', { type: 'button', class: `dcount${n ? ' on' : ''}`, 'data-k': 'base', 'aria-expanded': String(!!open), onClick: () => { S.baseOpen = !open; renderRules(); } },
+        n ? T(`與基準不同 ${n} 處`, `${n} difference${n === 1 ? '' : 's'}`) : T('與基準相同', 'Same as the base'), icon('down'))),
+    open ? h('div', { class: 'rbase-edit' },
+      m.notes ? h('p', { class: 'rbase-notes' }, m.notes) : null,
+      n ? h('ul', { class: 'dlist' }, diffs.map(x => h('li', { 'data-key': `${x.kind}:${x.key}` },
+        h('span', { class: `dk ${x.change}` }, x.change === 'added' ? T('新增', 'New') : x.change === 'removed' ? T('已刪', 'Deleted') : T('已改', 'Changed')),
+        h('span', { class: 'dbody' }, h('b', null, x.label), h('span', null, x.desc)),
+        h('button', { type: 'button', class: 'link', onClick: () => revertToBase(x) }, T('改回基準', 'Use the base')))))
+        : h('p', { class: 'muted small' }, T('你的規則和基準完全相同。', 'Your rules are the same as the base.')),
+      h('div', { class: 'rbase-acts' },
+        n ? h('button', { type: 'button', class: 'btn ghost-l', onClick: revertAllToBase }, icon('reset'), T('全部改回基準', 'All to the base')) : null,
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'btn ghost-l', title: T('載入新版的基準規則檔', 'Load a newer base rules file'), onClick: () => input.click() }, icon('upload'), T('更新基準…', 'Update…')),
+        h('button', { type: 'button', class: 'btn ghost-l danger-t', onClick: removeBase }, icon('trash'), T('移除基準', 'Remove')))) : null,
+    input);
+}
+
 function rulesPanel() {
   const cfg = S.cfg, fields = [...new Set([...FIELDS, ...(S.table?.headers.map(x => x.name) || [])])], st = stats(rowsNow());
   const toggle = key => { S.focus = S.focus === key ? null : key; S.scrollTo = S.focus; renderRules(); };
   const q = S.find.toLowerCase();
   const shown = cfg.rules.map((r, i) => ({ r, i })).filter(({ r }) => !q || r.prefix.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
   const importInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) importRules(f); e.target.value = ''; } });
+  const diffs = S.base ? diffRules(S.base.config, cfg) : [], keys = ruleKeys(cfg.rules), diffOf = (kind, key) => diffs.find(x => x.kind === kind && x.key === key);
   return h('aside', { class: 'rules', 'aria-label': T('轉換規則', 'Conversion rules') },
     typeList(),
     h('div', { class: 'rules-head' }, h('strong', null, T('轉換規則', 'Conversion rules')), h('span', { class: 'muted' }, T('料號開頭 → 類型；較長的開頭優先', 'Prefix → type; longer prefixes win')),
@@ -1078,20 +1249,21 @@ function rulesPanel() {
       h('button', { type: 'button', class: 'btn ghost-l', onClick: () => addRule() }, icon('plus'), T('新增規則', 'Add rule'))),
     h('div', { class: 'rules-list' },
       infoBox(),
+      baseBox(diffs),
       st.unmatched.size ? h('div', { class: 'suggest' },
         h('span', null, icon('sparkles'), T('這份檔案有尚未分類的料號開頭：', 'Prefixes in this file without a rule:')),
         h('div', { class: 'suggest-chips' }, [...st.unmatched.entries()].map(([p, n]) => h('button', { type: 'button', class: 'sg', onClick: () => addRule(p), title: T(`為 ${p} 開頭建立規則`, `Create a rule for ${p}`) },
           h('b', null, p), T(` · ${n} 列`, ` · ${n}`), icon('plus'))))) : null,
       shown.map(({ r, i }) => ruleRow({
         rule: r, kind: 'prefix', id: `i:${i}`, fields, open: S.focus === `p:${r.prefix}` || S.focus === `i:${i}`, onToggle: () => toggle(`i:${i}`),
-        count: st.byPrefix.get(r.prefix) || 0, preview: st.preview.get(r.prefix), others: cfg.rules.filter((_, j) => j !== i),
+        count: st.byPrefix.get(r.prefix) || 0, preview: st.preview.get(r.prefix), others: cfg.rules.filter((_, j) => j !== i), diff: diffOf('rule', keys[i]),
         onChange: nr => { if (S.focus === `p:${r.prefix}`) S.focus = `i:${i}`; setCfg(c => { c.rules[i] = nr; }); },
         onRemove: () => { S.focus = null; setCfg(c => { c.rules.splice(i, 1); }); },
       })),
       shown.length ? null : h('p', { class: 'muted small' }, T('沒有符合的規則。', 'No matching rules.')),
       h('h4', null, T('其他情況', 'Everything else')),
-      ruleRow({ rule: cfg.fallback, kind: 'fallback', id: 'fallback', fields, open: S.focus === 'fallback', onToggle: () => toggle('fallback'), count: st.byPrefix.get('') || 0, preview: st.preview.get(''), others: cfg.rules, onChange: nr => setCfg(c => { c.fallback = nr; }) }),
-      ruleRow({ rule: cfg.noPart, kind: 'nopart', id: 'nopart', fields, open: S.focus === 'nopart', onToggle: () => toggle('nopart'), count: st.noPn, others: cfg.rules, onChange: nr => setCfg(c => { c.noPart = nr; }) }),
+      ruleRow({ rule: cfg.fallback, kind: 'fallback', id: 'fallback', fields, open: S.focus === 'fallback', onToggle: () => toggle('fallback'), count: st.byPrefix.get('') || 0, preview: st.preview.get(''), others: cfg.rules, diff: diffOf('setting', 'fallback'), onChange: nr => setCfg(c => { c.fallback = nr; }) }),
+      ruleRow({ rule: cfg.noPart, kind: 'nopart', id: 'nopart', fields, open: S.focus === 'nopart', onToggle: () => toggle('nopart'), count: st.noPn, others: cfg.rules, diff: diffOf('setting', 'noPart'), onChange: nr => setCfg(c => { c.noPart = nr; }) }),
       h('h4', null, T('格式', 'Format')),
       h('div', { class: 'fmt' },
         h('label', { class: 'row-l' }, h('span', null, T('Maker_Part_Number 顏色', 'Maker_Part_Number colour')),
@@ -1108,7 +1280,8 @@ function rulesPanel() {
       h('button', { type: 'button', class: 'btn ghost-l', onClick: exportRules }, icon('download'), T('匯出規則', 'Export rules')),
       h('button', { type: 'button', class: 'btn ghost-l', onClick: () => importInput.click() }, icon('upload'), T('匯入', 'Import')),
       h('span', { class: 'spacer' }),
-      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => { S.focus = null; S.cfg = clone(DEFAULTS); saveCfg(); S.info.meta = emptyMeta(); saveInfo(); renderRules(); if (S.book) reread(); say(T('規則已恢復預設。', 'Rules reset to the defaults.')); } }, icon('reset'), T('恢復預設', 'Reset')),
+      S.base ? h('button', { type: 'button', class: 'btn ghost-l', title: T('改成和基準規則檔完全相同', 'Make your rules the same as the base'), onClick: revertAllToBase }, icon('reset'), T('恢復基準', 'Reset to base'))
+        : h('button', { type: 'button', class: 'btn ghost-l', onClick: () => { S.focus = null; S.cfg = clone(DEFAULTS); saveCfg(); S.info.meta = emptyMeta(); saveInfo(); renderRules(); if (S.book) reread(); say(T('規則已恢復預設。', 'Rules reset to the defaults.')); } }, icon('reset'), T('恢復預設', 'Reset')),
       importInput));
 }
 
@@ -1430,7 +1603,7 @@ function renderActions() {
 
 // ── screen ──────────────────────────────────────────────────────────────────────────────────────
 const S = {
-  cfg: loadCfg(), info: loadInfo(), rulesOpen: false, infoOpen: false, focus: null, scrollTo: null, find: '',
+  cfg: loadCfg(), info: loadInfo(), base: loadBase(), rulesOpen: false, infoOpen: false, baseOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
   project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false,
 };
@@ -1655,7 +1828,7 @@ saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, buildRsi, zip, unzip };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, buildRsi, zip, unzip };
 </script>
 </body>
 </html>
