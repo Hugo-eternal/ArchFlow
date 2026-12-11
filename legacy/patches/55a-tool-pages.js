@@ -1,0 +1,26 @@
+/**
+ * @patch TL1
+ * @title 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限
+ * @layer shell
+ * @anchor tool .af2-tool-scrim:not([hidden]) [role=dialog]
+ * @embed EDID_TOOL_HTML legacy/tools/edid.html
+ */
+/* TL1 (2026-12-11, user: 同步檢視所有小工具，使其未來更加好修改優化): the shell builds each built-in tool's iframe with
+ * the page from an escaped string in the engine (G4 in the shell: mg = EDID Generator). Fixes had to be search-and-replace
+ * entries applied to that string as the frame was inserted (FRAME_SRC_FIXES), so the page could not be edited or read
+ * as a page. Now the page is an ordinary file in legacy/tools/, embedded with @embed, and put into the frame here as it
+ * is inserted, before it runs; later openings reuse the shell's frame, so the tool keeps its state.
+ * To move another shell tool here: add its page to legacy/tools/, an @embed line above and one entry to TOOL_PAGES
+ * (key = the iframe's title).
+ * The shell gives tool frames allow="clipboard-read; clipboard-write" without an origin, which a srcdoc frame opened from
+ * file:// never matches (as EX1, 39c-frame-clipboard.js), so copy buttons fell back or failed; the policy is read when the
+ * frame navigates, so it is set before the page is put in. */
+const TOOL_PAGES = { 'EDID Generator': () => EDID_TOOL_HTML };
+function toolPage(f) {
+  const page = TOOL_PAGES[f?.title]; if (!page || f.dataset.v2fPage) return;
+  f.dataset.v2fPage = '1';
+  if (!/clipboard-write \*/.test(f.getAttribute('allow') || '')) f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
+  f.srcdoc = page();
+}
+new MutationObserver(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title]')) toolPage(f); }).observe(document.body, { childList: true, subtree: true });
+window.afToolPages = { titles: () => Object.keys(TOOL_PAGES), page: t => TOOL_PAGES[t]?.() ?? null };

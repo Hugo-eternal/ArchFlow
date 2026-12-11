@@ -32,3 +32,19 @@ test('VS15: Pattern Generator group counts are readable (≥ 4.5:1)', async ({ p
   expect(fixes.map(f => f.state)).toEqual(['applied']);
   expect(errors).toEqual([]);
 });
+
+// TL1: the EDID Generator's page is legacy/tools/edid.html; its frame now allows the clipboard (the shell's allow without an
+// origin never matched a srcdoc frame from file://, so "copy" only worked through the old execCommand fallback)
+test.describe('TL1 tool pages', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+  test('TL1: EDID Generator copies with the clipboard API', async ({ page }) => {
+    const { app, errors } = await openIndex(page);
+    await app.getByRole('button', { name: /^EDID Generator/ }).first().click();
+    const tool = app.frameLocator('iframe.af2-tool-frame[title="EDID Generator"]');
+    await expect(tool.locator('body')).toContainText('產生 EDID 基本區塊', { timeout: 15000 });
+    expect(await tool.locator('body').evaluate(() => navigator.clipboard.writeText('probe').then(() => 'ok', e => e.name))).toBe('ok');
+    expect(await tool.locator('body').evaluate(() => navigator.clipboard.readText())).toBe('probe');
+    expect(await page.frame('app').evaluate(() => document.querySelector('iframe.af2-tool-frame[title="EDID Generator"]').dataset.v2fPage)).toBe('1');
+    expect(errors).toEqual([]);
+  });
+});

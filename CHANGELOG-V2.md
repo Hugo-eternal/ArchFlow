@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+### 小工具整理（TL 系列，使用者 2026-12-11）
+- **TL1（EDID Generator 頁面改為原始檔）**：EDID Generator 的頁面原本是引擎裡跳脫過的字串（`mg`），修正只能在工具視窗打開時用搜尋取代套上去（ED1）。現在頁面是 `legacy/tools/edid.html`（含 ED1 的 Intel HEX 匯入修正），由新補丁 `55a-tool-pages.js` 放進工具視窗，以後直接改頁面即可；補丁 `55-edid-hex-import.js` 移除（Pattern Generator 用的掛鉤移到 `82e-tool-contrast.js`）。工具視窗的剪貼簿權限也修好：原本複製只靠舊的後備方法（與 HX13 相同的原因）。行為不變。測試：E2E `tool-windows.spec.js`「TL1」（舊版確認會失敗）、`edid-hex-import.spec.js`、unit `vendor.test.js`。
+
 ## V2.19.0（2026-12-11）
 
 Hex/Bin Editor & Compare 升級（HX 系列）：校驗隨編輯即時更新（SHA-256、CRC-32、Sum8，大檔不卡）、有未匯出的修改時關閉前提醒、「全部還原」可復原、Intel HEX 02／03／04 記錄正確處理並可選每筆 16 或 32 bytes、列條紋與對比修正；比對新增自動對齊（找出插入／刪除的位元組）、全檔差異縮圖、ASCII 欄、複製差異清單；編輯新增 Ctrl+V 貼上、填滿範圍、複製成 C 陣列／Python／Base64、只匯出選取範圍，並修好工具內無法使用剪貼簿的問題。

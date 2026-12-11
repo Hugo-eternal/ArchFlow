@@ -19,8 +19,8 @@ const EOF = ':00000001FF';
 
 test('Intel HEX import: wrong byte count, extended addresses and gaps are caught; valid files still import', async ({ page }) => {
   const { inner, ef, errors } = await openEdid(page);
-  const fixes = await page.frame({ name: 'app' }).evaluate(() => window.afFrameClipboard.fixes().filter(f => f.frame === 'edid-tool').map(f => f.state));
-  expect(fixes).toEqual(['applied', 'applied', 'applied']);
+  // TL1: the fix is in the page's source (legacy/tools/edid.html), no longer patched in as the frame is inserted
+  expect(await page.frame({ name: 'app' }).evaluate(() => window.afToolPages.titles())).toContain('EDID Generator');
   const parse = text => ef.evaluate(t => { try { return { ok: window.__edid.parseIntelHex(t) }; } catch (e) { return { err: e.message }; } }, text);
   const D = [0x00, 0xFF, 0xFF, 0xFF];
   // valid: plain, lowercase, and with a leading 04 record of 0x0000 (common from programmers)
