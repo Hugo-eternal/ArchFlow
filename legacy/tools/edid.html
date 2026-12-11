@@ -63,7 +63,9 @@ header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .lang{display:inline-flex;padding:2px;border-radius:8px;background:#EEF2F6}
 .lang button{border:0;background:transparent;border-radius:6px;height:28px;min-width:36px;cursor:pointer;color:#405366}
 .lang button[aria-pressed=true]{background:#fff;color:#14202C;font-weight:600;box-shadow:0 1px 2px rgba(20,32,44,.12)}
-main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:18px;align-items:start}
+main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}
+/* the results stay in view while the inputs scroll */
+@media (min-width:1101px){section.out{position:sticky;top:74px;max-height:calc(100vh - 92px);overflow:auto;overscroll-behavior:contain;border-radius:12px}}
 @media (max-width:1100px){main{grid-template-columns:1fr}}
 @media (max-width:640px){header.top{flex-wrap:wrap;height:auto;padding:8px 12px;row-gap:6px}header.top .grow{flex-basis:100%;height:0;order:1}header.top .brand{order:0}header.top>*:not(.brand):not(.grow){order:2}header.top .brand .tag{display:none}.menu{right:auto;left:0}}
 .card{background:#fff;border:1px solid #E1E7EE;border-radius:12px;padding:16px 18px;margin-bottom:14px}
@@ -85,6 +87,17 @@ main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-colu
 .segrow label{color:#33414F;font-size:13px}
 .total{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #E1E7EE;font-size:12.5px;color:#5A6B7D}
 .total b{color:#14202C;font-variant-numeric:tabular-nums}
+.ttable{display:grid;grid-template-columns:minmax(0,1fr) 112px 112px;column-gap:10px;row-gap:6px;align-items:center;margin-top:10px}
+.ttable .th{font-size:12px;color:#5F7082;font-weight:600}
+.ttable .num{text-align:right;padding-right:10px}
+.ttable .tl{grid-column:1;color:#33414F;font-size:13px}
+.ttable input{width:100%;height:34px;border:1px solid #D5DEE8;border-radius:8px;padding:0 10px;background:#fff;text-align:right;font-variant-numeric:tabular-nums}
+.ttable input:focus{border-color:#2B5C8A;box-shadow:0 0 0 3px rgba(43,92,138,.14);outline:0}
+.ttable input.bad{border-color:#B3402E;background:#FFF7F7}
+.ttable .tl.sum{font-size:12.5px;color:#5A6B7D}
+.ttable output{text-align:right;padding-right:11px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:#14202C}
+.ttable .first{padding-top:8px;border-top:1px dashed #E1E7EE}
+.ttable output small{font-weight:400;color:#5F7082;margin-left:3px}
 .calc{display:flex;align-items:center;gap:8px;margin:2px 0 6px 160px;font-size:12.5px;color:#5A6B7D}
 .calc button{height:28px;font-size:12.5px;padding:0 10px}
 details.adv summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
@@ -178,21 +191,25 @@ footer a{color:#2B5C8A}
     </div>
 
     <div class="card">
-      <h2 data-t="水平時序|Horizontal Timings"></h2>
-      <div class="row"><label for="h_active" data-t="有效像素 Active|Horizontal Active"></label><input id="h_active" inputmode="numeric" data-p="H.Active|H.Active"><span class="unit">px</span></div>
-      <div class="row"><label for="h_fp" data-t="前廊 Front Porch|Front Porch"></label><input id="h_fp" inputmode="numeric" data-p="H.Front_Porch|H.Front_Porch"><span class="unit">px</span></div>
-      <div class="row"><label for="h_bp" data-t="後廊 Back Porch|Back Porch"></label><input id="h_bp" inputmode="numeric" data-p="H.Back_Porch|H.Back_Porch"><span class="unit">px</span></div>
-      <div class="row"><label for="h_sync" data-t="同步寬度 Sync Width|Sync Width"></label><input id="h_sync" inputmode="numeric" data-p="H.Sync_Width|H.Sync_Width"><span class="unit">px</span></div>
-      <div class="total" id="hTotal"></div>
-    </div>
-
-    <div class="card">
-      <h2 data-t="垂直時序|Vertical Timings"></h2>
-      <div class="row"><label for="v_active" data-t="有效行數 Active|Vertical Active"></label><input id="v_active" inputmode="numeric" data-p="V.Active|V.Active"><span class="unit" data-t="行|lines"></span></div>
-      <div class="row"><label for="v_fp" data-t="前廊 Front Porch|Front Porch"></label><input id="v_fp" inputmode="numeric" data-p="V.Front_Porch|V.Front_Porch"><span class="unit" data-t="行|lines"></span></div>
-      <div class="row"><label for="v_bp" data-t="後廊 Back Porch|Back Porch"></label><input id="v_bp" inputmode="numeric" data-p="V.Back_Porch|V.Back_Porch"><span class="unit" data-t="行|lines"></span></div>
-      <div class="row"><label for="v_sync" data-t="同步寬度 Sync Width|Sync Width"></label><input id="v_sync" inputmode="numeric" data-p="V.Sync_Width|V.Sync_Width"><span class="unit" data-t="行|lines"></span></div>
-      <div class="total" id="vTotal"></div>
+      <h2 id="tmTitle"><span data-t="時序|Timing"></span><small data-t="依訊號順序：有效 → 前廊 → 同步 → 後廊|In signal order: active → front porch → sync → back porch"></small></h2>
+      <div class="ttable" role="group" aria-labelledby="tmTitle">
+        <span class="th" style="grid-row:1;grid-column:1"></span><span class="th num" style="grid-row:1;grid-column:2" data-t="水平 H（px）|H (px)"></span><span class="th num" style="grid-row:1;grid-column:3" data-t="垂直 V（行）|V (lines)"></span>
+        <span class="tl" id="tl_active" style="grid-row:2" data-t="有效 Active|Active"></span>
+        <span class="tl" id="tl_fp" style="grid-row:3" data-t="前廊 Front porch|Front porch"></span>
+        <span class="tl" id="tl_sync" style="grid-row:4" data-t="同步寬度 Sync width|Sync width"></span>
+        <span class="tl" id="tl_bp" style="grid-row:5" data-t="後廊 Back porch|Back porch"></span>
+        <input id="h_active" inputmode="numeric" style="grid-row:2;grid-column:2" data-a="水平 有效|Horizontal active">
+        <input id="h_fp" inputmode="numeric" style="grid-row:3;grid-column:2" data-a="水平 前廊|Horizontal front porch">
+        <input id="h_sync" inputmode="numeric" style="grid-row:4;grid-column:2" data-a="水平 同步寬度|Horizontal sync width">
+        <input id="h_bp" inputmode="numeric" style="grid-row:5;grid-column:2" data-a="水平 後廊|Horizontal back porch">
+        <input id="v_active" inputmode="numeric" style="grid-row:2;grid-column:3" data-a="垂直 有效|Vertical active">
+        <input id="v_fp" inputmode="numeric" style="grid-row:3;grid-column:3" data-a="垂直 前廊|Vertical front porch">
+        <input id="v_sync" inputmode="numeric" style="grid-row:4;grid-column:3" data-a="垂直 同步寬度|Vertical sync width">
+        <input id="v_bp" inputmode="numeric" style="grid-row:5;grid-column:3" data-a="垂直 後廊|Vertical back porch">
+        <span class="tl sum first" style="grid-row:6" data-t="總長 Total|Total"></span><output class="tv first" id="h_total" style="grid-row:6;grid-column:2"></output><output class="tv first" id="v_total" style="grid-row:6;grid-column:3"></output>
+        <span class="tl sum" style="grid-row:7" data-t="遮沒 Blanking|Blanking"></span><output class="tv" id="h_blank" style="grid-row:7;grid-column:2"></output><output class="tv" id="v_blank" style="grid-row:7;grid-column:3"></output>
+        <span class="tl sum" style="grid-row:8" data-t="頻率|Frequency"></span><output class="tv" id="h_freq" style="grid-row:8;grid-column:2"></output><output class="tv" id="v_freq" style="grid-row:8;grid-column:3"></output>
+      </div>
     </div>
 
     <div class="card">
@@ -218,11 +235,11 @@ footer a{color:#2B5C8A}
     </div>
   </section>
 
-  <section aria-label="Output">
+  <section class="out" aria-label="Output">
     <div class="card">
       <h2 data-t="時序示意|Timing at a glance"></h2>
       <div class="timing"><div class="tbar"><span>H</span><div class="bar" id="hBar"></div></div><div class="tbar"><span>V</span><div class="bar" id="vBar"></div></div></div>
-      <div class="legend" style="margin-top:10px"><span><i class="s-sync"></i><span data-t="同步|Sync"></span></span><span><i class="s-bp"></i><span data-t="後廊|Back porch"></span></span><span><i class="s-act"></i><span data-t="有效區|Active"></span></span><span><i class="s-fp"></i><span data-t="前廊|Front porch"></span></span></div>
+      <div class="legend" style="margin-top:10px"><span><i class="s-act"></i><span data-t="有效區|Active"></span></span><span><i class="s-fp"></i><span data-t="前廊|Front porch"></span></span><span><i class="s-sync"></i><span data-t="同步|Sync"></span></span><span><i class="s-bp"></i><span data-t="後廊|Back porch"></span></span></div>
     </div>
 
     <div class="gen">
@@ -283,6 +300,7 @@ function applyLang() {
   document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
   for (const el of document.querySelectorAll('[data-t]')) { const [zh, en] = el.dataset.t.split('|'); el.textContent = T(zh, en); }
   for (const el of document.querySelectorAll('[data-p]')) { const [zh, en] = el.dataset.p.split('|'); el.placeholder = T(zh, en); }
+  for (const el of document.querySelectorAll('[data-a]')) { const [zh, en] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(zh, en)); }
   for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
   updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
 }
@@ -428,12 +446,15 @@ function updateLive() {
   const d = inputData();
   const ht = d.horizontal_active + d.horizontal_front_porch + d.horizontal_back_porch + d.horizontal_sync_width;
   const vt = d.vertical_active + d.vertical_front_porch + d.vertical_back_porch + d.vertical_sync_width;
-  $('hTotal').innerHTML = `<span>${T('總寬', 'Total')} <b>${ht}</b> px</span><span>${T('遮沒', 'Blanking')} <b>${ht - d.horizontal_active}</b> px</span>${d.pixel_clock > 0 && ht ? `<span>${T('水平頻率', 'H freq')} <b>${(d.pixel_clock * 1000 / ht).toFixed(2)}</b> kHz</span>` : ''}`;
-  $('vTotal').innerHTML = `<span>${T('總行數', 'Total')} <b>${vt}</b> ${T('行', 'lines')}</span><span>${T('遮沒', 'Blanking')} <b>${vt - d.vertical_active}</b> ${T('行', 'lines')}</span>${d.pixel_clock > 0 && ht && vt ? `<span>${T('實際更新率', 'Actual refresh')} <b>${(d.pixel_clock * 1e6 / ht / vt).toFixed(2)}</b> Hz</span>` : ''}`;
+  const put = (id, v, unit) => { $(id).innerHTML = v === '' ? '<small>—</small>' : `${v}<small>${unit}</small>`; };
+  put('h_total', ht || '', 'px'); put('v_total', vt || '', T('行', 'lines'));
+  put('h_blank', ht ? ht - d.horizontal_active : '', 'px'); put('v_blank', vt ? vt - d.vertical_active : '', T('行', 'lines'));
+  put('h_freq', d.pixel_clock > 0 && ht ? (d.pixel_clock * 1000 / ht).toFixed(2) : '', 'kHz');
+  put('v_freq', d.pixel_clock > 0 && ht && vt ? (d.pixel_clock * 1e6 / ht / vt).toFixed(2) : '', 'Hz');
   const pc = ht && vt && d.frame_rate > 0 ? (ht * vt * d.frame_rate / 1e6).toFixed(2) : null;
   $('calcText').textContent = pc ? T(`依時序計算為 ${pc} MHz`, `From the timing: ${pc} MHz`) + (Number($('pixel_clock').value) && $('pixel_clock').value.trim() !== pc ? T('（與目前值不同）', ' (differs from the value above)') : '') : T('填入時序與更新率即可計算。', 'Fill in the timing and frame rate to calculate.');
-  bar('hBar', [[d.horizontal_sync_width, 's-sync', 'Sync'], [d.horizontal_back_porch, 's-bp', 'BP'], [d.horizontal_active, 's-act', 'Active'], [d.horizontal_front_porch, 's-fp', 'FP']]);
-  bar('vBar', [[d.vertical_sync_width, 's-sync', 'Sync'], [d.vertical_back_porch, 's-bp', 'BP'], [d.vertical_active, 's-act', 'Active'], [d.vertical_front_porch, 's-fp', 'FP']]);
+  bar('hBar', [[d.horizontal_active, 's-act', 'Active'], [d.horizontal_front_porch, 's-fp', 'FP'], [d.horizontal_sync_width, 's-sync', 'Sync'], [d.horizontal_back_porch, 's-bp', 'BP']]);
+  bar('vBar', [[d.vertical_active, 's-act', 'Active'], [d.vertical_front_porch, 's-fp', 'FP'], [d.vertical_sync_width, 's-sync', 'Sync'], [d.vertical_back_porch, 's-bp', 'BP']]);
 }
 function bar(id, parts) {
   const el = $(id), total = parts.reduce((s, p) => s + Math.max(0, p[0]), 0);

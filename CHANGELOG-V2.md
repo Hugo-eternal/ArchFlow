@@ -7,6 +7,7 @@
 
 ### EDID Generator 佈局改版（EG 系列，使用者 2026-12-11）
 - **EG0（鎖定現有輸出）**：只加測試，行為不變。四組 .ini（範例、VESA／2 埠／交換、4K 交錯、Pixel Clock 空白）產生的 EDID 位元組、.ini 匯出、Python 程式碼與解析結果存成標準答案，改版後必須相同。測試：E2E `edid-page.spec.js`。
+- **EG1（時序對照表與固定結果欄）**：原本「水平時序」「垂直時序」兩張卡片上下排列、順序是 Active／Front porch／Back porch／Sync，時序圖卻是 Sync／BP／Active／FP；現在合成一張 H／V 對照表，依訊號順序 Active → 前廊 → 同步 → 後廊（時序圖同序），表尾列出總長、遮沒與頻率；寬視窗時右側結果欄固定在畫面上，左側輸入捲動時仍看得到位元組。輸出不變。測試：E2E `edid-layout.spec.js`（EG1）、`edid-page.spec.js`。
 
 ## V2.20.0（2026-12-11）
 
