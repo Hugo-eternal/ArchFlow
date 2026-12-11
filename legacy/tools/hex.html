@@ -77,10 +77,12 @@ section.work{display:flex;flex-direction:column;min-width:0;min-height:0}
 .view{flex:1;min-height:0;overflow:auto;position:relative;background:#fff;font:13px/22px ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace;outline:none}
 .spacer{position:relative}
 .row{position:absolute;left:0;right:0;height:22px;display:flex;white-space:pre;padding-left:16px}
-.row:nth-child(even){background:#FAFBFC}
-.off{width:96px;color:#8193A6;flex:none;user-select:none}
+/* HX6: stripes follow the row number. Only the rows in view are drawn, so nth-child flipped every row while scrolling */
+.row.z{background:#FAFBFC}
+/* HX6: offsets and column numbers in muted-ink (#8193A6 was 3.2:1) */
+.off{width:96px;color:#5F6C77;flex:none;user-select:none}
 .hx{display:flex;flex:none}
-.head .hx i{color:#8193A6;cursor:default}
+.head .hx i{color:#5F6C77;cursor:default}
 .hx i{font-style:normal;width:25px;text-align:center;cursor:text;border-radius:3px}
 .hx i:nth-child(8){margin-right:8px}
 .asc{display:flex;margin-left:18px;padding-left:12px;border-left:1px solid #EEF2F6;flex:none}
@@ -476,7 +478,7 @@ function drawRows() {
       hxs += `<i data-a="${i}" class="${cl}">${k ? h2(v) : '··'}</i>`;
       as += `<i data-a="${i}" class="${cl}">${k ? (v >= 32 && v < 127 ? esc(String.fromCharCode(v)) : '.') : ' '}</i>`;
     }
-    h += `<div class="row" style="top:${r * ROW}px"><span class="off">${ra.toString(16).toUpperCase().padStart(w, '0')}</span><span class="hx">${hxs}</span><span class="asc">${as}</span></div>`;
+    h += `<div class="row${r % 2 ? ' z' : ''}" style="top:${r * ROW}px"><span class="off">${ra.toString(16).toUpperCase().padStart(w, '0')}</span><span class="hx">${hxs}</span><span class="asc">${as}</span></div>`;
   }
   $('sp').innerHTML = h;
 }
@@ -681,7 +683,7 @@ function drawCmp() {
     const r = list ? list[p] : p, ra = D.first + r * 16; let ha = '', hb = '', dc = false;
     for (let c = 0; c < 16; c++) { const ca = cell(A, ra + c, B), cb = cell(B, ra + c, A); if (/class="(d|o)"/.test(ca + cb)) dc = true; ha += ca; hb += cb; }
     const focus = fr && ra < fr[1] && ra + 16 > fr[0], jump = list && p > 0 && list[p - 1] !== r - 1;   // rows skipped above
-    h += `<div class="row${dc ? ' dc' : ''}${focus ? ' focus' : ''}${jump ? ' jump' : ''}" style="top:${p * ROW}px"><span class="off">${ra.toString(16).toUpperCase().padStart(8, '0')}</span><span class="hx">${ha}</span><span class="hx b">${hb}</span></div>`;
+    h += `<div class="row${p % 2 ? ' z' : ''}${dc ? ' dc' : ''}${focus ? ' focus' : ''}${jump ? ' jump' : ''}" style="top:${p * ROW}px"><span class="off">${ra.toString(16).toUpperCase().padStart(8, '0')}</span><span class="hx">${ha}</span><span class="hx b">${hb}</span></div>`;
   }
   $('csp').innerHTML = h;
 }

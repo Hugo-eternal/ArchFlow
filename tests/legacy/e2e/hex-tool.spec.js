@@ -272,3 +272,17 @@ test('HX5 Intel HEX export: 16 or 32 bytes per record, remembered', async ({ pag
   await expect(again.hex.locator('#ihexW [data-w="32"]')).toHaveAttribute('aria-checked', 'true');
   expect(errors).toEqual([]);
 });
+
+// HX6: only the rows in view are drawn, so the nth-child stripes flipped every time the first drawn row changed while
+// scrolling; stripes now follow the row number. Offsets and column numbers were #8193A6 (3.2:1), now muted-ink.
+test('HX6 row stripes stay put while scrolling; offsets in muted-ink', async ({ page }) => {
+  const { hex, errors } = await openHex(page, Buffer.alloc(4096, 0x41), 'stripes.bin');
+  const bg = off => hex.locator('#sp .row', { has: hex.locator('.off', { hasText: new RegExp('^' + off + '$') }) }).evaluate(r => getComputedStyle(r).backgroundColor);
+  const before = [await bg('0100'), await bg('0110')];
+  expect(before[0]).not.toBe(before[1]);   // neighbouring rows differ
+  await hex.locator('#view').evaluate(v => { v.scrollTop = 5 * 22; v.dispatchEvent(new Event('scroll')); });
+  await expect.poll(() => hex.locator('#sp .row').first().locator('.off').textContent()).not.toBe('0000');
+  expect([await bg('0100'), await bg('0110')]).toEqual(before);
+  for (const sel of ['#sp .row .off', '.head .hx i']) expect(await hex.locator(sel).first().evaluate(e => getComputedStyle(e).color)).toBe('rgb(95, 108, 119)');
+  expect(errors).toEqual([]);
+});
