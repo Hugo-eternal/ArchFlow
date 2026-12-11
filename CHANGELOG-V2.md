@@ -11,6 +11,7 @@
 - **TL3（三個內建工具頁由同一個補丁載入）**：Hex/Bin 的頁面也改由 `55a-tool-pages.js` 載入，`55b-hex-tool.js` 只留未匯出修改的提醒（HX3）。行為不變。測試：unit `vendor.test.js`、E2E `hex-tool.spec.js`。
 - **TL4（刪除引擎裡重複的工具頁）**：引擎裡 EDID、Hex/Bin、Pattern 三個工具頁的舊字串（`mg`、`vg`、`xg`，約 4,400 行，兩份語系都刪）已用不到，刪除；殼層 `G4` 改向 `window.afToolPages` 要頁面。引擎從 18,349 行減為 13,931 行（原第 10,375 行以後的行號都減 4,418）。`vendor/tools/` 保留 V2.10.1 原版作參考。行為不變。測試：unit `vendor.test.js`（新增：引擎不再含這三個字串）。
 - **TL5（Gamma Tuner 與 Tool Box 共用工具視窗）**：兩個由補丁加的工具視窗原本各寫一份，行為有落差。現在共用 `79b-tool-window.js` 的 `toolWindow()`（遮罩、點背景與 Esc 關閉、焦點回到打開前的位置、底下畫面 inert、iframe 剪貼簿權限）。Gamma Tuner 因此修好兩件事：複製按鈕可以使用剪貼簿（原本權限沒寫來源，與 HX13 同因），開著時底下畫面也 inert（Tool Box 原本就有，CR13）。測試：E2E `tool-windows.spec.js`「TL5」（舊版確認會失敗）、gamma／toolbox 既有測試。
+- **TL6（工具頁約定文件）**：新增 `legacy/tools/README.md`，內容包括：每個工具頁由哪個補丁載入、用哪種視窗、host 物件與測試掛鉤、主要測試；頁面約定（host 介面、語言、Esc、剪貼簿、不連網）；修改方式與新增工具的步驟。不影響 App。
 
 ## V2.19.0（2026-12-11）
 
