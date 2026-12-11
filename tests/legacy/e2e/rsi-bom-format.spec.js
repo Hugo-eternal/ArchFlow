@@ -238,3 +238,28 @@ test('RV4: a sheet of one\'s own named Info is kept; an Info sheet an earlier co
   expect(readXlsx((await download(page, rsi)).buf).sheets).toEqual(['Sheet1', 'RSI_BOM', '轉換資訊']);
   expect(errors).toEqual([]);
 });
+
+test('RV8: the type popover only creates a rule whose prefix starts the part number, and names the prefix it used', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const row = rsi.locator('.tbl tbody tr').filter({ has: rsi.locator('td.c-src', { hasText: /^20$/ }) });
+  const pn = (await row.locator('td').nth(5).textContent()).trim(), rules = () => page.evaluate(() => window.__rsi.state.cfg.rules.length);
+  const before = await rules();
+  await row.locator('.type-btn').click();
+  const pop = rsi.locator('.typepop'), prefix = pop.locator('.tp-row', { hasText: '料號開頭' }).locator('input');
+  await prefix.fill('ZZ');
+  await pop.getByLabel('Component_Type').fill('Heatsink');
+  await pop.locator('.tp-acts .btn.primary').click();
+  await expect(pop.locator('.tp-err')).toHaveText(`料號 ${pn} 不是以「ZZ」開頭，這條規則不會用在這一列。`);
+  await expect(prefix).toBeFocused();
+  await expect(prefix).toHaveAttribute('aria-invalid', 'true');
+  expect(await rules()).toBe(before);
+  // empty: the first two characters, named in the message
+  await prefix.fill('');
+  await expect(pop.locator('.tp-err')).toBeHidden();
+  await pop.locator('.tp-acts .btn.primary').click();
+  await expect(pop).toHaveCount(0);
+  await expect(rsi.locator('.toast')).toContainText(`已為 ${pn.slice(0, 2)} 開頭建立「Heatsink」規則。`);
+  expect(await rules()).toBe(before + 1);
+  expect(errors).toEqual([]);
+});

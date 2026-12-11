@@ -233,6 +233,8 @@ svg{flex:0 0 auto}
 .ib.close svg{width:18px;height:18px}
 /* rebuilt page (RB1): the box that is redrawn after each change takes no part in the layout */
 .results{display:contents}
+/* RV8: why the type popover did not create a rule */
+.tp-err{margin:-4px 0 0;font-size:12px;color:var(--danger);line-height:1.4}
 /* RBA1: the rules file's name, version, date and notes */
 .rinfo{border:1px solid var(--line);border-radius:9px;background:#FAFBFC}
 .rinfo.open{background:#fff}
@@ -1500,15 +1502,21 @@ function openPop(x, btn) {
   closePop();
   const cfg = S.cfg, rect = btn.getBoundingClientRect(), r = x.pn ? matchRule(cfg, x.pn) : null;
   const kind = x.pn ? (r ? 'prefix' : 'fallback') : 'nopart';
-  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 12 });
+  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 12, onInput: () => { prefixErr.hidden = true; prefixIn.removeAttribute('aria-invalid'); } });
   const typeIn = h('input', { list: 'rsi-types-pop', value: kind === 'nopart' ? cfg.noPart.type : kind === 'fallback' ? '' : r.type, placeholder: T('例如 Capacitor', 'e.g. Capacitor'), onInput: () => { ok.disabled = !typeIn.value.trim(); } });
   const allIn = h('input', { type: 'checkbox' });
+  // RV8: the prefix a new rule gets (empty: the first two characters); it has to start this part number
+  const prefixErr = h('p', { class: 'tp-err', role: 'alert', hidden: true });
   const apply = () => {
-    const type = typeIn.value.trim(), prefix = prefixIn.value;
+    const type = typeIn.value.trim(), prefix = prefixIn.value.trim() || x.pn.slice(0, 2);
     if (!type) return;
+    if (kind === 'fallback' && !x.pn.trim().toUpperCase().startsWith(prefix.toUpperCase())) {
+      prefixErr.textContent = T(`料號 ${x.pn} 不是以「${prefix}」開頭，這條規則不會用在這一列。`, `${x.pn} does not start with “${prefix}”, so the rule would not apply to this row.`);
+      prefixErr.hidden = false; prefixIn.setAttribute('aria-invalid', 'true'); prefixIn.focus(); return;
+    }
     setCfg(c => {
       if (kind === 'nopart') c.noPart.type = type;
-      else if (kind === 'fallback') c.rules.unshift({ prefix: prefix.trim() || x.pn.slice(0, 2), type, spec_fields: [...c.fallback.spec_fields], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+      else if (kind === 'fallback') c.rules.unshift({ prefix, type, spec_fields: [...c.fallback.spec_fields], separator: '/', skip_empty: true, vendor_field: 'Maker' });
       else { const rr = c.rules.find(q => q.prefix === r.prefix); rr.type = type; if (allIn.checked) delete rr.use_field_as_type; }
     });
     say(kind === 'fallback' ? T(`已為 ${prefix} 開頭建立「${type}」規則。`, `Created a “${type}” rule for ${prefix}.`) : T(`已改為「${type}」。`, `Changed to “${type}”.`));
@@ -1525,6 +1533,7 @@ function openPop(x, btn) {
   typeList('rsi-types-pop'),
   h('p', { class: 'tp-head' }, kind === 'prefix' ? T(`料號 ${r.prefix} 開頭的這一類`, `Every part starting with ${r.prefix}`) : kind === 'fallback' ? T('這個料號還沒有規則', 'No rule matches this part number') : T('沒有料號的列', 'Rows without a part number')),
   kind === 'fallback' ? h('label', { class: 'tp-row' }, h('span', null, T('料號開頭', 'Prefix')), prefixIn) : null,
+  kind === 'fallback' ? prefixErr : null,
   h('label', { class: 'tp-row' }, h('span', null, 'Component_Type'), typeIn),
   x.pn ? h('div', { class: 'tp-sample' }, h('button', { type: 'button', class: 'link', onClick: () => { closePop(); toggleSample(x); } }, isSample(x.pn) ? T('從規則測試移除這一列', 'Remove this row from the rule tests') : T('加為規則範例', 'Add as a rule test')),
     h('span', { class: 'muted' }, T('改規則時檢查這一列的結果', 'checked when the rules change'))) : null,
