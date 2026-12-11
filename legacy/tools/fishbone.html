@@ -108,7 +108,7 @@ kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-botto
     <label id="presetLabel"><span></span><select id="preset"><option value="ad"></option><option value="m6"></option></select></label>
   </div>
   <div class="work">
-    <div class="canvas" id="canvas" tabindex="0"></div>
+    <div class="canvas" id="canvas" tabindex="0" role="group"></div>
     <aside id="side"></aside>
   </div>
 </main>
@@ -295,6 +295,7 @@ function say(t) { const el = $('#status'); if (!el) return; el.textContent = t; 
 /* ---------- panels ---------- */
 function renderBar() {
   $('#bar').setAttribute('aria-label', T('魚骨圖工具列', 'Fishbone toolbar'));
+  $('#canvas').setAttribute('aria-label', T('魚骨圖畫布', 'Fishbone canvas'));   // VS30: focusable, so it needs a name
   $('#add').textContent = T('＋ 新增原因', '+ Add cause');
   $('#add').title = T('新增原因（Enter）：加在選取的分類，或選取原因的同一分類', 'Add a cause (Enter): to the selected category, or next to the selected cause');
   $('#undo').setAttribute('aria-label', T('復原', 'Undo')); $('#undo').title = T('復原（Ctrl+Z）', 'Undo (Ctrl+Z)'); $('#undo').disabled = !S.past.length;

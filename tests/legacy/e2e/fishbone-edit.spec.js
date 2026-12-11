@@ -108,7 +108,7 @@ test('autosave while typing in the editor keeps the focus and every keystroke (p
   expect(errors).toEqual([]);
 });
 
-test('VS16: the canvas shows a focus ring when reached with the keyboard', async ({ page }) => {
+test('VS16, VS30: the canvas shows a focus ring when reached with the keyboard, and has a name', async ({ page }) => {
   const { errors, fish } = await fishProject(page);
   // Done on a cause's panel gives the canvas focus back (programmatic focus after a click is not :focus-visible);
   // reach it with Tab from the toolbar instead
@@ -120,5 +120,7 @@ test('VS16: the canvas shows a focus ring when reached with the keyboard', async
   expect(o.fv).toBe(true);
   expect(o.style).toBe('solid');
   expect(o.width).toBeGreaterThanOrEqual(2);
+  // VS30: a focusable element needs a name for screen readers
+  await expect(fish.getByRole('group', { name: '魚骨圖畫布' })).toBeFocused();
   expect(errors).toEqual([]);
 });
