@@ -36,6 +36,8 @@ function relatedTests() {
       const id = /@patch\s+(\S+)/.exec(fs.existsSync(root + f) ? fs.readFileSync(root + f, 'utf8') : '')?.[1];
       if (id && id.length >= 3) keys.add(id);
     } else if (f.startsWith('legacy/tools/')) keys.add(base);
+    else if (f.startsWith('tests/legacy/fixtures/')) keys.add('fixtures/' + f.split('/')[3]); // RB0: test files and golden outputs
+    else if (/^tests\/legacy\/e2e\/[^/]+\.js$/.test(f)) keys.add('./' + f.split('/').pop()); // a module the specs import
     else if (f === 'legacy/app.zh-Hant.html') { engineChanged = true; for (const k of engineKeys(git, f)) engine.add(k); }  // en mirrors zh-Hant line for line
     else if (f === 'legacy/app.en.html') { engineChanged = true; for (const k of engineKeys(git, f, true)) engine.add(k); } // only its English messages differ
   }
