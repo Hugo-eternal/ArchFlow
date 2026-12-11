@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+### 修正
+- **LS1（切換語言時閃出舊版畫面）**：切換語言時，App 會換成另一種語言的頁面；頁面由上往下解析，所以大約 1 秒內會先看到舊版（V1）起始畫面「Clearer architecture. More intuitive design.」與半成品的編輯畫面，殼層蓋上後才變成新介面。第一次開啟時 `index.html` 會先把 App 隱藏、載入完成才淡入，切換語言卻沒有。現在切換語言時也先隱藏，載入完成後淡入（最晚 4 秒）；隱藏是立即的，不會淡出時露出新頁面。開啟後 4 秒內就切換語言時，第一次載入的保底計時器也不會在切換途中把畫面提早顯示。測試：E2E `language-switch-cover.spec.js`（用真正的 `index.html`；舊版確認會失敗）。
+
 ### 小工具整理（TL 系列，使用者 2026-12-11）
 - **TL1（EDID Generator 頁面改為原始檔）**：EDID Generator 的頁面原本是引擎裡跳脫過的字串（`mg`），修正只能在工具視窗打開時用搜尋取代套上去（ED1）。現在頁面是 `legacy/tools/edid.html`（含 ED1 的 Intel HEX 匯入修正），由新補丁 `55a-tool-pages.js` 放進工具視窗，以後直接改頁面即可；補丁 `55-edid-hex-import.js` 移除（Pattern Generator 用的掛鉤移到 `82e-tool-contrast.js`）。工具視窗的剪貼簿權限也修好：原本複製只靠舊的後備方法（與 HX13 相同的原因）。行為不變。測試：E2E `tool-windows.spec.js`「TL1」（舊版確認會失敗）、`edid-hex-import.spec.js`、unit `vendor.test.js`。
 - **TL2（Pattern Generator 頁面改為原始檔）**：頁面原本是引擎字串 `xg`，VS15 的分組數量顏色在工具視窗打開時套上去。現在頁面是 `legacy/tools/pattern.html`（含 VS15；程式部分仍是原廠壓縮過的 bundle，HTML 與 CSS 可直接改），由 `55a-tool-pages.js` 載入；補丁 `82e-tool-contrast.js` 移除。行為不變。測試：E2E `tool-windows.spec.js`「VS15」、unit `vendor.test.js`。

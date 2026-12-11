@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；`release`＝PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。`v2-fix` 之後有 TL 系列（小工具整理），未發版。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：TL 系列結束後 **完整驗證** `npm run v2:check`（2026-12-11，TL6：unit＋golden 全部通過 156 s、E2E 261/261 250 s），已推送 `v2-fix`。TL 系列尚未發版。
+- **最後通過的驗證**：LS1 **快速檢查** `--changed`（新 E2E `language-switch-cover.spec.js`；另跑 export-and-language、shell-ids、gamma-tool、fishbone-polish、patch-anchors 16 項）。上一次完整驗證：TL 系列結束後（unit＋golden 全部、E2E 261/261）。TL 系列與 LS1 尚未發版。
 
-**下一步**：小工具整理（清單「小工具整理（TL 系列）」，使用者 2026-12-11：「同步檢視所有小工具，使其未來更加好修改優化，vg 可以刪除」）：依編號做，每項只跑快速檢查，整批做完跑一次完整驗證。TL1（EDID 頁面 → `legacy/tools/edid.html`，載入補丁 `55a-tool-pages.js`）、TL2（Pattern → `legacy/tools/pattern.html`）、TL3（Hex 也由 55a 載入）、TL4（刪除引擎死字串 mg／vg／xg，引擎 18,349 → 13,931 行；原第 10375 行以後的行號減 4,418）、TL5（共用工具視窗 `79b-tool-window.js`）完成；TL6（`legacy/tools/README.md` 工具頁約定；CLAUDE.md 加上指引）完成，TL 系列結束。沒有指定的下一項：等使用者指示。`docs/code-map.html` 的行號是 V2.14.0 的快照，本來就不準，未更新。Hex/Bin 系列已結束（HX7、HX9、HX10、HX12b、HX14–HX17 不做）。
+**下一步**：小工具整理（清單「小工具整理（TL 系列）」，使用者 2026-12-11：「同步檢視所有小工具，使其未來更加好修改優化，vg 可以刪除」）：依編號做，每項只跑快速檢查，整批做完跑一次完整驗證。TL1（EDID 頁面 → `legacy/tools/edid.html`，載入補丁 `55a-tool-pages.js`）、TL2（Pattern → `legacy/tools/pattern.html`）、TL3（Hex 也由 55a 載入）、TL4（刪除引擎死字串 mg／vg／xg，引擎 18,349 → 13,931 行；原第 10375 行以後的行號減 4,418）、TL5（共用工具視窗 `79b-tool-window.js`）完成；TL6（`legacy/tools/README.md` 工具頁約定；CLAUDE.md 加上指引）完成，TL 系列結束。LS1（切換語言時閃出舊版畫面）完成。沒有指定的下一項：等使用者指示。`docs/code-map.html` 的行號是 V2.14.0 的快照，本來就不準，未更新。Hex/Bin 系列已結束（HX7、HX9、HX10、HX12b、HX14–HX17 不做）。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -374,6 +374,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] TL4 刪除引擎裡的死字串 `mg`、`vg`、`xg`（約 4,400 行，兩份語系同步；殼層 `G4` 改向補丁要頁面）；`vendor/tools` 保留作 V2.10.1 原版參考
 - [x] TL5 Gamma Tuner 與 Tool Box 共用一個工具視窗小工具（`79b-tool-window.js` 的 `toolWindow()`：遮罩、Esc、點背景關閉、焦點回原處、底下畫面 inert、iframe 剪貼簿權限）。查證：Tab 早已由 VS28 留在視窗內；實際差異是 Gamma 的剪貼簿權限沒有來源（複製失敗）、底下畫面沒有 inert
 - [x] TL6 `legacy/tools/README.md`：工具頁約定（host 介面 lang／close／toast、語言切換、Esc、剪貼簿、怎麼新增工具與測試）
+
+### 使用者回報（2026-12-11）
+- [x] LS1 切換語言時會先跳出舊版（V1）起始畫面與半成品的編輯畫面，約 1 秒後才變成新介面（V2.18.3 起就有，非 TL 造成）：`index.html` 切換語言時沒有像第一次載入那樣先隱藏 App 的 iframe
 
 ### 審核待修（impeccable audit 2026-11-30；AU10 以外已完成）
 - [x] AU1 P1 兩處說明文字對比不足：`.empty-canvas` 副標題 `#a2b0c1`（2.2:1，空白設計第一眼）、匯出視窗 `.export-note` `#8293a9` 11 px（2.7:1）→ 改 `#607386`
