@@ -129,3 +129,26 @@ for (const [name, run] of Object.entries(RULE_SCENARIOS)) {
     expect(errors).toEqual([]);
   });
 }
+
+// RB3 (behavior change): inside the App the original's Copy table always said the browser blocked copying (the tool's
+// frame was not allowed the clipboard); the rebuilt page gets the clipboard (55a-tool-pages.js) and copies the rows.
+// Esc closes the rules panel first, then the tool (as the original).
+test('Copy table works inside the App, and Esc closes the rules before the tool', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { app, rsi, errors } = await openRsi(page);
+  await load(rsi, 'basic.xlsx');
+  await rsi.getByRole('button', { name: '複製表格' }).click();
+  await expect(app.getByText(/已複製 \d+ 列/)).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text.split('\n')[0]).toBe('Function\tComponent_Type\tSpecifications\tvendor\tpart_number\t# of parts');
+  expect(text).toContain('28.10404.0K1');
+  await rsi.getByRole('button', { name: '轉換規則' }).click();
+  await expect(rsi.locator('.rules')).toBeVisible();
+  await rsi.locator('.rules').getByRole('button').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(rsi.locator('.rules')).toHaveCount(0);
+  await expect(app.locator(`iframe.af2-tool-frame[title="${TITLE}"]`)).toBeVisible();
+  await rsi.locator('body').press('Escape');
+  await expect(app.locator('.af2-tool-scrim:not([hidden])')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

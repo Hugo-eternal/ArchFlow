@@ -6,6 +6,7 @@
  * @embed EDID_TOOL_HTML legacy/tools/edid.html
  * @embed HEX_TOOL_HTML legacy/tools/hex.html
  * @embed PATTERN_TOOL_HTML legacy/tools/pattern.html
+ * @embed RSI_TOOL_HTML legacy/tools/rsi-bom.html
  */
 /* TL1 (2026-12-11, user: 同步檢視所有小工具，使其未來更加好修改優化): the shell builds each built-in tool's iframe with
  * the page from an escaped string in the engine (G4 in the shell: mg = EDID Generator, vg = Hex/Bin Editor & Compare, xg = Pattern Generator). Fixes had to be search-and-replace
@@ -16,12 +17,15 @@
  * VS15's group-count colour, which 82e-tool-contrast.js used to patch in; that patch and its frame hook are gone.
  * TL3: the Hex/Bin tool's page (HX0, legacy/tools/hex.html) is loaded here too; 55b-hex-tool.js keeps only its
  * unsaved-edits checks (HX3).
+ * RB3: the RSI BOM Converter is the rebuilt page legacy/tools/rsi-bom.html (no React; the original bundle `fg`/`gg` and
+ * its page builder are gone from the engine). Like the original page it uses the App's fonts (#af2-fonts).
  * To move another shell tool here: add its page to legacy/tools/, an @embed line above and one entry to TOOL_PAGES
  * (key = the iframe's title).
  * The shell gives tool frames allow="clipboard-read; clipboard-write" without an origin, which a srcdoc frame opened from
  * file:// never matches (as EX1, 39c-frame-clipboard.js), so copy buttons fell back or failed; the policy is read when the
  * frame navigates, so it is set before the page is put in. */
-const TOOL_PAGES = { 'EDID Generator': () => EDID_TOOL_HTML, 'Hex/Bin Editor & Compare': () => HEX_TOOL_HTML, 'Pattern Generator': () => PATTERN_TOOL_HTML };
+const withFonts = html => html.replace('<head>', () => `<head><style>${document.getElementById('af2-fonts')?.textContent || ''}</style>`);
+const TOOL_PAGES = { 'EDID Generator': () => EDID_TOOL_HTML, 'Hex/Bin Editor & Compare': () => HEX_TOOL_HTML, 'Pattern Generator': () => PATTERN_TOOL_HTML, 'RSI BOM Converter': () => withFonts(RSI_TOOL_HTML) };
 function toolPage(f) {
   const page = TOOL_PAGES[f?.title]; if (!page || f.dataset.v2fPage) return;
   f.dataset.v2fPage = '1';

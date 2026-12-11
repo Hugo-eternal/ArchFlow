@@ -1097,11 +1097,281 @@ function openPop(x, btn) {
   typeIn.focus(); typeIn.select();
 }
 
+// ── writing .xlsx: zip with CompressionStream, RSI_BOM added to the original workbook ───────────
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function deflateRaw(bytes) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+}
+/** A zip (deflated entries) of Map name → Uint8Array | string. */
+async function zip(files) {
+  const now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
+  const date = (now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
+  const parts = [], central = []; let offset = 0;
+  for (const [name, value] of files) {
+    const data = typeof value === 'string' ? enc.encode(value) : value, packed = await deflateRaw(data), nameBytes = enc.encode(name), crc = crc32(data);
+    const head = (sig, extra) => {
+      const b = new Uint8Array(extra), v = new DataView(b.buffer);
+      v.setUint32(0, sig, true); return [b, v];
+    };
+    const [loc, lv] = head(0x04034b50, 30);
+    lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 8, true); lv.setUint16(10, time, true); lv.setUint16(12, date, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, packed.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, nameBytes.length, true);
+    const [cen, cv] = head(0x02014b50, 46);
+    cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, 8, true); cv.setUint16(12, time, true); cv.setUint16(14, date, true);
+    cv.setUint32(16, crc, true); cv.setUint32(20, packed.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, nameBytes.length, true); cv.setUint32(42, offset, true);
+    parts.push(loc, nameBytes, packed); central.push(cen, nameBytes);
+    offset += 30 + nameBytes.length + packed.length;
+  }
+  const size = central.reduce((n, b) => n + b.length, 0), [end, ev] = (() => { const b = new Uint8Array(22), v = new DataView(b.buffer); v.setUint32(0, 0x06054b50, true); return [b, v]; })();
+  ev.setUint16(8, files.size, true); ev.setUint16(10, files.size, true); ev.setUint32(12, size, true); ev.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const serialize = doc => new XMLSerializer().serializeToString(doc);
+
+/** Adds the cell styles RSI_BOM uses to styles.xml; returns style name → cellXfs index. */
+function addStyles(doc, wanted) {
+  const top = doc.documentElement, part = name => kids(top, name)[0] || top.appendChild(doc.createElementNS(NS_MAIN, name));
+  const fonts = part('fonts'), fills = part('fills'), borders = part('borders'), xfs = part('cellXfs');
+  const add = (list, xml) => {
+    const el = parseXml(`<x xmlns="${NS_MAIN}">${xml}</x>`).documentElement.firstElementChild;
+    list.append(doc.importNode(el, true));
+    const n = kids(list, el.localName).length;
+    list.setAttribute('count', String(n));
+    return n - 1;
+  };
+  const seen = new Map(), once = (key, make) => { if (!seen.has(key)) seen.set(key, make()); return seen.get(key); };
+  const font = f => f ? once(`font${JSON.stringify(f)}`, () => add(fonts, `<font>${f.b ? '<b/>' : ''}<sz val="${f.sz || 11}"/>${f.color ? `<color rgb="FF${f.color}"/>` : ''}<name val="Calibri"/><family val="2"/></font>`)) : 0;
+  const fill = c => once(`fill${c}`, () => c ? add(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`) : 0);
+  const side = (tag, on) => on ? `<${tag} style="thin"><color rgb="FFA6A6A6"/></${tag}>` : `<${tag}/>`;
+  const border = (sides = 'lrtb') => once(`border${sides}`, () => add(borders, `<border>${side('left', sides.includes('l'))}${side('right', sides.includes('r'))}${side('top', sides.includes('t'))}${side('bottom', sides.includes('b'))}<diagonal/></border>`));
+  const out = {};
+  for (const [name, st] of Object.entries(wanted)) {
+    const align = st.align ? `<alignment horizontal="${st.align}" vertical="center"${st.wrap ? ' wrapText="1"' : ''}/>` : '';
+    out[name] = add(xfs, `<xf numFmtId="0" fontId="${font(st.font)}" fillId="${fill(st.fill)}" borderId="${st.border === false ? 0 : border(st.border)}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${align ? ' applyAlignment="1"' : ''}>${align}</xf>`);
+  }
+  return out;
+}
+
+const EMPTY_STYLES = `<styleSheet xmlns="${NS_MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>`;
+
+/**
+ * The original workbook with RSI_BOM added (an earlier RSI_BOM and an "Info" sheet are replaced):
+ * the conversion info, the header, rows with a part number, then rows without one, and the total.
+ */
+async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
+  const files = new Map(book.files), text = n => utf8.decode(files.get(n));
+  const wb = parseXml(text('xl/workbook.xml')), rels = parseXml(text('xl/_rels/workbook.xml.rels')), types = parseXml(text('[Content_Types].xml'));
+  const sheetsEl = all(wb, 'sheets')[0], target = layout.sheet;
+  for (const s of all(wb, 'sheet')) {
+    const name = s.getAttribute('name');
+    if (name !== target && name !== 'Info') continue;
+    const index = all(wb, 'sheet').indexOf(s), id = s.getAttributeNS(NS_REL, 'id') || s.getAttribute('r:id');
+    const rel = all(rels, 'Relationship').find(r => r.getAttribute('Id') === id);
+    if (rel) {
+      const p = resolvePath('xl/workbook.xml', rel.getAttribute('Target'));
+      files.delete(p); files.delete(p.replace(/worksheets\//, 'worksheets/_rels/') + '.rels');
+      all(types, 'Override').filter(o => o.getAttribute('PartName') === `/${p}`).forEach(o => o.remove());
+      rel.remove();
+    }
+    s.remove();
+    for (const d of all(wb, 'definedName')) {
+      const local = d.getAttribute('localSheetId');
+      if (local !== null) Number(local) === index ? d.remove() : Number(local) > index && d.setAttribute('localSheetId', String(Number(local) - 1));
+    }
+  }
+  const view = all(wb, 'workbookView')[0], count = all(wb, 'sheet').length;
+  if (view) for (const a of ['activeTab', 'firstSheet']) if (Number(view.getAttribute(a) || 0) >= count) view.setAttribute(a, '0');
+  if (files.has('xl/calcChain.xml')) {
+    files.delete('xl/calcChain.xml');
+    all(rels, 'Relationship').filter(r => /calcChain/.test(r.getAttribute('Type'))).forEach(r => r.remove());
+    all(types, 'Override').filter(o => /calcChain/.test(o.getAttribute('PartName'))).forEach(o => o.remove());
+  }
+  let styles;
+  if (files.has('xl/styles.xml')) styles = parseXml(text('xl/styles.xml'));
+  else {
+    styles = parseXml(EMPTY_STYLES);
+    rels.documentElement.append(rels.importNode(parseXml('<Relationship xmlns="http://schemas.openxmlformats.org/package/2006/relationships" Id="rIdAfStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>').documentElement, true));
+    types.documentElement.append(types.importNode(parseXml('<Override xmlns="http://schemas.openxmlformats.org/package/2006/content-types" PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>').documentElement, true));
+  }
+  const white = { color: 'FFFFFF' };
+  const st = addStyles(styles, {
+    title: { font: { b: true, sz: 14, ...white }, fill: '2F5496', align: 'left' },
+    projLabel: { font: { b: true, sz: 11, ...white }, fill: 'F4B084', align: 'center' },
+    projValue: { font: {}, fill: 'FEE4C4', align: 'left' },
+    info: { font: white, fill: '5B9BD5', align: 'left', wrap: true },
+    spacer: { font: null }, spacerGrey: { font: null, fill: 'F0F0F0' },
+    head: { font: { b: true, sz: 12, ...white }, fill: '2F5496', align: 'center', wrap: true },
+    sep: { font: { b: true, ...white }, fill: '6C8EBF', align: 'center' }, sepRest: { font: { b: true, ...white }, fill: '6C8EBF' },
+    mTB: { font: null, border: 'tb' }, mTBR: { font: null, border: 'rtb' },
+    ...Object.fromEntries(['FFFFFF', 'E7E6E6', 'E8E8E8', 'D3D3D3'].flatMap(c => [
+      [`d${c}`, { font: {}, fill: c, align: 'center', wrap: true }], [`s${c}`, { font: null, fill: c, align: 'center', wrap: true }], [`b${c}`, { font: { b: true }, fill: c, align: 'center', wrap: true }]])),
+  });
+  files.set('xl/styles.xml', serialize(styles));
+
+  const c0 = layout.startCol, cols = layout.cols, n = cols.length, sheetRows = new Map(), merges = [];
+  const put = (r, c, xml) => { if (!sheetRows.has(r)) sheetRows.set(r, { cells: [] }); sheetRows.get(r).cells.push([c0 + c, xml]); };
+  const ref = (r, c) => `${colName(c0 + c)}${r}`;
+  const str = (r, c, s, v) => put(r, c, v === undefined || v === '' ? `<c r="${ref(r, c)}" s="${s}"/>` : `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`);
+  const num = (r, c, s, v) => {
+    v = String(v ?? '').trim().replace(/^(-?[0-9]{1,3}(,[0-9]{3})+)$/, m => m.replace(/,/g, ''));
+    return /^-?[0-9]+([.][0-9]+)?$/.test(v) ? put(r, c, `<c r="${ref(r, c)}" s="${s}"><v>${v}</v></c>`) : str(r, c, s, v);
+  };
+  const rich = (r, c, s, segs) => {
+    if (!segs.some(x => x.mpn)) return str(r, c, s, segs.map(x => x.text).join(''));
+    put(r, c, `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is>${segs.filter(x => x.text).map(x => `<r><rPr>${x.mpn ? '<b/>' : ''}<sz val="11"/><color rgb="FF${x.mpn ? cfg.mpnColor : '000000'}"/><rFont val="Calibri"/><family val="2"/></rPr><t xml:space="preserve">${xmlEsc(x.text)}</t></r>`).join('')}</is></c>`);
+  };
+  const merge = (r, a, b) => { merges.push(`${ref(r, a)}:${ref(r, b)}`); for (let c = a + 1; c <= b; c++) str(r, c, c === b ? st.mTBR : st.mTB); };
+  const height = (r, ht) => { if (!sheetRows.has(r)) sheetRows.set(r, { cells: [] }); sheetRows.get(r).height = ht; };
+
+  let r = layout.infoRow;
+  height(r, 18.75); str(r, 0, st.title, 'RSI BOM Converter - Conversion Info'); merge(r, 0, 2);
+  str(r, 3, st.projLabel, 'Project Name:'); str(r, 4, st.projValue, info.project || ''); merge(r, 4, 5);
+  r++; height(r, 15.75);
+  const withPn = rows.filter(x => x.pn), noPn = rows.filter(x => !x.pn);
+  str(r, 0, st.info, `Conversion Time: ${info.time}  |  Total: ${rows.length}  |  With Part#: ${withPn.length}  |  Without Part#: ${noPn.length}`); merge(r, 0, n - 1);
+  r++; height(r, 6); str(r, 0, st.spacer); merge(r, 0, 1);
+  for (let c = 2; c < n; c++) str(r, c, st.spacerGrey);
+  r = layout.headerRow; height(r, 31.5); cols.forEach((col, c) => str(r, c, st.head, col.header));
+  const line = (row, x, shade) => {
+    let ht = 18;
+    cols.forEach((col, c) => {
+      const s = col.bold ? st[`b${shade}`] : st[`d${shade}`];
+      if (col.key === 'fn') str(row, c, s, x.fn || '');
+      else if (col.key === 'spec') { rich(row, c, st[`s${shade}`], x.segs); if (x.spec) ht = Math.min(60, Math.max(ht, Math.max(18, Math.floor(x.spec.length / 45 * 18) + 18))); }
+      else if (col.key === 'qty' && layout.numericQty) num(row, c, s, x.qty);
+      else str(row, c, s, x[col.key] ?? '');
+    });
+    height(row, ht);
+  };
+  let y = layout.headerRow + 1;
+  withPn.forEach((x, i) => line(y++, x, i % 2 ? 'E7E6E6' : 'FFFFFF'));
+  if (noPn.length) {
+    y++; height(y, 22); str(y, 0, st.sep, '--- Items without Part Number ---');
+    for (let c = 3; c < n; c++) str(y, c, st.sepRest);
+    merge(y, 0, 2); y++;
+    noPn.forEach((x, i) => line(y++, x, i % 2 ? 'D3D3D3' : 'E8E8E8'));
+  }
+  const qi = cols.findIndex(col => col.key === 'qty');
+  if (qi >= 0 && rows.length) {
+    let total = 0;
+    for (const x of rows) { const v = String(x.qty ?? '').trim().replace(/,/g, ''); if (/^-?[0-9]+([.][0-9]+)?$/.test(v)) total += Number(v); }
+    y++; height(y, 22);
+    const col = colName(c0 + qi);
+    str(y, Math.max(0, qi - 1), st.head, 'Total # of parts');
+    put(y, qi, `<c r="${ref(y, qi)}" s="${st.head}"><f>SUM(${col}${layout.headerRow + 1}:${col}${y - 2})</f><v>${Math.round(total * 1e6) / 1e6}</v></c>`);
+    y++;
+  }
+  const last = Math.max(y - 1, layout.headerRow), first = `${colName(c0)}${layout.headerRow + 1}`;
+  const colsXml = cols.map((col, c) => `<col min="${c0 + c}" max="${c0 + c}" width="${col.width}" customWidth="1"/>`).join('');
+  const rowsXml = [...sheetRows.entries()].sort((a, b) => a[0] - b[0]).map(([rr, d]) => `<row r="${rr}"${d.height ? ` ht="${d.height}" customHeight="1"` : ''}>${d.cells.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</row>`).join('');
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="${colName(c0)}${layout.infoRow}:${colName(c0 + n - 1)}${last}"/><sheetViews><sheetView workbookViewId="0"><selection activeCell="${first}" sqref="${first}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+  let k = 1;
+  while (files.has(`xl/worksheets/sheet${k}.xml`)) k++;
+  const path = `xl/worksheets/sheet${k}.xml`;
+  files.set(path, sheetXml);
+  const ids = new Set(all(rels, 'Relationship').map(x => x.getAttribute('Id')));
+  let id = 1;
+  while (ids.has(`rId${id}`)) id++;
+  const rel = rels.createElementNS('http://schemas.openxmlformats.org/package/2006/relationships', 'Relationship');
+  rel.setAttribute('Id', `rId${id}`); rel.setAttribute('Type', `${NS_REL}/worksheet`); rel.setAttribute('Target', `worksheets/sheet${k}.xml`);
+  rels.documentElement.append(rel);
+  const ov = types.createElementNS('http://schemas.openxmlformats.org/package/2006/content-types', 'Override');
+  ov.setAttribute('PartName', `/${path}`); ov.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml');
+  types.documentElement.append(ov);
+  const maxId = Math.max(0, ...all(wb, 'sheet').map(x => Number(x.getAttribute('sheetId')) || 0)), sh = wb.createElementNS(NS_MAIN, 'sheet');
+  sh.setAttribute('name', target); sh.setAttribute('sheetId', String(maxId + 1)); sh.setAttributeNS(NS_REL, 'r:id', `rId${id}`);
+  sheetsEl.append(sh);
+  files.set('xl/workbook.xml', serialize(wb)); files.set('xl/_rels/workbook.xml.rels', serialize(rels)); files.set('[Content_Types].xml', serialize(types));
+  return zip(files);
+}
+
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+async function download() {
+  const items = rowsNow();
+  if (!S.book || !items.length || S.busy) return;
+  S.busy = true; renderActions();
+  try {
+    const blob = await buildRsi(S.book, items, S.cfg, { project: S.project, time: stamp() });
+    const a = h('a', { href: URL.createObjectURL(blob), download: `${S.fileName.replace(/\.[^.]+$/, '')}_RSI.xlsx` });
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    say(T(`已下載 ${a.download}：保留原本工作表並加上 RSI_BOM。`, `Downloaded ${a.download}: your sheets plus RSI_BOM.`));
+  } catch (e) {
+    console.error(e);
+    say(T('產生 Excel 時發生錯誤。', 'Something went wrong while building the Excel file.'));
+  } finally { S.busy = false; renderActions(); }
+}
+
+/** Copies the result as a table (HTML for Excel/Word, tab-separated text for the rest). */
+async function copyTable() {
+  const items = rowsNow(), rows = [...items.filter(x => x.pn), ...items.filter(x => !x.pn)], heads = LAYOUT.cols.map(c => c.header);
+  const plain = [heads, ...rows.map(x => [x.fn, x.type, x.spec, x.vendor, x.pn, x.qty])].map(r => r.join('\t')).join('\n');
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const cell = 'border:1px solid #A6A6A6;padding:3px 8px;font:11pt Calibri,sans-serif;text-align:center';
+  const html = `<table style="border-collapse:collapse"><tr>${heads.map(x => `<th style="${cell};background:#2F5496;color:#fff">${esc(x)}</th>`).join('')}</tr>${rows.map(x => `<tr><td style="${cell}">${esc(x.fn)}</td><td style="${cell};font-weight:bold">${esc(x.type)}</td><td style="${cell}">${x.segs.map(s => s.mpn ? `<b style="color:#${S.cfg.mpnColor}">${esc(s.text)}</b>` : esc(s.text)).join('')}</td><td style="${cell}">${esc(x.vendor)}</td><td style="${cell}">${esc(x.pn)}</td><td style="${cell}">${esc(x.qty)}</td></tr>`).join('')}</table>`;
+  const done = () => say(T(`已複製 ${rows.length} 列，可貼到 Excel 或 Word。`, `Copied ${rows.length} rows for Excel or Word.`));
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); done(); return; } catch {}
+  // fallback: copy the rendered table with the selection (keeps the formatting in Excel and Word)
+  const box = h('div', { style: 'position:fixed;left:-9999px;top:0', contentEditable: 'true' });
+  box.innerHTML = html; document.body.append(box);
+  const range = document.createRange(); range.selectNodeContents(box);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  sel.removeAllRanges(); box.remove();
+  ok ? done() : say(T('瀏覽器不允許複製，請改用下載。', 'The browser blocked copying. Use Download instead.'));
+}
+
+/** The check against a hand-made RSI table in Sheet2 / 工作表2: column G part number, column F Specifications. */
+let checkToken = 0;
+async function updateCheck(items) {
+  const token = ++checkToken, sheet = S.book?.sheets.find(s => ['Sheet2', '工作表2'].includes(s.name));
+  let check = null;
+  if (sheet) {
+    const g = await S.book.grid(sheet.name), want = new Map();
+    for (let r = 1; r <= g.maxR; r++) {
+      const pn = String(await cellValue(S.book, sheet.name, r, 7)).trim();
+      if (pn && pn !== 'part_number') want.set(pn, String(await cellValue(S.book, sheet.name, r, 6)));
+    }
+    if (want.size) {
+      const rows = items.filter(x => x.pn).map(x => ({ pn: x.pn, got: x.spec, want: want.has(x.pn) ? want.get(x.pn) : null }));
+      check = { sheet: sheet.name, rows, ok: rows.filter(x => x.got === x.want).length };
+    }
+  }
+  if (token !== checkToken) return;
+  if (JSON.stringify(check) === JSON.stringify(S.check)) return;
+  S.check = check;
+  renderResults({ check: false });
+}
+function checkTable(q) {
+  return h('div', { class: 'tbl-wrap' },
+    h('p', { class: 'muted small pad' }, T(`依 ${q.sheet} 的 G 欄（part_number）對照 F 欄（Specifications），和 Python 版的驗證相同。`, `Matches ${q.sheet} column G (part_number) against column F (Specifications), like the Python script.`)),
+    h('table', { class: 'tbl compact' },
+      h('thead', null, h('tr', null, h('th', null, 'part_number'), h('th', null, T('結果', 'Result')), h('th', null, T('預期', 'Expected')), h('th', null, T('轉換結果', 'Converted')))),
+      h('tbody', null,
+        q.rows.map(x => h('tr', { class: x.got === x.want ? '' : 'bad-row' },
+          h('td', { class: 'mono' }, x.pn),
+          h('td', null, x.got === x.want ? h('span', { class: 'ok-t' }, icon('ok'), T('相符', 'Match'))
+            : h('span', { class: 'bad-t' }, icon('alert'), x.want === null ? T(`不在${q.sheet}`, `Not in ${q.sheet}`) : T('不同', 'Differs'))),
+          h('td', null, x.want ?? '—'),
+          h('td', null, x.got || '—'))),
+        q.rows.length ? null : h('tr', null, h('td', { colSpan: 4, class: 'empty' }, T('沒有含料號的列可比對。', 'No rows with a part number to compare.'))))));
+}
+
+/** The copy and download buttons in the top bar follow the rows and the busy state. */
+function renderActions() {
+  const n = rowsNow().length;
+  const copy = root.querySelector('.bar [data-act=copy]'), dl = root.querySelector('.bar [data-act=download]');
+  if (copy) copy.disabled = !n;
+  if (dl) { dl.disabled = !n || !!S.busy; dl.replaceChildren(icon('download'), S.busy ? T('產生中…', 'Building…') : T('下載 RSI Excel', 'Download RSI Excel')); }
+}
+
 // ── screen ──────────────────────────────────────────────────────────────────────────────────────
 const S = {
   cfg: loadCfg(), rulesOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
-  project: '', fns: {}, tab: 'result', error: '', toast: null,
+  project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false,
 };
 let readToken = 0;
 const root = document.getElementById('root');
@@ -1154,7 +1424,7 @@ async function openBuffer(buf, name) {
     return;
   }
   const found = await detect(res.book, S.cfg);
-  Object.assign(S, { book: res.book, fileName: name, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, fns: {}, tab: 'result', project: '' });
+  Object.assign(S, { book: res.book, fileName: name, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, fns: {}, tab: 'result', project: '', check: null });
   render();
   await reread();
   if (res.converted) say(T('已讀取 .xls。下載的 RSI Excel 為 .xlsx，原工作表保留數值，不含原本的格式。', 'Opened the .xls. The RSI download is an .xlsx; the original sheets keep their values but not their formatting.'));
@@ -1187,6 +1457,8 @@ function header() {
     S.book ? h('span', { class: 'file' }, icon('file'), h('span', { class: 'fname' }, S.fileName), h('button', { type: 'button', class: 'link', onClick: () => input.click() }, T('換檔案', 'Change'))) : null,
     h('span', { class: 'spacer' }),
     h('button', { type: 'button', class: 'btn ghost-l', 'aria-pressed': String(S.rulesOpen), 'data-act': 'rules', onClick: () => toggleRules() }, icon('sliders'), T('轉換規則', 'Rules')),
+    S.book ? h('button', { type: 'button', class: 'btn ghost-l', 'data-act': 'copy', disabled: true, onClick: copyTable }, icon('copy'), T('複製表格', 'Copy table')) : null,
+    S.book ? h('button', { type: 'button', class: 'btn primary', 'data-act': 'download', disabled: true, onClick: download }, icon('download'), T('下載 RSI Excel', 'Download RSI Excel')) : null,
     HOST ? h('button', { type: 'button', class: 'ib close', 'aria-label': T('關閉 RSI BOM Converter', 'Close RSI BOM Converter'), title: T('關閉（Esc）', 'Close (Esc)'), onClick: () => HOST.close() }, icon('x')) : null,
     input);
 }
@@ -1235,7 +1507,7 @@ function sheetSelect() {
 }
 
 /** Notes, summary, tabs and table: everything that follows the sheet, header row, part-number column and rules. */
-function renderResults() {
+function renderResults({ check = true } = {}) {
   const box = root.querySelector('.results');
   if (!box) return;
   const t = S.table, names = t?.headers.map(x => x.name) || [], noKey = !!t && !S.keyField, key0 = S.cfg.keyCandidates[0];
@@ -1256,16 +1528,24 @@ function renderResults() {
     t?.mapped?.length ? info(T(`已自動對應欄位：${t.mapped.map(m => m[0] + ' → ' + m[1]).join('、')}`, `Columns matched automatically: ${t.mapped.map(m => m[0] + ' → ' + m[1]).join(', ')}`)) : null,
   ];
   const card = (n, label) => h('div', { class: 'card' }, h('strong', null, n), h('span', null, label));
-  const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === id), onClick: () => { S.tab = id; renderResults(); } }, label);
+  const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === id), onClick: () => { S.tab = id; renderResults({ check: false }); } }, label);
+  const q = S.check, bad = q ? q.rows.length - q.ok : 0;
   box.replaceChildren(...[...notes,
     h('section', { class: 'cards', 'aria-label': T('摘要', 'Summary') },
       card(items.length, T('元件列', 'Part rows')), card(withPn.length, T('有料號', 'With part number')),
-      card(noPn.length, T('沒有料號', 'Without part number')), card(st.byPrefix.size, T('分類', 'Categories'))),
+      card(noPn.length, T('沒有料號', 'Without part number')), card(st.byPrefix.size, T('分類', 'Categories')),
+      q ? h('button', { type: 'button', class: `card check ${bad ? 'bad' : 'good'}`, onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
+        h('strong', null, bad ? icon('alert') : icon('ok'), q.ok, '/', q.rows.length), h('span', null, T(`與${q.sheet}相符`, `Match ${q.sheet}`))) : null),
     h('div', { class: 'tabs', role: 'tablist' }, tab('result', T('轉換結果', 'Result')), tab('group', T('分類統計', 'By category')),
+      q ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'check'), onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
+        T(`與${q.sheet}比對`, `Check against ${q.sheet}`), bad ? h('span', { class: 'badge' }, bad) : null) : null,
       h('span', { class: 'spacer' }),
       S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel', 'Click a type to change it; Function goes into the Excel file')) : null),
     S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
-    S.tab === 'group' ? groupTable(withPn, noPn, st) : null].filter(Boolean));
+    S.tab === 'group' ? groupTable(withPn, noPn, st) : null,
+    S.tab === 'check' && q ? checkTable(q) : null].filter(Boolean));
+  renderActions();
+  if (check) updateCheck(items);
   if (S.rulesOpen) renderRules();
 }
 
@@ -1314,7 +1594,7 @@ saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, buildRsi, zip, unzip };
 </script>
 </body>
 </html>
