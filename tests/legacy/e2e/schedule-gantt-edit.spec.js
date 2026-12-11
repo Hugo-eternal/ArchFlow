@@ -1,7 +1,7 @@
 // GT3 (user 2026-12-09: 拖曳不要自動推後後續任務): the Gantt chart edits dates by dragging bars, their ends and ◆,
 // by pressing on a row without dates, and with the arrow keys; each edit is one undo step; later tasks never move.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 const dates = page => engine(page).evaluate(() => model.nodes.map(n => [n.title, n.timeType === 'deadline' ? n.deadline : n.startDate + '..' + n.endDate]));
 
@@ -12,6 +12,7 @@ async function openGantt(page, start = '範本') {
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="gantt"]').click();
   const gantt = app.locator('#view > .v2f-gantt');
   await gantt.locator('[data-zoom="day"]').click();                 // 22 px a day
+  await settle(page);                                               // the chart is redrawn at the new zoom: a bar found before that is gone
   return { app, errors, gantt, bar: i => gantt.locator('.v2f-gt-body g.v2f-gt-task').nth(i).locator('rect').first() };
 }
 async function drag(page, loc, days, where = 'middle') {
