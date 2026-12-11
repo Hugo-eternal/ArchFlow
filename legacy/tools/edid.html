@@ -676,14 +676,18 @@ function loadIni(text, name) {
 $('bExample').onclick = () => loadIni(EXAMPLE_INI, 'example.ini');
 $('bImportIni').onclick = () => { $('fIni').value = ''; $('fIni').click(); };
 $('fIni').onchange = () => { const f = $('fIni').files[0]; if (!f) return; f.text().then(t => loadIni(t, f.name)); };
-$('bExportIni').onclick = () => {
+function iniText() {
   const d = inputData();
   const lines = ['[EDID]', `model_name = ${d.model_name}`, `display_name = ${d.display_name}`, `pixel_clock = ${pyFloat(d.pixel_clock)}`, `frame_rate = ${pyFloat(d.frame_rate)}`,
     `horizontal_active = ${d.horizontal_active}`, `horizontal_front_porch = ${d.horizontal_front_porch}`, `horizontal_back_porch = ${d.horizontal_back_porch}`, `horizontal_sync_width = ${d.horizontal_sync_width}`,
     `vertical_active = ${d.vertical_active}`, `vertical_front_porch = ${d.vertical_front_porch}`, `vertical_back_porch = ${d.vertical_back_porch}`, `vertical_sync_width = ${d.vertical_sync_width}`,
     `week_number = ${d.week_number}`, `year_number = ${d.year_number}`, `max_h_image_size = ${d.max_h_image_size}`, `max_v_image_size = ${d.max_v_image_size}`,
     `interlaced = ${d.interlaced}`, `sound = ${d.sound}`, `output_type = ${d.output_type}`, `vsync_polarity = ${d.vsync_polarity}`, `hsync_polarity = ${d.hsync_polarity}`, '', ''];
-  download(`${(d.model_name || 'edid').replace(/[\\/:*?"<>|]+/g, '_')}.ini`, lines.join('\n'));
+  return lines.join('\n');
+}
+$('bExportIni').onclick = () => {
+  const d = inputData();
+  download(`${(d.model_name || 'edid').replace(/[\\/:*?"<>|]+/g, '_')}.ini`, iniText());
   toast(T('已匯出 .ini（含生產週）。', 'Exported the .ini (including the week number).'));
 };
 
@@ -772,7 +776,7 @@ $('bReset').onclick = async () => {
 for (const [k, v] of Object.entries(ADV)) $(k).value = v;
 applyLang(); dnCount();
 $('h_active').focus();
-window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex, cArray };
+window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex, cArray, iniText, generateCode };
 })();
 </script>
 </body>
