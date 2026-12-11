@@ -752,6 +752,9 @@ const DTDF = ['Pixel clock L', 'Pixel clock H', 'H active L', 'H blanking L', 'H
 const REG1 = (i, d) => i < 4 ? ['r-hdr', 'CEA 表頭', 'CEA header'] : i < d ? ['r-cea', 'CEA 資料區塊', 'CEA data blocks'] : i < d + 18 ? ['r-dtd', '詳細時序（複製自 DTD 1）', 'Detailed timing (copy of DTD 1)'] : i === 127 ? ['r-sum', '檢查碼', 'Checksum'] : ['r-pad', '填充', 'Padding'];
 function renderMap() {
   const box = $('blocks'); box.innerHTML = '';
+  // RV1: a pinned byte past the end of a shorter EDID (a 128-byte .bin after pinning in the CEA block) is let go,
+  // or no byte would be the map's tab stop and hovering would keep showing nothing
+  if (state.pin != null && (!state.edid || state.pin >= state.edid.length)) state.pin = null;
   if (!state.edid) { box.innerHTML = `<p class="hint">${T('填好時序後會自動產生 EDID（或匯入 .ini／.bin／.hex），這裡會顯示每個位元組與它的用途。', 'Fill in the timing (or import a .ini, .bin or .hex file) and the EDID appears here, with what every byte is for.')}</p>`; $('mapLegend').innerHTML = ''; return; }
   const bytes = state.edid.map(s => parseInt(s, 16));
   for (let b = 0; b * 128 < bytes.length; b++) {

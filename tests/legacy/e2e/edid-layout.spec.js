@@ -618,6 +618,21 @@ test('EG16: an image size of 2560 mm or more is written as 255 cm in the base bl
   expect(errors).toEqual([]);
 });
 
+test('RV1: a pinned byte past the end of a shorter EDID is let go; the map keeps its tab stop and hover', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('.byte[data-at="200"]').click();
+  await expect(page.locator('.byte[data-at="200"]')).toHaveAttribute('aria-pressed', 'true');
+  const base = await page.evaluate(() => window.__edid.state.edid.slice(0, 128).map(x => parseInt(x, 16)));
+  await page.locator('#fBin').setInputFiles({ name: 'base.bin', mimeType: 'application/octet-stream', buffer: Buffer.from(base) });
+  await expect(page.locator('#edidLen')).toHaveText('128 bytes · base.bin');
+  expect(await page.evaluate(() => window.__edid.state.pin)).toBeNull();
+  await expect(page.locator('.byte[tabindex="0"]')).toHaveCount(1);
+  await page.locator('.byte[data-at="8"]').hover();
+  await expect(page.locator('#inspect .ins-m')).toHaveText('廠商代碼 UKN');
+  expect(errors).toEqual([]);
+});
+
 test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behind an open dialog', async ({ page }) => {
   const { errors } = await openEdidPage(page);
   await loadCase(page, CASES.example);
