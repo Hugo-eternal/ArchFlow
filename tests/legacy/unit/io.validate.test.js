@@ -156,7 +156,7 @@ describe('load-failure message (B9)', () => {
   };
   for (const [locale, reason, generic] of [
     ['zh-Hant', /設計數量/, '檔案格式或內容不正確'],
-    ['en', /design/i, 'The file format or content is not valid'],
+    ['en', /design/i, 'the file format or content is not valid'],   // VS33: lower case after 「Load failed:」, as the other messages
   ]) {
     it(`${locale}: shows the reason for our own message and the generic text for an internal code`, async () => {
       const app = await openApp({ locale });
@@ -171,6 +171,7 @@ describe('load-failure message (B9)', () => {
         expect(a).toMatch(reason);
         expect(a).not.toContain(generic);
         expect(b).toContain(generic);
+        expect(b).toMatch(/(原專案已保留。|The current project was preserved\.)$/);   // VS33: every failure says the project is kept
       } finally { await app.close(); }
     });
   }
