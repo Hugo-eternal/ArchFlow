@@ -50,3 +50,19 @@ test('power-sequence table hint is readable', async ({ page }) => {
   expect(await engine(page).evaluate(() => window.afFrameClipboard.fixes().find(f => f.id === 'AC2 table hint contrast').state)).toBe('applied');
   expect(errors).toEqual([]);
 });
+
+// CT5 (design review 2026-12-11): the power-sequence chart's value text (rail voltage and rise time, the compressed
+// time "≈ N ms", "running") was #7A8694 at 10.5–11 px (3.57:1) and "may drop" was 80 % opaque.
+test('CT5: power-sequence chart text is readable', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { type: '上電時序設計', start: '範本' });
+  await expect.poll(() => page.frame({ name: 'af2-seq-frame' })?.evaluate(() => document.querySelectorAll('svg text').length) ?? 0).toBeGreaterThan(5);
+  const seq = page.frame({ name: 'af2-seq-frame' });
+  const texts = await seq.evaluate(() => [...document.querySelectorAll('svg text')].map(t => ({ fill: t.getAttribute('fill'), op: t.getAttribute('fill-opacity'), text: t.textContent })));
+  // rail subtitles (12 V · tr 2 ms) and the compressed-section notes (≈ 200 ms) are muted-ink; no text is #7A8694 or translucent
+  expect(texts.filter(t => /tr \d|^≈ /.test(t.text)).map(t => t.fill)).toEqual(Array(6).fill('#5F6C77'));
+  expect(texts.filter(t => /^#7A8694$/i.test(t.fill) || (t.op && +t.op < 1))).toEqual([]);
+  // "running" and "may drop" are not in the template; their source fixes are checked as applied
+  expect(await engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(f => f.id.startsWith('CT5')).map(f => f.state))).toEqual(Array(4).fill('applied'));
+  expect(errors).toEqual([]);
+});

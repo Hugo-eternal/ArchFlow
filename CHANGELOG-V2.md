@@ -21,6 +21,7 @@
 - **CT2（RSI BOM Converter）**：結果表的來源列號（BOM 檢查的「列 5」指的就是它）淺灰只有 2.3–2.9:1，「BOM 檢查」與規則測試的數量徽章白字在橘底上 3.64:1，「沒有料號」分隔列白字 3.36:1；改深後都 ≥ 4.5:1。下載的 Excel 顏色不變。測試：E2E `rsi-bom-format.spec.js`（CT2）。
 - **CT3（Pattern Generator）**：腳本編輯器左側行號（錯誤訊息會說「第 N 行」）淺灰只有 2.22:1，改成 muted-ink，約 4.9:1。測試：E2E `tool-windows.spec.js`（CT3）。
 - **CT4（架構圖功能檢視）**：淡化的電源線名稱（例「3V3」）原本跟著線一起 35% 透明，只有約 1.9:1；現在線仍是淡的虛線，名稱改用 hint-ink（約 4.6:1）；切回電源檢視時名稱恢復線色。匯出不受影響。測試：單元 `view-emphasis.test.js`（CT4）。
+- **CT5（上電時序圖）**：軌名下方的電壓與上升時間（12 V · tr 2 ms）、壓縮區段的「≈ 200 ms」與「運作中」原本淺灰 3.57:1，改成 muted-ink（約 5.4:1）；「可能回落」不再 80% 透明。畫面與匯出一致（`tests/golden/sequence` 快照因此更新，只有這些顏色與透明度不同）。測試：E2E `contrast-fixes.spec.js`（CT5）、golden `sequence.test.js`。
 
 ## V2.21.0（2026-12-11）
 
