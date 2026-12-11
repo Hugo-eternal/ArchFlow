@@ -317,11 +317,11 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR Hugo-eternal/ArchFlow#23，等使用者合併）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
+- 最新發佈 **V2.21.0**（2026-12-11，EG 系列 EDID Generator 佈局改版）與 **V2.20.0**（同日，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1）：兩版都在發版 PR Hugo-eternal/ArchFlow#23 裡（V2.20.0 尚未合併，同一組分支只能有一個 PR），等使用者合併。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
 - **最後通過的驗證**：EG19 **快速檢查** `--changed`（見封存檔 EG19）；EG13 之後的完整驗證通過（2026-12-11）
 
-**下一步**：EG 系列（EDID Generator 佈局改版）EG0–EG19 完成；EG12（範圍限制自動放寬）、EG13（時序放最上面）是使用者 2026-12-11 追加，EG14–EG20 是使用者要求「再次優化並確認問題」的稽核結果（EG14 手機版撤回、EG20 帶入欄位不做，皆使用者決定）；全部通過完整驗證並已推送。這些 commit 也在 PR Hugo-eternal/ArchFlow#23（V2.20.0 發版，未合併）裡，EG 記在 `CHANGELOG-V2.md`「未發佈」；等使用者決定先合併 #23 還是另發。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。RSI BOM 起始畫面改版等使用者回覆。
+**下一步**：EG 系列（EDID Generator 佈局改版）EG0–EG19 完成；EG12（範圍限制自動放寬）、EG13（時序放最上面）是使用者 2026-12-11 追加，EG14–EG20 是使用者要求「再次優化並確認問題」的稽核結果（EG14 手機版撤回、EG20 帶入欄位不做，皆使用者決定）；全部通過完整驗證並已推送。這些 commit 也在 PR Hugo-eternal/ArchFlow#23（V2.20.0 發版，未合併）裡，EG 記在 `CHANGELOG-V2.md`「V2.21.0」。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。RSI BOM 起始畫面改版等使用者回覆。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
