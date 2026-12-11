@@ -46,6 +46,8 @@
 
 - **VS30 魚骨圖畫布有名稱**：畫布可用 Tab 聚焦（VS16 加了焦點框），但沒有名稱，螢幕閱讀器念不出它是什麼。`legacy/tools/fishbone.html` 給畫布 `role=group` 與「魚骨圖畫布／Fishbone canvas」名稱（隨語系更新）。`fishbone-edit` 測試加上名稱檢查。
 
+- **VS31 流程圖與上電時序空白畫面的字級**：空白流程圖的標題「開始畫流程圖」是 17 px（不在字級表）；空白上電時序的標題「還沒有任何項目」是 15 px，下面的說明繼承頁面的 16 px，說明比標題還大。新補丁 `49g-empty-state-type.js` 在框架插入時修正：兩者標題 18 px（與架構圖、專案時程一致），上電時序說明 13 px。`type-scale` 新增兩個測試。
+
 ### 驗證工具（不影響 App 行為）
 - **VS18（補丁全部載入的檢查）**：補丁產生器在 `<script id="v2-fix">` 區塊最後設 `window.afPatches.loaded=true`；`patch-anchors` E2E 檢查它，並對五種設計各測一次開著專案切換語系（VS17 那類啟動時拋錯會讓之後的補丁無聲消失）。CLAUDE.md 補上補丁啟動時的寫法規則。
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。

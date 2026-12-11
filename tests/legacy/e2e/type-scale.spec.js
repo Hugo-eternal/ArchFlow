@@ -11,6 +11,7 @@
 // VS13: and their secondary text (parts 4.1–4.3, grid info 4.3, templates 3.1–4.4:1 and 10 px labels).
 // VS23: the project schedule's and the power sequence's export dialogs (3.7 and 4.25:1, 10 and 11.5 px; English cut
 // the page menu's first choice).
+// VS31: the empty states of a blank flowchart and power sequence (17 px title; a 15 px title over a 16 px note).
 // VS7b: the export dialog (close glyph 16 px) and the multi-select panel title, drawn by ::before/::after (11.5, 14.5 px).
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, settle } from './helpers.js';
@@ -157,6 +158,25 @@ for (const [type, frame] of [['專案時程設計', null], ['上電時序設計'
       await page.keyboard.press('Escape');
       await expect.poll(() => fr().evaluate(d => !document.querySelector(d)?.getClientRects().length, dlg).catch(() => true)).toBe(true);
     }
+    expect(errors).toEqual([]);
+  });
+}
+
+// VS31: the empty state of a blank flowchart (title 17 px) and power sequence (a 15 px title over a 16 px note)
+for (const [type, frame, box] of [['流程圖設計', 'af2-flow-frame', '.fl-empty'], ['上電時序設計', 'af2-seq-frame', '.tl-empty']]) {
+  test(`VS31: the ${frame} empty state: an 18 px title over a smaller note, on the type scale`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const { app, errors } = await openIndex(page);
+    await createProject(page, app, { type, start: '空白設計' });
+    const fr = () => page.frame({ name: frame });
+    await expect.poll(() => fr()?.evaluate(sel => !!document.querySelector(sel)?.getClientRects().length, box).catch(() => false) ?? false).toBe(true);
+    const s = await fr().evaluate(sel => { const b = document.querySelector(sel); const [t, n] = [b.querySelector('b,strong'), b.querySelector('p,span')]; return { title: parseFloat(getComputedStyle(t).fontSize), note: parseFloat(getComputedStyle(n).fontSize) }; }, box);
+    expect(s.title).toBe(18);
+    expect(s.note).toBeLessThan(s.title);
+    const r = await fr().evaluate(probe);
+    expect(Object.entries(r.sizes).filter(([k]) => !SCALE.includes(k)).map(([k, v]) => k + ': ' + v.slice(0, 3).join(' | '))).toEqual([]);
+    expect(r.low).toEqual([]);
+    expect(await engine(page).evaluate(fr => window.afFrameClipboard.fixes().filter(f => f.id.startsWith('VS31') && f.frame === fr).map(f => f.state), frame)).toEqual(['applied']);
     expect(errors).toEqual([]);
   });
 }
