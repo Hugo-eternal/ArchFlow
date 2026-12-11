@@ -48,6 +48,8 @@
 
 - **VS31 流程圖與上電時序空白畫面的字級**：空白流程圖的標題「開始畫流程圖」是 17 px（不在字級表）；空白上電時序的標題「還沒有任何項目」是 15 px，下面的說明繼承頁面的 16 px，說明比標題還大。新補丁 `49g-empty-state-type.js` 在框架插入時修正：兩者標題 18 px（與架構圖、專案時程一致），上電時序說明 13 px。`type-scale` 新增兩個測試。
 
+- **VS32 開啟檔案：確認是專案後才問要不要取代**：有未儲存的變更時按「開啟」，引擎在讀檔前就先問「開啟專案將取代目前所有設計。請先儲存 JSON。繼續？」；選了不是專案的 JSON（陣列、其他程式的 JSON、欄位錯誤），使用者同意取代全部之後才看到「載入失敗」。引擎 L558／L562（兩語系就地修改）把問句移到檔案讀完、檢查通過、要套用之前；不是 JSON 或內容不正確時直接說明失敗、原專案不動。英文問句一併改寫："Opening a project replaces all current designs. Save the current project as JSON first. Continue?"（原本開頭多空格、"Save first JSON"、"Continue ?"）。新 E2E `open-invalid-file`。
+
 ### 驗證工具（不影響 App 行為）
 - **VS18（補丁全部載入的檢查）**：補丁產生器在 `<script id="v2-fix">` 區塊最後設 `window.afPatches.loaded=true`；`patch-anchors` E2E 檢查它，並對五種設計各測一次開著專案切換語系（VS17 那類啟動時拋錯會讓之後的補丁無聲消失）。CLAUDE.md 補上補丁啟動時的寫法規則。
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。
