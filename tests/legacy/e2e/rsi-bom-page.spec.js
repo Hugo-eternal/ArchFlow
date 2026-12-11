@@ -54,9 +54,12 @@ test('the sheet and header row can be changed by hand', async ({ page }) => {
 test('unreadable files show the original messages', async ({ page }) => {
   const { rsi, errors } = await openPage(page);
   const want = readGolden('errors'), got = {};
+  let prev = '';
   for (const [name, buffer] of badFiles()) {
     await fileInput(rsi).setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
-    got[name] = (await rsi.locator('.drop-err').textContent()).trim();
+    // the file is read after the input changes: wait for this file's message (each differs from the one before)
+    await expect.poll(() => rsi.locator('.drop-err').textContent().catch(() => '')).not.toBe(prev);
+    got[name] = prev = (await rsi.locator('.drop-err').textContent()).trim();
   }
   await load(rsi, 'basic.xlsx');
   await fileInput(rsi).setInputFiles({ name: 'locked.xls', mimeType: 'application/octet-stream', buffer: badFiles().find(f => f[0] === 'locked.xls')[1] });

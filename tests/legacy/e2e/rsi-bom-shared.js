@@ -33,11 +33,17 @@ export async function checkTab(rsi) {
   return rows;
 }
 
-/** The downloaded workbook as plain data; the conversion time is masked. */
+/** The 轉換資訊 sheet the rebuilt page adds after RSI_BOM (RBA4; "Conversion Info" in English). */
+export const INFO_SHEETS = ['轉換資訊', 'Conversion Info'];
+
+/**
+ * The downloaded workbook as plain data, as the original writes it; the conversion time is masked. The 轉換資訊 sheet
+ * (RBA4) is not part of the original's output: it is left out here and read with infoSheet().
+ */
 export function workbook(buf) {
   const wb = readXlsx(buf);
-  const out = { sheets: wb.sheets, rsi: null, other: {} };
-  for (const name of wb.sheets) {
+  const out = { sheets: wb.sheets.filter(n => !INFO_SHEETS.includes(n)), rsi: null, other: {} };
+  for (const name of out.sheets) {
     const sh = wb.sheet(name);
     if (name === 'RSI_BOM') {
       for (const c of Object.values(sh.cells)) {
@@ -50,6 +56,20 @@ export function workbook(buf) {
     }
   }
   return out;
+}
+
+/** The 轉換資訊 sheet: its rows as text (columns A–E, empty cells at the end dropped), merges and the sheet order. */
+export function infoSheet(buf) {
+  const wb = readXlsx(buf), name = wb.sheets.find(n => INFO_SHEETS.includes(n));
+  if (!name) return null;
+  const sh = wb.sheet(name), rows = new Map();
+  for (const [a, c] of Object.entries(sh.cells)) {
+    const m = /^([A-Z]+)(\d+)$/.exec(a), r = Number(m[2]), col = m[1].charCodeAt(0) - 65;
+    if (!rows.has(r)) rows.set(r, []);
+    rows.get(r)[col] = cellText(c);
+  }
+  const lines = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([r, cs]) => { const l = Array.from({ length: cs.length }, (_, i) => cs[i] ?? ''); while (l.length && !l[l.length - 1]) l.pop(); return [r, l]; }).filter(([, l]) => l.length);
+  return { name, sheets: wb.sheets, rows: Object.fromEntries(lines), merges: sh.merges, cells: sh.cells };
 }
 
 // JSON with one cell / one row per line, so a golden diff points at the cell that changed.

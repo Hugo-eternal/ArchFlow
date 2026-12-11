@@ -1497,10 +1497,10 @@ const EMPTY_STYLES = `<styleSheet xmlns="${NS_MAIN}"><fonts count="1"><font><sz 
 async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
   const files = new Map(book.files), text = n => utf8.decode(files.get(n));
   const wb = parseXml(text('xl/workbook.xml')), rels = parseXml(text('xl/_rels/workbook.xml.rels')), types = parseXml(text('[Content_Types].xml'));
-  const sheetsEl = all(wb, 'sheets')[0], target = layout.sheet;
+  const sheetsEl = all(wb, 'sheets')[0], target = layout.sheet, report = info.report;
   for (const s of all(wb, 'sheet')) {
     const name = s.getAttribute('name');
-    if (name !== target && name !== 'Info') continue;
+    if (name !== target && name !== 'Info' && name !== report?.sheet) continue;
     const index = all(wb, 'sheet').indexOf(s), id = s.getAttributeNS(NS_REL, 'id') || s.getAttribute('r:id');
     const rel = all(rels, 'Relationship').find(r => r.getAttribute('Id') === id);
     if (rel) {
@@ -1541,6 +1541,7 @@ async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
     mTB: { font: null, border: 'tb' }, mTBR: { font: null, border: 'rtb' },
     ...Object.fromEntries(['FFFFFF', 'E7E6E6', 'E8E8E8', 'D3D3D3'].flatMap(c => [
       [`d${c}`, { font: {}, fill: c, align: 'center', wrap: true }], [`s${c}`, { font: null, fill: c, align: 'center', wrap: true }], [`b${c}`, { font: { b: true }, fill: c, align: 'center', wrap: true }]])),
+    ...(report ? { rLabel: { font: { b: true }, fill: 'F2F2F2', align: 'left', wrap: true }, rValue: { font: {}, fill: 'FFFFFF', align: 'left', wrap: true }, rSub: { font: { b: true, sz: 12 }, fill: 'DDEBF7', align: 'left', wrap: true } } : {}),
   });
   files.set('xl/styles.xml', serialize(styles));
 
@@ -1601,37 +1602,97 @@ async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
   const colsXml = cols.map((col, c) => `<col min="${c0 + c}" max="${c0 + c}" width="${col.width}" customWidth="1"/>`).join('');
   const rowsXml = [...sheetRows.entries()].sort((a, b) => a[0] - b[0]).map(([rr, d]) => `<row r="${rr}"${d.height ? ` ht="${d.height}" customHeight="1"` : ''}>${d.cells.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</row>`).join('');
   const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="${colName(c0)}${layout.infoRow}:${colName(c0 + n - 1)}${last}"/><sheetViews><sheetView workbookViewId="0"><selection activeCell="${first}" sqref="${first}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
-  let k = 1;
-  while (files.has(`xl/worksheets/sheet${k}.xml`)) k++;
-  const path = `xl/worksheets/sheet${k}.xml`;
-  files.set(path, sheetXml);
-  const ids = new Set(all(rels, 'Relationship').map(x => x.getAttribute('Id')));
-  let id = 1;
-  while (ids.has(`rId${id}`)) id++;
-  const rel = rels.createElementNS('http://schemas.openxmlformats.org/package/2006/relationships', 'Relationship');
-  rel.setAttribute('Id', `rId${id}`); rel.setAttribute('Type', `${NS_REL}/worksheet`); rel.setAttribute('Target', `worksheets/sheet${k}.xml`);
-  rels.documentElement.append(rel);
-  const ov = types.createElementNS('http://schemas.openxmlformats.org/package/2006/content-types', 'Override');
-  ov.setAttribute('PartName', `/${path}`); ov.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml');
-  types.documentElement.append(ov);
-  const maxId = Math.max(0, ...all(wb, 'sheet').map(x => Number(x.getAttribute('sheetId')) || 0)), sh = wb.createElementNS(NS_MAIN, 'sheet');
-  sh.setAttribute('name', target); sh.setAttribute('sheetId', String(maxId + 1)); sh.setAttributeNS(NS_REL, 'r:id', `rId${id}`);
-  sheetsEl.append(sh);
+  const addSheet = (name, xml) => {
+    let k = 1;
+    while (files.has(`xl/worksheets/sheet${k}.xml`)) k++;
+    const path = `xl/worksheets/sheet${k}.xml`;
+    files.set(path, xml);
+    const ids = new Set(all(rels, 'Relationship').map(x => x.getAttribute('Id')));
+    let id = 1;
+    while (ids.has(`rId${id}`)) id++;
+    const rel = rels.createElementNS('http://schemas.openxmlformats.org/package/2006/relationships', 'Relationship');
+    rel.setAttribute('Id', `rId${id}`); rel.setAttribute('Type', `${NS_REL}/worksheet`); rel.setAttribute('Target', `worksheets/sheet${k}.xml`);
+    rels.documentElement.append(rel);
+    const ov = types.createElementNS('http://schemas.openxmlformats.org/package/2006/content-types', 'Override');
+    ov.setAttribute('PartName', `/${path}`); ov.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml');
+    types.documentElement.append(ov);
+    const maxId = Math.max(0, ...all(wb, 'sheet').map(x => Number(x.getAttribute('sheetId')) || 0)), sh = wb.createElementNS(NS_MAIN, 'sheet');
+    sh.setAttribute('name', name); sh.setAttribute('sheetId', String(maxId + 1)); sh.setAttributeNS(NS_REL, 'r:id', `rId${id}`);
+    sheetsEl.append(sh);
+  };
+  addSheet(target, sheetXml);
+  if (report) addSheet(report.sheet, reportXml(report, st));
   files.set('xl/workbook.xml', serialize(wb)); files.set('xl/_rels/workbook.xml.rels', serialize(rels)); files.set('[Content_Types].xml', serialize(types));
   return zip(files);
 }
 
+/* RBA4: the 轉換資訊 sheet after RSI_BOM: where the conversion came from (file, checksum, sheet, header row), when, with
+ * which rules (name, version, base, rule tests) and the part numbers no rule matched. Columns A–E; values span B–E. */
+function reportXml(rep, st) {
+  const rows = [], merges = [], ref = (r, c) => `${colName(c)}${r}`;
+  const cell = (r, c, s, v) => v === undefined || v === '' ? `<c r="${ref(r, c)}" s="${s}"/>` : `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  const lines = (v, width) => String(v ?? '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil([...l].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2E7F ? 2 : 1), 0) / width)), 0);
+  const row = (r, cells, ht) => rows.push(`<row r="${r}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${cells.join('')}</row>`);
+  const span = (r, c, s, v, to = 5) => { merges.push(`${ref(r, c)}:${ref(r, to)}`); return [cell(r, c, s, v), ...Array.from({ length: to - c }, (_, i) => cell(r, c + 1 + i, s))]; };
+  let r = 1;
+  row(r, span(r, 1, st.title, rep.title), 21); r += 2;
+  for (const [label, value] of rep.rows) { row(r, [cell(r, 1, st.rLabel, label), ...span(r, 2, st.rValue, value)], Math.min(150, 15 * lines(value, 90) + 3)); r++; }
+  r++;
+  row(r, span(r, 1, st.rSub, rep.table.title), 20); r++;
+  row(r, rep.table.head.map((x, c) => cell(r, c + 1, st.head, x)), 20); r++;
+  if (!rep.table.rows.length) { row(r, span(r, 1, st.rValue, rep.table.empty)); r++; }
+  for (const x of rep.table.rows) { row(r, x.map((v, c) => cell(r, c + 1, st.dFFFFFF, v)), Math.min(60, 15 * lines(x[2], 50) + 3)); r++; }
+  const cols = [22, 24, 50, 11, 11].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="A1:E${r - 1}"/><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols><sheetData>${rows.join('')}</sheetData><mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+}
+/** What the 轉換資訊 sheet says about this conversion. */
+function conversionReport(items, time) {
+  const m = S.info.meta, withPn = items.filter(x => x.pn), unmatched = withPn.filter(x => !x.prefix), checks = sampleChecks(S.cfg), bad = checks.filter(c => !c.ok);
+  const named = x => `${x.name || T('未命名的規則', 'Untitled rules')}${x.version ? ` v${x.version}` : ''}${x.date ? T(`（修改於 ${x.date}）`, ` (changed ${x.date})`) : ''}`;
+  const diffs = S.base ? diffRules(S.base.config, S.cfg).length : 0;
+  return {
+    sheet: T('轉換資訊', 'Conversion Info'),
+    title: T('RSI BOM Converter 轉換資訊', 'RSI BOM Converter — conversion info'),
+    rows: [
+      [T('來源檔案', 'Source file'), S.fileName],
+      [S.digest?.alg || 'SHA-256', S.digest?.hex || ''],
+      [T('工作表', 'Sheet'), S.sheet],
+      [T('標題列', 'Header row'), String(S.headerRow)],
+      [T('料號欄位', 'Part-number column'), S.keyField || T('（沒有，全部當成沒有料號）', '(none: every row has no part number)')],
+      [T('轉換時間', 'Converted'), time],
+      [T('專案名稱', 'Project name'), S.project],
+      [T('轉換列數', 'Rows'), T(`${items.length}（有料號 ${withPn.length}，沒有料號 ${items.length - withPn.length}）`, `${items.length} (${withPn.length} with a part number, ${items.length - withPn.length} without)`)],
+      [T('規則', 'Rules'), named(m)],
+      ...(m.notes ? [[T('規則說明', 'Rule notes'), m.notes]] : []),
+      [T('基準規則', 'Base rules'), S.base ? named({ ...S.base.meta, name: S.base.meta.name || S.base.file }) + (diffs ? T(`；與基準不同 ${diffs} 處`, `; ${diffs} difference${diffs === 1 ? '' : 's'}`) : T('；與基準相同', '; same as the base')) : T('（沒有）', '(none)')],
+      [T('規則測試', 'Rule tests'), !checks.length ? T('（沒有範例）', '(none)') : bad.length ? T(`${bad.length} 個範例的結果變了：${bad.map(c => c.smp.pn).join('、')}`, `${bad.length} result${bad.length === 1 ? '' : 's'} changed: ${bad.map(c => c.smp.pn).join(', ')}`) : T(`${checks.length} 個範例都符合`, `all ${checks.length} pass`)],
+    ],
+    table: {
+      title: T(`未分類的料號：${unmatched.length} 列（沒有符合的料號開頭，使用「${S.cfg.fallback.type}」）`, `Part numbers no rule matched: ${unmatched.length} (they use “${S.cfg.fallback.type}”)`),
+      head: ['part_number', 'Component_Type', 'Specifications', '# of parts', T('來源列', 'Source row')],
+      rows: unmatched.map(x => [x.pn, x.type, x.spec, x.qty, String(x.src)]),
+      empty: T('（沒有）', '(none)'),
+    },
+  };
+}
+/** The opened file's checksum: SHA-256 (the page is a secure context, file:// included), else CRC-32. */
+async function fileDigest(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  try { if (globalThis.crypto?.subtle) return { alg: 'SHA-256', hex: [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('') }; } catch {}
+  return { alg: 'CRC-32', hex: crc32(bytes).toString(16).padStart(8, '0') };
+}
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
 async function download() {
   const items = rowsNow();
   if (!S.book || !items.length || S.busy) return;
   S.busy = true; renderActions();
   try {
-    const blob = await buildRsi(S.book, items, S.cfg, { project: S.project, time: stamp() });
+    const time = stamp();
+    const blob = await buildRsi(S.book, items, S.cfg, { project: S.project, time, report: conversionReport(items, time) });
     const a = h('a', { href: URL.createObjectURL(blob), download: `${S.fileName.replace(/\.[^.]+$/, '')}_RSI.xlsx` });
     document.body.append(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
-    say(T(`已下載 ${a.download}：保留原本工作表並加上 RSI_BOM。`, `Downloaded ${a.download}: your sheets plus RSI_BOM.`));
+    say(T(`已下載 ${a.download}：保留原本工作表並加上 RSI_BOM 與轉換資訊。`, `Downloaded ${a.download}: your sheets plus RSI_BOM and the conversion info.`));
   } catch (e) {
     console.error(e);
     say(T('產生 Excel 時發生錯誤。', 'Something went wrong while building the Excel file.'));
@@ -1748,6 +1809,7 @@ async function openFile(file) {
 async function openBuffer(buf, name) {
   S.error = '';
   let res;
+  const digest = await fileDigest(buf);
   try { res = await readWorkbook(buf); }
   catch (e) {
     if (e instanceof ReadError) {
@@ -1759,7 +1821,7 @@ async function openBuffer(buf, name) {
     return;
   }
   const found = await detect(res.book, S.cfg);
-  Object.assign(S, { book: res.book, fileName: name, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, fns: {}, tab: 'result', project: '', check: null });
+  Object.assign(S, { book: res.book, digest, fileName: name, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, fns: {}, tab: 'result', project: '', check: null });
   render();
   await reread();
   if (res.converted) say(T('已讀取 .xls。下載的 RSI Excel 為 .xlsx，原工作表保留數值，不含原本的格式。', 'Opened the .xls. The RSI download is an .xlsx; the original sheets keep their values but not their formatting.'));

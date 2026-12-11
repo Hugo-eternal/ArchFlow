@@ -109,9 +109,12 @@ test('the default rules export as BOM_rules.json', async ({ page }) => {
 test('unreadable files show their message', async ({ page }) => {
   const { rsi, errors } = await openRsi(page);
   const input = rsi.locator('input[type=file][accept^=".xlsx"]').first(), messages = {};
+  let prev = '';
   for (const [name, buffer] of badFiles()) {
     await input.setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
-    messages[name] = (await rsi.locator('.drop-err').textContent()).trim();
+    // the file is read after the input changes: wait for this file's message (each differs from the one before)
+    await expect.poll(() => rsi.locator('.drop-err').textContent().catch(() => '')).not.toBe(prev);
+    messages[name] = prev = (await rsi.locator('.drop-err').textContent()).trim();
   }
   await load(rsi, 'basic.xlsx');
   await input.setInputFiles({ name: 'locked.xls', mimeType: 'application/octet-stream', buffer: badFiles().find(f => f[0] === 'locked.xls')[1] });

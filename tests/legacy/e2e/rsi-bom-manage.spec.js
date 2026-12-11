@@ -2,7 +2,9 @@
 // the rules file says what it is (RBA1). Runs the rebuilt page on its own (legacy/tools/rsi-bom.html).
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { openPage, exportRules, readGolden, customRules, load } from './rsi-bom-shared.js';
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { openPage, exportRules, readGolden, customRules, load, download, infoSheet, workbook, fileInput, DIR } from './rsi-bom-shared.js';
 
 const INFO_KEY = 'archflow-rsi-info-v1';
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD, local time as the page writes it
@@ -300,4 +302,72 @@ test('RBA3: rule tests go with the rules file, and with a base', async ({ page, 
   // their own typeFallback stays under the base, so the base's 40 test shows the difference
   expect((await testList(other)).map(x => x.split(' | ')[0])).toEqual(['ok: 28.10404.0K1', 'bad: 40.DIO00002.001']);
   expect([...errors, ...two.errors]).toEqual([]);
+});
+
+// ── RBA4: the 轉換資訊 sheet ──
+const sha = file => crypto.createHash('sha256').update(fs.readFileSync(path.join(DIR, file))).digest('hex');
+const masked = rows => Object.fromEntries(Object.entries(rows).map(([r, l]) => [r, l.map(v => v.replace(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/, '<time>'))]));
+
+test('RBA4: the download adds 轉換資訊 after RSI_BOM: the source, the rules and the part numbers no rule matched', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xls');
+  await rsi.getByLabel('Project Name').fill('Demo');
+  const out = await download(page, rsi);
+  await expect(rsi.locator('.toast')).toContainText('保留原本工作表並加上 RSI_BOM 與轉換資訊。');
+  const info = infoSheet(out.buf);
+  expect(info.sheets).toEqual(['Sheet1', 'RSI_BOM', '轉換資訊']);
+  expect(masked(info.rows)).toEqual({
+    1: ['RSI BOM Converter 轉換資訊'],
+    3: ['來源檔案', 'basic.xls'],
+    4: ['SHA-256', sha('basic.xls')], // of the file as opened (the .xls, not the converted workbook)
+    5: ['工作表', 'Sheet1'],
+    6: ['標題列', '6'],
+    7: ['料號欄位', 'Part_Number'],
+    8: ['轉換時間', '<time>'],
+    9: ['專案名稱', 'Demo'],
+    10: ['轉換列數', '16（有料號 14，沒有料號 2）'],
+    11: ['規則', '未命名的規則'],
+    12: ['基準規則', '（沒有）'],
+    13: ['規則測試', '（沒有範例）'],
+    15: ['未分類的料號：2 列（沒有符合的料號開頭，使用「Other」）'],
+    16: ['part_number', 'Component_Type', 'Specifications', '# of parts', '來源列'],
+    17: ['ab.lower.case', 'Other', '?', '1', '18'],
+    18: ['99.MISC0001.000', 'Other', 'TH/Al 10x10', '1', '20'],
+  });
+  expect(info.merges).toEqual(['A1:E1', ...Array.from({ length: 11 }, (_, i) => `B${i + 3}:E${i + 3}`), 'A15:E15']);
+  // the comparison with the original leaves this sheet out (RSI_BOM cell by cell: rsi-bom-page.spec.js)
+  expect(workbook(out.buf).sheets).toEqual(readGolden('basic.xls').sheets);
+  expect(errors).toEqual([]);
+});
+
+test('RBA4: with named rules, a base and rule tests; converting a download again replaces both sheets', async ({ page }) => {
+  const { rsi, errors } = await openPage(page, { stored: myRules(), storage: { [INFO_KEY]: { meta: { name: 'Purchasing', version: '1.2', date: '2026-12-10', notes: 'line one\nline two' } } } });
+  await panel(rsi);
+  await loadBase(rsi, V1);
+  await load(rsi, 'basic.xlsx');
+  await addFromPopover(rsi, '28.10404.0K1');
+  await rsi.locator('.rrow[data-prefix="28"] .typ').fill('MLCC'); // the test now differs, and so does the base
+  await rsi.locator('.rrow[data-prefix="28"] .typ').fill('Capacitor X');
+  const out = await download(page, rsi);
+  const info = infoSheet(out.buf);
+  expect(Object.fromEntries(Object.values(info.rows).filter(l => l.length === 2))).toMatchObject({
+    來源檔案: 'basic.xlsx',
+    'SHA-256': sha('basic.xlsx'),
+    規則: `Purchasing v1.2（修改於 ${today()}）`,
+    規則說明: 'line one\nline two',
+    基準規則: 'Team v1（修改於 2026-11-01）；與基準不同 3 處', // 99 and 38 are theirs, 28 just changed
+    規則測試: '1 個範例的結果變了：28.10404.0K1',
+  });
+  // the notes take two lines: the row is taller
+  const notesRow = Object.entries(info.rows).find(([, l]) => l[0] === '規則說明')[0];
+  expect(info.cells[`B${notesRow}`]).toBeTruthy();
+  expect(Object.values(info.rows).find(l => l[0] === 'part_number')).toBeTruthy();
+
+  // the downloaded file converts again: RSI_BOM and 轉換資訊 are replaced, not added twice
+  await fileInput(rsi).setInputFiles({ name: 'basic_RSI.xlsx', mimeType: 'application/octet-stream', buffer: out.buf });
+  await expect(rsi.locator('.fname')).toHaveText('basic_RSI.xlsx');
+  const again = await download(page, rsi);
+  expect(infoSheet(again.buf).sheets).toEqual(['Sheet1', 'RSI_BOM', '轉換資訊']);
+  expect(infoSheet(again.buf).rows[3]).toEqual(['來源檔案', 'basic_RSI.xlsx']);
+  expect(errors).toEqual([]);
 });
