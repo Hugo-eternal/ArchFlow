@@ -2,6 +2,7 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+import fs from 'node:fs';
 import { openIndex } from './helpers.js';
 
 const TITLE = 'Hex/Bin Editor & Compare';
@@ -207,5 +208,67 @@ test('HX4 Revert all can be undone and redone as one step', async ({ page }) => 
   await expect(byte(2)).toHaveText('03');
   await expect(byte(0)).toHaveText('12');
   await expect(hex.locator('#vMods')).toContainText('已修改 1 bytes');
+  expect(errors).toEqual([]);
+});
+
+// HX5: Intel HEX. A 03 start address (CS:IP) was written back as 05; a 02 and a 04 record were added together instead
+// of each replacing the other; the export now offers 16 or 32 data bytes per record (remembered).
+const h2 = n => n.toString(16).toUpperCase().padStart(2, '0');
+const ihexRec = (type, addr, bytes) => { const r = [bytes.length, (addr >> 8) & 0xFF, addr & 0xFF, type, ...bytes]; return ':' + r.map(h2).join('') + h2((256 - r.reduce((s, x) => s + x, 0) % 256) % 256); };
+const ihexFile = recs => Buffer.from(recs.join('\r\n') + '\r\n:00000001FF\r\n');
+async function exportIhex(page, hex) {
+  if (await hex.locator('#mExport').isHidden()) await hex.locator('#bExportBtn').click();
+  const dl = page.waitForEvent('download');
+  await hex.locator('#xIhex').click();
+  return fs.readFileSync(await (await dl).path(), 'utf8').trim().split(/\r?\n/);
+}
+const dataLens = lines => lines.filter(l => l.slice(7, 9) === '00').map(l => parseInt(l.slice(1, 3), 16));
+
+test('HX5 02 and 04 records replace each other', async ({ page }) => {
+  const file = ihexFile([
+    ihexRec(2, 0, [0x10, 0x00]), ihexRec(0, 0x0000, [0xAA, 0xBB]),   // segment 0x1000 → 0x10000
+    ihexRec(4, 0, [0x00, 0x00]), ihexRec(0, 0x0010, [0xCC, 0xDD]),   // linear 0 → 0x10 (was 0x10010)
+    ihexRec(4, 0, [0x00, 0x02]), ihexRec(2, 0, [0x00, 0x00]), ihexRec(0, 0x0020, [0xEE]),  // 02 after 04 → 0x20 (was 0x20020)
+  ]);
+  const { hex, errors } = await openHex(page, file, 'mixed.hex');
+  const got = await hex.locator('body').evaluate(() => { const a = window.__hex.S.a, at = x => a.data[x - a.base]; return { base: a.base, end: a.base + a.data.length - 1, v10: at(0x10), v20: at(0x20), v10000: at(0x10000) }; });
+  expect(got).toEqual({ base: 0x10, end: 0x10001, v10: 0xCC, v20: 0xEE, v10000: 0xAA });
+  await expect(hex.locator('#side')).not.toContainText('警告');
+  expect(errors).toEqual([]);
+});
+
+test('HX5 a 03 start address (CS:IP) stays 03', async ({ page }) => {
+  const file = ihexFile([ihexRec(0, 0, [1, 2, 3, 4]), ihexRec(3, 0, [0x12, 0x34, 0x56, 0x78])]);
+  const { hex, errors } = await openHex(page, file, 'start.hex');
+  await expect(hex.locator('#side')).toContainText('起始執行位址（CS:IP）');
+  await expect(hex.locator('#side')).toContainText('1234:5678');
+  const lines = await exportIhex(page, hex);
+  expect(lines).toContain(ihexRec(3, 0, [0x12, 0x34, 0x56, 0x78]));
+  expect(lines.some(l => l.slice(7, 9) === '05')).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('HX5 Intel HEX export: 16 or 32 bytes per record, remembered', async ({ page }) => {
+  const bytes = Buffer.from(Array.from({ length: 40 }, (_, i) => i));
+  const { hex, errors } = await openHex(page, bytes, 'fw.bin');
+  const w = n => hex.locator(`#ihexW [data-w="${n}"]`);
+  await hex.locator('#bExportBtn').click();
+  await expect(w(16)).toHaveAttribute('aria-checked', 'true');
+  expect(dataLens(await exportIhex(page, hex))).toEqual([16, 16, 8]);
+
+  await hex.locator('#bExportBtn').click();
+  await w(32).click();
+  await expect(hex.locator('#mExport')).toBeVisible();          // choosing does not close the menu
+  await expect(w(32)).toHaveAttribute('aria-checked', 'true');
+  await expect(w(16)).toHaveAttribute('aria-checked', 'false');
+  const lines = await exportIhex(page, hex);
+  expect(dataLens(lines)).toEqual([32, 8]);
+  expect(lines.at(-1)).toBe(':00000001FF');
+
+  // remembered the next time the tool page loads
+  await page.reload();
+  const again = await openHex(page, bytes, 'fw.bin');
+  await again.hex.locator('#bExportBtn').click();
+  await expect(again.hex.locator('#ihexW [data-w="32"]')).toHaveAttribute('aria-checked', 'true');
   expect(errors).toEqual([]);
 });

@@ -16,6 +16,11 @@
   - 確認框開著時按 Esc 等於「取消」，不再關閉工具。
   工具頁 `legacy/tools/hex.html`（`dirty`、`requestClose`）、補丁 `55b-hex-tool.js`（離開提醒、背景點擊與 App 的 Esc）。測試：E2E `hex-tool.spec.js`「HX3」三項（舊版確認會失敗）。
 - **HX4（「全部還原」可以復原）**：V2.10.1 的「全部還原」會清空復原與重做清單，確認框寫「此動作無法復原」。現在「全部還原」算一個步驟：按「復原」（Ctrl+Z）一次就取回全部修改，「重做」（Ctrl+Y）再還原一次；之前的修改仍可逐一復原。確認框改說明可以用 Ctrl+Z 取回；還原後焦點回到十六進位畫面，Ctrl+Z 可以直接用。工具頁 `legacy/tools/hex.html`（`revertAll`、`history`）。測試：E2E `hex-tool.spec.js`「HX4」（舊版確認會失敗）。
+- **HX5（Intel HEX 匯出與延伸位址）**：
+  - 匯出選單的「Intel HEX（.hex）」下方新增「每筆資料 16 bytes／32 bytes」，預設 16；選擇會記住（`hexbin-ihex-width`），選了不會關閉選單。V2.10.1 固定每筆 16 bytes。
+  - 03 起始位址（CS:IP）匯出仍是 03，左側顯示為「起始執行位址（CS:IP）1234:5678」；V2.10.1 一律寫成 05（EIP），等於換了記錄意義。
+  - 02（區段）與 04（線性）延伸位址記錄改為互相取代；V2.10.1 兩者並存時會相加，例如先 02 `1000` 再 04 `0000` 時，位址 0x10 的資料被放到 0x10010。
+  工具頁 `legacy/tools/hex.html`（`parseIntelHex`、`toIntelHex`、`IHEX_W`）。測試：E2E `hex-tool.spec.js`「HX5」三項（舊版確認會失敗）。
 
 ## V2.18.3（2026-12-11）
 
