@@ -278,3 +278,17 @@ test('RV9: Copy table\'s plain text keeps one line per row when a cell holds a t
   expect(lines.every(l => l.split('\t').length === lines[0].split('\t').length)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('CT2: row numbers, the check count and the separator row reach 4.5:1', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'checks.xlsx');
+  const r = await page.evaluate(() => {
+    const lum = c => { const [R, G, B] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * R + 0.7152 * G + 0.0722 * B; };
+    const bg = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
+    const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(bg(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const q = s => document.querySelector(s);
+    return { head: ratio(q('.tbl thead th.c-src')), rows: Math.min(...[...document.querySelectorAll('.tbl tbody td.c-src')].map(ratio)), badge: ratio(q('.badge.warn')), sep: ratio(q('.tbl tr.sep td')) };
+  });
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBeGreaterThanOrEqual(4.5);
+  expect(errors).toEqual([]);
+});
