@@ -28,8 +28,8 @@ test('VS15: Pattern Generator group counts are readable (≥ 4.5:1)', async ({ p
   });
   expect(ratios.length).toBeGreaterThan(0);
   for (const r of ratios) expect(r).toBeGreaterThanOrEqual(4.5);
-  const fixes = await page.frame('app').evaluate(() => window.afFrameClipboard.fixes().filter(f => f.frame === 'pattern-tool'));
-  expect(fixes.map(f => f.state)).toEqual(['applied']);
+  // TL2: the colour is in the page's source, legacy/tools/pattern.html
+  expect(await page.frame('app').evaluate(() => document.querySelector('iframe.af2-tool-frame[title="Pattern Generator"]').dataset.v2fPage)).toBe('1');
   expect(errors).toEqual([]);
 });
 

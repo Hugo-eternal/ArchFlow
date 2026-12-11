@@ -43,16 +43,12 @@ describe('vendor tool pages match the running V2.10.1 app', () => {
       if (file === 'rsi-bom') {
         expect(doc).toContain(`<style>${read('rsi-bom/style.css')}</style>`);
         expect(doc).toContain(`<script>${read('rsi-bom/bundle.js')}</script>`);
-      } else if (file === 'tools/pattern.html') {
-        // patched as the frame is inserted (FRAME_SRC_FIXES, hook in 82e-tool-contrast.js): VS15 the group-count colour
-        expect(doc).toBe(await app.eval(src => window.afFrameClipboard.apply('pattern-tool', src), read(file)));
+      } else if (file === 'tools/edid.html' || file === 'tools/pattern.html') {
+        // v2-fix TL1 / TL2: the page comes from legacy/tools/ (55a-tool-pages.js), which holds ED1's Intel HEX fixes (EDID)
+        // and VS15's group-count colour (Pattern); vendor/tools/ stays as the V2.10.1 original for reference
+        expect(doc).toBe(fs.readFileSync('legacy/' + file, 'utf8'));
         expect(doc).not.toBe(read(file));
-      } else if (file === 'tools/edid.html') {
-        // v2-fix TL1: the page comes from legacy/tools/edid.html (55a-tool-pages.js), which holds ED1's Intel HEX fixes;
-        // vendor/tools/edid.html stays as the V2.10.1 original for reference
-        expect(doc).toBe(fs.readFileSync('legacy/tools/edid.html', 'utf8'));
-        expect(doc).not.toBe(read(file));
-        expect(await app.eval(t => document.querySelector(`iframe.af2-tool-frame[title="${t}"]`)?.getAttribute('allow'), label)).toBe('clipboard-read *; clipboard-write *');
+        expect(await app.eval(t => document.querySelector(`iframe.af2-tool-frame[title="${t}"]`)?.getAttribute('allow'), label)).toMatch(/^clipboard-read \*; clipboard-write \*/);
       } else if (file === 'tools/hex.html') {
         // v2-fix HX0: the page now comes from legacy/tools/hex.html (patch 55b-hex-tool.js swaps the srcdoc as the frame is
         // inserted); vendor/tools/hex.html stays as the V2.10.1 original for reference
