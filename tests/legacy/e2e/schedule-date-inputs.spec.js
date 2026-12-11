@@ -18,6 +18,7 @@ async function plan(page) {
 // type a whole date into a browser date field, part by part (the test browser shows mm/dd/yyyy)
 async function typeDate(page, field, iso) {
   await field.click({ position: { x: 14, y: 10 } });                        // the month part
+  await expect(field).toBeFocused();                                         // under load keys sent too early went elsewhere (a partial date was saved once in a full run)
   const [y, m, d] = iso.split('-');
   await page.keyboard.type(m + d + y, { delay: 20 });
 }
