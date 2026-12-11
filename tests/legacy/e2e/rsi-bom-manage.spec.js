@@ -2,7 +2,7 @@
 // the rules file says what it is (RBA1). Runs the rebuilt page on its own (legacy/tools/rsi-bom.html).
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { openPage, exportRules, readGolden, customRules } from './rsi-bom-shared.js';
+import { openPage, exportRules, readGolden, customRules, load } from './rsi-bom-shared.js';
 
 const INFO_KEY = 'archflow-rsi-info-v1';
 const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD, local time as the page writes it
@@ -71,6 +71,7 @@ test('RBA1: a rules file with the new details still imports into the original', 
   const [dl] = await Promise.all([page.waitForEvent('download'), rsi.getByRole('button', { name: '匯出規則' }).click()]);
   const file = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
   expect(file.meta.name).toBe('Team rules');
+  file.samples = [{ pn: '28.10404.0K1', key: 'Part_Number', row: { Part_Number: '28.10404.0K1', Value: '0.1uF' }, want: { type: 'Capacitor', spec: '0.1uF', vendor: '' } }]; // RBA3
 
   const old = await page.context().newPage();
   const errors = [];
@@ -221,4 +222,82 @@ test('RBA2: merging a newer base, case by case', async ({ page }) => {
     mpnColor: '0070C0', typeFallback: true,
   });
   expect(errors).toEqual([]);
+});
+
+// ── RBA3: rule tests ──
+const testBar = rsi => rsi.locator('.rules .rtest');
+const testList = rsi => rsi.locator('.rules .tlist li').evaluateAll(lis => lis.map(li => `${li.className}: ${li.querySelector('.tbody').innerText.replace(/\s*\n\s*/g, ' | ')}`));
+async function addFromPopover(rsi, pn) {
+  await rsi.locator('.tbl tbody tr').filter({ hasText: pn }).locator('.type-btn').click();
+  await rsi.locator('.typepop').getByRole('button', { name: '加為規則範例' }).click();
+  await expect(rsi.locator('.toast')).toContainText(`已把 ${pn} 加為規則範例`);
+}
+
+test('RBA3: rows kept as rule tests show at once which results a rule change alters', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  await addFromPopover(rsi, '28.10404.0K1');
+  await rsi.getByRole('button', { name: '轉換規則' }).click();
+  await expect(testBar(rsi)).toHaveText('規則測試：1 個範例都符合查看');
+  await rsi.locator('.rules .add-sample').selectOption({ label: '33.10002.0F1 · Resistor' }); // from the panel
+  await expect(testBar(rsi)).toHaveText('規則測試：2 個範例都符合查看');
+  expect(await testList(rsi)).toEqual(['ok: 28.10404.0K1 | Capacitor · 0.1uF/X7R/0402/16V/GRM155R71C104KA88D', 'ok: 33.10002.0F1 | Resistor · 10K/0402/1%/1/16W/RC0402FR-0710KL']);
+
+  await rsi.locator('.rrow[data-prefix="28"] .typ').fill('MLCC'); // the line updates while typing
+  await expect(testBar(rsi)).toHaveText('規則測試：1 個範例的結果變了查看');
+  await expect(rsi.locator('.bar [data-act=rules] .tbadge')).toHaveText('1'); // also seen with the panel closed
+  await rsi.locator('.rrow[data-prefix="33"] .exp').click();
+  await rsi.locator('.rrow[data-prefix="33"] .sep-in').fill(' ');
+  expect(await testList(rsi)).toEqual([
+    'bad: 28.10404.0K1 | Component_Type：Capacitor → MLCC',
+    'bad: 33.10002.0F1 | Specifications：10K/0402/1%/1/16W/RC0402FR-0710KL → 10K 0402 1% 1/16W RC0402FR-0710KL',
+  ]);
+  await rsi.locator('.rules .tlist li[data-pn="28.10404.0K1"]').getByRole('button', { name: '接受' }).click();
+  await expect(testBar(rsi)).toHaveText('規則測試：1 個範例的結果變了查看');
+  await rsi.getByRole('button', { name: '移除範例 33.10002.0F1' }).click();
+  await expect(testBar(rsi)).toHaveText('規則測試：1 個範例都符合查看');
+  await expect(rsi.locator('.bar [data-act=rules] .tbadge')).toHaveCount(0);
+
+  await page.reload(); // kept in this browser, and checked without a BOM open
+  await rsi.getByRole('button', { name: '轉換規則' }).click();
+  expect(await testList(rsi)).toEqual(['ok: 28.10404.0K1 | MLCC · 0.1uF/X7R/0402/16V/GRM155R71C104KA88D']);
+  await rsi.getByRole('button', { name: '恢復預設' }).click(); // the tests stay and show what the reset does
+  await expect(testBar(rsi)).toHaveText('規則測試：1 個範例的結果變了查看');
+  // the popover takes a row out again
+  await load(rsi, 'basic.xlsx');
+  await rsi.locator('.tbl tbody tr').filter({ hasText: '28.10404.0K1' }).locator('.type-btn').click();
+  await rsi.locator('.typepop').getByRole('button', { name: '從規則測試移除這一列' }).click();
+  await expect(testBar(rsi)).toHaveCount(1);
+  await expect(rsi.locator('.rules .tests')).toContainText('還沒有範例。');
+  expect(errors).toEqual([]);
+});
+
+test('RBA3: rule tests go with the rules file, and with a base', async ({ page, context }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'variants.xlsx'); // header on row 3, alias column names
+  await addFromPopover(rsi, '28.10404.0K1');
+  await addFromPopover(rsi, '40.DIO00002.001');
+  await rsi.getByRole('button', { name: '轉換規則' }).click();
+  const out = await exportRules(page, rsi);
+  expect(out.extra.samples.map(x => [x.pn, x.key, x.file, x.want.type])).toEqual([['28.10404.0K1', 'Part_Number', 'variants.xlsx', 'Capacitor'], ['40.DIO00002.001', 'Part_Number', 'variants.xlsx', '']]);
+  const file = { ...out.json, ...out.extra };
+
+  const other = await context.newPage(); // someone else, nothing open
+  const two = await openPage(other);
+  await other.evaluate(() => localStorage.clear());
+  await other.reload();
+  await panel(other);
+  await importFile(other, file);
+  await expect(testBar(other)).toHaveText('規則測試：2 個範例都符合查看');
+  await importFile(other, customRules()); // a file without tests keeps yours: they show what the new rules change
+  // 40.DIO00002.001 has no Part_Type: its type was blank, and these rules fill in the rule's type
+  await expect(testBar(other)).toHaveText('規則測試：1 個範例的結果變了查看');
+  expect(await testList(other)).toEqual(['ok: 28.10404.0K1 | Capacitor · 0.1uF/X7R/0402/16V/GRM155R71C104KA88D', 'bad: 40.DIO00002.001 | Component_Type：— → Diode']);
+  // a base brings its tests (those you do not have yet)
+  await other.locator('.rules .tlist li[data-pn="40.DIO00002.001"]').getByRole('button', { name: '移除範例 40.DIO00002.001' }).click();
+  await loadBase(other, file);
+  await expect(other.locator('.toast')).toContainText('，加入 1 個規則範例。');
+  // their own typeFallback stays under the base, so the base's 40 test shows the difference
+  expect((await testList(other)).map(x => x.split(' | ')[0])).toEqual(['ok: 28.10404.0K1', 'bad: 40.DIO00002.001']);
+  expect([...errors, ...two.errors]).toEqual([]);
 });

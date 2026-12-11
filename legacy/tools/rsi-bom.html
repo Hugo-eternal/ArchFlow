@@ -281,6 +281,32 @@ svg{flex:0 0 auto}
 .dlist .link{flex:none;font-size:12px}
 .rbase-acts{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .dtag{flex:none;padding:1px 6px;border-radius:9px;font-size:10.5px;font-weight:600}
+/* RBA3: rule tests */
+.rules{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+.rtest{display:flex;align-items:center;gap:7px;margin:0 14px 10px 16px;padding:6px 10px;border-radius:8px;font-size:12.5px}
+.rtest.none{margin:0;padding:0}
+.rtest svg{width:15px;height:15px;flex:none}
+.rtest span{flex:1}
+.rtest.ok{background:#EEF7F2;color:#1E6B45}
+.rtest.bad{background:#FFF4E0;color:#7A4E00;font-weight:600}
+.rtest .link{font-weight:500}
+.tests{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tlist li{display:flex;align-items:flex-start;gap:7px;padding:6px 0;border-top:1px solid var(--line2);font-size:12px}
+.tlist li:first-child{border-top:0}
+.tlist li>svg{width:14px;height:14px;flex:none;margin-top:2px}
+.tlist li.ok>svg{color:var(--ok)}
+.tlist li.bad>svg{color:#B7791F}
+.tbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;color:var(--text2);line-height:1.45;overflow-wrap:anywhere}
+.tbody b{font:600 11.5px var(--mono);color:var(--text)}
+.tchg{color:#7A4E00}
+.tlist .ib{width:24px;height:24px;flex:none}
+.tlist .ib svg{width:13px;height:13px}
+.tests-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.add-sample{height:28px;border:1px dashed #B9C6D3;border-radius:7px;background:#fff;font-size:12px;color:var(--trace);max-width:100%}
+.tp-sample{display:flex;align-items:baseline;gap:8px;font-size:12px}
+.tp-sample .muted{font-size:11.5px}
+.tbadge{min-width:18px;height:18px;margin-left:2px;padding:0 5px;border-radius:9px;background:#B7791F;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
 </style>
 </head>
 <body>
@@ -953,21 +979,56 @@ const emptyMeta = () => ({ name: '', version: '', date: '', notes: '' });
 const cleanMeta = m => ({ ...emptyMeta(), ...(m && typeof m === 'object' ? Object.fromEntries(Object.entries(META_LIMITS).filter(([k]) => m[k] != null).map(([k, n]) => [k, String(m[k]).slice(0, n)])) : {}) });
 const today = () => stamp().slice(0, 10);
 function loadInfo() {
-  try { const t = JSON.parse(localStorage.getItem(INFO_KEY)); if (t && typeof t === 'object') return { meta: cleanMeta(t.meta) }; } catch {}
-  return { meta: emptyMeta() };
+  try { const t = JSON.parse(localStorage.getItem(INFO_KEY)); if (t && typeof t === 'object') return { meta: cleanMeta(t.meta), samples: cleanSamples(t.samples) }; } catch {}
+  return { meta: emptyMeta(), samples: [] };
 }
 function saveInfo() { try { localStorage.setItem(INFO_KEY, JSON.stringify(S.info)); } catch {} }
 function setMeta(patch) { Object.assign(S.info.meta, patch, { date: today() }); saveInfo(); renderRules(); }
 /** The rules file's name for a download: its name and version, or BOM_rules.json as before. */
 const rulesFileName = m => m.name.trim() ? `${`${m.name.trim()}${m.version.trim() ? ` v${m.version.trim()}` : ''}`.replace(/[\\/:*?"<>|\u0000-\u001F]+/g, '_')}.json` : 'BOM_rules.json';
 
-/** A rules file (exported by this page or the original, or a bare config) → normalized rules and their details. */
+/** A rules file (exported by this page or the original, or a bare config) → normalized rules, their details and rule
+ * tests (`samples` is null when the file has none: earlier files). */
 function readRulesFile(content) {
   const data = JSON.parse(content), c = data?.config || data;
   if (!c || !Array.isArray(c.rules)) throw new Error('rules');
   if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
-  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null) };
+  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null), samples: data.config && Array.isArray(data.samples) ? cleanSamples(data.samples) : null };
 }
+
+/* RBA3: rule tests. A sample is a BOM row kept with the result it had: its part number, its cells, the part-number
+ * column and the expected Component_Type / Specifications / vendor. When the rules change, the panel shows at once
+ * which samples now convert differently (no BOM has to be open). Samples are kept with the rules file's details and
+ * exported with it. */
+const SAMPLE_MAX = 200;
+const cleanSamples = list => Array.isArray(list) ? list.filter(x => x && typeof x.pn === 'string' && x.pn && typeof x.key === 'string' && x.row && typeof x.row === 'object' && x.want && typeof x.want === 'object')
+  .slice(0, SAMPLE_MAX).map(x => ({ pn: x.pn, key: x.key, row: Object.fromEntries(Object.entries(x.row).map(([k, v]) => [k, text(v)])), want: { type: String(x.want.type ?? ''), spec: String(x.want.spec ?? ''), vendor: String(x.want.vendor ?? '') }, ...(x.file ? { file: String(x.file) } : {}) })) : [];
+const resultOf = x => ({ type: x.type, spec: x.spec, vendor: x.vendor });
+function runSample(cfg, smp) {
+  const row = { ...smp.row };
+  if (!text(row.Quantity)) row.Quantity = '1';
+  const [x] = convert(cfg, [row], smp.key);
+  return x ? resultOf(x) : { type: '', spec: '', vendor: '' };
+}
+const sampleChecks = cfg => S.info.samples.map(smp => { const got = runSample(cfg, smp); return { smp, got, ok: same(got, smp.want) }; });
+const isSample = pn => S.info.samples.some(x => x.pn === pn);
+const RESULT_LABELS = { type: 'Component_Type', spec: 'Specifications', vendor: 'vendor' };
+/** Adds a result row as a rule test, or takes it out again. */
+function toggleSample(x) {
+  const i = S.info.samples.findIndex(q => q.pn === x.pn);
+  if (i >= 0) { S.info.samples.splice(i, 1); say(T(`已從規則測試移除 ${x.pn}。`, `Removed ${x.pn} from the rule tests.`)); }
+  else {
+    const src = S.table?.rows.find(r => r.__row === x.src);
+    if (!src || !x.pn) return;
+    if (S.info.samples.length >= SAMPLE_MAX) { say(T(`規則範例最多 ${SAMPLE_MAX} 個。`, `Up to ${SAMPLE_MAX} rule tests.`)); return; }
+    const row = Object.fromEntries(Object.entries(src).filter(([k]) => k !== '__row').map(([k, v]) => [k, text(v)]));
+    S.info.samples.push({ pn: x.pn, key: S.keyField, row, want: resultOf(x), file: S.fileName });
+    say(T(`已把 ${x.pn} 加為規則範例：改規則時會檢查它的結果。`, `${x.pn} is now a rule test: its result is checked when the rules change.`));
+  }
+  saveInfo(); renderRules();
+}
+function acceptSamples(pn) { for (const c of sampleChecks(S.cfg)) if (!pn || c.smp.pn === pn) c.smp.want = c.got; saveInfo(); renderRules(); }
+function removeSample(pn) { S.info.samples = S.info.samples.filter(x => x.pn !== pn); saveInfo(); renderRules(); }
 
 /* RBA2: a shared base rules file under each person's own rules. Loading a newer base updates every rule the person has
  * not changed and keeps the ones they have (a three-way merge against the previous base, or the defaults); the panel
@@ -1040,11 +1101,13 @@ async function loadBaseFile(file) {
   try { next = readRulesFile(await file.text()); } catch { say(T('無法讀取規則檔。', 'Could not read that rules file.')); return; }
   const merged = mergeBase(S.base?.config ?? clone(DEFAULTS), next.config, S.cfg), updated = diffRules(S.cfg, merged).length;
   S.base = { config: next.config, meta: next.meta, file: file.name }; saveBase();
-  if (updated) { S.cfg = merged; saveCfg(); S.info.meta.date = today(); saveInfo(); }
+  if (updated) { S.cfg = merged; saveCfg(); S.info.meta.date = today(); }
+  const fresh = (next.samples || []).filter(x => !isSample(x.pn)).slice(0, Math.max(0, SAMPLE_MAX - S.info.samples.length));
+  S.info.samples.push(...fresh); saveInfo();
   const kept = diffRules(next.config, S.cfg).length;
   renderRules(); if (S.book && updated) reread();
   const name = baseName(next.meta, file.name);
-  say(T(`已載入基準${name}：更新你的規則 ${updated} 處${kept ? `，保留你改過的 ${kept} 處` : ''}。`, `Loaded the base ${name.slice(1, -1)}: ${updated} update${updated === 1 ? '' : 's'}${kept ? `, ${kept} of your changes kept` : ''}.`));
+  say(T(`已載入基準${name}：更新你的規則 ${updated} 處${kept ? `，保留你改過的 ${kept} 處` : ''}${fresh.length ? `，加入 ${fresh.length} 個規則範例` : ''}。`, `Loaded the base ${name.slice(1, -1)}: ${updated} update${updated === 1 ? '' : 's'}${kept ? `, ${kept} of your changes kept` : ''}${fresh.length ? `, ${fresh.length} rule test${fresh.length === 1 ? '' : 's'} added` : ''}.`));
 }
 function removeBase() {
   const name = baseName(S.base.meta, S.base.file);
@@ -1101,7 +1164,13 @@ function renderRules() {
   const app = root.querySelector('.app');
   if (!app) return;
   app.classList.toggle('with-rules', S.rulesOpen);
-  root.querySelector('.bar [data-act=rules]')?.setAttribute('aria-pressed', String(S.rulesOpen));
+  const btn = root.querySelector('.bar [data-act=rules]');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(S.rulesOpen));
+    const bad = sampleChecks(S.cfg).filter(c => !c.ok).length;
+    btn.querySelector('.tbadge')?.remove();
+    if (bad) btn.append(h('span', { class: 'tbadge', title: T(`${bad} 個規則範例的結果變了`, `${bad} rule test result${bad === 1 ? '' : 's'} changed`) }, String(bad)));
+  }
   const old = app.querySelector('aside.rules');
   if (!S.rulesOpen) { old?.remove(); return; }
   const scroll = old?.querySelector('.rules-list')?.scrollTop ?? 0;
@@ -1121,15 +1190,16 @@ function addRule(prefix = '', from = null) {
 }
 function exportRules() {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta }, null, 2)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta, ...(S.info.samples.length ? { samples: S.info.samples } : {}) }, null, 2)], { type: 'application/json' }));
   a.download = rulesFileName(S.info.meta); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 async function importRules(file) {
   try {
-    const { config, meta } = readRulesFile(await file.text()), n = config.rules.length;
+    const { config, meta, samples } = readRulesFile(await file.text()), n = config.rules.length;
     S.cfg = config; saveCfg();
-    S.info.meta = meta; saveInfo();
+    S.info.meta = meta; if (samples) S.info.samples = samples; // a file without rule tests keeps yours: they show what changed
+    saveInfo();
     renderRules(); if (S.book) reread();
     const named = meta.name ? baseName(meta) : '';
     say(named ? T(`已匯入${named}：${n} 條規則。`, `Imported ${named.slice(1, -1)}: ${n} rules.`) : T(`已匯入 ${n} 條規則。`, `Imported ${n} rules.`));
@@ -1186,6 +1256,32 @@ function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields
         r.use_field_as_type ? h('em', null, T(`類型取自 ${r.use_field_as_type}`, `type from ${r.use_field_as_type}`)) : null));
 }
 
+/** The line under the search box: do the rule tests still give their results? */
+function testBar(checks) {
+  if (!checks.length) return h('div', { class: 'rtest none' });
+  const bad = checks.filter(c => !c.ok).length;
+  return h('div', { class: `rtest ${bad ? 'bad' : 'ok'}` }, icon(bad ? 'alert' : 'ok'),
+    h('span', null, bad ? T(`規則測試：${bad} 個範例的結果變了`, `Rule tests: ${bad} result${bad === 1 ? '' : 's'} changed`) : T(`規則測試：${checks.length} 個範例都符合`, `Rule tests: all ${checks.length} pass`)),
+    h('button', { type: 'button', class: 'link', onClick: () => root.querySelector('.rules .tests')?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, T('查看', 'Show')));
+}
+/** The rule tests: each sample with its expected result, or what changed, and a menu to add a row of the open BOM. */
+function testsBox(checks) {
+  const rows = S.table ? rowsNow().filter(x => x.pn && !isSample(x.pn)) : [], bad = checks.filter(c => !c.ok).length;
+  return h('div', { class: 'tests' },
+    checks.length ? h('ul', { class: 'tlist' }, checks.map(({ smp, got, ok }) => h('li', { class: ok ? 'ok' : 'bad', 'data-pn': smp.pn },
+      icon(ok ? 'ok' : 'alert'),
+      h('span', { class: 'tbody' }, h('b', null, smp.pn),
+        ok ? h('span', null, `${smp.want.type || '—'} · ${smp.want.spec || '—'}`)
+          : Object.keys(RESULT_LABELS).filter(k => got[k] !== smp.want[k]).map(k => h('span', { class: 'tchg' }, `${RESULT_LABELS[k]}：${smp.want[k] || '—'} → ${got[k] || '—'}`))),
+      ok ? null : h('button', { type: 'button', class: 'link', title: T('把現在的結果當成預期結果', 'Make the new result the expected one'), onClick: () => acceptSamples(smp.pn) }, T('接受', 'Accept')),
+      h('button', { type: 'button', class: 'ib', 'aria-label': T(`移除範例 ${smp.pn}`, `Remove test ${smp.pn}`), onClick: () => removeSample(smp.pn) }, icon('x')))))
+      : h('p', { class: 'muted small' }, T('還沒有範例。在結果表點類型、選「加為規則範例」，或從下面加入；之後改規則時，上方會立即顯示哪些範例的結果變了。', 'No tests yet. Click a type in the results and choose “Add as a rule test”, or add one below; when the rules change, the line at the top shows which results changed.')),
+    h('div', { class: 'tests-acts' },
+      bad > 1 ? h('button', { type: 'button', class: 'link', onClick: () => acceptSamples() }, T(`全部接受新結果（${bad}）`, `Accept all (${bad})`)) : null,
+      rows.length ? h('select', { class: 'add-sample', 'aria-label': T('從目前的 BOM 加入範例', 'Add a row of this BOM as a test'), onChange: e => { const x = rows.find(r => String(r.src) === e.target.value); if (x) toggleSample(x); } },
+        h('option', { value: '' }, T('＋ 從目前的 BOM 加入範例…', '+ Add a row of this BOM…')), rows.map(x => h('option', { value: String(x.src) }, `${x.pn} · ${x.type || '—'}`))) : null));
+}
+
 /** The rules file's name, version, date and notes: one line, opened to edit. */
 function infoBox() {
   const m = S.info.meta, open = S.infoOpen;
@@ -1239,7 +1335,7 @@ function rulesPanel() {
   const q = S.find.toLowerCase();
   const shown = cfg.rules.map((r, i) => ({ r, i })).filter(({ r }) => !q || r.prefix.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
   const importInput = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) importRules(f); e.target.value = ''; } });
-  const diffs = S.base ? diffRules(S.base.config, cfg) : [], keys = ruleKeys(cfg.rules), diffOf = (kind, key) => diffs.find(x => x.kind === kind && x.key === key);
+  const checks = sampleChecks(cfg), diffs = S.base ? diffRules(S.base.config, cfg) : [], keys = ruleKeys(cfg.rules), diffOf = (kind, key) => diffs.find(x => x.kind === kind && x.key === key);
   return h('aside', { class: 'rules', 'aria-label': T('轉換規則', 'Conversion rules') },
     typeList(),
     h('div', { class: 'rules-head' }, h('strong', null, T('轉換規則', 'Conversion rules')), h('span', { class: 'muted' }, T('料號開頭 → 類型；較長的開頭優先', 'Prefix → type; longer prefixes win')),
@@ -1247,6 +1343,7 @@ function rulesPanel() {
     h('div', { class: 'rules-tools' },
       h('input', { class: 'find', 'data-k': 'find', placeholder: T('找開頭或類型…', 'Find a prefix or type…'), value: S.find, onInput: e => { S.find = e.target.value; renderRules(); } }),
       h('button', { type: 'button', class: 'btn ghost-l', onClick: () => addRule() }, icon('plus'), T('新增規則', 'Add rule'))),
+    testBar(checks),
     h('div', { class: 'rules-list' },
       infoBox(),
       baseBox(diffs),
@@ -1275,7 +1372,9 @@ function rulesPanel() {
           h('button', { type: 'button', class: 'ib', 'aria-label': T('移除', 'Remove'), onClick: () => setCfg(c => { c.transforms.splice(i, 1); }) }, icon('x')))),
         h('button', { type: 'button', class: 'link', onClick: () => setCfg(c => { c.transforms.push({ field: 'Rate_Voltage', suffix: 'V' }); }) }, T('＋ 自動補單位', '+ Add a unit rule')),
         h('label', { class: 'row-l chk' }, h('input', { type: 'checkbox', 'data-k': 'typeFallback', checked: !!cfg.typeFallback, onChange: e => setCfg(c => { c.typeFallback = e.target.checked; }) }),
-          T('「類型取自」的欄位空白時，改用規則的類型（原程式會留空）', 'When the "Type from" field is empty, use the rule\'s type (the script leaves it blank)')))),
+          T('「類型取自」的欄位空白時，改用規則的類型（原程式會留空）', 'When the "Type from" field is empty, use the rule\'s type (the script leaves it blank)'))),
+      h('h4', null, T('規則測試', 'Rule tests')),
+      testsBox(checks)),
     h('div', { class: 'rules-foot' },
       h('button', { type: 'button', class: 'btn ghost-l', onClick: exportRules }, icon('download'), T('匯出規則', 'Export rules')),
       h('button', { type: 'button', class: 'btn ghost-l', onClick: () => importInput.click() }, icon('upload'), T('匯入', 'Import')),
@@ -1317,6 +1416,8 @@ function openPop(x, btn) {
   h('p', { class: 'tp-head' }, kind === 'prefix' ? T(`料號 ${r.prefix} 開頭的這一類`, `Every part starting with ${r.prefix}`) : kind === 'fallback' ? T('這個料號還沒有規則', 'No rule matches this part number') : T('沒有料號的列', 'Rows without a part number')),
   kind === 'fallback' ? h('label', { class: 'tp-row' }, h('span', null, T('料號開頭', 'Prefix')), prefixIn) : null,
   h('label', { class: 'tp-row' }, h('span', null, 'Component_Type'), typeIn),
+  x.pn ? h('div', { class: 'tp-sample' }, h('button', { type: 'button', class: 'link', onClick: () => { closePop(); toggleSample(x); } }, isSample(x.pn) ? T('從規則測試移除這一列', 'Remove this row from the rule tests') : T('加為規則範例', 'Add as a rule test')),
+    h('span', { class: 'muted' }, T('改規則時檢查這一列的結果', 'checked when the rules change'))) : null,
   kind === 'prefix' && r.use_field_as_type ? h('label', { class: 'tp-check' }, allIn, T(`這一類目前取自 ${r.use_field_as_type} 欄位；勾選後全部改用上面的類型`, `This group takes its type from ${r.use_field_as_type}; tick to use the type above for all`)) : null,
   h('div', { class: 'tp-acts' },
     h('button', { type: 'button', class: 'link', onClick: () => { const key = kind === 'prefix' ? `p:${r.prefix}` : kind; closePop(); setFocusRow(key); toggleRules(true); } }, T('編輯格式…', 'Edit format…')),
@@ -1828,7 +1929,7 @@ saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, buildRsi, zip, unzip };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, buildRsi, zip, unzip };
 </script>
 </body>
 </html>
