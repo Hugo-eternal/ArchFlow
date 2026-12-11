@@ -193,8 +193,8 @@ test('EG4: one status line says what the EDID is; wrong fields say why right und
   // the status stays at the top of the results column while it scrolls
   await page.locator('section.out').evaluate(e => { e.scrollTop = 600; });
   expect(Math.round((await status.boundingBox()).y)).toBeLessThan(140);
-  await page.locator('#bGoErr').click();                                  // the first wrong field on the page
-  await expect(page.locator('#display_name')).toBeFocused();
+  await page.locator('#bGoErr').click();                                  // the first wrong field on the page (EG13: the timing comes first)
+  await expect(page.locator('#h_sync')).toBeFocused();
   await page.locator('#h_sync').fill('60');
   await page.locator('#display_name').fill('');
   await expect(status).toHaveClass('status ok');
@@ -556,5 +556,22 @@ test('EG11: no "Web Demo"; a slim footer with the author and the decoder link; t
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(700);
   expect(await page.locator('header.top').evaluate(e => e.getBoundingClientRect().top)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('EG13: the timing comes first, then frame rate and clock; the general settings (with defaults) after them', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  const order = await page.locator('section[aria-label=Inputs] > .card h2').evaluateAll(h => h.map(x => x.firstChild.textContent || x.textContent));
+  expect(order).toEqual(['時序', '更新率與像素時脈', '基本資訊']);
+  expect(await page.locator('section[aria-label=Inputs] > .card').last().locator('details#adv').count()).toBe(1);   // advanced fields last
+  await page.reload();                                                     // (openEdidPage clicked the language button)
+  await expect(page.locator('#h_active')).toBeFocused();                   // ready to type the timing
+  // the timing and a frame rate are enough: the EDID appears without touching the general settings
+  for (const [id, v] of [['h_active', '1280'], ['h_fp', '48'], ['h_sync', '32'], ['h_bp', '80'], ['v_active', '800'], ['v_fp', '3'], ['v_sync', '6'], ['v_bp', '14'], ['frame_rate', '60']]) await page.locator(`#${id}`).fill(v);
+  await expect(page.locator('#status')).toHaveClass('status ok');
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · 由輸入產生');
+  // Tab goes from the last V cell to the link switch, the frame rate and the clock before the general settings
+  const tabOrder = await page.evaluate(() => [...document.querySelectorAll('section[aria-label=Inputs] input, section[aria-label=Inputs] select')].map(e => e.id).slice(0, 13));
+  expect(tabOrder).toEqual(['preset', 'h_active', 'h_fp', 'h_sync', 'h_bp', 'v_active', 'v_fp', 'v_sync', 'v_bp', 'frame_rate', 'pixel_clock', 'model_name', 'display_name']);
   expect(errors).toEqual([]);
 });

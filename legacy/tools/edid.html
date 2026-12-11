@@ -210,19 +210,6 @@ footer a{color:#2B5C8A}
 <main>
   <section aria-label="Inputs">
     <div class="card">
-      <h2 data-t="基本資訊|General"></h2>
-      <p class="sub" data-t="產生 EDID 基本區塊（128 bytes）與 CEA 擴充區塊（128 bytes），並產出燒錄用的 Python 程式碼。|Builds the EDID base block (128 bytes) and a CEA extension block (128 bytes), and the Python code that writes them."></p>
-      <div class="row"><label for="model_name" data-t="型號 Model Name|Model Name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional, e.g. Demo"><span></span></div>
-      <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Empty = model name"><span class="count" id="dnCount">0/12</span></div>
-      <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="3 個字母，空白＝UKN|3 letters; empty = UKN"><span></span></div>
-      <div class="row"><label for="product_code" data-t="產品代碼|Product code"></label><input type="text" id="product_code" spellcheck="false" class="mono" data-p="0–65535 或 0x…，空白＝0|0–65535 or 0x…; empty = 0"><span></span></div>
-      <div class="row"><label for="serial_number" data-t="序號|Serial number"></label><input type="text" id="serial_number" spellcheck="false" class="mono" data-p="32 位元數字或 0x…，空白＝不變|32-bit number or 0x…; empty = unchanged"><span></span></div>
-      <div class="segrow"><label data-t="輸出格式|Output Format"></label><div class="seg" id="sFormat" role="radiogroup"><button type="button" role="radio" data-v="OLDI">OLDI</button><button type="button" role="radio" data-v="VESA">VESA</button></div></div>
-      <div class="segrow"><label data-t="LVDS 埠數|LVDS Ports"></label><div class="seg" id="sPorts" role="radiogroup"><button type="button" role="radio" data-v="1_port" data-t="1 埠|1 port"></button><button type="button" role="radio" data-v="2_port" data-t="2 埠|2 ports"></button></div></div>
-      <div class="segrow"><label data-t="A／B 埠交換|A/B ports"></label><div class="seg" id="sSwap" role="radiogroup"><button type="button" role="radio" data-v="Ports A and B not Swapped" data-t="不交換|Normal"></button><button type="button" role="radio" data-v="Ports A and B Swapped" data-t="交換 A／B|Swapped"></button></div></div>
-    </div>
-
-    <div class="card">
       <h2 id="tmTitle"><span data-t="時序|Timing"></span><small data-t="依訊號順序：有效 → 前廊 → 同步 → 後廊|In signal order: active → front porch → sync → back porch"></small></h2>
       <div class="tmtools"><select id="preset" aria-label="標準時序" data-a="標準時序|Standard timing"><option value="" data-t="套用標準時序…|Apply a standard timing…"></option><option value="cea1080">1920×1080p60 · CEA VIC 16</option><option value="cea720">1280×720p60 · CEA VIC 4</option><option value="cvt1200">1920×1200 60 Hz · CVT-RB</option><option value="cea2160">3840×2160p30 · CEA VIC 95</option><option value="cvt800">1280×800 60 Hz · CVT-RB</option><option value="dmt768">1024×768 60 Hz · VESA DMT</option></select><button class="btn" type="button" id="bSheet" data-t="從 datasheet 填入…|From a datasheet…"></button></div>
       <div class="ttable" role="group" aria-labelledby="tmTitle">
@@ -246,11 +233,24 @@ footer a{color:#2B5C8A}
     </div>
 
     <div class="card">
-      <h2 data-t="EDID 一般資訊|EDID General Info"></h2>
+      <h2 data-t="更新率與像素時脈|Frame rate and pixel clock"></h2>
       <div class="segrow"><label id="lLink" data-t="連動|Linked"></label><div class="seg" id="sLink" role="radiogroup" aria-labelledby="lLink"><button type="button" role="radio" data-v="rate" data-t="固定更新率|Keep the frame rate"></button><button type="button" role="radio" data-v="clock" data-t="固定 Pixel Clock|Keep the pixel clock"></button></div></div>
       <div class="row"><label for="frame_rate" data-t="更新率 Frame Rate|Frame Rate"></label><input id="frame_rate" inputmode="decimal" data-p="Frame Rate|Frame Rate"><span class="unit">Hz</span></div>
       <div class="row"><label for="pixel_clock" data-t="像素時脈 Pixel Clock|Pixel Clock"></label><input id="pixel_clock" inputmode="decimal" data-p="Pixel Clock|Pixel Clock"><span class="unit">MHz</span></div>
       <div class="calc" id="calcRow"><span id="calcText" aria-live="polite"></span></div>
+    </div>
+
+    <div class="card">
+      <h2><span data-t="基本資訊|General"></span><small data-t="都有預設值，通常不用改|All have defaults; usually left as they are"></small></h2>
+      <p class="sub" data-t="產生 EDID 基本區塊（128 bytes）與 CEA 擴充區塊（128 bytes），並產出燒錄用的 Python 程式碼。|Builds the EDID base block (128 bytes) and a CEA extension block (128 bytes), and the Python code that writes them."></p>
+      <div class="row"><label for="model_name" data-t="型號 Model Name|Model Name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional, e.g. Demo"><span></span></div>
+      <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Empty = model name"><span class="count" id="dnCount">0/12</span></div>
+      <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="3 個字母，空白＝UKN|3 letters; empty = UKN"><span></span></div>
+      <div class="row"><label for="product_code" data-t="產品代碼|Product code"></label><input type="text" id="product_code" spellcheck="false" class="mono" data-p="0–65535 或 0x…，空白＝0|0–65535 or 0x…; empty = 0"><span></span></div>
+      <div class="row"><label for="serial_number" data-t="序號|Serial number"></label><input type="text" id="serial_number" spellcheck="false" class="mono" data-p="32 位元數字或 0x…，空白＝不變|32-bit number or 0x…; empty = unchanged"><span></span></div>
+      <div class="segrow"><label data-t="輸出格式|Output Format"></label><div class="seg" id="sFormat" role="radiogroup"><button type="button" role="radio" data-v="OLDI">OLDI</button><button type="button" role="radio" data-v="VESA">VESA</button></div></div>
+      <div class="segrow"><label data-t="LVDS 埠數|LVDS Ports"></label><div class="seg" id="sPorts" role="radiogroup"><button type="button" role="radio" data-v="1_port" data-t="1 埠|1 port"></button><button type="button" role="radio" data-v="2_port" data-t="2 埠|2 ports"></button></div></div>
+      <div class="segrow"><label data-t="A／B 埠交換|A/B ports"></label><div class="seg" id="sSwap" role="radiogroup"><button type="button" role="radio" data-v="Ports A and B not Swapped" data-t="不交換|Normal"></button><button type="button" role="radio" data-v="Ports A and B Swapped" data-t="交換 A／B|Swapped"></button></div></div>
     </div>
 
     <div class="card">
