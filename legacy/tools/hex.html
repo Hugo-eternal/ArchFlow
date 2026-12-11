@@ -102,6 +102,11 @@ i.pend{background:#2B5C8A;color:#fff}
 .cmp.al .off{width:80px}
 .cmp.al .hx i{width:22px}
 .cmp.al .hx.b{margin-left:0;padding-left:0;border-left:0}
+/* HX12: ASCII next to each side in compare, and an overview strip of the whole comparison */
+.cmp .asc{margin-left:10px;padding-left:8px}
+.cwrap{flex:1;min-height:0;display:flex;position:relative}
+.cwrap .view{flex:1;min-width:0}
+.mmap{flex:none;width:14px;height:100%;border-left:1px solid #E1E7EE;background:#F7F9FB;cursor:pointer;touch-action:none}
 .seg{display:inline-flex;gap:2px;background:#EEF2F6;border-radius:8px;padding:2px}
 .seg button{border:0;background:none;height:24px;padding:0 10px;border-radius:6px;cursor:pointer;font-size:13px;color:#4A5B6C}
 .seg button[aria-checked=true]{background:#fff;color:#14202C;font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
@@ -303,7 +308,7 @@ function toText(img) { const r = []; for (let i = 0; i < img.data.length; i += 1
 const S = {
   mode: 'view', a: null, b: null, ed: 'A',
   cur: 0, anchor: null, pane: 'hex', pend: false, hit: null,
-  diff: null, onlyDiff: true, di: -1, cmp: 'addr'   // HX11: cmp = 'addr' (by address) or 'align' (follows inserted / deleted bytes)
+  diff: null, onlyDiff: true, di: -1, cmp: 'addr', cmpAsc: false   // HX11: cmp = 'addr' (by address) or 'align' (follows inserted / deleted bytes)
 };
 /* A and B keep their own edit state (img.st), so switching files or swapping never loses edits.
    In Inspect / edit, S.A is the file being edited (S.ed picks A or B); in Compare, S.A / S.B are the two slots. */
@@ -757,17 +762,21 @@ function renderCmpWork() {
     w.querySelectorAll('[data-pick]').forEach(b => { b.onclick = () => pick(b.dataset.pick); const k = b.dataset.pick; if (S[k]) b.insertAdjacentHTML('afterend', ' <button class="btn" data-rm="' + k + '">' + T('移除', 'Remove') + '</button>'); }); bindChips(w); CV = null; return;
   }
   if (!S.diff) computeDiff();
-  const D = S.diff;
+  const D = S.diff, ascW = S.cmpAsc ? 16 * 9 + 19 : 0;   // the ASCII column: 16 characters, margin, padding and rule
   w.innerHTML = `<div class="bar">
       <button class="btn sm" id="bPrev" title="Shift+F3">${T('↑ 上一個差異', '↑ Previous')}</button><button class="btn sm" id="bNext" title="F3">${T('↓ 下一個差異', '↓ Next')}</button>
       <label><input type="checkbox" id="cOnly" ${S.onlyDiff ? 'checked' : ''}> ${T('只顯示有差異的列', 'Show only rows with differences')}</label>
+      <label><input type="checkbox" id="cAsc" ${S.cmpAsc ? 'checked' : ''}> ASCII</label>
       <span class="sep"></span><span class="seg" role="radiogroup" aria-label="${T('比對方式', 'Compare by')}"><button role="radio" data-cm="addr" aria-checked="${D.mode !== 'align'}">${T('依位址', 'By address')}</button><button role="radio" data-cm="align" aria-checked="${D.mode === 'align'}" ${alignOk() ? '' : `disabled title="${T('檔案超過 8 MB，只能依位址比對', 'Files over 8 MB are compared by address only')}"`}>${T('自動對齊', 'Aligned')}</button></span>
       <span class="sep"></span><button class="btn sm" id="bSwap">${T('A／B 對調', 'Swap A / B')}</button><button class="btn sm" id="bPickA">${T('換 A 檔', 'Replace A')}</button><button class="btn sm" id="bPickB">${T('換 B 檔', 'Replace B')}</button>
       <span class="status" id="st"></span></div>
-    <div class="view cmp${D.mode === 'align' ? ' al' : ''}" id="cview" tabindex="0" aria-label="${T('比對內容', 'Comparison')}"><div class="head">${D.mode === 'align'
-      ? `<span class="off">${T('A 位址', 'A address')}</span><span class="hx" style="width:${16 * 22 + 8}px">A · ${esc(S.A.name)}</span><span class="off ob">${T('B 位址', 'B address')}</span><span class="hx b">B · ${esc(S.B.name)}</span>`
-      : `<span class="off">${T('位址', 'Address')}</span><span class="hx" style="width:${16 * 23 + 8}px">A · ${esc(S.A.name)}</span><span class="hx b">B · ${esc(S.B.name)}</span>`}</div><div class="spacer" id="csp"></div></div>`;
+    <div class="cwrap"><div class="view cmp${D.mode === 'align' ? ' al' : ''}" id="cview" tabindex="0" aria-label="${T('比對內容', 'Comparison')}"><div class="head">${D.mode === 'align'
+      ? `<span class="off">${T('A 位址', 'A address')}</span><span class="hx" style="width:${16 * 22 + 8 + ascW}px">A · ${esc(S.A.name)}</span><span class="off ob">${T('B 位址', 'B address')}</span><span class="hx b">B · ${esc(S.B.name)}</span>`
+      : `<span class="off">${T('位址', 'Address')}</span><span class="hx" style="width:${16 * 23 + 8 + ascW}px">A · ${esc(S.A.name)}</span><span class="hx b">B · ${esc(S.B.name)}</span>`}</div><div class="spacer" id="csp"></div></div>
+    <canvas class="mmap" id="mmap" aria-hidden="true" title="${T('全檔差異位置：點選跳到該處', 'Where the differences are in the whole file: click to go there')}"></canvas></div>`;
   CV = $('cview'); CV.onscroll = drawCmp; new ResizeObserver(drawCmp).observe(CV);
+  $('cAsc').onchange = e => { S.cmpAsc = e.target.checked; renderCmpWork(); };
+  bindMap($('mmap'));
   $('bPrev').onclick = () => goDiff(S.di - 1); $('bNext').onclick = () => goDiff(S.di + 1);
   $('cOnly').onchange = e => { S.onlyDiff = e.target.checked; CV.scrollTop = 0; drawCmp(); if (S.di >= 0) goDiff(S.di); };
   $('bSwap').onclick = () => { const a = S.a; S.a = S.b; S.b = a; S.ed = S.ed === 'A' ? 'B' : 'A'; S.diff = null; refresh(); toast(T('已對調 A／B（各自的修改都保留）', 'Swapped A / B (each keeps its changes)')); };
@@ -777,7 +786,7 @@ function renderCmpWork() {
   w.querySelector('.bar').insertAdjacentHTML('afterbegin', fileChips() + '<span class="sep"></span>'); bindChips(w);
   CV.title = T('雙擊位元組：到「解析／編輯」修改該檔的這個位址', 'Double-click a byte to edit that file at this address');
   CV.addEventListener('dblclick', e => {
-    const t = e.target.closest('.hx i'), row = t && t.closest('.row'); if (!row) return;
+    const t = e.target.closest('.hx i,.asc i'), row = t && t.closest('.row'); if (!row) return;
     const hxEl = t.parentElement, k = hxEl.classList.contains('b') ? 'B' : 'A', img = k === 'A' ? S.a : S.b;
     // aligned rows carry each byte's index (data-i); by address the address follows from the row and the column
     const addr = t.dataset.i != null ? img.base + +t.dataset.i : parseInt(row.querySelector('.off').textContent, 16) + [...hxEl.children].indexOf(t);
@@ -792,44 +801,80 @@ function drawCmp() {
   if (!CV || !CV.isConnected || !S.diff || !S.A || !S.B) return;
   const D = S.diff, A = S.A, B = S.B, list = cmpRows(), total = list ? list.length : D.rows;
   $('csp').style.height = Math.max(total * ROW, 1) + 'px';
+  drawMap(D, list);
   if (!total) { $('csp').innerHTML = `<div style="padding:18px 16px;color:#1D6B43;font-family:inherit">${T('沒有差異。', 'No differences.')}</div>`; return; }
   const top = Math.max(0, Math.floor(CV.scrollTop / ROW) - 4), n = Math.ceil(CV.clientHeight / ROW) + 8;
   if (D.mode === 'align') return drawAligned(D, list, total, top, n);
   const fr = S.di >= 0 ? D.ranges[S.di] : null;
-  const cell = (img, a, other) => {
+  const cell = (img, a, other) => {   // [hex, ASCII] for one address
     const i = a - img.base, k = i >= 0 && i < img.data.length && (!img.known || img.known[i]);
     const j = a - other.base, ko = j >= 0 && j < other.data.length && (!other.known || other.known[j]);
-    if (!k) return ko ? '<i class="o">··</i>' : '<i class="g">  </i>';
+    if (!k) return ko ? ['<i class="o">··</i>', '<i class="o"> </i>'] : ['<i class="g">  </i>', '<i class="g"> </i>'];
     const cl = !ko ? 'o' : img.data[i] !== other.data[j] ? 'd' : '';
-    return `<i class="${cl}">${h2(img.data[i])}</i>`;
+    return [`<i class="${cl}">${h2(img.data[i])}</i>`, `<i class="${cl}">${ascCh(img.data[i])}</i>`];
   };
   let h = '';
   for (let p = top; p < Math.min(total, top + n); p++) {
-    const r = list ? list[p] : p, ra = D.first + r * 16; let ha = '', hb = '', dc = false;
-    for (let c = 0; c < 16; c++) { const ca = cell(A, ra + c, B), cb = cell(B, ra + c, A); if (/class="(d|o)"/.test(ca + cb)) dc = true; ha += ca; hb += cb; }
+    const r = list ? list[p] : p, ra = D.first + r * 16; let ha = '', hb = '', aa = '', ab = '', dc = false;
+    for (let c = 0; c < 16; c++) { const ca = cell(A, ra + c, B), cb = cell(B, ra + c, A); if (/class="(d|o)"/.test(ca[0] + cb[0])) dc = true; ha += ca[0]; hb += cb[0]; aa += ca[1]; ab += cb[1]; }
     const focus = fr && ra < fr[1] && ra + 16 > fr[0], jump = list && p > 0 && list[p - 1] !== r - 1;   // rows skipped above
-    h += `<div class="row${p % 2 ? ' z' : ''}${dc ? ' dc' : ''}${focus ? ' focus' : ''}${jump ? ' jump' : ''}" style="top:${p * ROW}px"><span class="off">${ra.toString(16).toUpperCase().padStart(8, '0')}</span><span class="hx">${ha}</span><span class="hx b">${hb}</span></div>`;
+    h += `<div class="row${p % 2 ? ' z' : ''}${dc ? ' dc' : ''}${focus ? ' focus' : ''}${jump ? ' jump' : ''}" style="top:${p * ROW}px"><span class="off">${ra.toString(16).toUpperCase().padStart(8, '0')}</span><span class="hx">${ha}</span>${S.cmpAsc ? `<span class="asc">${aa}</span>` : ''}<span class="hx b">${hb}</span>${S.cmpAsc ? `<span class="asc b">${ab}</span>` : ''}</div>`;
   }
   $('csp').innerHTML = h;
 }
 function drawAligned(D, list, total, top, n) {
   const A = S.A, B = S.B, cur = S.di >= 0 ? D.chg[S.di] : -1, blank = '<i class="g">  </i>';
-  const side = (img, o, s, mine, other) => {   // one cell: s = slot in the run, mine / other = bytes each side has there
-    if (s >= mine) return s < other ? '<i class="o">··</i>' : blank;
-    const i = (img === A ? o.a : o.b) + s, v = img.data[i], w = s < other ? (img === A ? B.data[o.b + s] : A.data[o.a + s]) : null;
-    return `<i class="${w == null ? 'o' : w !== v ? 'd' : ''}" data-i="${i}">${h2(v)}</i>`;
+  const side = (img, o, s, mine, other) => {   // [hex, ASCII] for one slot: s = slot in the run, mine / other = bytes each side has there
+    if (s >= mine) return s < other ? ['<i class="o">··</i>', '<i class="o"> </i>'] : [blank, '<i class="g"> </i>'];
+    const i = (img === A ? o.a : o.b) + s, v = img.data[i], w = s < other ? (img === A ? B.data[o.b + s] : A.data[o.a + s]) : null, cl = w == null ? 'o' : w !== v ? 'd' : '';
+    return [`<i class="${cl}" data-i="${i}">${h2(v)}</i>`, `<i class="${cl}" data-i="${i}">${ascCh(v)}</i>`];
   };
   let h = '';
   for (let p = top; p < Math.min(total, top + n); p++) {
     const r = list ? list[p] : p, k = opAtRow(D, r), o = D.ops[k], s0 = (r - D.rowStart[k]) * 16;
     const an = o.t === 'eq' ? o.n : o.an, bn = o.t === 'eq' ? o.n : o.bn;
-    let ha = '', hb = '';
-    for (let c = 0; c < 16; c++) { ha += side(A, o, s0 + c, an, bn); hb += side(B, o, s0 + c, bn, an); }
+    let ha = '', hb = '', aa = '', ab = '';
+    for (let c = 0; c < 16; c++) { const ca = side(A, o, s0 + c, an, bn), cb = side(B, o, s0 + c, bn, an); ha += ca[0]; hb += cb[0]; aa += ca[1]; ab += cb[1]; }
     const jump = list && p > 0 && list[p - 1] !== r - 1;
     const offA = s0 < an ? (A.base + o.a + s0).toString(16).toUpperCase().padStart(8, '0') : '', offB = s0 < bn ? (B.base + o.b + s0).toString(16).toUpperCase().padStart(8, '0') : '';
-    h += `<div class="row${p % 2 ? ' z' : ''}${o.t === 'chg' ? ' dc' : ''}${k === cur ? ' focus' : ''}${jump ? ' jump' : ''}" style="top:${p * ROW}px"><span class="off">${offA}</span><span class="hx">${ha}</span><span class="off ob">${offB}</span><span class="hx b">${hb}</span></div>`;
+    h += `<div class="row${p % 2 ? ' z' : ''}${o.t === 'chg' ? ' dc' : ''}${k === cur ? ' focus' : ''}${jump ? ' jump' : ''}" style="top:${p * ROW}px"><span class="off">${offA}</span><span class="hx">${ha}</span>${S.cmpAsc ? `<span class="asc">${aa}</span>` : ''}<span class="off ob">${offB}</span><span class="hx b">${hb}</span>${S.cmpAsc ? `<span class="asc b">${ab}</span>` : ''}</div>`;
   }
   $('csp').innerHTML = h;
+}
+const ascCh = v => (v >= 32 && v < 127 ? esc(String.fromCharCode(v)) : '.');
+/* HX12: the overview strip beside the comparison. Its height stands for every row (all of them, also when only rows
+   with differences are listed): red marks rows with differences, a blue tab on the left the current difference, and the shaded box
+   the rows in view. Clicking (or dragging) goes there; with only differences listed, to the nearest one. The marks
+   are worked out once per comparison and strip height, so scrolling only redraws the box. */
+function drawMap(D, list) {
+  const c = $('mmap'); if (!c) return;
+  const H = c.clientHeight, W = c.clientWidth, dpr = window.devicePixelRatio || 1; if (!H || !W) return;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!D.rows) return;
+  if (!D.mm || D.mm.H !== H) { const m = new Uint8Array(H); for (const r of D.diffRows) m[Math.min(H - 1, Math.floor(r * H / D.rows))] = 1; D.mm = { H, m }; }
+  g.fillStyle = '#C2412D';
+  for (let y = 0; y < H; y++) if (D.mm.m[y]) g.fillRect(4, y, W - 6, 2);
+  const rowOf = p => (list ? list[Math.min(list.length - 1, Math.max(0, p))] : p);
+  if (S.di >= 0) {   // the current difference
+    const r = D.mode === 'align' ? D.rowStart[D.chg[S.di]] : Math.floor((D.ranges[S.di][0] - D.first) / 16);
+    g.fillStyle = '#2B5C8A'; g.fillRect(0, Math.max(0, Math.min(H - 6, Math.floor(r * H / D.rows) - 2)), 3, 6);   // a tab on the left: the red mark stays visible
+  }
+  const total = list ? list.length : D.rows; if (!total || !CV) return;
+  const p0 = Math.floor(CV.scrollTop / ROW), p1 = Math.min(total - 1, Math.floor((CV.scrollTop + CV.clientHeight) / ROW));
+  const y0 = Math.floor(rowOf(p0) * H / D.rows), y1 = Math.max(y0 + 4, Math.ceil((rowOf(p1) + 1) * H / D.rows));
+  g.fillStyle = 'rgba(43,92,138,.16)'; g.fillRect(0, y0, W, y1 - y0);
+  g.strokeStyle = 'rgba(43,92,138,.55)'; g.lineWidth = 1; g.strokeRect(0.5, y0 + 0.5, W - 1, y1 - y0 - 1);
+}
+function bindMap(c) {
+  const go = ev => {
+    const D = S.diff; if (!D || !D.rows || !CV) return;
+    const rect = c.getBoundingClientRect(), r = Math.max(0, Math.min(D.rows - 1, Math.floor((ev.clientY - rect.top) / rect.height * D.rows))), list = cmpRows();
+    let p = r;
+    if (list) { if (!list.length) return; let lo = 0, hi = list.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (list[m] < r) lo = m + 1; else hi = m; } p = lo > 0 && r - list[lo - 1] < list[lo] - r ? lo - 1 : lo; }
+    CV.scrollTop = Math.max(0, p * ROW - CV.clientHeight / 3); drawCmp();
+  };
+  c.addEventListener('pointerdown', ev => { ev.preventDefault(); c.setPointerCapture(ev.pointerId); go(ev); const mv = e => go(e), up = () => { c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up); }; c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up); });
 }
 function goDiff(i) {
   const D = S.diff; if (!D || !D.ranges.length) { cmpStatus(); return; }

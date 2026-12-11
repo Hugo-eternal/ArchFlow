@@ -362,3 +362,37 @@ test('HX11 alignment covers both files and only pairs equal bytes (random edits)
   });
   expect(r).toEqual({ bad: 0, far: 0 });
 });
+
+// HX12: compare had no ASCII and no way to see where in the file the differences are. ASCII can now be shown next to
+// each side (marked like the hex), and a strip beside the comparison shows every difference in the whole file.
+test('HX12 compare: ASCII next to each side; double-click on it edits that file', async ({ page }) => {
+  const a = Buffer.from('ArchFlow firmware v1.2.3 build 0042 ........'.padEnd(64, '.')), b = Buffer.from(a); b.write('4', 24);
+  const { hex, errors } = await openCompare(page, a, b);
+  await expect(hex.locator('#csp .asc')).toHaveCount(0);   // off by default (it makes the rows wider)
+  await hex.locator('#cAsc').check();
+  await hex.locator('#cOnly').uncheck();
+  await expect(hex.locator('#csp .row').first().locator('.asc').first()).toHaveText('ArchFlow firmwar');
+  const second = hex.locator('#csp .row').nth(1);
+  await expect(second.locator('.asc').first()).toHaveText('e v1.2.3 build 0');
+  await expect(second.locator('.asc.b i.d')).toHaveText('4');   // 0x18: '3' → '4', marked as in hex
+  await second.locator('.asc.b i.d').dblclick();
+  await expect(hex.locator('.chip.on')).toContainText('fw_v2.bin');
+  await expect(hex.locator('#st')).toContainText('0x0018');
+  expect(errors).toEqual([]);
+});
+
+test('HX12 compare: the overview strip marks differences and clicking it goes there', async ({ page }) => {
+  const a = Buffer.alloc(256 * 1024, 0x11), b = Buffer.from(a); b[0x30000] = 0x22;   // row 0x3000 of 0x4000: 75 %
+  const { hex, errors } = await openCompare(page, a, b);
+  await hex.locator('#cOnly').uncheck();
+  const map = hex.locator('#mmap');
+  const box = await map.boundingBox();
+  const red = await map.evaluate(c => { const g = c.getContext('2d'), y = Math.floor(c.height * 0.75); for (let d = -3; d <= 3; d++) { const [r, gg, bb] = g.getImageData(Math.floor(c.width / 2), y + d, 1, 1).data; if (r > 150 && gg < 120 && bb < 120) return true; } return false; });
+  expect(red).toBe(true);
+  // unticking "only rows with differences" scrolls to the current difference; go back to the top first
+  await hex.locator('#cview').evaluate(v => { v.scrollTop = 0; v.dispatchEvent(new Event('scroll')); });
+  await expect(hex.locator('#csp .off', { hasText: /^00030000$/ })).toHaveCount(0);
+  await map.click({ position: { x: box.width / 2, y: box.height * 0.75 } });
+  await expect(hex.locator('#csp .off', { hasText: /^00030000$/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
