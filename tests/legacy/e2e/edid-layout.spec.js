@@ -637,3 +637,25 @@ test('EG16: an image size of 2560 mm or more is written as 255 cm in the base bl
   expect(await page.evaluate(() => { const d = window.__edid.inputData(); d.max_h_image_size = 2559; d.max_v_image_size = 9; return window.__edid.buildEdid(d).slice(21, 23); })).toEqual(['0xFF', '0x00']);
   expect(errors).toEqual([]);
 });
+
+test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behind an open dialog', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const made = await page.evaluate(() => window.__edid.state.edid.slice());
+  const text = made.map(x => x.replace('0x', '0X')).join(', ');
+  await page.locator('#fBin').setInputFiles({ name: 'upper.hex', mimeType: 'text/plain', buffer: Buffer.from(text) });
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · upper.hex');
+  expect(await page.evaluate(() => window.__edid.state.edid)).toEqual(made);
+  await expect(page.locator('#errBox .banner.err')).toHaveCount(0);
+  // the datasheet dialog keeps the focus and the EDID stays the imported one
+  await page.locator('#bSheet').click();
+  await expect(page.locator('#sh_pixel_clock_min')).toBeFocused();
+  await page.locator('#sh_pixel_clock_min').press('Control+Enter');
+  await expect(page.locator('#sh_pixel_clock_min')).toBeFocused();
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · upper.hex');
+  await page.locator('#shCancel').click();
+  // closed: Ctrl+Enter generates from the inputs again
+  await page.locator('#h_active').press('Control+Enter');
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · 由輸入產生');
+  expect(errors).toEqual([]);
+});

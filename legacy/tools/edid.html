@@ -746,7 +746,8 @@ function generate(auto) {
   [state.notes, state.warns] = rangeNotes(d);
   setEdid(buildEdid(d), 'gen');
 }
-document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(false); } });
+// not behind an open dialog (the datasheet values, the reset question): it would move the focus out of it (EG17)
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !document.querySelector('dialog[open]') && $('modal').hidden) { e.preventDefault(); generate(false); } });
 $('edidText').addEventListener('input', () => { const arr = parseHexText($('edidText').value); $('textWarn').hidden = !!arr; if (!arr) $('textWarn').textContent = T('有無法辨識的值（每個位元組請寫 0x00～0xFF，以逗號或空白分隔）；位元組圖暫不更新。', 'Some values are not bytes (write 0x00 to 0xFF, separated by commas or spaces); the byte map is paused.'); if (arr) { state.edid = arr.map(hex2); state.src = 'edit'; state.fromInputs = false; setStale(''); renderMap(); renderDecoded(); edidLen(); syncCode(); } });
 const parseHexText = text => { const parts = text.replace(/,/g, ' ').replace(/0x/gi, '').split(/\s+/).filter(Boolean); if (!parts.length || parts.some(p => !/^[0-9a-f]{1,2}$/i.test(p))) return null; return parts.map(p => parseInt(p, 16)); };
 
@@ -1035,7 +1036,7 @@ async function importEdidFile(f) {
     if (/\.bin$/i.test(f.name)) bytes = [...new Uint8Array(await f.arrayBuffer())];
     else if (/\.hex$/i.test(f.name) && /^\s*:/.test(await f.text())) bytes = parseIntelHex(await f.text());
     else if (/\.hex$/i.test(f.name)) {
-      const parts = (await f.text()).trim().replace(/,/g, ' ').replace(/0x/g, '').replace(/\n/g, ' ').split(/\s+/).filter(Boolean);
+      const parts = (await f.text()).trim().replace(/,/g, ' ').replace(/0x/gi, '').split(/\s+/).filter(Boolean);
       bytes = parts.map(p => { if (!/^[0-9a-f]+$/i.test(p) || parseInt(p, 16) > 255) throw Error(T(`檔案中有無效的十六進位值：${p}`, `Invalid hex value in the file: ${p}`)); return parseInt(p, 16); });
     } else throw Error(T('只接受 .bin 或 .hex 檔。', 'Only .bin or .hex files are accepted.'));
     if (!bytes.length) throw Error(T('檔案是空的。', 'The file is empty.'));
