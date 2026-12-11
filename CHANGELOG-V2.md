@@ -5,6 +5,9 @@
 
 ## 未發佈
 
+### RSI BOM Converter 重做（RB 系列，使用者 2026-12-11）
+- **RB0（鎖定現有行為）**：只加測試，行為不變。自製測試用 BOM（`tests/legacy/fixtures/rsi-bom/`，.xlsx 與 .xls）用目前的 RSI BOM Converter 轉換，下載的 Excel 每一格、畫面上的結果與預設規則存成標準答案；重做後的頁面必須得到相同結果，刻意的改變會記在這裡。測試：E2E `rsi-bom.spec.js`。
+
 ### 修正
 - **LS1（切換語言時閃出舊版畫面）**：切換語言時，App 會換成另一種語言的頁面；頁面由上往下解析，所以大約 1 秒內會先看到舊版（V1）起始畫面「Clearer architecture. More intuitive design.」與半成品的編輯畫面，殼層蓋上後才變成新介面。第一次開啟時 `index.html` 會先把 App 隱藏、載入完成才淡入，切換語言卻沒有。現在切換語言時也先隱藏，載入完成後淡入（最晚 4 秒）；隱藏是立即的，不會淡出時露出新頁面。開啟後 4 秒內就切換語言時，第一次載入的保底計時器也不會在切換途中把畫面提早顯示。測試：E2E `language-switch-cover.spec.js`（用真正的 `index.html`；舊版確認會失敗）。
 

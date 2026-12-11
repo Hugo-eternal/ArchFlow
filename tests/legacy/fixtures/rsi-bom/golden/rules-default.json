@@ -1,0 +1,247 @@
+{
+  "app": "ArchFlow RSI BOM Converter",
+  "version": 1,
+  "config": {
+    "rules": [
+      {
+        "prefix": "02",
+        "type": "ASIC",
+        "spec_fields": [
+          "Maker_Part_Number",
+          "Package"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker",
+        "use_field_as_type": "Part_Type"
+      },
+      {
+        "prefix": "18",
+        "type": "Inductor",
+        "spec_fields": [
+          "Value",
+          "Tolerance",
+          "Maximum_Rate_Current",
+          "Maker_Part_Number"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker"
+      },
+      {
+        "prefix": "20",
+        "type": "Connector",
+        "spec_fields": [
+          "Maker_Part_Number",
+          "Package"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker",
+        "use_field_as_type": "Part_Type"
+      },
+      {
+        "prefix": "28",
+        "type": "Capacitor",
+        "spec_fields": [
+          "Value",
+          "Temperature_Characteristics",
+          "Package",
+          "Rate_Voltage",
+          "Maker_Part_Number"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker"
+      },
+      {
+        "prefix": "33",
+        "type": "Resistor",
+        "spec_fields": [
+          "Value",
+          "Package",
+          "Tolerance",
+          "Power_Raing_Unit_W",
+          "Maker_Part_Number"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker"
+      },
+      {
+        "prefix": "34",
+        "type": "Precision Resistor",
+        "spec_fields": [
+          "Value",
+          "Package",
+          "Tolerance",
+          "Power_Raing_Unit_W",
+          "Maker_Part_Number"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker"
+      },
+      {
+        "prefix": "38",
+        "type": "Bead",
+        "spec_fields": [
+          "Value",
+          "Package",
+          "Rate_Voltage"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker"
+      },
+      {
+        "prefix": "40",
+        "type": "Diode",
+        "spec_fields": [
+          "Value",
+          "Package",
+          "Rate_Voltage"
+        ],
+        "separator": "/",
+        "skip_empty": true,
+        "vendor_field": "Maker",
+        "use_field_as_type": "Part_Type"
+      }
+    ],
+    "fallback": {
+      "type": "Other",
+      "spec_fields": [
+        "Package",
+        "Value"
+      ],
+      "separator": "/",
+      "skip_empty": true,
+      "vendor_field": "Maker"
+    },
+    "noPart": {
+      "type": "Unclassified",
+      "spec_fields": [
+        "Maker_Part_Number"
+      ],
+      "separator": "/",
+      "skip_empty": true,
+      "vendor_field": "Maker"
+    },
+    "transforms": [
+      {
+        "field": "Power_Raing_Unit_W",
+        "suffix": "W"
+      }
+    ],
+    "mpnColor": "C00000",
+    "typeFallback": false,
+    "headerRow": 6,
+    "sheetCandidates": [
+      "Sheet1",
+      "工作表1"
+    ],
+    "keyCandidates": [
+      "AUO_Part_Number",
+      "Part_Number"
+    ],
+    "aliases": {
+      "Quantity": [
+        "Qty",
+        "QTY",
+        "Q ty",
+        "數量",
+        "用量",
+        "Usage"
+      ],
+      "Maker": [
+        "Manufacturer",
+        "Mfr",
+        "Mfg",
+        "Vendor",
+        "廠商",
+        "製造商"
+      ],
+      "Maker_Part_Number": [
+        "MPN",
+        "Mfr Part Number",
+        "Manufacturer Part Number",
+        "Mfr PN",
+        "Mfr P/N",
+        "Vendor Part Number",
+        "廠商料號",
+        "原廠料號"
+      ],
+      "Part_Number": [
+        "PN",
+        "P/N",
+        "Part No",
+        "Part Number",
+        "Item Number",
+        "料號"
+      ],
+      "Part Reference": [
+        "Reference",
+        "References",
+        "Designator",
+        "Designators",
+        "RefDes",
+        "Ref",
+        "Location",
+        "位置",
+        "零件位置"
+      ],
+      "Part_Type": [
+        "Type",
+        "Category",
+        "Component Type",
+        "類別",
+        "零件類型"
+      ],
+      "Value": [
+        "Val",
+        "值"
+      ],
+      "Package": [
+        "Footprint",
+        "Case",
+        "封裝"
+      ],
+      "Tolerance": [
+        "Tol",
+        "誤差",
+        "公差"
+      ],
+      "Rate_Voltage": [
+        "Rated Voltage",
+        "Voltage Rating",
+        "Voltage",
+        "耐壓",
+        "額定電壓"
+      ],
+      "Power_Raing_Unit_W": [
+        "Power_Rating_Unit_W",
+        "Power Rating",
+        "Power Rating (W)",
+        "Wattage",
+        "功率"
+      ],
+      "Temperature_Characteristics": [
+        "Temp Characteristics",
+        "Temperature Characteristic",
+        "Dielectric",
+        "溫度特性"
+      ],
+      "Maximum_Rate_Current": [
+        "Maximum_Rated_Current",
+        "Rated Current",
+        "Max Current",
+        "額定電流"
+      ],
+      "Inductor_Value_Unit_Uh": [
+        "Inductance",
+        "Inductance (uH)",
+        "電感值"
+      ]
+    }
+  }
+}
