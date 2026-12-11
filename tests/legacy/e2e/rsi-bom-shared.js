@@ -243,10 +243,10 @@ export async function openPage(page, { stored, storage = {} } = {}) {
 export const fileInput = rsi => rsi.locator('input[type=file][accept^=".xlsx"]').first();
 export async function load(rsi, file) {
   await fileInput(rsi).setInputFiles(path.join(DIR, file));
-  await expect(rsi.getByRole('button', { name: '下載 RSI Excel' })).toBeEnabled();
+  await expect(rsi.locator('.bar [data-act=download]')).toBeEnabled();
   await expect(rsi.locator('.tbl tbody tr').first()).toBeVisible();
 }
 export async function download(page, rsi) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), rsi.getByRole('button', { name: '下載 RSI Excel' }).click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), rsi.locator('.bar [data-act=download]').click()]);
   return { name: dl.suggestedFilename(), buf: fs.readFileSync(await dl.path()) };
 }

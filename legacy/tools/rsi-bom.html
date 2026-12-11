@@ -324,6 +324,49 @@ svg{flex:0 0 auto}
 .chk-group li .btn:hover{background:var(--soft)}
 .checks-ok{display:flex;align-items:center;gap:8px;padding:14px;border:1px solid #CFE6D9;border-radius:10px;background:#EEF7F2;color:#1E6B45;font-size:13px}
 .checks-ok svg{width:16px;height:16px;flex:none}
+/* RBD: output formats */
+.btn.edge{border-color:var(--line);background:#fff}
+.btn.edge:hover{background:var(--soft)}
+.fmt-pick{display:flex;align-items:flex-end;gap:6px}
+.fmt-pick .btn{height:34px}
+.fmtdlg{width:min(940px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px -16px rgba(15,24,33,.4);color:var(--text);display:flex;flex-direction:column;overflow:hidden}
+.fmtdlg:not([open]){display:none}
+.fmtdlg::backdrop{background:rgba(15,24,33,.35)}
+.fmt-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.fmt-head h2{margin:0;font-size:15px}
+.fmt-body{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:0;flex:1;overflow:hidden}
+.fmt-side{display:flex;flex-direction:column;gap:8px;padding:12px;border-right:1px solid var(--line);background:var(--board);overflow:auto}
+.fmt-list{display:flex;flex-direction:column;gap:4px}
+.fmt-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;text-align:left;cursor:pointer;font-size:13px;color:var(--text)}
+.fmt-item span{font-size:11.5px;color:var(--muted)}
+.fmt-item:hover{background:#fff;border-color:var(--line)}
+.fmt-item[aria-checked=true]{background:#fff;border-color:var(--trace);box-shadow:0 0 0 2px #E2ECF5}
+.fmt-side .btn{justify-content:flex-start}
+.fmt-edit{display:flex;flex-direction:column;gap:12px;padding:14px 16px;overflow:auto}
+.fmt-edit .info-line{margin:0}
+.fmt-grid{display:flex;flex-wrap:wrap;gap:12px}
+.ff{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text2);font-weight:500;flex:1;min-width:140px}
+.ff.wide{flex:2;min-width:200px}.ff.narrow{flex:0 0 90px;min-width:0}
+.ff input,.fmt-opts input[type=number],.fmt-cols input,.fmt-cols select{height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 8px;font-size:13px;min-width:0;width:100%}
+.fmt-opts{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text2)}
+.fchk-row{display:flex;align-items:center;gap:6px}
+.fchk-row input[type=number]{width:64px}
+.fchk{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.fchk input{width:15px;height:15px;margin:0}
+.fmt-cols{border-collapse:collapse;width:100%;font-size:13px}
+.fmt-cols th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+.fmt-cols td{padding:4px 6px;border-bottom:1px solid var(--line2)}
+.fmt-cols td.letter{width:34px;color:var(--muted);text-align:center}
+.fmt-cols td:nth-child(4){width:84px}.fmt-cols td.ctr{width:44px;text-align:center}
+.fmt-cols td.ctr input{width:15px;height:15px}
+.fmt-cols td.acts{width:96px;white-space:nowrap}
+.fmt-cols :disabled{background:var(--soft);color:var(--text2)}
+.fmt-cols .ib:disabled{background:transparent;opacity:.3;cursor:default}
+.add-col{align-self:flex-start}
+.fmt-err{list-style:none;margin:0;padding:10px 12px;border:1px solid #F1C9C5;border-radius:8px;background:#FBEDEC;color:#8A2B22;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.fmt-err li{display:flex;gap:7px;align-items:flex-start}.fmt-err svg{width:15px;height:15px;flex:none;margin-top:2px}
+.fmt-prev{margin:0;font-size:12.5px;color:var(--muted)}
+.fmt-foot{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:#fff}
 .tbl tbody tr.flash td{animation:flash 1.6s ease-out}
 @keyframes flash{0%,40%{background:#FFF1C2}}
 @media (prefers-reduced-motion:reduce){.tbl tbody tr.flash td{animation:none;background:#FFF1C2}}
@@ -370,6 +413,8 @@ const ICONS = {
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  table: '<path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/>',
   layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
 };
 function icon(name) {
@@ -844,7 +889,7 @@ async function detect(book, cfg) {
     return s;
   };
   const named = book.sheets.filter(s => (cfg.sheetCandidates || []).includes(s.name));
-  let pool = named.length ? named : book.sheets.filter(s => s.name !== LAYOUT.sheet);
+  let pool = named.length ? named : book.sheets.filter(s => s.name !== LAYOUT.sheet && s.name !== activeFormat().sheet);
   if (!pool.length) pool = book.sheets;
   let best = null;
   for (const sheet of pool) {
@@ -1176,13 +1221,13 @@ const fieldLabel = f => f === 'Maker_Part_Number' ? 'MPN' : f.replace(/_/g, ' ')
 const typeList = (id = 'rsi-types') => h('datalist', { id }, [...new Set([...S.cfg.rules.map(r => r.type), S.cfg.fallback.type, S.cfg.noPart.type, ...TYPE_SUGGESTIONS].filter(Boolean))].map(t => h('option', { value: t })));
 
 /** Redraws a part of the screen and puts the keyboard focus (and caret) back on the same control (data-k). */
-function keepFocus(draw) {
+function keepFocus(draw, scope = root) {
   const a = document.activeElement, key = a?.dataset?.k;
   let sel = null;
   try { if (key && typeof a.selectionStart === 'number') sel = [a.selectionStart, a.selectionEnd]; } catch {}
   draw();
   if (!key) return;
-  const el = root.querySelector(`[data-k="${CSS.escape(key)}"]`);
+  const el = scope.querySelector(`[data-k="${CSS.escape(key)}"]`);
   if (!el || el === a) return;
   el.focus();
   if (sel) try { el.setSelectionRange(...sel); } catch {}
@@ -1232,7 +1277,11 @@ async function importRules(file) {
     renderRules(); if (S.book) reread();
     const named = meta.name ? baseName(meta) : '';
     say(named ? T(`已匯入${named}：${n} 條規則。`, `Imported ${named.slice(1, -1)}: ${n} rules.`) : T(`已匯入 ${n} 條規則。`, `Imported ${n} rules.`));
-  } catch { say(T('無法讀取規則檔。', 'Could not read that rules file.')); }
+  } catch {
+    let kind = null;
+    try { kind = JSON.parse(await file.text())?.kind; } catch {}
+    say(kind === 'output-format' ? T('這是輸出格式檔，請在「管理格式」匯入。', 'This is an output format file: import it under Formats.') : T('無法讀取規則檔。', 'Could not read that rules file.'));
+  }
 }
 
 /** The Specifications fields of a rule, in order, with buttons to move and remove them and a menu to add one. */
@@ -1701,51 +1750,55 @@ async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
     if (!segs.some(x => x.mpn)) return str(r, c, s, segs.map(x => x.text).join(''));
     put(r, c, `<c r="${ref(r, c)}" s="${s}" t="inlineStr"><is>${segs.filter(x => x.text).map(x => `<r><rPr>${x.mpn ? '<b/>' : ''}<sz val="11"/><color rgb="FF${x.mpn ? cfg.mpnColor : '000000'}"/><rFont val="Calibri"/><family val="2"/></rPr><t xml:space="preserve">${xmlEsc(x.text)}</t></r>`).join('')}</is></c>`);
   };
-  const merge = (r, a, b) => { merges.push(`${ref(r, a)}:${ref(r, b)}`); for (let c = a + 1; c <= b; c++) str(r, c, c === b ? st.mTBR : st.mTB); };
+  const merge = (r, a, b) => { if (b <= a) return; merges.push(`${ref(r, a)}:${ref(r, b)}`); for (let c = a + 1; c <= b; c++) str(r, c, c === b ? st.mTBR : st.mTB); };
   const height = (r, ht) => { if (!sheetRows.has(r)) sheetRows.set(r, { cells: [] }); sheetRows.get(r).height = ht; };
 
-  let r = layout.infoRow;
-  height(r, 18.75); str(r, 0, st.title, 'RSI BOM Converter - Conversion Info'); merge(r, 0, 2);
-  str(r, 3, st.projLabel, 'Project Name:'); str(r, 4, st.projValue, info.project || ''); merge(r, 4, 5);
-  r++; height(r, 15.75);
   const withPn = rows.filter(x => x.pn), noPn = rows.filter(x => !x.pn);
-  str(r, 0, st.info, `Conversion Time: ${info.time}  |  Total: ${rows.length}  |  With Part#: ${withPn.length}  |  Without Part#: ${noPn.length}`); merge(r, 0, n - 1);
-  r++; height(r, 6); str(r, 0, st.spacer); merge(r, 0, 1);
-  for (let c = 2; c < n; c++) str(r, c, st.spacerGrey);
+  let r = layout.infoRow;
+  if (r) { // title and project name on the first row (the RSI format: title C:E, label F, name G:H), the summary below, a spacer
+    height(r, 18.75); str(r, 0, st.title, 'RSI BOM Converter - Conversion Info'); merge(r, 0, n >= 4 ? n - 4 : n - 1);
+    if (n >= 4) { str(r, n - 3, st.projLabel, 'Project Name:'); str(r, n - 2, st.projValue, info.project || ''); merge(r, n - 2, n - 1); }
+    r++; height(r, 15.75);
+    str(r, 0, st.info, `${n < 4 && info.project ? `Project Name: ${info.project}  |  ` : ''}Conversion Time: ${info.time}  |  Total: ${rows.length}  |  With Part#: ${withPn.length}  |  Without Part#: ${noPn.length}`); merge(r, 0, n - 1);
+    r++; height(r, 6); str(r, 0, st.spacer); merge(r, 0, Math.min(1, n - 1));
+    for (let c = 2; c < n; c++) str(r, c, st.spacerGrey);
+  }
   r = layout.headerRow; height(r, 31.5); cols.forEach((col, c) => str(r, c, st.head, col.header));
   const line = (row, x, shade) => {
     let ht = 18;
     cols.forEach((col, c) => {
       const s = col.bold ? st[`b${shade}`] : st[`d${shade}`];
-      if (col.key === 'fn') str(row, c, s, x.fn || '');
-      else if (col.key === 'spec') { rich(row, c, st[`s${shade}`], x.segs); if (x.spec) ht = Math.min(60, Math.max(ht, Math.max(18, Math.floor(x.spec.length / 45 * 18) + 18))); }
-      else if (col.key === 'qty' && layout.numericQty) num(row, c, s, x.qty);
-      else str(row, c, s, x[col.key] ?? '');
+      if (col.key === 'spec') { // about 45 characters a line in the RSI column (53.6 wide)
+        rich(row, c, st[`s${shade}`], x.segs);
+        if (x.spec) ht = Math.min(60, Math.max(ht, Math.max(18, Math.floor(x.spec.length / Math.max(8, Math.round(col.width * 45 / 53.6)) * 18) + 18)));
+      } else if ((col.key === 'qty' && layout.numericQty) || col.key === 'src') num(row, c, s, outCell(col.key, x));
+      else str(row, c, s, outCell(col.key, x));
     });
     height(row, ht);
   };
   let y = layout.headerRow + 1;
-  withPn.forEach((x, i) => line(y++, x, i % 2 ? 'E7E6E6' : 'FFFFFF'));
-  if (noPn.length) {
+  const section = layout.noPnSection !== false;
+  (section ? withPn : rows).forEach((x, i) => line(y++, x, i % 2 ? 'E7E6E6' : 'FFFFFF'));
+  if (section && noPn.length) {
     y++; height(y, 22); str(y, 0, st.sep, '--- Items without Part Number ---');
-    for (let c = 3; c < n; c++) str(y, c, st.sepRest);
-    merge(y, 0, 2); y++;
+    for (let c = Math.min(3, n); c < n; c++) str(y, c, st.sepRest);
+    merge(y, 0, Math.min(2, n - 1)); y++;
     noPn.forEach((x, i) => line(y++, x, i % 2 ? 'D3D3D3' : 'E8E8E8'));
   }
   const qi = cols.findIndex(col => col.key === 'qty');
-  if (qi >= 0 && rows.length) {
+  if (qi >= 0 && rows.length && layout.totalRow !== false && layout.numericQty) {
     let total = 0;
     for (const x of rows) { const v = String(x.qty ?? '').trim().replace(/,/g, ''); if (/^-?[0-9]+([.][0-9]+)?$/.test(v)) total += Number(v); }
     y++; height(y, 22);
     const col = colName(c0 + qi);
-    str(y, Math.max(0, qi - 1), st.head, 'Total # of parts');
+    if (qi > 0 || n > 1) str(y, qi > 0 ? qi - 1 : 1, st.head, 'Total # of parts');
     put(y, qi, `<c r="${ref(y, qi)}" s="${st.head}"><f>SUM(${col}${layout.headerRow + 1}:${col}${y - 2})</f><v>${Math.round(total * 1e6) / 1e6}</v></c>`);
     y++;
   }
   const last = Math.max(y - 1, layout.headerRow), first = `${colName(c0)}${layout.headerRow + 1}`;
   const colsXml = cols.map((col, c) => `<col min="${c0 + c}" max="${c0 + c}" width="${col.width}" customWidth="1"/>`).join('');
   const rowsXml = [...sheetRows.entries()].sort((a, b) => a[0] - b[0]).map(([rr, d]) => `<row r="${rr}"${d.height ? ` ht="${d.height}" customHeight="1"` : ''}>${d.cells.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</row>`).join('');
-  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="${colName(c0)}${layout.infoRow}:${colName(c0 + n - 1)}${last}"/><sheetViews><sheetView workbookViewId="0"><selection activeCell="${first}" sqref="${first}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="${colName(c0)}${layout.infoRow || layout.headerRow}:${colName(c0 + n - 1)}${last}"/><sheetViews><sheetView workbookViewId="0"><selection activeCell="${first}" sqref="${first}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
   const addSheet = (name, xml) => {
     let k = 1;
     while (files.has(`xl/worksheets/sheet${k}.xml`)) k++;
@@ -1810,6 +1863,7 @@ function conversionReport(items, time) {
       ...(m.notes ? [[T('規則說明', 'Rule notes'), m.notes]] : []),
       [T('基準規則', 'Base rules'), S.base ? named({ ...S.base.meta, name: S.base.meta.name || S.base.file }) + (diffs ? T(`；與基準不同 ${diffs} 處`, `; ${diffs} difference${diffs === 1 ? '' : 's'}`) : T('；與基準相同', '; same as the base')) : T('（沒有）', '(none)')],
       [T('BOM 檢查', 'BOM checks'), (() => { const found = bomChecks(items); return found.length ? CHECK_KINDS().map(([k, title]) => [title, found.filter(x => x.kind === k).length]).filter(([, n]) => n).map(([title, n]) => `${title} ${n}`).join(T('、', ', ')) : T('沒有發現問題', 'no problems found'); })()],
+      ...(activeFormat() === BUILTIN_FORMAT ? [] : [[T('輸出格式', 'Output format'), T(`${formatName(activeFormat())}（工作表 ${activeFormat().sheet}）`, `${formatName(activeFormat())} (sheet ${activeFormat().sheet})`)]]),
       [T('規則測試', 'Rule tests'), !checks.length ? T('（沒有範例）', '(none)') : bad.length ? T(`${bad.length} 個範例的結果變了：${bad.map(c => c.smp.pn).join('、')}`, `${bad.length} result${bad.length === 1 ? '' : 's'} changed: ${bad.map(c => c.smp.pn).join(', ')}`) : T(`${checks.length} 個範例都符合`, `all ${checks.length} pass`)],
     ],
     table: {
@@ -1830,14 +1884,16 @@ const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0');
 async function download() {
   const items = rowsNow();
   if (!S.book || !items.length || S.busy) return;
+  const fmt = activeFormat(), problems = formatProblems(fmt, S.sheet);
+  if (problems.length) { say(T(`輸出格式「${formatName(fmt)}」要先修正：${problems[0]}`, `Fix the output format “${formatName(fmt)}” first: ${problems[0]}`)); return; }
   S.busy = true; renderActions();
   try {
     const time = stamp();
-    const blob = await buildRsi(S.book, items, S.cfg, { project: S.project, time, report: conversionReport(items, time) });
-    const a = h('a', { href: URL.createObjectURL(blob), download: `${S.fileName.replace(/\.[^.]+$/, '')}_RSI.xlsx` });
+    const blob = await buildRsi(S.book, items, S.cfg, { project: S.project, time, report: conversionReport(items, time) }, fmt);
+    const a = h('a', { href: URL.createObjectURL(blob), download: `${S.fileName.replace(/\.[^.]+$/, '')}_${fmt === BUILTIN_FORMAT ? 'RSI' : safeFile(formatName(fmt))}.xlsx` });
     document.body.append(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
-    say(T(`已下載 ${a.download}：保留原本工作表並加上 RSI_BOM 與轉換資訊。`, `Downloaded ${a.download}: your sheets plus RSI_BOM and the conversion info.`));
+    say(T(`已下載 ${a.download}：保留原本工作表並加上 ${fmt.sheet} 與轉換資訊。`, `Downloaded ${a.download}: your sheets plus ${fmt.sheet} and the conversion info.`));
   } catch (e) {
     console.error(e);
     say(T('產生 Excel 時發生錯誤。', 'Something went wrong while building the Excel file.'));
@@ -1846,11 +1902,12 @@ async function download() {
 
 /** Copies the result as a table (HTML for Excel/Word, tab-separated text for the rest). */
 async function copyTable() {
-  const items = rowsNow(), rows = [...items.filter(x => x.pn), ...items.filter(x => !x.pn)], heads = LAYOUT.cols.map(c => c.header);
-  const plain = [heads, ...rows.map(x => [x.fn, x.type, x.spec, x.vendor, x.pn, x.qty])].map(r => r.join('\t')).join('\n');
+  const fmt = activeFormat(), items = rowsNow(), rows = fmt.noPnSection ? [...items.filter(x => x.pn), ...items.filter(x => !x.pn)] : items, heads = fmt.cols.map(c => c.header);
+  const plain = [heads, ...rows.map(x => fmt.cols.map(c => c.key === 'spec' ? x.spec : outCell(c.key, x)))].map(r => r.join('\t')).join('\n');
   const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const cell = 'border:1px solid #A6A6A6;padding:3px 8px;font:11pt Calibri,sans-serif;text-align:center';
-  const html = `<table style="border-collapse:collapse"><tr>${heads.map(x => `<th style="${cell};background:#2F5496;color:#fff">${esc(x)}</th>`).join('')}</tr>${rows.map(x => `<tr><td style="${cell}">${esc(x.fn)}</td><td style="${cell};font-weight:bold">${esc(x.type)}</td><td style="${cell}">${x.segs.map(s => s.mpn ? `<b style="color:#${S.cfg.mpnColor}">${esc(s.text)}</b>` : esc(s.text)).join('')}</td><td style="${cell}">${esc(x.vendor)}</td><td style="${cell}">${esc(x.pn)}</td><td style="${cell}">${esc(x.qty)}</td></tr>`).join('')}</table>`;
+  const td = (c, x) => `<td style="${cell}${c.bold ? ';font-weight:bold' : ''}">${c.key === 'spec' ? x.segs.map(s => s.mpn ? `<b style="color:#${S.cfg.mpnColor}">${esc(s.text)}</b>` : esc(s.text)).join('') : esc(outCell(c.key, x))}</td>`;
+  const html = `<table style="border-collapse:collapse"><tr>${heads.map(x => `<th style="${cell};background:#2F5496;color:#fff">${esc(x)}</th>`).join('')}</tr>${rows.map(x => `<tr>${fmt.cols.map(c => td(c, x)).join('')}</tr>`).join('')}</table>`;
   const done = () => say(T(`已複製 ${rows.length} 列，可貼到 Excel 或 Word。`, `Copied ${rows.length} rows for Excel or Word.`));
   try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); done(); return; } catch {}
   // fallback: copy the rendered table with the selection (keeps the formatting in Excel and Word)
@@ -1905,21 +1962,206 @@ function renderActions() {
   const n = rowsNow().length;
   const copy = root.querySelector('.bar [data-act=copy]'), dl = root.querySelector('.bar [data-act=download]');
   if (copy) copy.disabled = !n;
-  if (dl) { dl.disabled = !n || !!S.busy; dl.replaceChildren(icon('download'), S.busy ? T('產生中…', 'Building…') : T('下載 RSI Excel', 'Download RSI Excel')); }
+  if (dl) { dl.disabled = !n || !!S.busy; dl.replaceChildren(icon('download'), S.busy ? T('產生中…', 'Building…') : activeFormat() === BUILTIN_FORMAT ? T('下載 RSI Excel', 'Download RSI Excel') : T(`下載 Excel（${formatName(activeFormat())}）`, `Download Excel (${formatName(activeFormat())})`)); }
+}
+
+// ── RBD: output formats ─────────────────────────────────────────────────────────────────────────
+/* The RSI layout is the built-in format and cannot be changed. Other formats are made by copying one (or importing a
+ * format file someone shared), kept in this browser and chosen next to the source settings; the download, Copy table
+ * and the conversion info follow the chosen one. A column is one of the results or any column of the BOM itself. */
+const FORMAT_KEY = 'archflow-rsi-formats-v1', FORMAT_MAX = 30, FORMAT_COLS_MAX = 30, FORMAT_APP = 'ArchFlow RSI BOM Converter';
+const BUILTIN_FORMAT = { id: 'rsi', name: 'RSI', ...clone(LAYOUT), noPnSection: true, totalRow: true };
+const COL_KEYS = ['fn', 'type', 'spec', 'vendor', 'pn', 'qty', 'src'];
+const REPORT_SHEETS = ['轉換資訊', 'Conversion Info'];
+const colLabel = key => key.startsWith('bom:') ? key.slice(4) : ({ fn: 'Function', type: 'Component_Type', spec: 'Specifications', vendor: 'vendor', pn: 'part_number', qty: '# of parts', src: T('來源列', 'Source row') })[key];
+/** A result row's text for an output column (Specifications has its own coloured runs). */
+const outCell = (key, x) => key.startsWith('bom:') ? text(x.row?.[key.slice(4)]) : key === 'src' ? String(x.src ?? '') : String(x[key] ?? '');
+const intIn = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && String(v).trim() !== '' ? Math.max(lo, Math.min(hi, n)) : d; };
+const colNumber = v => typeof v === 'string' && /^\s*[A-Za-z]{1,2}\s*$/.test(v) ? [...v.trim().toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) : v;
+/** A format with every value in range (names are kept as typed; formatProblems says what still has to change). */
+function cleanFormat(f) {
+  f = f && typeof f === 'object' ? f : {};
+  const cols = (Array.isArray(f.cols) ? f.cols : []).filter(c => c && typeof c.key === 'string' && (COL_KEYS.includes(c.key) || /^bom:./.test(c.key))).slice(0, FORMAT_COLS_MAX)
+    .map(c => ({ key: c.key.slice(0, 64), header: String(c.header ?? colLabel(c.key)).slice(0, 60), width: Math.round(Math.max(2, Math.min(100, Number(c.width) || 15)) * 10) / 10, ...(c.bold ? { bold: true } : {}) }));
+  return {
+    name: String(f.name ?? '').slice(0, 40), sheet: String(f.sheet ?? '').slice(0, 31), startCol: intIn(colNumber(f.startCol), 1, 50, 1),
+    infoRow: f.infoRow ? intIn(f.infoRow, 1, 197, 0) : 0, headerRow: intIn(f.headerRow, 1, 200, 1),
+    numericQty: f.numericQty !== false, noPnSection: f.noPnSection !== false, totalRow: f.totalRow !== false, cols,
+  };
+}
+const formatName = f => f.name.trim() || T('未命名格式', 'Untitled format');
+/** What keeps a format from being written: the sheet name, rows that overlap, no columns. */
+function formatProblems(f, source = '') {
+  const out = [], sheet = f.sheet, low = sheet.trim().toLowerCase();
+  if (!sheet.trim()) out.push(T('請填寫工作表名稱。', 'Enter a sheet name.'));
+  else if (/[[\]:*?/\\]/.test(sheet) || /^'|'$/.test(sheet)) out.push(T('工作表名稱不能有 [ ] : * ? / \\，也不能以 \' 開頭或結尾。', 'A sheet name cannot contain [ ] : * ? / \\ or start or end with \'.'));
+  else if (REPORT_SHEETS.some(x => x.toLowerCase() === low)) out.push(T(`「${sheet}」是轉換資訊工作表的名稱，請換一個。`, `“${sheet}” is the conversion info sheet's name; choose another.`));
+  else if (source && source.trim().toLowerCase() === low) out.push(T(`和來源工作表「${source}」同名，下載時會取代 BOM，請換一個名稱。`, `It has the name of the source sheet “${source}”, which the download would replace; choose another.`));
+  if (!f.cols.length) out.push(T('至少要有一欄。', 'Add at least one column.'));
+  if (f.infoRow && f.infoRow + 2 >= f.headerRow) out.push(T(`轉換資訊占第 ${f.infoRow}–${f.infoRow + 2} 列，標題列要在第 ${f.infoRow + 3} 列以後。`, `The conversion info takes rows ${f.infoRow}–${f.infoRow + 2}, so the header row has to be ${f.infoRow + 3} or later.`));
+  return out;
+}
+function loadFormats() {
+  try {
+    const d = JSON.parse(localStorage.getItem(FORMAT_KEY));
+    if (d && Array.isArray(d.list)) {
+      const list = d.list.filter(x => x && typeof x.id === 'string' && x.id !== 'rsi').slice(0, FORMAT_MAX).map(x => ({ id: x.id, ...cleanFormat(x) }));
+      return { active: list.some(x => x.id === d.active) ? d.active : 'rsi', list };
+    }
+  } catch {}
+  return { active: 'rsi', list: [] };
+}
+const saveFormats = () => { try { localStorage.setItem(FORMAT_KEY, JSON.stringify(S.formats)); } catch {} };
+const allFormats = () => [BUILTIN_FORMAT, ...S.formats.list];
+const activeFormat = () => S.formats.list.find(x => x.id === S.formats.active) || BUILTIN_FORMAT;
+const newFormatId = () => 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const safeFile = name => name.trim().replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_') || 'format';
+function useFormat(id) { S.formats.active = id; saveFormats(); renderFormats(); }
+function setFormat(fn) {
+  const f = S.formats.list.find(x => x.id === S.formats.active);
+  if (!f) return;
+  fn(f); Object.assign(f, cleanFormat(f)); saveFormats(); renderFormats();
+}
+function copyFormat() {
+  if (S.formats.list.length >= FORMAT_MAX) { say(T(`最多 ${FORMAT_MAX} 個格式。`, `At most ${FORMAT_MAX} formats.`)); return; }
+  const from = activeFormat(), names = new Set(allFormats().map(formatName));
+  let name = T(`${formatName(from)} 副本`, `${formatName(from)} copy`);
+  for (let i = 2; names.has(name); i++) name = T(`${formatName(from)} 副本 ${i}`, `${formatName(from)} copy ${i}`);
+  const f = { id: newFormatId(), ...cleanFormat({ ...clone(from), name }) };
+  S.formats.list.push(f); useFormat(f.id);
+  requestAnimationFrame(() => S.fmtDlg?.querySelector('[data-k="fmt:name"]')?.select());
+}
+function removeFormat() {
+  const f = activeFormat();
+  if (f === BUILTIN_FORMAT) return;
+  S.formats.list = S.formats.list.filter(x => x !== f); useFormat('rsi');
+  say(T(`已刪除格式「${formatName(f)}」，改用 RSI。`, `Deleted “${formatName(f)}”; RSI is used now.`));
+}
+function exportFormat() {
+  const f = activeFormat(), { name, ...rest } = cleanFormat(f);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: FORMAT_APP, kind: 'output-format', version: 1, format: { name: formatName(f), ...rest } }, null, 2)], { type: 'application/json' }));
+  a.download = `${safeFile(formatName(f))}_format.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+/** A format file adds a format, or replaces the one with the same name (a newer copy of a shared format). */
+async function importFormat(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch {}
+  if (data?.kind !== 'output-format' || !data.format || typeof data.format !== 'object') {
+    say(data && (data.config || Array.isArray(data.rules)) ? T('這是規則檔，請在「轉換規則」面板匯入。', 'This is a rules file: import it in the Rules panel.') : T('無法讀取格式檔。', 'Could not read that format file.'));
+    return;
+  }
+  const f = cleanFormat(data.format), problems = formatProblems(f);
+  f.name = f.name.trim();
+  if (!f.name || problems.length) { say(T(`無法使用這個格式檔：${f.name ? problems[0] : '沒有格式名稱。'}`, `This format file cannot be used: ${f.name ? problems[0] : 'it has no name.'}`)); return; }
+  const same = S.formats.list.find(x => formatName(x) === f.name);
+  if (!same && S.formats.list.length >= FORMAT_MAX) { say(T(`最多 ${FORMAT_MAX} 個格式。`, `At most ${FORMAT_MAX} formats.`)); return; }
+  if (f.name === BUILTIN_FORMAT.name) f.name = T(`${f.name}（匯入）`, `${f.name} (imported)`);
+  if (same) Object.assign(same, f); else S.formats.list.push({ id: newFormatId(), ...f });
+  useFormat((same || S.formats.list[S.formats.list.length - 1]).id);
+  say(same ? T(`已更新格式「${f.name}」。`, `Updated the format “${f.name}”.`) : T(`已加入格式「${f.name}」並改用它。`, `Added the format “${f.name}” and switched to it.`));
+}
+
+function openFormats() {
+  if (S.fmtDlg) return;
+  closePop();
+  const d = h('dialog', { class: 'fmtdlg', 'aria-labelledby': 'fmt-title', onClose: () => {
+    S.fmtDlg = null; d.remove(); renderFormats(); root.querySelector('[data-act=formats]')?.focus();
+  } });
+  S.fmtDlg = d; document.body.append(d); renderFormats(); d.showModal();
+  d.querySelector('.fmt-item[aria-checked=true]')?.focus();
+}
+/** Redraws what shows the chosen format: the picker, the download button and (open) the dialog. */
+function renderFormats() {
+  const sel = root.querySelector('.fmt-select');
+  if (sel) { sel.replaceChildren(...allFormats().map(f => h('option', { value: f.id }, formatName(f)))); sel.value = activeFormat().id; }
+  const fmt = activeFormat(), project = root.querySelector('.src .project');
+  if (project) project.placeholder = fmt.infoRow ? T(`寫入 ${fmt.sheet} 的專案名稱`, `Written into ${fmt.sheet}`) : T('這個格式不寫轉換資訊，只記在轉換資訊工作表', 'Kept in the conversion info sheet only');
+  renderActions();
+  if (S.fmtDlg) keepFocus(() => S.fmtDlg.replaceChildren(...formatDialog()), S.fmtDlg);
+}
+function formatDialog() {
+  const f = activeFormat(), ro = f === BUILTIN_FORMAT, problems = formatProblems(f, S.book ? S.sheet : ''), k = name => `fmt:${name}`, n = f.cols.length;
+  const field = (label, input, cls = '') => h('label', { class: `ff ${cls}` }, h('span', null, label), input);
+  const num = (key, lo, hi, label) => h('input', { type: 'number', min: String(lo), max: String(hi), value: String(f[key]), disabled: ro, 'data-k': k(key), 'aria-label': label, onChange: e => setFormat(x => { x[key] = intIn(e.target.value, lo, hi, x[key]); }) });
+  const check = (key, label, on, onChange, disabled = false) => h('label', { class: 'fchk' }, h('input', { type: 'checkbox', checked: on, disabled: ro || disabled, 'data-k': k(key), onChange }), h('span', null, label));
+  const bomNames = [...new Set([...(S.table?.headers.map(x => x.name) || []), ...f.cols.filter(c => c.key.startsWith('bom:')).map(c => c.key.slice(4))])].filter(x => x && !x.startsWith('__'));
+  const keySelect = (c, i) => {
+    const sel = h('select', { disabled: ro, 'data-k': k(`key${i}`), 'aria-label': T(`第 ${i + 1} 欄的內容`, `Column ${i + 1} content`), onChange: e => setFormat(x => {
+      const old = x.cols[i], key = e.target.value;
+      x.cols[i] = { ...old, key, header: old.header === colLabel(old.key) || !old.header ? colLabel(key) : old.header };
+    }) }, h('optgroup', { label: T('轉換結果', 'Result') }, COL_KEYS.map(key => h('option', { value: key }, colLabel(key)))),
+      bomNames.length ? h('optgroup', { label: T('BOM 欄位（原樣輸出）', 'BOM columns (as they are)') }, bomNames.map(name => h('option', { value: `bom:${name}` }, name))) : null);
+    sel.value = c.key;
+    return sel;
+  };
+  const move = (i, d) => setFormat(x => { const j = i + d; [x.cols[i], x.cols[j]] = [x.cols[j], x.cols[i]]; });
+  const colRow = (c, i) => h('tr', null,
+    h('td', { class: 'mono letter' }, colName(f.startCol + i)),
+    h('td', null, keySelect(c, i)),
+    h('td', null, h('input', { value: c.header, maxLength: 60, disabled: ro, 'data-k': k(`head${i}`), 'aria-label': T(`第 ${i + 1} 欄標題`, `Column ${i + 1} header`), onInput: e => setFormat(x => { x.cols[i].header = e.target.value; }) })),
+    h('td', null, h('input', { type: 'number', min: '2', max: '100', step: '0.1', value: String(c.width), disabled: ro, 'data-k': k(`width${i}`), 'aria-label': T(`第 ${i + 1} 欄寬度`, `Column ${i + 1} width`), onChange: e => setFormat(x => { x.cols[i].width = Number(e.target.value) || x.cols[i].width; }) })),
+    h('td', { class: 'ctr' }, h('input', { type: 'checkbox', checked: !!c.bold, disabled: ro, 'data-k': k(`bold${i}`), 'aria-label': T(`第 ${i + 1} 欄粗體`, `Column ${i + 1} bold`), onChange: e => setFormat(x => { x.cols[i].bold = e.target.checked; }) })),
+    ro ? h('td') : h('td', { class: 'acts' },
+      h('button', { type: 'button', class: 'ib', disabled: i === 0, 'aria-label': T(`第 ${i + 1} 欄往前`, `Move column ${i + 1} left`), onClick: () => move(i, -1) }, icon('up')),
+      h('button', { type: 'button', class: 'ib', disabled: i === n - 1, 'aria-label': T(`第 ${i + 1} 欄往後`, `Move column ${i + 1} right`), onClick: () => move(i, 1) }, icon('down')),
+      h('button', { type: 'button', class: 'ib', disabled: n === 1, 'aria-label': T(`移除第 ${i + 1} 欄`, `Remove column ${i + 1}`), onClick: () => setFormat(x => { x.cols.splice(i, 1); }) }, icon('x'))));
+  const input = fileInput('.json,application/json', importFormat);
+  const where = f.infoRow ? T(`轉換資訊在第 ${f.infoRow}–${f.infoRow + 2} 列，`, `conversion info in rows ${f.infoRow}–${f.infoRow + 2}, `) : '';
+  return [
+    h('header', { class: 'fmt-head' }, h('h2', { id: 'fmt-title' }, T('輸出格式', 'Output formats')),
+      h('span', { class: 'muted small' }, T('下載與複製表格都依選擇的格式；格式存在這個瀏覽器。', 'Download and Copy table use the chosen format; formats are kept in this browser.')),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'ib', 'aria-label': T('關閉', 'Close'), onClick: () => S.fmtDlg.close() }, icon('x'))),
+    h('div', { class: 'fmt-body' },
+      h('div', { class: 'fmt-side' },
+        h('div', { class: 'fmt-list', role: 'radiogroup', 'aria-label': T('格式', 'Formats') }, allFormats().map(x => h('button', {
+          type: 'button', role: 'radio', class: 'fmt-item', 'aria-checked': String(x === f), 'data-id': x.id, onClick: () => useFormat(x.id),
+        }, h('strong', null, formatName(x)), h('span', null, x === BUILTIN_FORMAT ? T(`內建 · ${x.sheet}`, `Built-in · ${x.sheet}`) : x.sheet || '—')))),
+        h('button', { type: 'button', class: 'btn ghost-l edge', onClick: copyFormat }, icon('plus'), T('複製成新格式', 'Copy as new format')),
+        h('button', { type: 'button', class: 'btn ghost-l edge', onClick: () => input.click() }, icon('upload'), T('匯入格式檔', 'Import format file')), input),
+      h('div', { class: 'fmt-edit' },
+        ro ? h('p', { class: 'info-line' }, T('內建的 RSI 格式不能修改。要調整欄位、標題或位置，按「複製成新格式」建立自己的格式。', 'The built-in RSI format cannot be changed. To change columns, headers or positions, use Copy as new format.')) : null,
+        h('div', { class: 'fmt-grid' },
+          field(T('格式名稱', 'Name'), h('input', { value: f.name, maxLength: 40, disabled: ro, 'data-k': k('name'), placeholder: T('未命名格式', 'Untitled format'), onInput: e => setFormat(x => { x.name = e.target.value; }) }), 'wide'),
+          field(T('工作表名稱', 'Sheet name'), h('input', { value: f.sheet, maxLength: 31, disabled: ro, 'data-k': k('sheet'), onInput: e => setFormat(x => { x.sheet = e.target.value; }) })),
+          field(T('起始欄', 'First column'), h('input', { class: 'mono', value: colName(f.startCol), maxLength: 2, disabled: ro, 'data-k': k('startCol'), onChange: e => setFormat(x => { x.startCol = intIn(colNumber(e.target.value), 1, 50, x.startCol); }) }), 'narrow'),
+          field(T('標題列', 'Header row'), num('headerRow', 1, 200, T('標題列', 'Header row')), 'narrow')),
+        h('div', { class: 'fmt-opts' },
+          h('span', { class: 'fchk-row' },
+            check('info', T('在標題列上方寫入轉換資訊，從第', 'Write the conversion info above the header, from row'), !!f.infoRow, e => setFormat(x => { x.infoRow = e.target.checked ? Math.max(1, Math.min(5, x.headerRow - 3)) : 0; })),
+            f.infoRow ? num('infoRow', 1, 197, T('轉換資訊開始的列', 'Conversion info row')) : null, f.infoRow ? h('span', null, T('列開始', '')) : null),
+          check('numericQty', T('數量寫成數字', 'Write quantities as numbers'), f.numericQty, e => setFormat(x => { x.numericQty = e.target.checked; })),
+          check('noPnSection', T('沒有料號的列另成一段放在最後', 'Put rows without a part number in a section at the end'), f.noPnSection, e => setFormat(x => { x.noPnSection = e.target.checked; })),
+          check('totalRow', T('最後一列加總數量（要有數量欄並寫成數字）', 'Add a total row (needs the quantity column, as numbers)'), f.totalRow, e => setFormat(x => { x.totalRow = e.target.checked; }), !f.numericQty)),
+        h('table', { class: 'fmt-cols' },
+          h('thead', null, h('tr', null, h('th', null, T('欄', 'Col')), h('th', null, T('內容', 'Content')), h('th', null, T('標題', 'Header')), h('th', null, T('欄寬', 'Width')), h('th', null, T('粗體', 'Bold')), h('th'))),
+          h('tbody', null, f.cols.map(colRow))),
+        ro ? null : h('button', { type: 'button', class: 'btn ghost-l edge add-col', disabled: n >= FORMAT_COLS_MAX, onClick: () => setFormat(x => { x.cols.push({ key: 'spec', header: colLabel('spec'), width: 20 }); }) }, icon('plus'), T('加一欄', 'Add a column')),
+        problems.length ? h('ul', { class: 'fmt-err', role: 'alert' }, problems.map(p => h('li', null, icon('alert'), p)))
+          : h('p', { class: 'fmt-prev' }, T(`寫到工作表「${f.sheet}」：${where}標題在第 ${f.headerRow} 列，${colName(f.startCol)} 到 ${colName(f.startCol + n - 1)} 欄。`, `Written to the sheet “${f.sheet}”: ${where}header in row ${f.headerRow}, columns ${colName(f.startCol)} to ${colName(f.startCol + n - 1)}.`)))),
+    h('footer', { class: 'fmt-foot' },
+      h('button', { type: 'button', class: 'btn ghost-l edge', onClick: exportFormat }, icon('download'), T('匯出格式檔', 'Export format file')),
+      ro ? null : h('button', { type: 'button', class: 'btn ghost-l edge danger-t', onClick: removeFormat }, icon('trash'), T('刪除這個格式', 'Delete this format')),
+      h('span', { class: 'spacer' }),
+      h('button', { type: 'button', class: 'btn primary', onClick: () => S.fmtDlg.close() }, T('完成', 'Done'))),
+  ];
 }
 
 // ── screen ──────────────────────────────────────────────────────────────────────────────────────
 const S = {
   cfg: loadCfg(), info: loadInfo(), base: loadBase(), rulesOpen: false, infoOpen: false, baseOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
-  project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false,
+  project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null,
 };
 let readToken = 0;
 const root = document.getElementById('root');
 
 function rowsNow() {
   if (!S.table) return [];
-  return convert(S.cfg, S.table.rows, S.keyField).map(x => ({ ...x, fn: S.fns[x.src] || '' }));
+  const byRow = new Map(S.table.rows.map((r, i) => [r.__row ?? i, r]));
+  return convert(S.cfg, S.table.rows, S.keyField).map(x => ({ ...x, fn: S.fns[x.src] || '', row: byRow.get(x.src) }));
 }
 function stats(items) {
   const withPn = items.filter(x => x.pn), byPrefix = new Map(), preview = new Map(), unmatched = new Map();
@@ -1945,7 +2187,7 @@ function renderToast() {
   toastTimer = setTimeout(() => { S.toast = null; renderToast(); }, 3200);
 }
 
-const fileInput = accept => h('input', { type: 'file', accept, hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; } });
+const fileInput = (accept, onFile = openFile) => h('input', { type: 'file', accept, hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; } });
 
 async function openFile(file) {
   if (!/\.(xlsx|xls)$/i.test(file.name)) { S.error = T('請選擇 Excel 檔（.xlsx 或 .xls）。', 'Choose an Excel file (.xlsx or .xls).'); render(); return; }
@@ -1986,7 +2228,7 @@ function render() {
   closePop();
   const app = h('div', { class: `app${S.rulesOpen ? ' with-rules' : ''}` }, header(), h('main', { class: 'main' }, S.book ? work() : dropZone()));
   root.replaceChildren(app);
-  if (S.book) renderResults();
+  if (S.book) { renderFormats(); renderResults(); }
   renderRules();
   renderToast();
 }
@@ -2037,8 +2279,11 @@ function work() {
       h('label', null, h('span', null, T('標題列', 'Header row')), header),
       h('label', { class: 'pn-field' }, h('span', null, T('料號欄位', 'Part number column')),
         h('select', { class: 'pn-select', onChange: e => { S.keyField = e.target.value; renderResults(); } })),
+      h('div', { class: 'fmt-pick' }, h('label', null, h('span', null, T('輸出格式', 'Output format')),
+        h('select', { class: 'fmt-select', onChange: e => useFormat(e.target.value) })),
+        h('button', { type: 'button', class: 'btn ghost-l edge', 'data-act': 'formats', onClick: openFormats }, icon('table'), T('管理格式', 'Formats'))),
       h('label', { class: 'grow' }, h('span', null, 'Project Name'),
-        h('input', { value: S.project, maxLength: 120, placeholder: T('寫入 RSI_BOM 的專案名稱', 'Written into RSI_BOM'), onInput: e => { S.project = e.target.value; } }))),
+        h('input', { class: 'project', value: S.project, maxLength: 120, onInput: e => { S.project = e.target.value; } }))),
     h('div', { class: 'results' }));
 }
 
@@ -2131,6 +2376,7 @@ function groupTable(withPn, noPn, st) {
 // Esc closes the tool (the App also handles it: 20-tool-esc.js); the type popover or the rules panel closes first
 if (HOST) window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.typepop')) return;
+  if (S.fmtDlg) { e.preventDefault(); S.fmtDlg.close(); return; } // the dialog closes itself on Esc; in the App Esc would also close the tool
   if (S.rulesOpen) { e.preventDefault(); toggleRules(false); return; }
   HOST.close();
 });
@@ -2139,7 +2385,7 @@ saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, countRefs, bomChecks, buildRsi, zip, unzip };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, countRefs, bomChecks, FORMAT_KEY, cleanFormat, formatProblems, buildRsi, zip, unzip };
 </script>
 </body>
 </html>

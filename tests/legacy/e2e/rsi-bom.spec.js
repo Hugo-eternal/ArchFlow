@@ -156,3 +156,19 @@ test('Copy table works inside the App, and Esc closes the rules before the tool'
   await expect(app.locator('.af2-tool-scrim:not([hidden])')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// RBD: the output-format dialog is modal; inside the App, Esc closes it and leaves the tool open
+test('Esc closes the output-format dialog before the tool', async ({ page }) => {
+  const { app, rsi, errors } = await openRsi(page);
+  await load(rsi, 'basic.xlsx');
+  await rsi.getByRole('button', { name: '管理格式' }).click();
+  await expect(rsi.locator('dialog.fmtdlg')).toBeVisible();
+  await expect(rsi.locator('dialog.fmtdlg .fmt-item[aria-checked=true]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(rsi.locator('dialog.fmtdlg')).toHaveCount(0);
+  await expect(rsi.getByRole('button', { name: '管理格式' })).toBeFocused();
+  await expect(app.locator(`iframe.af2-tool-frame[title="${TITLE}"]`)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(app.locator('.af2-tool-scrim:not([hidden])')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
