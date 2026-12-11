@@ -9,6 +9,7 @@
 - **TL1（EDID Generator 頁面改為原始檔）**：EDID Generator 的頁面原本是引擎裡跳脫過的字串（`mg`），修正只能在工具視窗打開時用搜尋取代套上去（ED1）。現在頁面是 `legacy/tools/edid.html`（含 ED1 的 Intel HEX 匯入修正），由新補丁 `55a-tool-pages.js` 放進工具視窗，以後直接改頁面即可；補丁 `55-edid-hex-import.js` 移除（Pattern Generator 用的掛鉤移到 `82e-tool-contrast.js`）。工具視窗的剪貼簿權限也修好：原本複製只靠舊的後備方法（與 HX13 相同的原因）。行為不變。測試：E2E `tool-windows.spec.js`「TL1」（舊版確認會失敗）、`edid-hex-import.spec.js`、unit `vendor.test.js`。
 - **TL2（Pattern Generator 頁面改為原始檔）**：頁面原本是引擎字串 `xg`，VS15 的分組數量顏色在工具視窗打開時套上去。現在頁面是 `legacy/tools/pattern.html`（含 VS15；程式部分仍是原廠壓縮過的 bundle，HTML 與 CSS 可直接改），由 `55a-tool-pages.js` 載入；補丁 `82e-tool-contrast.js` 移除。行為不變。測試：E2E `tool-windows.spec.js`「VS15」、unit `vendor.test.js`。
 - **TL3（三個內建工具頁由同一個補丁載入）**：Hex/Bin 的頁面也改由 `55a-tool-pages.js` 載入，`55b-hex-tool.js` 只留未匯出修改的提醒（HX3）。行為不變。測試：unit `vendor.test.js`、E2E `hex-tool.spec.js`。
+- **TL4（刪除引擎裡重複的工具頁）**：引擎裡 EDID、Hex/Bin、Pattern 三個工具頁的舊字串（`mg`、`vg`、`xg`，約 4,400 行，兩份語系都刪）已用不到，刪除；殼層 `G4` 改向 `window.afToolPages` 要頁面。引擎從 18,349 行減為 13,931 行（原第 10,375 行以後的行號都減 4,418）。`vendor/tools/` 保留 V2.10.1 原版作參考。行為不變。測試：unit `vendor.test.js`（新增：引擎不再含這三個字串）。
 
 ## V2.19.0（2026-12-11）
 

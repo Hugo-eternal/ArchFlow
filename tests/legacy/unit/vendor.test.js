@@ -57,3 +57,14 @@ describe('vendor tool pages match the running V2.10.1 app', () => {
     });
   }
 });
+
+// v2-fix TL4: the engine no longer holds the tool pages as escaped strings (mg, vg, xg; about 4,400 lines); the shell's
+// G4 asks 55a-tool-pages.js (window.afToolPages) for the pages in legacy/tools/
+describe('tool pages are not duplicated in the engine', () => {
+  for (const f of ['legacy/app.zh-Hant.html', 'legacy/app.en.html'])
+    it(f, () => {
+      const src = fs.readFileSync(f, 'utf8');
+      expect(src).not.toMatch(/var (mg|vg|xg)=`<!doctype html>/i);
+      expect(src).toContain('hex:()=>window.afToolPages?.page("Hex/Bin Editor & Compare")??""');
+    });
+});
