@@ -57,3 +57,51 @@ test('EG1: the results column stays in view while the inputs scroll; narrow wind
   await page.setViewportSize({ width: 900, height: 720 });
   await expect.poll(() => out.evaluate(e => getComputedStyle(e).position)).toBe('static');
 });
+
+test('EG2: the pixel clock and frame rate follow each other; the one typed last is kept', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const val = id => page.locator(`#${id}`);
+  const link = () => page.evaluate(() => window.__edid.state.link);
+  expect(await link()).toBe('rate');
+  await expect(page.locator('#sLink button[data-v=rate]')).toHaveAttribute('aria-checked', 'true');
+  await expect(val('pixel_clock')).toHaveClass(/derived/);
+  await expect(page.locator('#calcText')).toHaveText('寫入 EDID：141.37 MHz（以 10 kHz 為單位）· 實際更新率 59.999 Hz');
+  // timing changes move the pixel clock while the frame rate is kept
+  await val('h_fp').fill('100');
+  await expect(val('pixel_clock')).toHaveValue('144.06');           // 2140 × 1122 × 60
+  await val('frame_rate').fill('50');
+  await expect(val('pixel_clock')).toHaveValue('120.05');
+  // typing a clock keeps the clock: the frame rate follows from now on
+  await val('pixel_clock').fill('148.5');
+  expect(await link()).toBe('clock');
+  await expect(val('frame_rate')).toHaveValue('61.847');
+  await expect(val('frame_rate')).toHaveClass(/derived/);
+  await expect(val('pixel_clock')).not.toHaveClass(/derived/);
+  await val('v_fp').fill('40');
+  await expect(val('frame_rate')).toHaveValue('61.409');
+  await expect(val('pixel_clock')).toHaveValue('148.5');
+  // the switch works the other way round too
+  await page.locator('#sLink button[data-v=rate]').click();
+  await expect(val('pixel_clock')).toHaveValue('148.5');             // 61.409 Hz gives 148.50 MHz: the same clock, left as typed
+  await val('frame_rate').fill('60');
+  await expect(val('pixel_clock')).toHaveValue('145.09');
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(page.locator('#sLink button[data-v=clock]')).toHaveText('Keep the pixel clock');
+  await expect(page.locator('#calcText')).toContainText('actual refresh 59.999 Hz');
+  expect(errors).toEqual([]);
+});
+
+test('EG2: an import keeps both values; a clock that is not the frame rate is kept and flagged', async ({ page }) => {
+  await openEdidPage(page);
+  await loadCase(page, CASES.panel);                                   // 71.0 MHz with 1440 × 823 at 60 Hz
+  expect(await page.evaluate(() => window.__edid.state.link)).toBe('clock');
+  await expect(page.locator('#pixel_clock')).toHaveValue('71.0');
+  await expect(page.locator('#frame_rate')).toHaveValue('60');
+  await expect(page.locator('#calcText')).toHaveText('寫入 EDID：71.00 MHz（以 10 kHz 為單位）· 實際更新率 59.910 Hz，與更新率欄 60 Hz 不同');
+  await expect(page.locator('#calcText')).toHaveClass('warn');
+  await page.reload();
+  await loadCase(page, CASES.noClock);                                 // no clock in the .ini: worked out from the rate
+  expect(await page.evaluate(() => window.__edid.state.link)).toBe('rate');
+  await expect(page.locator('#pixel_clock')).toHaveValue('64.93');
+});

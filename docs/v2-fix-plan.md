@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR Hugo-eternal/ArchFlow#23，等使用者合併）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：EG1 **快速檢查** `--changed`（見封存檔 EG1）；最後一次完整驗證是 V2.20.0 發版 commit 15bd647。之前：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
+- **最後通過的驗證**：EG2 **快速檢查** `--changed`（見封存檔 EG2）；最後一次完整驗證是 V2.20.0 發版 commit 15bd647。之前：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
 
-**下一步**：**EG 系列**（EDID Generator 佈局改版，清單「EDID Generator 佈局改版」，使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生）：EG0–EG11 依序，每項只跑快速檢查並在本機 commit，全部做完跑一次完整驗證再一起推送（EG0 已推送，所以也在 PR Hugo-eternal/ArchFlow#23 裡）。進度：EG0、EG1 完成。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。前一批：RB 系列（RSI BOM Converter 重做）已發版 V2.20.0。
+**下一步**：**EG 系列**（EDID Generator 佈局改版，清單「EDID Generator 佈局改版」，使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生）：EG0–EG11 依序，每項只跑快速檢查並在本機 commit，全部做完跑一次完整驗證再一起推送（EG0 已推送，所以也在 PR Hugo-eternal/ArchFlow#23 裡）。進度：EG0–EG2 完成。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。前一批：RB 系列（RSI BOM Converter 重做）已發版 V2.20.0。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -338,7 +338,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 頁面 `legacy/tools/edid.html`（TL1 起為原始檔，`55a-tool-pages.js` 載入）；`vendor/tools/` 的原版只作參考。產生的位元組與 .ini／Python 輸出在沒有用到新欄位時必須和改版前相同（EG0 的標準答案）。
 - [x] EG0 鎖定現有輸出：範例與幾組時序的 EDID 位元組、.ini 匯出、Python（main.py／output.txt，去掉時間）、解析結果存成標準答案；新 spec 直接開頁面。完成：`tests/legacy/e2e/edid-page.spec.js`（4 組：example、VESA／2 埠／交換＋極性、4K 交錯、Pixel Clock 空白自動算），標準答案 `tests/legacy/fixtures/edid/golden.json`（`EDID_GOLDEN_UPDATE=1` 更新）；頁面只把 .ini 匯出抽成 `iniText()`，`window.__edid` 加 `iniText`、`generateCode`
 - [x] EG1 時序改成一張 H／V 對照表（Active → Front porch → Sync → Back porch，與時序圖同序；Total、Blanking、頻率在表尾），左欄輸入、右欄結果固定不跟著捲。完成：一張卡片「時序」，列＝有效／前廊／同步／後廊，欄＝水平 H（px）／垂直 V（行），表尾總長／遮沒／頻率（`<output>`）；Tab 順序先 H 再 V，每格有 aria-label；時序圖也改成同一順序；寬度 > 1100px 時右欄 sticky（top 74px、超出自己捲）。測試：`edid-layout.spec.js` EG1 兩項
-- [ ] EG2 像素時脈與更新率連動：選擇「由更新率推算時脈」或「固定時脈推算更新率」，取代「計算 Pixel Clock」按鈕；顯示存入 EDID 後的實際更新率與輸入值的差異
+- [x] EG2 像素時脈與更新率連動：選擇「由更新率推算時脈」或「固定時脈推算更新率」，取代「計算 Pixel Clock」按鈕；顯示存入 EDID 後的實際更新率與輸入值的差異。完成：「連動」切換（固定更新率／固定 Pixel Clock），拿掉「計算 Pixel Clock」按鈕；輸入哪一個就固定哪一個，改時序時另一個跟著算（數值相同只是寫法不同時不改寫）；被算出的欄位淡底；匯入不改值（Pixel Clock 不等於更新率算出的值時改成固定 Pixel Clock）；提示列顯示寫入 EDID 的 10 kHz 時脈與實際更新率，與更新率欄差超過 0.1% 標橘色；表尾頻率也改用寫入 EDID 的時脈。測試：`edid-layout.spec.js` EG2 兩項
 - [ ] EG3 自動產生：輸入改了就重新產生（不跳通知）；EDID 來自匯入或手動修改時不自動覆蓋，改顯示「改用輸入產生」；移除「產生 EDID」按鈕
 - [ ] EG4 狀態列與就地檢查：結果區上方顯示檢查碼、大小、實際更新率與警告數；錯誤寫在欄位下方；超出範圍限制描述元（V 30–75 Hz、H 10–195 kHz、600 MHz）等列為警告
 - [ ] EG5 廠商 PNP ID、產品代碼、序號：可設定（空白＝維持原本的位元組），寫入／讀取 .ini（有設定才寫），解析頁提示尚未設定廠商代碼

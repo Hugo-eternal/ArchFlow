@@ -99,7 +99,8 @@ main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-colu
 .ttable .first{padding-top:8px;border-top:1px dashed #E1E7EE}
 .ttable output small{font-weight:400;color:#5F7082;margin-left:3px}
 .calc{display:flex;align-items:center;gap:8px;margin:2px 0 6px 160px;font-size:12.5px;color:#5A6B7D}
-.calc button{height:28px;font-size:12.5px;padding:0 10px}
+.calc .warn{color:#9B5A00}
+input.derived{background:#F4F7FA;color:#2B5C8A}
 details.adv summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
 details.adv summary::before{content:"▸";color:#5F7082;font-size:12px;transition:transform .15s}
 details.adv[open] summary::before{transform:rotate(90deg)}
@@ -214,9 +215,10 @@ footer a{color:#2B5C8A}
 
     <div class="card">
       <h2 data-t="EDID 一般資訊|EDID General Info"></h2>
+      <div class="segrow"><label id="lLink" data-t="連動|Linked"></label><div class="seg" id="sLink" role="radiogroup" aria-labelledby="lLink"><button type="button" role="radio" data-v="rate" data-t="固定更新率|Keep the frame rate"></button><button type="button" role="radio" data-v="clock" data-t="固定 Pixel Clock|Keep the pixel clock"></button></div></div>
       <div class="row"><label for="frame_rate" data-t="更新率 Frame Rate|Frame Rate"></label><input id="frame_rate" inputmode="decimal" data-p="Frame Rate|Frame Rate"><span class="unit">Hz</span></div>
       <div class="row"><label for="pixel_clock" data-t="像素時脈 Pixel Clock|Pixel Clock"></label><input id="pixel_clock" inputmode="decimal" data-p="Pixel Clock|Pixel Clock"><span class="unit">MHz</span></div>
-      <div class="calc" id="calcRow"><span id="calcText"></span><button class="btn" id="bCalc" type="button" data-t="計算 Pixel Clock|Calculate Pixel Clock"></button></div>
+      <div class="calc" id="calcRow"><span id="calcText" aria-live="polite"></span></div>
     </div>
 
     <div class="card">
@@ -293,7 +295,7 @@ const T = (zh, en) => (LANG === 'en' ? en : zh);
 const $ = id => document.getElementById(id);
 const FIELDS = ['model_name', 'display_name', 'h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync', 'frame_rate', 'pixel_clock'];
 const ADV = { week_number: 1, year_number: new Date().getFullYear(), max_h_image_size: 165, max_v_image_size: 100, interlaced: 0, sound: 0, output_type: 3, vsync_polarity: 0, hsync_polarity: 0 };
-const state = { tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main', canPy: false };
+const state = { link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main', canPy: false };
 
 /* ---------- language ---------- */
 function applyLang() {
@@ -302,7 +304,7 @@ function applyLang() {
   for (const el of document.querySelectorAll('[data-p]')) { const [zh, en] = el.dataset.p.split('|'); el.placeholder = T(zh, en); }
   for (const el of document.querySelectorAll('[data-a]')) { const [zh, en] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(zh, en)); }
   for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
+  setLink(state.link, false); updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
 }
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; try { localStorage.setItem('edid-web-lang', LANG); } catch { /* private mode */ } applyLang(); });
 
@@ -449,10 +451,17 @@ function updateLive() {
   const put = (id, v, unit) => { $(id).innerHTML = v === '' ? '<small>—</small>' : `${v}<small>${unit}</small>`; };
   put('h_total', ht || '', 'px'); put('v_total', vt || '', T('行', 'lines'));
   put('h_blank', ht ? ht - d.horizontal_active : '', 'px'); put('v_blank', vt ? vt - d.vertical_active : '', T('行', 'lines'));
-  put('h_freq', d.pixel_clock > 0 && ht ? (d.pixel_clock * 1000 / ht).toFixed(2) : '', 'kHz');
-  put('v_freq', d.pixel_clock > 0 && ht && vt ? (d.pixel_clock * 1e6 / ht / vt).toFixed(2) : '', 'Hz');
-  const pc = ht && vt && d.frame_rate > 0 ? (ht * vt * d.frame_rate / 1e6).toFixed(2) : null;
-  $('calcText').textContent = pc ? T(`依時序計算為 ${pc} MHz`, `From the timing: ${pc} MHz`) + (Number($('pixel_clock').value) && $('pixel_clock').value.trim() !== pc ? T('（與目前值不同）', ' (differs from the value above)') : '') : T('填入時序與更新率即可計算。', 'Fill in the timing and frame rate to calculate.');
+  // the EDID stores the pixel clock in 10 kHz steps: the frequencies shown are the ones a receiver will see
+  const pcE = d.pixel_clock > 0 ? Math.floor(d.pixel_clock * 100 + 1e-6) / 100 : 0;
+  put('h_freq', pcE && ht ? (pcE * 1000 / ht).toFixed(2) : '', 'kHz');
+  put('v_freq', pcE && ht && vt ? (pcE * 1e6 / ht / vt).toFixed(2) : '', 'Hz');
+  const real = pcE && ht && vt ? pcE * 1e6 / ht / vt : 0, ct = $('calcText');
+  ct.textContent = ''; ct.className = '';
+  if (!real) ct.textContent = state.link === 'rate' ? T('填入時序與更新率，Pixel Clock 會自動算出。', 'Fill in the timing and frame rate; the pixel clock is worked out.') : T('填入時序與 Pixel Clock，更新率會自動算出。', 'Fill in the timing and pixel clock; the frame rate is worked out.');
+  else {
+    ct.textContent = T(`寫入 EDID：${pcE.toFixed(2)} MHz（以 10 kHz 為單位）· 實際更新率 ${real.toFixed(3)} Hz`, `Written to the EDID: ${pcE.toFixed(2)} MHz (10 kHz steps) · actual refresh ${real.toFixed(3)} Hz`);
+    if (d.frame_rate > 0 && Math.abs(real - d.frame_rate) / d.frame_rate > 0.001) { ct.className = 'warn'; ct.textContent += T(`，與更新率欄 ${d.frame_rate} Hz 不同`, `, not the ${d.frame_rate} Hz in Frame Rate`); }
+  }
   bar('hBar', [[d.horizontal_active, 's-act', 'Active'], [d.horizontal_front_porch, 's-fp', 'FP'], [d.horizontal_sync_width, 's-sync', 'Sync'], [d.horizontal_back_porch, 's-bp', 'BP']]);
   bar('vBar', [[d.vertical_active, 's-act', 'Active'], [d.vertical_front_porch, 's-fp', 'FP'], [d.vertical_sync_width, 's-sync', 'Sync'], [d.vertical_back_porch, 's-bp', 'BP']]);
 }
@@ -462,23 +471,35 @@ function bar(id, parts) {
   if (!total) { el.innerHTML = `<span style="flex:1;color:#687685">${T('尚未輸入', 'Nothing entered yet')}</span>`; return; }
   for (const [v, cls, lab] of parts) { if (v <= 0) continue; const s = document.createElement('span'); s.className = cls; s.style.flex = String(Math.max(v / total, 0.012)); s.title = `${lab}: ${v}`; s.textContent = v / total > 0.06 ? `${lab} ${v}` : ''; el.append(s); }
 }
-document.querySelectorAll('main input').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); updateLive(); setStale(true); }));
+document.querySelectorAll('main input').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); if (LINKED.includes(i.id)) relink(i.id); updateLive(); setStale(true); }));
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { if (state.code) setStale(true); }));
 $('bRegen').onclick = () => generate();
 const calcClock = () => { const v = id => $(id).value.trim(), ints = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync']; if (ints.some(id => !/^[+-]?\d+$/.test(v(id))) || !(parseFloat(v('frame_rate')) > 0)) return null; const n = id => parseInt(v(id), 10); return ((n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')) * parseFloat(v('frame_rate')) / 1e6).toFixed(2); };
 const dnCount = () => { const d = inputData(), n = nameOf(d); $('dnCount').textContent = `${n.length}/12`; $('dnCount').classList.toggle('over', n.length > 12 || !/^[\x20-\x7E]*$/.test(n)); $('dnCount').title = T(`寫入 EDID 的名稱：${n}`, `Name written to the EDID: ${n}`); };
 ['display_name', 'model_name'].forEach(id => $(id).addEventListener('input', dnCount));
 
-$('bCalc').onclick = () => {   // controllers/edid_controller.py handle_calculate_pixel_clock
-  const v = id => $(id).value.trim();
-  const ints = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync'];
-  const bad = ints.find(id => !/^[+-]?\d+$/.test(v(id))) || (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(v('frame_rate')) ? 'frame_rate' : null);
-  if (bad) { showErrors([T('無法計算 Pixel Clock：請先填入所有水平／垂直時序與更新率（整數）。', 'Error calculating Pixel Clock: fill in every horizontal / vertical timing and the frame rate.')]); $(bad).classList.add('bad'); $(bad).focus(); return; }
-  const n = id => parseInt(v(id), 10);
-  const th = n('h_active') + n('h_fp') + n('h_bp') + n('h_sync'), tv = n('v_active') + n('v_fp') + n('v_bp') + n('v_sync');
-  $('pixel_clock').value = (th * tv * parseFloat(v('frame_rate')) / 1e6).toFixed(2);
-  showErrors([]); updateLive(); toast(T(`Pixel Clock = ${$('pixel_clock').value} MHz`, `Pixel Clock = ${$('pixel_clock').value} MHz`));
-};
+/* ---------- pixel clock <-> frame rate (EG2) ---------- */
+// 'rate': the frame rate is kept and the pixel clock follows the timing; 'clock': the reverse. Typing in one of the
+// two keeps that one. Imports keep both values as written (the .ini may hold a clock that is not the exact rate).
+const TIMING = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync'], LINKED = [...TIMING, 'frame_rate', 'pixel_clock'];
+const calcRate = () => { const v = id => $(id).value.trim(); if (TIMING.some(id => !/^[+-]?\d+$/.test(v(id))) || !(floatOr0(v('pixel_clock')) > 0)) return null; const n = id => parseInt(v(id), 10), tot = (n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')); return tot > 0 ? String(+(floatOr0(v('pixel_clock')) * 1e6 / tot).toFixed(3)) : null; };
+const paintLink = seg('sLink', 'link');
+function setLink(mode, follow = true) {
+  state.link = mode; paintLink();
+  $('pixel_clock').classList.toggle('derived', mode === 'rate'); $('frame_rate').classList.toggle('derived', mode === 'clock');
+  $('pixel_clock').title = mode === 'rate' ? T('依時序與更新率算出；直接輸入會改成固定 Pixel Clock', 'Worked out from the timing and frame rate; typing here keeps the pixel clock instead') : '';
+  $('frame_rate').title = mode === 'clock' ? T('依時序與 Pixel Clock 算出；直接輸入會改成固定更新率', 'Worked out from the timing and pixel clock; typing here keeps the frame rate instead') : '';
+  if (follow) relink();
+}
+function relink(src) {
+  if (src === 'pixel_clock' && state.link !== 'clock') setLink('clock', false);
+  else if (src === 'frame_rate' && state.link !== 'rate') setLink('rate', false);
+  const [id, val] = state.link === 'rate' ? ['pixel_clock', calcClock()] : ['frame_rate', calcRate()];
+  if (val && Math.abs(Number(val) - floatOr0($(id).value)) > (id === 'pixel_clock' ? 0.004 : 0.0004)) { $(id).value = val; $(id).classList.remove('bad'); }   // the same number written another way stays
+}
+// after an import: keep the values; the clock is the kept one unless it is just the rate worked out
+function linkFromValues() { const c = calcClock(), pc = floatOr0($('pixel_clock').value); setLink(c && pc && Math.abs(Number(c) - pc) > 0.005 ? 'clock' : 'rate', false); }
+$('sLink').addEventListener('click', e => { if (e.target.closest('button')) { setLink(state.link); updateLive(); setStale(true); } });
 
 /* ---------- generate ---------- */
 function setStale(on) { state.stale = !!on && !!state.edid && state.fromInputs; $('stale').hidden = !state.stale; }
@@ -684,7 +705,7 @@ function loadIni(text, name) {
   for (const k of Object.keys(ADV)) $(k).value = k in e ? e[k] : '';
   showErrors(missing.length ? [T(`讀取 INI 時缺少欄位：${missing.join(', ')}`, `Error reading INI file: missing ${missing.join(', ')}`)] : []);
   if (Object.keys(ADV).some(k => k in e)) $('adv').open = true;
-  updateLive(); dnCount();
+  linkFromValues(); updateLive(); dnCount();
   if (missing.length) { setStale(true); return; }
   // a complete .ini goes straight to the EDID: no extra click on Generate
   if (!$('pixel_clock').value.trim()) { const c = calcClock(); if (c) $('pixel_clock').value = c; }
@@ -788,14 +809,14 @@ $('bReset').onclick = async () => {
   if (!await confirmBox(T('全部重設？', 'Reset all fields?'), T('所有欄位、EDID 資料與產生的程式碼都會清除。', 'Every field, the EDID data and the generated code will be cleared.'), T('全部重設', 'Reset all'), T('取消', 'Cancel'))) return;
   for (const id of FIELDS) $(id).value = '';
   for (const [k, v] of Object.entries(ADV)) $(k).value = v;
-  state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap();
+  state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
   state.edid = null; state.code = null; setStale(false); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); $('bPy').disabled = true; $('codeCard').hidden = true; $('edidLen').textContent = '';
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };
 
 for (const [k, v] of Object.entries(ADV)) $(k).value = v;
-applyLang(); dnCount();
+setLink('rate', false); applyLang(); dnCount();
 $('h_active').focus();
 window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex, cArray, iniText, generateCode };
 })();
