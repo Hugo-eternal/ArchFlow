@@ -11241,7 +11241,11 @@ function viewEmphasis(){const on=blockDesign(),view=on?designMode():null,both=on
  const kinds=model.edges.map(e=>e.kind),fade=!!stress&&kinds.some(k=>stress(k))&&kinds.some(k=>!stress(k)),faded=new Set();
  const paths=[...document.querySelectorAll('#edges path.wire')];
  model.edges.forEach((e,i)=>{const p=paths[i];if(!p)return;const dim=fade&&!stress(e.kind);p.dataset.kind=e.kind;if(dim)faded.add(e.id);p.style.opacity=dim?'.3':'';p.style.strokeDasharray=dim?'6 4':''});
- for(const l of document.querySelectorAll('#edges .netlabel[data-edge-id]'))l.style.opacity=faded.has(l.dataset.edgeId)?'.35':'';
+ // CT4: a faded wire's name stays readable: hint-ink (4.6:1) instead of the wire colour at 35 % (about 1.9:1); the wire
+ // itself stays faded and dashed. The wire colour is kept on the label and put back when the view stresses it again.
+ for(const l of document.querySelectorAll('#edges .netlabel[data-edge-id]')){const dim=faded.has(l.dataset.edgeId);l.style.opacity='';
+  // (inline !important: the label colour comes from a `.netlabel{fill:…!important}` rule)
+  if(dim){if(l.dataset.afFill===undefined)l.dataset.afFill=l.style.fill;l.style.setProperty('fill','#607386','important')}else if(l.dataset.afFill!==undefined){l.style.setProperty('fill',l.dataset.afFill);delete l.dataset.afFill}}
  for(const a of document.querySelectorAll('#edges .wire-arrow,#edges marker'))void a; // arrowheads follow the wire's own colour
 }
 afDrawPost.push(function viewEmphasisStep(r){viewEmphasis();return r});

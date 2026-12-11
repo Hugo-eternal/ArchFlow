@@ -20,6 +20,7 @@
 - **CT1（EDID Generator）**：頁尾文字在灰底上只有 4.26:1，CEA 區塊的填充位元組（00）淺灰只有 1.88:1；改用 muted-ink 與 hint-ink，都 ≥ 4.5:1（填充位元組仍比資料淺）。測試：E2E `edid-layout.spec.js`（CT1）。
 - **CT2（RSI BOM Converter）**：結果表的來源列號（BOM 檢查的「列 5」指的就是它）淺灰只有 2.3–2.9:1，「BOM 檢查」與規則測試的數量徽章白字在橘底上 3.64:1，「沒有料號」分隔列白字 3.36:1；改深後都 ≥ 4.5:1。下載的 Excel 顏色不變。測試：E2E `rsi-bom-format.spec.js`（CT2）。
 - **CT3（Pattern Generator）**：腳本編輯器左側行號（錯誤訊息會說「第 N 行」）淺灰只有 2.22:1，改成 muted-ink，約 4.9:1。測試：E2E `tool-windows.spec.js`（CT3）。
+- **CT4（架構圖功能檢視）**：淡化的電源線名稱（例「3V3」）原本跟著線一起 35% 透明，只有約 1.9:1；現在線仍是淡的虛線，名稱改用 hint-ink（約 4.6:1）；切回電源檢視時名稱恢復線色。匯出不受影響。測試：單元 `view-emphasis.test.js`（CT4）。
 
 ## V2.21.0（2026-12-11）
 
