@@ -13,7 +13,11 @@
 function hexToolPage(f) {
   if (!f || f.dataset.v2fHex) return;
   f.dataset.v2fHex = '1';
-  if (f.getAttribute('srcdoc') !== HEX_TOOL_HTML) f.srcdoc = HEX_TOOL_HTML;
+  // HX13: the shell gives tool frames allow="clipboard-read; clipboard-write" without an origin, which a srcdoc frame
+  // opened from file:// never matches (see EX1, 39c-frame-clipboard.js): Ctrl+C in the tool always said the browser
+  // blocked copying. The policy is read when the frame navigates, so it is set before the page is put in.
+  if (!/clipboard-write \*/.test(f.getAttribute('allow') || '')) f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
+  f.srcdoc = HEX_TOOL_HTML;
 }
 const HEX_TOOL_SEL = 'iframe.af2-tool-frame[title="Hex/Bin Editor & Compare"]';
 new MutationObserver(() => { for (const f of document.querySelectorAll(HEX_TOOL_SEL)) hexToolPage(f); }).observe(document.body, { childList: true, subtree: true });

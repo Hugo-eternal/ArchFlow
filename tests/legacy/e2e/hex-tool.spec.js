@@ -396,3 +396,52 @@ test('HX12 compare: the overview strip marks differences and clicking it goes th
   await expect(hex.locator('#csp .off', { hasText: /^00030000$/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// HX13: the shell gave the tool frame allow="clipboard-read; clipboard-write" without an origin, which a srcdoc frame from
+// file:// never matches, so Ctrl+C always said the browser blocked copying. The compare panel also gets a button that
+// copies the whole difference list as tab-separated text (pastes into a spreadsheet).
+test.describe('HX13 clipboard', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const clip = hex => hex.locator('body').evaluate(() => navigator.clipboard.readText());
+
+  test('HX13 Ctrl+C in the editor copies the selected bytes', async ({ page }) => {
+    const { app, hex, errors } = await openHex(page, Buffer.from([0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48]));
+    expect(await toolFrame(app).getAttribute('allow')).toContain('clipboard-write *');
+    await hex.locator('#view [data-a="0"]').first().click();
+    await expect(hex.locator('#view')).toBeFocused();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Control+c');
+    await expect(hex.locator('#st')).toContainText('已複製 4 bytes');
+    expect(await clip(hex)).toBe('41 42 43 44');
+    expect(errors).toEqual([]);
+  });
+
+  test('HX13 copy the difference list: by address and aligned', async ({ page }) => {
+    const a = Buffer.alloc(4096); for (let i = 0; i < a.length; i++) a[i] = (i * 7) & 255;
+    const b = Buffer.from(a); b[0x10] = 0xAA; b[0x11] = 0xBB; b[0x200] ^= 0xFF;
+    const c = Buffer.concat([b, Buffer.from([1, 2, 3])]);
+    const { hex, errors } = await openCompare(page, a, c);
+    await expect(hex.locator('.verdict')).toContainText('3 段');
+    await hex.locator('#bCopyDiff').click();
+    const rows = (await clip(hex)).trimEnd().split('\r\n').map(r => r.split('\t'));
+    expect(rows).toEqual([
+      ['位址', '長度', '差異', 'A (fw_v1.bin)', 'B (fw_v2.bin)'],
+      ['0x00000010', '2', '值不同', '70 77', 'AA BB'],
+      ['0x00000200', '1', '值不同', '00', 'FF'],
+      ['0x00001000', '3', '只有 B 有', '', '01 02 03'],
+    ]);
+
+    await hex.locator('[data-cm="align"]').click();
+    await expect(hex.locator('.verdict')).toHaveText('3 處差異');
+    await hex.locator('#bCopyDiff').click();
+    await expect.poll(async () => (await clip(hex)).split('\r\n')[0]).toContain('A 位址');
+    const al = (await clip(hex)).trimEnd().split('\r\n').map(r => r.split('\t'));
+    expect(al[0]).toEqual(['A 位址', 'B 位址', '差異', 'A 長度', 'B 長度', 'A (fw_v1.bin)', 'B (fw_v2.bin)']);
+    expect(al.slice(1)).toEqual([
+      ['0x00000010', '0x00000010', '2 bytes 值不同', '2', '2', '70 77', 'AA BB'],
+      ['0x00000200', '0x00000200', '1 bytes 值不同', '1', '1', '00', 'FF'],
+      ['0x00001000', '0x00001000', 'B 插入 3 bytes', '0', '3', '', '01 02 03'],
+    ]);
+    expect(errors).toEqual([]);
+  });
+});

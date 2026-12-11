@@ -32,6 +32,11 @@
   - 比對內容右側新增全檔縮圖：紅色標出有差異的列、左側藍色小條是目前的差異、淡藍框是畫面中的範圍；點選或拖曳就跳到該處（只顯示有差異的列時，跳到最近的差異）。依位址與自動對齊都有。
   - 工具列新增「ASCII」勾選：A、B 兩側各加 ASCII 欄，值不同與只有一邊有資料的標示和十六進位相同，雙擊 ASCII 字元也能到「解析／編輯」修改。預設不勾（列會變寬、需要橫向捲動）。
   工具頁 `legacy/tools/hex.html`（`drawMap`、`bindMap`、`ascCh`）。測試：E2E `hex-tool.spec.js`「HX12」兩項（舊版確認會失敗）。
+- **HX13（複製差異清單；修正工具內無法複製）**：
+  - 在 App 裡，Hex 工具的 Ctrl+C 一律顯示「瀏覽器不允許複製」：殼層給工具 iframe 的 `allow="clipboard-read; clipboard-write"` 沒寫來源，從本機檔案（file://）開的 srcdoc 頁面永遠不符合（與 EX1 相同的原因）。補丁 `55b-hex-tool.js` 改成 `clipboard-read *; clipboard-write *` 後再放入頁面；頁面另有後備（隱藏文字框＋複製指令）。
+  - 比對左側清單下方新增「複製差異清單」：以 Tab 分隔、可直接貼到 Excel。依位址：位址、長度、差異（值不同／只有 A 有／只有 B 有／混合）、A、B 的位元組；自動對齊：A 位址、B 位址、差異、A 長度、B 長度、A、B 的位元組。每邊最多列 64 bytes（之後寫「… (+N)」），最多 50,000 段。
+  - 「把 B 的差異套用到 A」與匯出報告檔不做（使用者 2026-12-11）。
+  工具頁 `legacy/tools/hex.html`（`copyText`、`diffListText`）。測試：E2E `hex-tool.spec.js`「HX13」兩項（舊版確認會失敗）。
 
 ## V2.18.3（2026-12-11）
 

@@ -216,6 +216,14 @@ function download(name, data, type = 'application/octet-stream') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name;
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
+// HX13: copy text; a page without clipboard access falls back to a hidden text box and the copy command
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back */ }
+  const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;left:-9999px;top:0';
+  const back = document.activeElement; document.body.append(t); t.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
+  t.remove(); back?.focus?.({ preventScroll: true }); return ok;
+}
 function ask(title, text, yes, no) {
   return new Promise(res => {
     const d = $('dlg'); $('dlgT').textContent = title; $('dlgP').textContent = text; $('dlgYes').textContent = yes; $('dlgNo').textContent = no;
@@ -562,7 +570,7 @@ function onKey(e) {
   if (mod && (e.key === 'c' || e.key === 'C')) {
     e.preventDefault(); const [a0, a1] = selRange(), sl = [...A.data.slice(a0, a1 + 1)];
     const text = S.pane === 'asc' ? sl.map(v => (v >= 32 && v < 127 ? String.fromCharCode(v) : '.')).join('') : sl.map(h2).join(' ');
-    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => status(T(`已複製 ${nB(sl.length)}`, `Copied ${nB(sl.length)}`)), () => status(T('瀏覽器不允許複製', 'The browser blocked copying'), true));
+    copyText(text).then(ok => (ok ? status(T(`已複製 ${nB(sl.length)}`, `Copied ${nB(sl.length)}`)) : status(T('瀏覽器不允許複製', 'The browser blocked copying'), true)));
     return;
   }
   const page = Math.max(1, Math.floor(VIEW.clientHeight / ROW) - 1) * 16;
@@ -736,13 +744,46 @@ function renderCmpSide() {
       <p class="note">${T('依位址對齊比對；紅色＝值不同，斜線＝只有一邊有資料。', 'Aligned by address; red = different value, stripes = data on one side only.')}</p>`;
     alignHint(D);
     if (D.hint) h += `<div class="hintbox" id="vAlignHint">${T(`看起來是位元組被插入或刪除：自動對齊後只有 ${D.hint.n} 處差異（第一處在 A ${hx(S.A.base + D.hint.first.a, 8)}，${opText(D.hint.first)}）。`, `Bytes look inserted or deleted: aligned, there ${D.hint.n > 1 ? 'are' : 'is'} only ${D.hint.n} difference${D.hint.n > 1 ? 's' : ''} (the first at A ${hx(S.A.base + D.hint.first.a, 8)}: ${opText(D.hint.first)}).`)}<br><button class="btn sm" id="bAlignHint">${T('改用自動對齊', 'Align automatically')}</button></div>`;
-    if (D.ranges.length) h += `<h3>${T(`差異（${D.ranges.length}）`, `Differences (${D.ranges.length})`)}</h3><div class="list" id="dl">${D.ranges.slice(0, 2000).map(([a, b], i) => `<button data-di="${i}" class="${i === S.di ? 'on' : ''}"><span class="mono">${hx(a, 8)}</span><span>${fmtN(b - a)} B</span></button>`).join('')}</div>${D.ranges.length > 2000 ? `<p class="note">${T('只列前 2000 段', 'First 2000 ranges listed')}</p>` : ''}`;
+    if (D.ranges.length) h += `<h3>${T(`差異（${D.ranges.length}）`, `Differences (${D.ranges.length})`)}</h3><div class="list" id="dl">${D.ranges.slice(0, 2000).map(([a, b], i) => `<button data-di="${i}" class="${i === S.di ? 'on' : ''}"><span class="mono">${hx(a, 8)}</span><span>${fmtN(b - a)} B</span></button>`).join('')}</div>${D.ranges.length > 2000 ? `<p class="note">${T('只列前 2000 段', 'First 2000 ranges listed')}</p>` : ''}${copyDiffBtn()}`;
     }
   }
   el.innerHTML = h || `<p class="note">${T('開啟兩個檔案（A、B）即可比對。A 就是「解析／編輯」裡的檔案，編輯後的內容會直接拿來比。', 'Open two files (A and B) to compare. A is the file in Inspect / edit; your edits are compared as they are.')}</p>`;
   if (S.A && S.B) el.insertAdjacentHTML('beforeend', '<p class="note">' + T('雙擊比對畫面中的位元組，可到「解析／編輯」修改該檔。', 'Double-click a byte in the comparison to edit that file in Inspect / edit.') + '</p>');
   el.querySelectorAll('[data-di]').forEach(b => b.onclick = () => goDiff(+b.dataset.di));
   if ($('bAlignHint')) $('bAlignHint').onclick = () => setCmp('align');
+  if ($('bCopyDiff')) $('bCopyDiff').onclick = async () => {
+    const D = S.diff, n = Math.min(D.ranges.length, COPY_MAX), ok = await copyText(diffListText(D));
+    toast(ok ? T(`已複製 ${fmtN(n)} 筆差異（以 Tab 分隔，可貼到 Excel）`, `Copied ${fmtN(n)} difference${n > 1 ? 's' : ''} (tab-separated, pastes into Excel)`) : T('瀏覽器不允許複製', 'The browser blocked copying'));
+  };
+}
+/* HX13: the difference list as tab-separated text, one row per difference, for a spreadsheet, a mail or a change
+   record. Values are written as hex bytes, the first 64 of each side (then "… (+N)"); at most COPY_MAX rows. */
+const COPY_MAX = 50000;
+const copyDiffBtn = () => `<button class="btn sm" id="bCopyDiff" style="margin-top:8px">${T('複製差異清單', 'Copy the difference list')}</button>`;
+function bytesText(img, from, n, has = i => !img.known || img.known[i]) {
+  const k = Math.min(n, 64), out = [];
+  for (let i = from; i < from + k; i++) out.push(has(i) ? h2(img.data[i]) : '··');
+  return out.join(' ') + (n > k ? ` … (+${fmtN(n - k)})` : '');
+}
+function diffListText(D) {
+  const A = S.A, B = S.B, rows = [];
+  if (D.mode === 'align') {
+    rows.push([T('A 位址', 'A address'), T('B 位址', 'B address'), T('差異', 'Difference'), T('A 長度', 'A length'), T('B 長度', 'B length'), `A (${A.name})`, `B (${B.name})`]);
+    for (const k of D.chg.slice(0, COPY_MAX)) { const o = D.ops[k]; rows.push([hx(A.base + o.a, 8), hx(B.base + o.b, 8), opText(o), o.an, o.bn, o.an ? bytesText(A, o.a, o.an, () => true) : '', o.bn ? bytesText(B, o.b, o.bn, () => true) : '']); }
+  } else {
+    rows.push([T('位址', 'Address'), T('長度', 'Length'), T('差異', 'Difference'), `A (${A.name})`, `B (${B.name})`]);
+    const has = (img, a) => { const i = a - img.base; return i >= 0 && i < img.data.length && (!img.known || !!img.known[i]); };
+    for (const [a, b] of D.ranges.slice(0, COPY_MAX)) {
+      let v = 0, oa = 0, ob = 0;
+      for (let x = a; x < b; x++) { const ka = has(A, x), kb = has(B, x); if (ka && kb) v++; else if (ka) oa++; else if (kb) ob++; }
+      const kind = !oa && !ob ? T('值不同', 'Different values') : !v && !ob ? T('只有 A 有', 'Only in A') : !v && !oa ? T('只有 B 有', 'Only in B') : T('值不同＋只有一邊有', 'Mixed');
+      const side = (img, n) => (n ? bytesText(img, a - img.base, b - a, i => has(img, img.base + i)) : '');
+      rows.push([hx(a, 8), b - a, kind, side(A, v + oa), side(B, v + ob)]);
+    }
+  }
+  const more = D.ranges.length - COPY_MAX;
+  if (more > 0) rows.push([T(`…其餘 ${fmtN(more)} 段未列出`, `…${fmtN(more)} more not listed`)]);
+  return rows.map(r => r.join('\t')).join('\r\n') + '\r\n';
 }
 function alignSide(D, same) {
   const A = S.A, B = S.B;
@@ -750,7 +791,7 @@ function alignSide(D, same) {
     <dl class="kv"><dt>${T('相同', 'Same')}</dt><dd class="mono">${fmtN(D.eq)}</dd><dt>${T('B 插入', 'Inserted in B')}</dt><dd class="mono">${fmtN(D.ins)}</dd><dt>${T('B 刪除', 'Deleted in B')}</dt><dd class="mono">${fmtN(D.del)}</dd><dt>${T('值不同或取代', 'Changed or replaced')}</dt><dd class="mono">${fmtN(D.cnt)}</dd>
     <dt>CRC-32 A</dt><dd class="mono">${fileSums(A) ? hx(fileSums(A).crc) : busy()}</dd><dt>CRC-32 B</dt><dd class="mono">${fileSums(B) ? hx(fileSums(B).crc) : busy()}</dd></dl>
     <p class="note">${T('A、B 各自從頭比，找出插入與刪除的位元組後重新對齊；兩欄各自顯示自己的位址，空隙以 0xFF 計。紅色＝值不同，斜線＝只有一邊有資料。', 'A and B are read from their starts and lined up again after inserted or deleted bytes; each column shows its own addresses, gaps count as 0xFF. Red = different value, stripes = data on one side only.')}</p>`;
-  if (D.chg.length) h += `<h3>${T(`差異（${D.chg.length}）`, `Differences (${D.chg.length})`)}</h3><div class="list" id="dl">${D.chg.slice(0, 2000).map((k, i) => { const o = D.ops[k]; return `<button data-di="${i}" class="${i === S.di ? 'on' : ''}" title="${esc(opText(o))}"><span class="mono">A ${hx(A.base + o.a, 8)}</span><span>${opText(o, true)}</span></button>`; }).join('')}</div>${D.chg.length > 2000 ? `<p class="note">${T('只列前 2000 段', 'First 2000 ranges listed')}</p>` : ''}`;
+  if (D.chg.length) h += `<h3>${T(`差異（${D.chg.length}）`, `Differences (${D.chg.length})`)}</h3><div class="list" id="dl">${D.chg.slice(0, 2000).map((k, i) => { const o = D.ops[k]; return `<button data-di="${i}" class="${i === S.di ? 'on' : ''}" title="${esc(opText(o))}"><span class="mono">A ${hx(A.base + o.a, 8)}</span><span>${opText(o, true)}</span></button>`; }).join('')}</div>${D.chg.length > 2000 ? `<p class="note">${T('只列前 2000 段', 'First 2000 ranges listed')}</p>` : ''}${copyDiffBtn()}`;
   return h;
 }
 function renderCmpWork() {
