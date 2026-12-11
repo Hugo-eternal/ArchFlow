@@ -30,13 +30,25 @@ const textOf = xml => [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>|<t(?:\s[^
 const colour = rgb => rgb ? rgb.replace(/^FF(?=[0-9A-F]{6}$)/i, '').toUpperCase() : undefined;
 
 /** A run's font: { b, color } with only the properties that are set. */
-function runFont(rPr) {
+function runFont(rPr, { size = false } = {}) {
   if (!rPr) return {};
   const f = {};
   if (/<b(\s[^>]*)?\/?>/.test(rPr) && !/<b\s+val="(0|false)"/.test(rPr)) f.b = true;
   const c = rPr.match(/<color\s[^>]*rgb="([^"]+)"/);
   if (c) f.color = colour(c[1]);
+  const sz = rPr.match(/<sz\s+val="([^"]+)"/);
+  if (size && sz && +sz[1] !== 11) f.sz = +sz[1]; // cell fonts: the size when it is not the default 11
   return f;
+}
+
+/** A border's sides that have a line, e.g. 'lrtb', with the colour of the first one: 'lrtb A6A6A6'. */
+function borderSides(xml) {
+  let sides = '', col;
+  for (const [k, tag] of [['l', 'left'], ['r', 'right'], ['t', 'top'], ['b', 'bottom']]) {
+    const m = xml.match(new RegExp(`<${tag}(\\s[^>]*)?(/>|>([\\s\\S]*?)</${tag}>)`));
+    if (m && /style="/.test(m[1] || '')) { sides += k; col ||= colour(m[3]?.match(/rgb="([^"]+)"/)?.[1]); }
+  }
+  return sides ? sides + (col ? ' ' + col : '') : undefined;
 }
 
 /** Plain text, or [{ text, b?, color? }…] when the string has rich-text runs. */
@@ -49,15 +61,23 @@ function richText(xml) {
 function styles(xml) {
   if (!xml) return [];
   const section = name => xml.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`))?.[1] || '';
-  const fonts = [...section('fonts').matchAll(/<font>([\s\S]*?)<\/font>|<font\/>/g)].map(m => runFont(m[1]));
+  const fonts = [...section('fonts').matchAll(/<font>([\s\S]*?)<\/font>|<font\/>/g)].map(m => runFont(m[1], { size: true }));
+  const borders = [...section('borders').matchAll(/<border(?:\s[^>]*)?>([\s\S]*?)<\/border>|<border\/>/g)].map(m => borderSides(m[1] || ''));
   const fills = [...section('fills').matchAll(/<fill>([\s\S]*?)<\/fill>/g)].map(m => colour(m[1].match(/<fgColor\s[^>]*rgb="([^"]+)"/)?.[1]));
   return [...section('cellXfs').matchAll(/<xf\s([^>]*?)(\/>|>([\s\S]*?)<\/xf>)/g)].map(m => {
     const a = attrs(m[1]), font = fonts[+a.fontId] || {}, s = {};
     if (font.b) s.b = true;
     if (font.color) s.color = font.color;
+    if (font.sz) s.sz = font.sz;
     if (fills[+a.fillId]) s.fill = fills[+a.fillId];
+    if (borders[+a.borderId]) s.border = borders[+a.borderId];
     const al = m[3]?.match(/<alignment\s([^>]*)\/>/);
-    if (al) { const x = attrs(al[1]); if (x.horizontal) s.align = x.horizontal; if (x.wrapText === '1') s.wrap = true; }
+    if (al) {
+      const x = attrs(al[1]);
+      if (x.horizontal) s.align = x.horizontal;
+      if (x.vertical) s.valign = x.vertical;
+      if (x.wrapText === '1') s.wrap = true;
+    }
     if (+a.numFmtId) s.numFmt = +a.numFmtId;
     return s;
   });
@@ -65,7 +85,7 @@ function styles(xml) {
 
 /**
  * A workbook as plain data: { sheets: [name…], sheet(name) → { cells: { A1: { v, f?, t?, s? } }, cols, rows, merges } }.
- * v is a string, a number or rich-text runs; s is the cell's style (bold, colour, fill, alignment).
+ * v is a string, a number or rich-text runs; s is the cell's style (bold, colour, size, fill, border, alignment).
  */
 export function readXlsx(buf) {
   const files = unzip(buf), str = n => files[n]?.toString('utf8');
