@@ -43,7 +43,7 @@ function fishKeys(sheet) {
     keyRow(['Enter'], tr('在同一分類新增下一個原因（選取原因或分類時）', 'Add the next cause to the category (a cause or category selected)')),
     keyRow(['Del'], tr('刪除選取的原因', 'Delete the selected cause')),
     keyRow(['Esc'], tr('離開輸入框；再按一次取消選取', 'Leave the field; again to clear the selection')),
-    keyRow(['Ctrl', 'Z'], tr('復原（魚骨圖自己的紀錄）', 'Undo (the fishbone’s own history)')),
+    keyRow(['Ctrl', 'Z'], tr('復原（魚骨圖自己的紀錄）', 'Undo (the fishbone\'s own history)')),
     keyRow(['Ctrl', 'Y'], tr('重做', 'Redo')),
     keyRow(['Ctrl', 'S'], tr('儲存專案', 'Save the project')));
   sec.append(h, dl);

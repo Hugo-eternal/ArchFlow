@@ -91,7 +91,7 @@ function evDragMove(e) {
   const at = evAt(e), day = Math.round(g.inv(g.X(d.d0) + (e.clientX - d.x0))), row = at ? at.row : d.from.row;
   d.to = { date: kdIso(day), row };
   for (const el of d.els) { el.setAttribute('transform', `translate(${g.X(day) - g.X(d.d0)},${(at ? at.rowY : d.y0row) - d.y0row})`); el.classList.add('dragging'); }
-  const dif = day - d.d0, where = row !== d.from.row ? ' · ' + tr('移到「' + evRowName(row) + '」', 'to “' + evRowName(row) + '”') : '';
+  const dif = day - d.d0, where = row !== d.from.row ? ' · ' + tr('移到「' + evRowName(row) + '」', 'to "' + evRowName(row) + '"') : '';
   kdTip(gtMD(d.d0) + ' → ' + gtMD(day) + (dif ? tr(dif > 0 ? ' · 延後 ' + dif + ' 天' : ' · 提前 ' + -dif + ' 天', dif > 0 ? ' · ' + dif + ' days later' : ' · ' + -dif + ' days earlier') : '') + where, e.clientX, e.clientY);
 }
 function evDragEnd(keep) {
@@ -147,7 +147,7 @@ function evOverview() {
     + `<p class="af15-sub">${tr('類別', 'Categories')}</p><ul class="v2f-ev-cats">${cats.map(c => { const cnt = all.filter(k => kdCat(k).id === c.id).length, hid = KD_HIDDEN.has(c.id); return `<li><i style="background:${gtEsc(c.color)}"></i><span>${gtEsc(c.name)}</span><small>${cnt}</small><button type="button" data-evcat="${gtEsc(c.id)}" aria-pressed="${!hid}" title="${hid ? tr('在圖上顯示', 'Show on the chart') : tr('在圖上隱藏', 'Hide on the chart')}">${hid ? tr('已隱藏', 'Hidden') : tr('顯示中', 'Shown')}</button></li>`; }).join('')}</ul>`
     + `<button type="button" class="v2f-ev-catbtn" data-act="cats" aria-haspopup="dialog">${tr('管理類別（新增、改名、改色）', 'Manage categories (add, rename, recolour)')}</button>`
     // KD11: the projects, in their order
-    + `<p class="af15-sub">${tr('案子', 'Projects')} · ${kdProjs().length}</p>` + (kdProjs().length ? `<ul class="v2f-ev-cats">${kdProjs().map(p => `<li><i style="background:#4F6175"></i><span>${gtEsc(p.name)}${p.sub ? `<em>${gtEsc(p.sub)}</em>` : ''}</span><small>${kdProjUsed(p.id)}</small><b></b></li>`).join('')}</ul>` : `<p class="v2f-kd-none">${tr('還沒有案子：事件都列在「未分案」。', 'No projects yet: every date is under “No project”.')}</p>`)
+    + `<p class="af15-sub">${tr('案子', 'Projects')} · ${kdProjs().length}</p>` + (kdProjs().length ? `<ul class="v2f-ev-cats">${kdProjs().map(p => `<li><i style="background:#4F6175"></i><span>${gtEsc(p.name)}${p.sub ? `<em>${gtEsc(p.sub)}</em>` : ''}</span><small>${kdProjUsed(p.id)}</small><b></b></li>`).join('')}</ul>` : `<p class="v2f-kd-none">${tr('還沒有案子：事件都列在「未分案」。', 'No projects yet: every date is under "No project".')}</p>`)
     + `<button type="button" class="v2f-ev-catbtn" data-act="projs" aria-haspopup="dialog">${tr('管理案子（新增、改名、排序）', 'Manage projects (add, rename, order)')}</button>`
     + `<p class="af15-sub">${tr('編輯方式', 'Editing')}</p><ul class="v2f-ev-help">`
     + `<li><kbd>${tr('雙擊', 'Double-click')}</kbd>${tr('在一列上：該日、該案子（或類別）新增；月份格中在該月新增', 'a row: add on that day, in that project (or category); in 月份格, in that month')}</li>`

@@ -208,7 +208,7 @@ function fishSvg(doc, W, ui = null) {
     let s = `<line x1="${ox}" y1="${oy}" x2="${b.ax}" y2="${spineY}" stroke="#14202C" stroke-width="2"/>`;
     const name = c.name || T('（未命名）', '(untitled)'), py = up ? oy - 34 : oy + 6, lw = Math.min(b.maxW, tw(name, 13, true) + 24), catSel = sel.type === 'cat' && sel.id === c.id;
     s += `<g class="cat" data-cat="${esc(c.id)}"><rect x="${ox - lw / 2}" y="${py}" width="${lw}" height="28" rx="6" fill="#1E4A73"${catSel ? ' stroke="#C7832F" stroke-width="3"' : ''}/><text x="${ox}" y="${py + 19}" text-anchor="middle" fill="#fff" font-weight="700">${esc(clipW(name, lw - 16, 13, true))}</text></g>`;
-    if (ui) s += `<g class="add" data-addcat="${esc(c.id)}" role="button" aria-label="${esc(T('在「' + name + '」新增原因', 'Add a cause to “' + name + '”'))}"><circle cx="${ox + lw / 2 + 16}" cy="${py + 14}" r="12" fill="#fff" stroke="#1E4A73"/><text x="${ox + lw / 2 + 16}" y="${py + 19}" text-anchor="middle" fill="#1E4A73" font-weight="700" font-size="16">+</text></g>`;
+    if (ui) s += `<g class="add" data-addcat="${esc(c.id)}" role="button" aria-label="${esc(T('在「' + name + '」新增原因', 'Add a cause to "' + name + '"'))}"><circle cx="${ox + lw / 2 + 16}" cy="${py + 14}" r="12" fill="#fff" stroke="#1E4A73"/><text x="${ox + lw / 2 + 16}" y="${py + 19}" text-anchor="middle" fill="#1E4A73" font-weight="700" font-size="16">+</text></g>`;
     for (const r of b.rows) {
       // lines run top to bottom; on a lower bone the block sits above its distance from the outer end
       const y0 = up ? oy + r.d : oy - r.d - r.h, base = y0 + (r.sub ? 16 : 23), ys = r.lines.map((l, i) => base + i * r.lh);
@@ -350,7 +350,7 @@ function renderSide() {
   }
   if (sel.type === 'head') {
     el.innerHTML = `<h3>${T('問題（魚頭）', 'Problem (head)')}</h3><label class="fld">${T('要分析的問題', 'The problem to analyse')}<textarea id="hText" rows="3" maxlength="200">${esc(S.doc.problem)}</textarea></label>
-      <div style="font-size:13px;color:var(--muted)">${T('寫成看得到的現象：條件＋症狀，例如「低溫冷啟動時畫面閃爍」。', 'Write what is seen: condition and symptom, for example “screen flickers at a cold start”.')}</div>
+      <div style="font-size:13px;color:var(--muted)">${T('寫成看得到的現象：條件＋症狀，例如「低溫冷啟動時畫面閃爍」。', 'Write what is seen: condition and symptom, for example "screen flickers at a cold start".')}</div>
       <div class="row"><button class="btn line" id="hDone" type="button">${T('完成', 'Done')}</button></div>`;
     on('hText', 'input', e => { typed(); S.doc.problem = e.target.value; changed(false); });
     on('hDone', 'click', () => { S.sel = null; changed(); $('#canvas').focus(); });

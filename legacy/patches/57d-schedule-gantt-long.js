@@ -89,8 +89,8 @@ function gtOffMarks(box) {
     const sp = r.n && gtSpan(r.n);
     if (!sp) continue;
     const s = c.X(sp[0]), e = c.X(sp[1] + 1), y = r.y + c.RH / 2, t = gtEsc(r.n.title || tr('（未命名）', '(untitled)'));
-    if (s >= x1 - 6) html += `<button type="button" class="v2f-gt-off r" data-go="${s}" style="left:${x1 - 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to “' + t + '”')}">→ ${gtMD(sp[0])}</button>`;
-    else if (e <= x0 + 6) html += `<button type="button" class="v2f-gt-off" data-go="${s}" style="left:${x0 + 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to “' + t + '”')}">← ${gtMD(sp[1])}</button>`;
+    if (s >= x1 - 6) html += `<button type="button" class="v2f-gt-off r" data-go="${s}" style="left:${x1 - 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">→ ${gtMD(sp[0])}</button>`;
+    else if (e <= x0 + 6) html += `<button type="button" class="v2f-gt-off" data-go="${s}" style="left:${x0 + 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">← ${gtMD(sp[1])}</button>`;
   }
   layer.innerHTML = html;
 }

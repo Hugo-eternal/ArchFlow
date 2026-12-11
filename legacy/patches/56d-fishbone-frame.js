@@ -71,7 +71,7 @@ function fishStartScreen() {
   if (note) {
     if (note.hidden !== !chosen) note.hidden = !chosen;
     const ex = document.getElementById('startExamples')?.checked !== false;
-    const t = ex ? tr('範例：「低溫冷啟動時畫面閃爍」的 8D 根因分析（6 個分類、14 個原因，其中 2 個確認根因）。', 'Example: the 8D root-cause analysis of “screen flickers at a cold start” (6 categories, 14 causes, 2 root causes).')
+    const t = ex ? tr('範例：「低溫冷啟動時畫面閃爍」的 8D 根因分析（6 個分類、14 個原因，其中 2 個確認根因）。', 'Example: the 8D root-cause analysis of "screen flickers at a cold start" (6 categories, 14 causes, 2 root causes).')
       : tr('空白：車用顯示器的 6 個分類（電源、訊號／介面、面板／背光、韌體、機構／環境、製程／供應商），尚無原因。', 'Blank: the 6 automotive display categories (power, signal / interface, panel / backlight, firmware, mechanics / environment, process / supplier), no causes yet.');
     if (note.textContent !== t) note.textContent = t;
   }

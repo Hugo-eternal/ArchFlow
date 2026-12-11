@@ -28,7 +28,7 @@ function kdHits(k) {
 window.afKeyDateIssues = n => {
   const out = [], sp = n.timeType === 'range' ? gtSpan(n) : null;
   if (!sp) return out;
-  for (const k of kdList()) if (kdHits(k).some(h => h.n === n)) out.push({ kind: 'gate', text: tr('跨過關鍵日期「' + k.title + '」（' + k.date.slice(5).replace('-', '/') + '），結束日晚 ' + (sp[1] - gtDay(k.date)) + ' 天', 'Runs across the key date “' + k.title + '” (' + k.date.slice(5).replace('-', '/') + '), ending ' + (sp[1] - gtDay(k.date)) + ' days later') });
+  for (const k of kdList()) if (kdHits(k).some(h => h.n === n)) out.push({ kind: 'gate', text: tr('跨過關鍵日期「' + k.title + '」（' + k.date.slice(5).replace('-', '/') + '），結束日晚 ' + (sp[1] - gtDay(k.date)) + ' 天', 'Runs across the key date "' + k.title + '" (' + k.date.slice(5).replace('-', '/') + '), ending ' + (sp[1] - gtDay(k.date)) + ' days later') });
   return out;
 };
 // the key-date panel (59g): the tasks that run across it

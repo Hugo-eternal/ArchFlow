@@ -17,7 +17,7 @@ const ux6 = (id, from, to) => frameSrcFix('af2-flow-frame', 'UX6 ' + id, UX6_U(f
 ux6('picture shape', 'zhD:"只在這次開啟期間保留，關掉頁面就消失，不會存進檔案",enD:"Kept only while this page is open; never saved to a file"',
   'zhD:"隨專案 JSON 一起儲存",enD:"Saved with the project JSON"');
 ux6('attached toast', '圖片只在這次開啟期間保留。`,`Picture attached to “${Xo(H)}”. Click the badge at its top-right corner to view it. Pictures are kept only while this page is open.`',
-  '圖片會隨專案一起儲存。`,`Picture attached to “${Xo(H)}”. Click the badge at its top-right corner to view it. Pictures are saved with the project.`');
+  '圖片會隨專案一起儲存。`,`Picture attached to "${Xo(H)}". Click the badge at its top-right corner to view it. Pictures are saved with the project.`');
 ux6('inserted toast', '"已插入圖片。圖片只在這次開啟期間保留，關掉頁面就會消失，不會存進檔案。","Picture added. It is kept only while this page is open and is never saved to a file."',
   '"已插入圖片，會隨專案 JSON 一起儲存。","Picture added; it is saved with the project JSON."');
 ux6('status warning', 'u=Hr?r(`${Hr} 張圖片只在本次開啟期間保留，不會存進專案檔`,`${Hr} picture${Hr>1?"s":""} kept for this session only, not saved in the project`):"";',

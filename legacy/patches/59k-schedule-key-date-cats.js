@@ -32,7 +32,7 @@ function kdCatDialog(forKey = null) {
     d.addEventListener('click', e => {
       if (e.target === d || e.target.closest('[data-kc="close"]')) { d.close(); return; }
       const row = e.target.closest('[data-id]')?.dataset.id, kc = e.target.closest('[data-kc]')?.dataset.kc;
-      if (kc === 'del') { const n = kdCatName(kdCatsRaw().find(c => c.id === row) || {}); if (kdCatRemove(row)) { notify(tr('已刪除類別「' + n + '」；可復原。', 'Deleted the category “' + n + '”; you can undo.')); kdCatFill(); d.querySelector('[name="kcNewName"]')?.focus(); } return; }
+      if (kc === 'del') { const n = kdCatName(kdCatsRaw().find(c => c.id === row) || {}); if (kdCatRemove(row)) { notify(tr('已刪除類別「' + n + '」；可復原。', 'Deleted the category "' + n + '"; you can undo.')); kdCatFill(); d.querySelector('[name="kcNewName"]')?.focus(); } return; }
       if (kc === 'pick') { KDC.row = KDC.row === row ? null : row; kdCatFill(); d.querySelector(KDC.row ? `[data-id="${CSS.escape(row)}"] .v2f-kc-pal [aria-checked="true"], [data-id="${CSS.escape(row)}"] .v2f-kc-custom input` : `[data-id="${CSS.escape(row)}"] [data-kc="pick"]`)?.focus(); return; }
       const sw = e.target.closest('[data-kc="swatch"]');
       if (sw && sw.dataset.for === 'row') { kdCatRowColor(sw.dataset.color); return; }
@@ -87,10 +87,10 @@ function kdCatFill() {
     const n = kdCatUsed(c.id), open = KDC.row === c.id;
     const why = list.length < 2 ? tr('至少要保留一個類別', 'At least one category stays') : n ? tr('有 ' + n + ' 個關鍵日期使用這個類別，先把它們改到其他類別才能刪除', n + ' key date' + (n > 1 ? 's use' : ' uses') + ' this category: move ' + (n > 1 ? 'them' : 'it') + ' to another one first') : '';
     return `<li data-id="${gtEsc(c.id)}"${open ? ' class="open"' : ''}>`
-      + `<button type="button" class="v2f-kc-sw" data-kc="pick" aria-expanded="${open}" aria-label="${gtEsc(tr('變更「' + c.name + '」的顏色', 'Change the colour of “' + c.name + '”'))}" style="--c:${gtEsc(c.color)}"></button>`
+      + `<button type="button" class="v2f-kc-sw" data-kc="pick" aria-expanded="${open}" aria-label="${gtEsc(tr('變更「' + c.name + '」的顏色', 'Change the colour of "' + c.name + '"'))}" style="--c:${gtEsc(c.color)}"></button>`
       + `<input name="kcName" maxlength="20" value="${gtEsc(c.name)}" aria-label="${gtEsc(tr('類別名稱', 'Category name'))}" spellcheck="false">`
       + `<small${n ? ' class="used"' : ''}>${n ? tr(n + ' 個關鍵日期', n + ' key date' + (n > 1 ? 's' : '')) : tr('未使用', 'Unused')}</small>`
-      + `<button type="button" class="v2f-kc-del" data-kc="del"${why ? ` disabled title="${gtEsc(why)}"` : ` title="${gtEsc(tr('刪除', 'Delete'))}"`} aria-label="${gtEsc(tr('刪除「' + c.name + '」', 'Delete “' + c.name + '”'))}">${KD_TRASH}</button>`
+      + `<button type="button" class="v2f-kc-del" data-kc="del"${why ? ` disabled title="${gtEsc(why)}"` : ` title="${gtEsc(tr('刪除', 'Delete'))}"`} aria-label="${gtEsc(tr('刪除「' + c.name + '」', 'Delete "' + c.name + '"'))}">${KD_TRASH}</button>`
       + (open ? `<div class="v2f-kc-rowpal">${kdCatPalette(c.color, 'row')}</div>` : '') + '</li>';
   }).join('');
   if (keep && keep[1]) ul.querySelector(`[data-id="${CSS.escape(keep[0])}"] ${keep[1]}`)?.focus();
@@ -111,10 +111,10 @@ function kdCatAddNew() {
   if (!inp) return;
   const name = inp.value.trim();
   if (!name) { inp.focus(); notify(tr('請先輸入類別名稱。', 'Type a name for the category first.')); return; }
-  if (kdCats().some(c => c.name === name)) { inp.focus(); inp.select(); notify(tr('已經有「' + name + '」這個類別。', 'There is already a category “' + name + '”.')); return; }
+  if (kdCats().some(c => c.name === name)) { inp.focus(); inp.select(); notify(tr('已經有「' + name + '」這個類別。', 'There is already a category "' + name + '".')); return; }
   const forKey = KDC.forKey, id = kdCatAdd({ name, color: KDC.color }, forKey);
   if (!id) return;
-  notify(forKey ? tr('已新增類別「' + name + '」並套用到這個關鍵日期；可復原。', 'Added the category “' + name + '” and gave it to this key date; you can undo.') : tr('已新增類別「' + name + '」；可復原。', 'Added the category “' + name + '”; you can undo.'));
+  notify(forKey ? tr('已新增類別「' + name + '」並套用到這個關鍵日期；可復原。', 'Added the category "' + name + '" and gave it to this key date; you can undo.') : tr('已新增類別「' + name + '」；可復原。', 'Added the category "' + name + '"; you can undo.'));
   KDC.forKey = null; KDC.color = null;
   d.querySelector('.v2f-kc-note')?.remove();
   inp.value = '';
