@@ -294,8 +294,16 @@ for (const k of ['orig', 'origKnown', 'undo', 'redo', 'mods', 'sha']) Object.def
 function initSt(img) {
   if (img.st) return img;
   img.st = { orig: img.data.slice(), origKnown: img.known ? img.known.slice() : null, undo: [], redo: [], mods: new Set(), sha: null };
-  sha256(img.data).then(h => { img.st.sha = h; if (S.mode === 'view' && S.A === img) renderSide(); });
+  rehash(img, 0);
   return img;
+}
+/* HX1: SHA-256 follows the bytes. Any change clears it (the panel shows "computing…") and a new digest starts after
+   typing pauses; a digest that finishes after a newer change is dropped, so the panel never shows an old value. */
+function rehash(img, wait = 250) {
+  const st = img.st; if (!st) return;
+  st.sha = null; const tok = st.shaTok = (st.shaTok || 0) + 1;
+  clearTimeout(st.shaT);
+  st.shaT = setTimeout(() => sha256(img.data).then(h => { if (st.shaTok !== tok) return; st.sha = h; if (S.mode === 'view' && S.A === img) renderSide(); }), wait);
 }
 function setA(img) { S.A = initSt(img); S.cur = 0; S.anchor = null; S.pend = false; S.hit = null; S.diff = null; }
 function setB(img) { S.B = initSt(img); S.diff = null; }
@@ -336,7 +344,7 @@ function renderSide() {
   const segs = segments(A), e = edidCheck(A);
   const [s0, s1] = selRange(); const selN = s1 - s0 + 1;
   let h = infoBlock(A, '');
-  h += `<h3>${T('校驗', 'Checks')}</h3><dl class="kv"><dt>CRC-32</dt><dd class="mono" id="vCrc">${hx(crc32(A.data))}</dd><dt>Sum8</dt><dd class="mono">0x${h2(sum8(A.data))}</dd><dt>SHA-256</dt><dd class="mono" style="font-size:11px">${S.sha ? S.sha : T('計算中…', 'computing…')}</dd></dl>
+  h += `<h3>${T('校驗', 'Checks')}</h3><dl class="kv"><dt>CRC-32</dt><dd class="mono" id="vCrc">${hx(crc32(A.data))}</dd><dt>Sum8</dt><dd class="mono">0x${h2(sum8(A.data))}</dd><dt>SHA-256</dt><dd class="mono" id="vSha" style="font-size:11px">${S.sha ? S.sha : T('計算中…', 'computing…')}</dd></dl>
     ${A.known ? `<p class="note">${T('校驗以整段位址計算，空隙以 0xFF 計。', 'Checks cover the whole address range, with gaps counted as 0xFF.')}</p>` : ''}`;
   if (e) h += `<h3>EDID</h3><div>${e.blocks.map((ok, i) => `<span class="pill ${ok ? 'ok' : 'bad'}">${T(`區塊 ${i}`, `Block ${i}`)} ${ok ? T('檢查碼正確', 'checksum OK') : T('檢查碼錯誤', 'bad checksum')}</span>`).join(' ')}</div>
     <dl class="kv" style="margin-top:6px"><dt>${T('製造商', 'Maker')}</dt><dd class="mono">${esc(e.maker)}</dd><dt>${T('產品碼', 'Product')}</dt><dd class="mono">${hx(e.product, 4)}</dd>${e.name ? `<dt>${T('名稱', 'Name')}</dt><dd>${esc(e.name)}</dd>` : ''}<dt>${T('版本', 'Version')}</dt><dd class="mono">${e.ver}</dd><dt>${T('延伸區塊', 'Extensions')}</dt><dd class="mono">${e.ext}</dd></dl>`;
@@ -349,7 +357,7 @@ function renderSide() {
   if (A.errors.length) h += `<h3>${T('警告', 'Warnings')}</h3><ul class="errs">${A.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { moveTo(+b.dataset.go, false); focusView(); });
-  if ($('bRevert')) $('bRevert').onclick = async () => { if (await ask(T('全部還原？', 'Revert all changes?'), T(`${S.mods.size} 個已修改的位元組會改回開檔時的值，此動作無法復原。`, `${S.mods.size} changed bytes go back to the values the file was opened with. This cannot be undone.`), T('全部還原', 'Revert all'), T('取消', 'Cancel'))) { S.A.data.set(S.orig); if (S.origKnown) S.A.known.set(S.origKnown); S.mods.clear(); S.undo = []; S.redo = []; refresh(); toast(T('已還原所有修改。', 'All changes reverted.')); } };
+  if ($('bRevert')) $('bRevert').onclick = async () => { if (await ask(T('全部還原？', 'Revert all changes?'), T(`${S.mods.size} 個已修改的位元組會改回開檔時的值，此動作無法復原。`, `${S.mods.size} changed bytes go back to the values the file was opened with. This cannot be undone.`), T('全部還原', 'Revert all'), T('取消', 'Cancel'))) { S.A.data.set(S.orig); if (S.origKnown) S.A.known.set(S.origKnown); rehash(S.A); S.mods.clear(); S.undo = []; S.redo = []; refresh(); toast(T('已還原所有修改。', 'All changes reverted.')); } };
 }
 
 /* ---------- view mode ---------- */
@@ -445,7 +453,7 @@ function setByte(i, v, mergeNibble) {
 function markMod(i) {
   const A = S.A, same = A.data[i] === S.orig[i] && (!A.known || A.known[i] === S.origKnown[i]);
   if (same) S.mods.delete(i); else S.mods.add(i);
-  S.diff = null;
+  S.diff = null; rehash(A);
 }
 function history(dir) {
   const from = dir < 0 ? S.undo : S.redo, to = dir < 0 ? S.redo : S.undo, e = from.pop(); if (!e) return;
