@@ -9,7 +9,7 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   const { app, errors } = await openIndex(page);
   const tile = app.locator('.af2-tools-home.is-board .af2-tool-tile.is-toolbox');
   await expect(tile).toBeVisible();
-  await expect(app.locator('.af2-start-top .af2-tool-entry.is-toolbox')).toHaveAttribute('title', /^Tool Box — /);   // UX20: icon in the top bar, named in its hint
+  await expect(app.locator('.af2-start-top .af2-tool-entry.is-toolbox')).toHaveAttribute('data-tip', /^Tool Box — /);   // UX20: icon in the top bar, named in its hint (VS39: the app's tooltip)
   await tile.click();
   await expect(tile.locator('strong')).toHaveText('Tool Box');
   const dlg = app.getByRole('dialog', { name: 'Tool Box' });

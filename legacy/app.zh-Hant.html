@@ -11863,9 +11863,28 @@ window.afDiagramCheck={issues:diagramIssues,show:showIssue};
 {
   const css = document.createElement('style');
   css.textContent = '.af2-start-top .af2-tool-entry span{display:none!important}' +
-    '.af2-start-top .af2-tool-entry{padding:0!important;width:36px;min-width:36px;justify-content:center;flex-shrink:0}';
+    '.af2-start-top .af2-tool-entry{padding:0!important;width:36px;min-width:36px;justify-content:center;flex-shrink:0}' +
+    '.af2-start-top .af2-tool-entry+.af2-tool-entry{margin-left:-6px}' +
+    '.v2f-start-sep{flex:0 0 1px;align-self:center;height:20px;background:var(--af2-line,#D9E1E8)}' +
+    // the tool tips hang below the bar: clip only sideways (41-start-top-fit.js keeps the content from overflowing)
+    '.af2-start-top{overflow-x:clip!important;overflow-y:visible!important;position:relative;z-index:3}';
   document.head.append(css);
 }
+/* VS39: the bar read as one row of eleven equal things: language, six coloured tool icons, then 開啟 JSON 專案 and
+ * 返回編輯. Thin separators make three groups (language | tools | project), as a toolbar groups its actions; the tool
+ * icons sit closer to each other than to their neighbours. The separators are decoration (aria-hidden). */
+function startTopSeparators() {
+  for (const bar of document.querySelectorAll('.af2-start-top')) {
+    const tools = bar.querySelectorAll(':scope > .af2-tool-entry'); if (!tools.length) continue;
+    const first = tools[0], last = tools[tools.length - 1];
+    const sep = which => { let el = bar.querySelector(`:scope > .v2f-start-sep.is-${which}`); if (!el) { el = document.createElement('span'); el.className = 'v2f-start-sep is-' + which; el.setAttribute('aria-hidden', 'true'); } return el; };
+    const a = sep('before'), b = sep('after');
+    if (first.previousElementSibling !== a) first.before(a);
+    if (last.nextElementSibling !== b) last.after(b);
+  }
+}
+new MutationObserver(startTopSeparators).observe(document.body, { childList: true, subtree: true });
+startTopSeparators();
 const starterPicked = new Set();   // types whose example the user chose by hand
 function starterTemplate() {
   const type = document.querySelector('.af2-type[aria-checked="true"]')?.dataset.kind; if (!type || starterPicked.has(type)) return;
@@ -16143,8 +16162,14 @@ function gammaTiles() {
     b.querySelector('svg')?.replaceWith(Object.assign(document.createElement('span'), { innerHTML: GAMMA_ICON }).firstChild); const sp = b.querySelector('span'); if (sp) sp.textContent = GAMMA.name;
     b.addEventListener('click', openGamma); src.after(b);
   }
-  // tool buttons can show their icon only: keep their name for screen readers and the tooltip
-  for (const e of document.querySelectorAll('.af2-start-top .af2-tool-entry')) { const n = e.querySelector('span')?.textContent.trim(); if (n && e.getAttribute('aria-label') !== n) { e.setAttribute('aria-label', n); e.title = n + (e.title && e.title !== n && !e.title.startsWith(n) ? ' — ' + e.title : ''); } }
+  // tool buttons show their icon only: keep their name for screen readers, and name — description in the app's own
+  // tooltip (data-tip, as the editor's icon buttons; VS39), not the browser's title, which shows late and never on focus
+  for (const e of document.querySelectorAll('.af2-start-top .af2-tool-entry')) {
+    const n = e.querySelector('span')?.textContent.trim(); if (!n) continue;
+    if (e.getAttribute('aria-label') !== n) e.setAttribute('aria-label', n);
+    const t = e.getAttribute('title');
+    if (t) { e.dataset.tip = t === n || t.startsWith(n + ' ') ? t : n + ' — ' + t; e.removeAttribute('title'); }
+  }
 }
 /* AU13: the five-card panel is taller (about 210 px at 1440 × 900) than the 200 px the start board kept free below the
    preview, so it covered the preview's caption. Its real height goes into --v2f-tools-h; the board keeps that much
@@ -17192,7 +17217,7 @@ function toolboxEntries() {
   }
   // the clones keep their text when the language changes: refresh it (the shell re-renders its own tiles)
   for (const t of document.querySelectorAll('.af2-tool-tile.is-toolbox')) { const st = t.querySelector('strong'), n = tr(...TOOLBOX.name); if (st && st.textContent !== n) { st.textContent = n; const lg = t.querySelector('.af2-tool-long'), sh = t.querySelector('.af2-tool-short'); if (lg) lg.textContent = tr(...TOOLBOX.long); if (sh) sh.textContent = tr(...TOOLBOX.desc); } }
-  for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.title = n + ' — ' + tr(...TOOLBOX.desc); } }
+  for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.dataset.tip = n + ' — ' + tr(...TOOLBOX.desc); } }
 }
 new MutationObserver(toolboxEntries).observe(document.body, { childList: true, subtree: true });
 new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) { toolboxTexts(); showToolboxApp(toolboxApp); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

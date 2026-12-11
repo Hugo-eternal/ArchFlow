@@ -38,3 +38,31 @@ test('start screen: tool icons in the top bar, readable tiles at 1024 px, starte
   await expect(app.locator('.af2-choices .af2-choice[aria-checked="true"]')).toContainText('FPGA');
   expect(errors).toEqual([]);
 });
+
+// VS39: the top bar is grouped (language | tools | project) by two separators, and the tool icons are named in the
+// app's own tooltip (data-tip, shown on hover and keyboard focus), not the browser's title; the tooltip is not cut by the bar.
+test('VS39: start bar groups the tool icons and names them in the app tooltip', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const { app, errors } = await openIndex(page);
+  const bar = app.locator('.af2-start-top');
+  const order = await bar.evaluate(b => [...b.children].map(c => c.classList.contains('v2f-start-sep') ? '|' : c.classList.contains('af2-tool-entry') ? 'T' : c.classList.contains('af2-seg') ? 'L' : c.matches('.af2-btn') ? 'B' : null).filter(Boolean).join(''));
+  expect(order).toBe('L|TTTTTT|B');
+  await expect(bar.locator('.v2f-start-sep').first()).toHaveAttribute('aria-hidden', 'true');
+  const tools = bar.locator('.af2-tool-entry');
+  for (const t of await tools.all()) {
+    const name = await t.getAttribute('aria-label');
+    await expect(t).toHaveAttribute('data-tip', new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + ' — .+'));
+    await expect(t).not.toHaveAttribute('title', /.*/);
+  }
+  // the tooltip shows on keyboard focus, below the bar and not clipped by it
+  await tools.nth(1).focus();
+  await expect.poll(() => tools.nth(1).evaluate(t => getComputedStyle(t, '::before').opacity)).toBe('1');
+  // the tip starts 8 px under the button and is about 25 px tall, past the bar's bottom edge: the bar must not clip it
+  const vis = await tools.nth(1).evaluate(t => {
+    const bar = t.closest('.af2-start-top'), cs = getComputedStyle(bar), tip = getComputedStyle(t, '::before');
+    return { past: t.getBoundingClientRect().bottom + 8 + parseFloat(tip.height) > bar.getBoundingClientRect().bottom, overflowX: cs.overflowX, overflowY: cs.overflowY };
+  });
+  expect(vis).toEqual({ past: true, overflowX: 'clip', overflowY: 'visible' });
+  expect(await engine(page).evaluate(() => window.afStartTop.clipped())).toEqual([]);
+  expect(errors).toEqual([]);
+});
