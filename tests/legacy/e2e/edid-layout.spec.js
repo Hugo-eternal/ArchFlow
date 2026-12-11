@@ -208,28 +208,55 @@ test('EG4: one status line says what the EDID is; wrong fields say why right und
   expect(errors).toEqual([]);
 });
 
-test('EG4: a timing outside the range limits descriptor is a warning, not an error', async ({ page }) => {
-  await openEdidPage(page);
+// EG12 replaces EG4's warning for a timing outside V 30–75 Hz, H 10–195 kHz, 600 MHz: the descriptor is widened instead.
+const range = page => page.evaluate(() => window.__edid.state.edid.slice(113, 118).map(x => parseInt(x, 16)).join(' '));
+test('EG12: the range limits descriptor widens only what a timing outside it needs', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
   await loadCase(page, CASES.example);
   const before = await bytes(page);
-  await page.locator('#frame_rate').fill('120');                         // 1920 × 1080 at 120 Hz: 282.74 MHz
-  await expect(page.locator('#status')).toHaveClass('status warn');
-  await expect(page.locator('#statusText')).toHaveText('依輸入產生 · 256 bytes · 檢查碼正確 · 1 個提醒');
-  expect(await bytes(page)).not.toBe(before);                             // still generated
-  const warn = page.locator('#errBox .banner.warn');
-  await expect(warn).toContainText('範圍限制描述元（FD）與這組時序不符');
-  await expect(warn.locator('li')).toHaveText(['垂直頻率 120.00 Hz 不在描述元寫的 30–75 Hz 內，部分接收端會不接受這組時序。']);   // H 134.64 kHz is inside
+  expect(await range(page)).toBe('30 75 10 195 60');                     // as the desktop tool writes it
+  await page.locator('#frame_rate').fill('120');                         // 1920 × 1080 at 120 Hz: 282.74 MHz, H 134.64 kHz
+  await expect.poll(() => range(page)).toBe('30 120 10 195 60');
+  await expect(page.locator('#status')).toHaveClass('status ok');
+  await expect(page.locator('#statusText')).toHaveText('依輸入產生 · 256 bytes · 檢查碼正確 · 範圍限制已放寬');
+  const info = page.locator('#errBox .banner.info');
+  await expect(info).toContainText('範圍限制描述元（FD）已依時序放寬');
+  await expect(info.locator('li')).toHaveText(['垂直 30–75 Hz → 30–120 Hz（這組時序 120.00 Hz）']);
+  await page.locator('#tDec').click();
+  await expect(page.locator('#dec')).toContainText('V 30–120 Hz · H 10–195 kHz · 最大時脈 600 MHz');
+  await page.locator('#tMap').click();
+  await page.locator('.byte[data-at="114"]').click();
+  await expect(page.locator('#inspect .ins-m')).toHaveText('範圍限制：垂直最高 120 Hz');
+  // a clock above 600 MHz (still below the 655.35 MHz a DTD holds): the clock limit in 10 MHz steps
   await page.locator('#h_active').fill('4095');
-  await page.locator('#h_fp').fill('400');                               // 4615 × 1122 × 120 Hz: above 600, below the 655.35 MHz an EDID holds
-  await expect(warn.locator('li')).toHaveCount(2);
-  await expect(warn.locator('li').nth(1)).toHaveText('Pixel Clock 621.36 MHz 超過描述元寫的上限 600 MHz。');
+  await page.locator('#h_fp').fill('400');                               // 4615 × 1122 × 120 Hz = 621.36 MHz
+  await expect.poll(() => range(page)).toBe('30 120 10 195 63');
+  await expect(info.locator('li')).toHaveText(['垂直 30–75 Hz → 30–120 Hz（這組時序 120.00 Hz）', '最高時脈 600 MHz → 630 MHz（這組時序 621.36 MHz）']);
   await page.locator('.lang button[data-lang=en]').click();
-  await expect(warn.locator('li').first()).toHaveText('The vertical rate 120.00 Hz is outside the 30–75 Hz it states; some receivers will refuse this timing.');
-  await page.locator('#frame_rate').fill('60');
+  await expect(info.locator('li').last()).toHaveText('Max clock 600 MHz → 630 MHz (this timing: 621.36 MHz)');
+  await page.locator('.lang button[data-lang=zh]').click();
+  // a low rate moves the minimum
   await page.locator('#h_active').fill('1920');
   await page.locator('#h_fp').fill('60');
+  await page.locator('#frame_rate').fill('24');
+  await expect.poll(() => range(page)).toBe('24 75 10 195 60');
+  // back inside: the desktop tool's bytes again, no notice
+  await page.locator('#frame_rate').fill('60');
+  await expect.poll(() => bytes(page)).toBe(before);
   await expect(page.locator('#status')).toHaveClass('status ok');
-  await expect(warn).toHaveCount(0);
+  await expect(page.locator('#errBox .banner')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('EG12: a rate above what one byte holds (255) is capped and stays a warning', async ({ page }) => {
+  await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('#frame_rate').fill('260');                         // 612.61 MHz: V 260 Hz, H 291.72 kHz
+  await expect.poll(() => range(page)).toBe('30 255 10 255 62');
+  await expect(page.locator('#status')).toHaveClass('status warn');
+  await expect(page.locator('#statusText')).toHaveText('依輸入產生 · 256 bytes · 檢查碼正確 · 2 個提醒');
+  await expect(page.locator('#errBox .banner.warn li')).toHaveText(['垂直頻率 260.00 Hz 超過描述元能寫的 255 Hz，部分接收端會不接受這組時序。', '水平頻率 291.72 kHz 超過描述元能寫的 255 kHz。']);
+  await expect(page.locator('#errBox .banner.info li')).toHaveCount(3);
 });
 
 test('EG5: vendor PNP ID, product code and serial go into bytes 8–15 and the .ini; empty keeps the old bytes', async ({ page }) => {

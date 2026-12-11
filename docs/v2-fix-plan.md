@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR Hugo-eternal/ArchFlow#23，等使用者合併）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：EG 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，EG11 之後；單元／golden 94 檔 430 項、E2E 342 項，全部通過，無不穩定）。之前：V2.20.0 發版 commit 15bd647 的完整驗證。
+- **最後通過的驗證**：EG12 **快速檢查** `--changed`（見封存檔 EG12）；之前：EG 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，EG11 之後；單元／golden 94 檔 430 項、E2E 342 項，全部通過，無不穩定）。之前：V2.20.0 發版 commit 15bd647 的完整驗證。
 
-**下一步**：EG 系列（EDID Generator 佈局改版，EG0–EG11）全部完成並通過完整驗證，已推送到 `v2-fix`；因為 PR Hugo-eternal/ArchFlow#23（V2.20.0 發版）還沒合併，這些 commit 也進了那個 PR（EG 標在 `CHANGELOG-V2.md`「未發佈」）。等使用者決定：先合併 #23（含 EG）再發下一版，或另發。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。沒有其他進行中的項目；RSI BOM 起始畫面改版等使用者回覆。
+**下一步**：EG 系列（EDID Generator 佈局改版）EG0–EG12 完成；EG0–EG11 已推送並通過完整驗證，EG12（範圍限制自動放寬，使用者 2026-12-11 追加）只跑快速檢查，下一批推送前要跑完整驗證。這些 commit 也在 PR Hugo-eternal/ArchFlow#23（V2.20.0 發版，未合併）裡，EG 記在 `CHANGELOG-V2.md`「未發佈」；等使用者決定先合併 #23 還是另發。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。RSI BOM 起始畫面改版等使用者回覆。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -348,6 +348,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] EG9 位元組檢視：點選位元組固定顯示位址、值（hex／dec／二進位）、區域與欄位意義。完成：位元組圖：滑過或方向鍵走到位元組時檢視器顯示位址（hex／十進位）、區塊、區域、DTD 欄位、值（hex／十進位／二進位）與合起來的意義（廠商代碼、產品、序號、週／年、版本、尺寸、像素時脈、有效／遮沒／前廊／同步、旗標、擴充數、檢查碼是否正確）；按一下或 Enter 固定（`aria-pressed`，再按或 Esc 或「取消固定」解除），重新產生後仍固定並顯示新值；整張圖只有一個 Tab 停點，方向鍵／Home／End 移動。測試：`edid-layout.spec.js` EG9 兩項
 - [x] EG10 時序圖每段標出數值與總長。完成：時序圖每條下方列出四段（色塊＋名稱＋數值，前廊／同步太窄不能寫在條內），右側總長與頻率（H：px · kHz，V：行 · Hz，用寫入 EDID 的時脈）；條內只在段落 > 12% 時寫字；拿掉原本的獨立圖例；每條 `role=img` 並有完整 aria-label。測試：`edid-layout.spec.js` EG10
 - [x] EG11 標題列與頁尾：拿掉「Web Demo」，頁尾只留作者與 EDID Decoder 連結，縮小。完成：拿掉標題列與 `<title>` 的「Web Demo」（含殼層隱藏它的程式與 `.tag` 樣式）；頁尾改成「GuoWei Chiu · 用 EDID Decoder 核對（另開分頁）」，字級 11.5px、下方留白 14px；順手修 `html,body{height:100%}` 讓 body 固定一個畫面高、捲過一個畫面後固定的標題列被捲走（改 `body{min-height:100vh}`）。測試：`edid-layout.spec.js` EG11
+- [x] EG12 範圍限制描述元依時序自動放寬（使用者 2026-12-11：未來 120 Hz 面板）：在 V 30–75 Hz、H 10–195 kHz、600 MHz 內照舊，超出時只放寬超出的那一項。完成：`rangeLimits(t)`：時序在範圍內時位元組與桌面版相同；超出時只移動被超過的上／下限（Hz、kHz 取整，時脈以 10 MHz 進位；EDID 1.3 每項一個位元組，1–255），超過 255 仍是提醒；放寬時狀態列加「範圍限制已放寬」並列出改了哪幾項（藍色說明），解析與位元組檢視器（113–117）顯示實際值。EG4 的「超出範圍只提醒」測試改寫成 EG12 兩項（有意的行為改變），標準答案不變。測試：`edid-layout.spec.js` EG12 兩項、`edid-page.spec.js`
 
 ### Hex/Bin 編輯比對升級（使用者 2026-12-11：照建議開始修改，從 HX0 開始；**不做 Motorola S-record**；依編號逐項，每項一個 commit）
 目標：從通用 Hex 檢視器升級成「韌體與燒錄檔工作台」。工具頁原本以跳脫過的字串 `vg` 嵌在引擎（L6763–7486，兩份相同），HX0 起改由 `legacy/tools/hex.html` 提供；`vendor/tools/hex.html` 保留為 V2.10.1 原版參考，不修改。

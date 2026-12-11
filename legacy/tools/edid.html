@@ -126,6 +126,7 @@ details.adv summary small{font-weight:400;font-size:12px;color:#5F7082}
 .banner{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:9px;margin-bottom:12px;font-size:13px;line-height:1.5}
 .banner.err{background:#FBEBEE;color:#7A2333;border:1px solid #F1C8CF}
 .banner.warn{background:#FFF8E8;color:#6B4612;border:1px solid #F0DDB0}
+.banner.info{background:#EEF4FA;color:#1E3F6B;border:1px solid #CFE0F0}
 .banner ul{margin:2px 0 0;padding-left:18px}
 .banner b{display:block}
 .blocks{display:grid;gap:14px}
@@ -324,7 +325,7 @@ const $ = id => document.getElementById(id);
 const IDS = ['vendor_id', 'product_code', 'serial_number'];
 const FIELDS = ['model_name', 'display_name', ...IDS, 'h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync', 'frame_rate', 'pixel_clock'];
 const ADV = { week_number: 1, year_number: new Date().getFullYear(), max_h_image_size: 165, max_v_image_size: 100, interlaced: 0, sound: 0, output_type: 3, vsync_polarity: 0, hsync_polarity: 0 };
-const state = { msgs: [], warns: [], fieldErrs: [], touched: new Set(), src: '', stale: '', link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main' };
+const state = { msgs: [], warns: [], notes: [], fieldErrs: [], touched: new Set(), src: '', stale: '', link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main' };
 
 /* ---------- language ---------- */
 function applyLang() {
@@ -351,6 +352,7 @@ function renderIssues() {
     w.append(b, ul); d.append(w); box.append(d);
   };
   if (state.msgs.length) add('err', T('無法完成', 'Could not finish'), state.msgs, 'alert');
+  if (state.notes.length && state.fromInputs && !state.stale) add('info', T('範圍限制描述元（FD）已依時序放寬', 'The range limits descriptor (FD) was widened for this timing'), state.notes.map(w => T(w[0], w[1])));
   if (state.warns.length && state.fromInputs && !state.stale) add('warn', T('範圍限制描述元（FD）與這組時序不符', 'The range limits descriptor (FD) does not cover this timing'), state.warns.map(w => T(w[0], w[1])));
 }
 function confirmBox(title, text, yes, no) {
@@ -478,8 +480,9 @@ function buildEdid(t) {
   const name = [...nameOf(t).slice(0, 12)].map(ch => ch.charCodeAt(0));
   name.push(0x0A); while (name.length < 13) name.push(0x20);
   e.splice(90, 18, 0x00, 0x00, 0x00, 0xFC, 0x00, ...name, 0x0A);
-  // add_range_limits(): 18 bytes over the 19 at 108..126 (the list shrinks back)
-  e.splice(108, 19, 0x00, 0x00, 0x00, 0xFD, 0x00, 30, 75, 10, 195, Math.floor(600 / 10), 0x00, 0x0A, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20);
+  // add_range_limits(): 18 bytes over the 19 at 108..126 (the list shrinks back); EG12: widened only for a timing outside
+  const rl = rangeLimits(t);
+  e.splice(108, 19, 0x00, 0x00, 0x00, 0xFD, 0x00, rl.vmin, rl.vmax, rl.hmin, rl.hmax, rl.clk, 0x00, 0x0A, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20);
   const sum = a => a.reduce((s, x) => s + x, 0);
   e[127] = (256 - (sum(e.slice(0, 127)) % 256)) % 256;
   const shift = c[2];
@@ -655,6 +658,7 @@ function renderStatus() {
     const w = state.fromInputs ? state.warns.length : 0;
     cls = !sum ? 'bad' : w ? 'warn' : 'ok';
     if (w) text += T(` · ${w} 個提醒`, ` · ${w} warning${w > 1 ? 's' : ''}`);
+    else if (state.fromInputs && state.notes.length) text += T(' · 範圍限制已放寬', ' · range limits widened');
   }
   bar.className = `status ${cls}`; $('statusText').textContent = text;
   $('bRegen').hidden = state.stale !== 'kept'; $('bGoErr').hidden = cls !== 'bad' || !n;
@@ -678,15 +682,33 @@ function showFieldErrors(errs) {
   renderStatus();
 }
 $('bGoErr').onclick = () => { const i = document.querySelector('main [aria-invalid]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } };
-// The range limits descriptor is written as V 30–75 Hz, H 10–195 kHz, 600 MHz (as the desktop tool): say when the timing is outside.
-function rangeWarnings(d) {
-  const pc = Math.floor(d.pixel_clock * 100 + 1e-6) / 100, ht = d.horizontal_active + d.horizontal_front_porch + d.horizontal_sync_width + d.horizontal_back_porch, vt = d.vertical_active + d.vertical_front_porch + d.vertical_sync_width + d.vertical_back_porch;
-  const w = []; if (!pc || !ht || !vt) return w;
-  const v = pc * 1e6 / ht / vt, h = pc * 1e3 / ht;
-  if (v < 30 || v > 75) w.push([`垂直頻率 ${v.toFixed(2)} Hz 不在描述元寫的 30–75 Hz 內，部分接收端會不接受這組時序。`, `The vertical rate ${v.toFixed(2)} Hz is outside the 30–75 Hz it states; some receivers will refuse this timing.`]);
-  if (h < 10 || h > 195) w.push([`水平頻率 ${h.toFixed(2)} kHz 不在描述元寫的 10–195 kHz 內。`, `The horizontal rate ${h.toFixed(2)} kHz is outside the 10–195 kHz it states.`]);
-  if (pc > 600) w.push([`Pixel Clock ${pc.toFixed(2)} MHz 超過描述元寫的上限 600 MHz。`, `The pixel clock ${pc.toFixed(2)} MHz is above the 600 MHz it states.`]);
-  return w;
+// The range limits descriptor (FD): the desktop tool always writes V 30–75 Hz, H 10–195 kHz, 600 MHz. EG12: a timing
+// inside that keeps those bytes; outside, only the limit it passes is moved to cover it (whole Hz / kHz, 10 MHz steps;
+// one byte each, so 1–255 at most in EDID 1.3).
+const RANGE = { vmin: 30, vmax: 75, hmin: 10, hmax: 195, clk: 60 };
+function rangeLimits(t) {
+  const pc = Math.floor(t.pixel_clock * 100 + 1e-6) / 100, ht = t.horizontal_active + t.horizontal_front_porch + t.horizontal_sync_width + t.horizontal_back_porch, vt = t.vertical_active + t.vertical_front_porch + t.vertical_sync_width + t.vertical_back_porch;
+  const r = { ...RANGE, v: 0, h: 0, pc };
+  if (!(pc > 0) || !(ht > 0) || !(vt > 0)) return r;
+  const v = pc * 1e6 / ht / vt, h = pc * 1e3 / ht, E = 1e-9, clip = n => Math.min(255, Math.max(1, n));
+  Object.assign(r, { v, h });
+  if (v < RANGE.vmin - E) r.vmin = clip(Math.floor(v + E)); if (v > RANGE.vmax + E) r.vmax = clip(Math.ceil(v - E));
+  if (h < RANGE.hmin - E) r.hmin = clip(Math.floor(h + E)); if (h > RANGE.hmax + E) r.hmax = clip(Math.ceil(h - E));
+  if (pc > RANGE.clk * 10 + E) r.clk = clip(Math.ceil(pc / 10 - E));
+  return r;
+}
+// [notes, warnings] for the status: what was widened, and what even 255 cannot cover
+function rangeNotes(d) {
+  const r = rangeLimits(d), notes = [], warns = [];
+  if (!r.v) return [notes, warns];
+  const moved = (a, b, wa, wb) => a !== wa || b !== wb;
+  if (moved(r.vmin, r.vmax, RANGE.vmin, RANGE.vmax)) notes.push([`垂直 ${RANGE.vmin}–${RANGE.vmax} Hz → ${r.vmin}–${r.vmax} Hz（這組時序 ${r.v.toFixed(2)} Hz）`, `Vertical ${RANGE.vmin}–${RANGE.vmax} Hz → ${r.vmin}–${r.vmax} Hz (this timing: ${r.v.toFixed(2)} Hz)`]);
+  if (moved(r.hmin, r.hmax, RANGE.hmin, RANGE.hmax)) notes.push([`水平 ${RANGE.hmin}–${RANGE.hmax} kHz → ${r.hmin}–${r.hmax} kHz（這組時序 ${r.h.toFixed(2)} kHz）`, `Horizontal ${RANGE.hmin}–${RANGE.hmax} kHz → ${r.hmin}–${r.hmax} kHz (this timing: ${r.h.toFixed(2)} kHz)`]);
+  if (r.clk !== RANGE.clk) notes.push([`最高時脈 ${RANGE.clk * 10} MHz → ${r.clk * 10} MHz（這組時序 ${r.pc.toFixed(2)} MHz）`, `Max clock ${RANGE.clk * 10} MHz → ${r.clk * 10} MHz (this timing: ${r.pc.toFixed(2)} MHz)`]);
+  if (r.v > 255 + 1e-9) warns.push([`垂直頻率 ${r.v.toFixed(2)} Hz 超過描述元能寫的 255 Hz，部分接收端會不接受這組時序。`, `The vertical rate ${r.v.toFixed(2)} Hz is above the 255 Hz the descriptor can hold; some receivers will refuse this timing.`]);
+  if (r.h > 255 + 1e-9) warns.push([`水平頻率 ${r.h.toFixed(2)} kHz 超過描述元能寫的 255 kHz。`, `The horizontal rate ${r.h.toFixed(2)} kHz is above the 255 kHz the descriptor can hold.`]);
+  if (r.h < 1 - 1e-9 || r.v < 1 - 1e-9) warns.push(['頻率低於描述元能寫的 1 Hz／1 kHz。', 'A rate is below the 1 Hz / 1 kHz the descriptor can hold.']);
+  return [notes, warns];
 }
 // src: 'gen' (from the inputs), 'edit' (the text tab) or a file name
 function setEdid(arr, src) {
@@ -710,7 +732,7 @@ function generate(auto) {
     if (!auto) document.querySelector('main .bad:is(input, select)')?.focus();
     return;
   }
-  state.warns = rangeWarnings(d);
+  [state.notes, state.warns] = rangeNotes(d);
   setEdid(buildEdid(d), 'gen');
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(false); } });
@@ -776,6 +798,11 @@ function byteInfo(at) {
       66: () => T(`影像寬 ${d[12] | ((d[14] >> 4) << 8)} mm`, `Image width ${d[12] | ((d[14] >> 4) << 8)} mm`), 67: () => T(`影像高 ${d[13] | ((d[14] & 15) << 8)} mm`, `Image height ${d[13] | ((d[14] & 15) << 8)} mm`),
       71: () => { const f = d[17]; return [f & 0x80 ? T('交錯', 'interlaced') : T('逐行', 'progressive'), T(`立體 ${(f >> 5) & 3}`, `stereo ${(f >> 5) & 3}`), T(`同步類型 ${(f >> 3) & 3}`, `sync type ${(f >> 3) & 3}`), `V${f & 4 ? '+' : '−'} H${f & 2 ? '+' : '−'}`].join(' · '); },
       126: () => T(`擴充區塊 ${base[126]} 個`, `${base[126]} extension block(s)`),
+      ...(base[108] === 0 && base[109] === 0 && base[111] === 0xFD ? {
+        113: () => T(`範圍限制：垂直最低 ${base[113]} Hz`, `Range limits: min vertical ${base[113]} Hz`), 114: () => T(`範圍限制：垂直最高 ${base[114]} Hz`, `Range limits: max vertical ${base[114]} Hz`),
+        115: () => T(`範圍限制：水平最低 ${base[115]} kHz`, `Range limits: min horizontal ${base[115]} kHz`), 116: () => T(`範圍限制：水平最高 ${base[116]} kHz`, `Range limits: max horizontal ${base[116]} kHz`),
+        117: () => T(`範圍限制：最高時脈 ${base[117] * 10} MHz`, `Range limits: max pixel clock ${base[117] * 10} MHz`),
+      } : {}),
     };
     const key = { 9: 8, 11: 10, 13: 12, 14: 12, 15: 12, 19: 18, 55: 54, 58: 56, 61: 59, 65: 62, 68: 66 }[i] ?? i;
     if (M[key]) mean = M[key]();
@@ -965,7 +992,7 @@ function loadIni(text, name) {
   const errs = validate(inputData());
   showFieldErrors(errs);
   if (errs.length) { setStale('bad'); document.querySelector('main .bad:is(input, select)')?.focus(); return; }
-  state.warns = rangeWarnings(inputData());
+  [state.notes, state.warns] = rangeNotes(inputData());
   setEdid(buildEdid(inputData()), 'gen');
   toast(T(`已匯入 ${name} 並產生 EDID。`, `Imported ${name} and generated the EDID.`));
 }
@@ -1065,7 +1092,7 @@ $('bReset').onclick = async () => {
   for (const id of FIELDS) $(id).value = '';
   for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
-  $('preset').value = ''; state.pin = null; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); $('edidLen').textContent = '';
+  $('preset').value = ''; state.pin = null; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; state.notes = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); $('edidLen').textContent = '';
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };
