@@ -647,6 +647,20 @@ test('RV3: bytes typed without 0x in the text tab give valid Python', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('RV5: weeks 53 and 54 are accepted (EDID 1.3 allows 1–54); 55 is not', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('#adv').evaluate(d => { d.open = true; });
+  for (const w of [53, 54]) {
+    await page.locator('#week_number').fill(String(w));
+    await expect.poll(() => page.evaluate(() => window.__edid.state.edid[16])).toBe(`0x${w.toString(16).toUpperCase()}`);
+    await expect(page.locator('#err_week_number')).toHaveCount(0);
+  }
+  await page.locator('#week_number').fill('55');
+  await expect(page.locator('#err_week_number')).toHaveText('Week Number 必須在 0～54 之間（0＝不指定；EDID 1.3 允許 1–54，ISO 年有第 53 週）');
+  expect(errors).toEqual([]);
+});
+
 test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behind an open dialog', async ({ page }) => {
   const { errors } = await openEdidPage(page);
   await loadCase(page, CASES.example);

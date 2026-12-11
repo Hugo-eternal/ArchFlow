@@ -256,7 +256,7 @@ footer a{color:#2B5C8A}
     <div class="card">
       <details class="adv" id="adv">
         <summary><span data-t="進階欄位|Advanced fields"></span><small data-t="原程式只能由 .ini 設定，這裡可直接修改|Set only through .ini in the desktop tool; editable here"></small></summary>
-        <div class="row"><label for="week_number" data-t="生產週／年|Week / year"></label><div class="pair"><input id="week_number" inputmode="numeric" data-a="生產週（0–52）|Week (0–52)"><span>/</span><input id="year_number" inputmode="numeric" data-a="生產年（1990–2245）|Year (1990–2245)"></div><span></span></div>
+        <div class="row"><label for="week_number" data-t="生產週／年|Week / year"></label><div class="pair"><input id="week_number" inputmode="numeric" data-a="生產週（0–54）|Week (0–54)"><span>/</span><input id="year_number" inputmode="numeric" data-a="生產年（1990–2245）|Year (1990–2245)"></div><span></span></div>
         <div class="row"><label for="max_h_image_size" data-t="影像尺寸|Image size"></label><div class="pair"><input id="max_h_image_size" inputmode="numeric" data-a="影像寬度（mm）|Image width (mm)"><span>×</span><input id="max_v_image_size" inputmode="numeric" data-a="影像高度（mm）|Image height (mm)"></div><span class="unit">mm</span></div>
         <p class="hint3" id="diag"></p>
         <div class="row"><label for="interlaced" data-t="掃描方式|Scan"></label><select id="interlaced"><option value="0" data-t="逐行 Progressive|Progressive"></option><option value="1" data-t="交錯 Interlaced|Interlaced"></option></select></div>
@@ -425,7 +425,7 @@ const CHECKS = [
   ['output_type', d => d.output_type < 0 || d.output_type > 3, ['Output Type 必須在 0～3 之間', 'Output Type must be between 0 and 3']],
   ['vsync_polarity', d => d.vsync_polarity < 0 || d.vsync_polarity > 1, ['VSync Polarity 只能是 0 或 1', 'VSync Polarity must be 0 or 1']],
   ['hsync_polarity', d => d.hsync_polarity < 0 || d.hsync_polarity > 1, ['HSync Polarity 只能是 0 或 1', 'HSync Polarity must be 0 or 1']],
-  ['week_number', d => d.week_number < 0 || d.week_number > 52, ['Week Number 必須在 0～52 之間', 'Week Number must be between 0 and 52']],
+  ['week_number', d => d.week_number < 0 || d.week_number > 54, ['Week Number 必須在 0～54 之間（0＝不指定；EDID 1.3 允許 1–54，ISO 年有第 53 週）', 'Week Number must be between 0 and 54 (0 = not given; EDID 1.3 allows 1–54, and ISO years have a week 53)']],   // RV5: was 0–52
   ['year_number', d => d.year_number < 1990 || d.year_number > 2245, ['Year Number 必須在 1990～2245 之間（EDID 以 1990 起算的一個位元組）', 'Year Number must be between 1990 and 2245 (one byte counted from 1990)']],
   ['vendor_id', d => d.vendor_id !== '' && !/^[A-Z]{3}$/.test(d.vendor_id), ['廠商 PNP ID 是 3 個英文字母（例如 AUO）', 'The vendor PNP ID is 3 letters (e.g. AUO)']],
   ['product_code', d => d.product_code !== '' && !(idNum(d.product_code) <= 0xFFFF), ['產品代碼必須是 0～65535（或 0x0000～0xFFFF）', 'The product code must be 0 to 65535 (or 0x0000 to 0xFFFF)']],
