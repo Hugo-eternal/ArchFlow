@@ -20,3 +20,25 @@ for (const [type, min] of [['專案時程設計', 1], ['架構圖設計', 0.75]]
     expect(errors).toEqual([]);
   });
 }
+
+// DV2 (design review 2026-12-11): switching the language reloads the app with the project and its view (reviewCamera),
+// but the boot code fits the diagram on the next frame, so the zoom and position were lost (a schedule went from 100 %
+// to 49 %). The view now stays as it was.
+for (const type of ['專案時程設計', '架構圖設計']) {
+  test(`DV2: switching the language keeps the ${type} zoom and position`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const { app, errors } = await openIndex(page);
+    await createProject(page, app, { type, start: '範本' });
+    const before = await engine(page).evaluate(() => { camera.z = 1.25; camera.x -= 40; camera.y += 30; applyCamera(); return { ...camera }; });
+    await engine(page).evaluate(() => { window.__old = 1; });
+    await app.getByRole('radio', { name: 'EN' }).first().click();
+    // the language switch puts in a new app frame
+    await expect.poll(async () => { try { return await engine(page)?.evaluate(() => !window.__old && !!window.afPatches?.loaded); } catch { return false; } }, { timeout: 15000 }).toBe(true);
+    await settle(page);
+    const after = await engine(page).evaluate(() => ({ ...camera }));
+    expect(after.z).toBeCloseTo(before.z, 5);
+    expect(after.x).toBeCloseTo(before.x, 3);
+    expect(after.y).toBeCloseTo(before.y, 3);
+    expect(errors).toEqual([]);
+  });
+}

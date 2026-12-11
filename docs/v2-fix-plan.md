@@ -356,6 +356,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] CT5 上電時序：軌名下方的電壓／上升時間 #7A8694（3.57:1）、壓縮區段說明（3.57:1）、「可能回落」80% 透明（約 3.7:1）。完成：補丁 `49h-seq-svg-contrast.js`（frameSrcFix，同 AC2）：三處文字（另含「運作中」）改 muted-ink #5F6C77，「可能回落」去掉 fillOpacity；箭頭、圓點等非文字維持 #7A8694；匯出同一個 SVG。測試：`contrast-fixes.spec.js` CT5
 - [x] CT6 上電時序表：「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（約 2:1，控制元件需 3:1），只有滑鼠移到該列才完整；鍵盤與觸控看不清。完成：補丁 `49i-seq-eye-contrast.js`（frameSrcFix）平時 80%（約 3.4:1，灰底列 3.2:1），該列有鍵盤焦點時同懸停完整顯示；「已隱藏」紅色不變。測試：`contrast-fixes.spec.js` CT6
 - [x] DV1 開啟儲存的專案（JSON）時用「適合畫面」的一般縮放，和從範本建立的同一張圖不同：專案時程 1280×720 開成 49%（卡片 11–12 px 字約 6 px，UX5 說的不可讀），架構圖 70%（AD6 下限 75%）。完成：引擎開啟專案處（L562）`closeStart()` → `closeStart(true)`，與範本一樣用 `fitReadable`。golden `layout`（存檔裡的 camera .7066→.75）與 `power` 匯出（文字座標的次像素差異、外框高 620→619）因開啟縮放改變而更新。測試：`open-zoom.spec.js` DV1
+- [x] DV2 切換語言時縮放與位置被重設：引擎本來就把 camera 帶到新語言（`reviewCamera`，L1033 還原），但開機程式十處 `requestAnimationFrame(fit)`（L613–L900）在下一格把它蓋掉（時程 125% → 49%），而且還原當下畫布比殼層建好後高，L317 的縮放保持中心會再移 61 px。完成：session 多存畫布大小 `reviewView`；還原處用 ResizeObserver 在畫布第一次有尺寸時（在那些 fit 之後、L317 的觀察者之後）放回 camera，依尺寸差的一半校正（與 L317 一致）。測試：`open-zoom.spec.js` DV2
 - 設計審查其他發現（**等使用者**，未經同意不做）：
   - DR1 小工具頁字級：EDID／RSI／Hex／Pattern／Gamma 都有半像素字級（11.5、12.5、13.5、10.83 px）與 17／22 px。VS7（2026-12-10）列為「不處理」的理由是頁面原始碼在殼層 bundle 內；TL1 起都已是 `legacy/tools/` 的原始檔，理由不再成立，可逐頁改回字級表（11／12／13／14／15／18／24）。
   - DR2 小工具頁共用小工具：toast、複製（含後備）、下載、時間戳記、確認框在 EDID、RSI、Hex、Gamma 各寫一份（行為略有不同，例如複製失敗的提示）；可抽成 `legacy/tools/_kit.js` 由產生器嵌入各頁。
