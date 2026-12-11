@@ -317,11 +317,11 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；`release`＝PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。`v2-fix` 之後有 TL 系列（小工具整理），未發版。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
+- 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR 見封存檔「V2.20.0」，合併後 `release` 更新）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
 - **最後通過的驗證**：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
 
-**下一步**：RSI BOM Converter 重做（清單「RSI BOM Converter 重做（RB 系列）」，使用者 2026-12-11：先做 A；要支援 .xls；規則各自調整；不做 E）：順序 RB0–RB3（重做、結果與舊版一致）→ RBA → RBB → RBD → RBC；每項只跑快速檢查，整批做完跑一次完整驗證。RB0–RB3 完成（App 已改用新頁面 `legacy/tools/rsi-bom.html`，舊 React bundle 已從引擎刪除；標準答案 `tests/legacy/fixtures/rsi-bom/golden/`，兩個 spec 都要過）；RBA 拆成 RBA1–RBA4，RBA（RBA1–RBA4：規則檔資訊、基準規則檔、規則測試、「轉換資訊」工作表）、RBB（BOM 檢查）、RBD（輸出格式範本）與 RBC（版本比對）完成，RB 系列全部做完，完整驗證已通過；下一步：問使用者是否發版（TL、LS1、RB 都未發版）。前一批：TL 系列（小工具整理）與 LS1 已完成、未發版；工具頁約定見 `legacy/tools/README.md`。
+**下一步**：RSI BOM Converter 重做（清單「RSI BOM Converter 重做（RB 系列）」，使用者 2026-12-11：先做 A；要支援 .xls；規則各自調整；不做 E）：順序 RB0–RB3（重做、結果與舊版一致）→ RBA → RBB → RBD → RBC；每項只跑快速檢查，整批做完跑一次完整驗證。RB0–RB3 完成（App 已改用新頁面 `legacy/tools/rsi-bom.html`，舊 React bundle 已從引擎刪除；標準答案 `tests/legacy/fixtures/rsi-bom/golden/`，兩個 spec 都要過）；RBA 拆成 RBA1–RBA4，RBA（RBA1–RBA4：規則檔資訊、基準規則檔、規則測試、「轉換資訊」工作表）、RBB（BOM 檢查）、RBD（輸出格式範本）與 RBC（版本比對）完成，RB 系列全部做完，已發版 V2.20.0（使用者 2026-12-11 要求）；下一步等使用者指示（使用者要 EDID Generator 的佈局建議，見封存檔）。前一批：TL 系列（小工具整理）與 LS1 已完成、未發版；工具頁約定見 `legacy/tools/README.md`。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。

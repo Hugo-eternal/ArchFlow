@@ -5,6 +5,10 @@
 
 ## 未發佈
 
+## V2.20.0（2026-12-11）
+
+RSI BOM Converter 重做（RB 系列）：不再用 React bundle，轉換結果與下載的 RSI Excel 和舊版相同，「複製表格」在 App 裡可以用了。新增功能：規則檔可記名稱、版本與說明；可載入共用的基準規則檔，看出自己和基準的差異；規則範例可做規則測試；下載多一張「轉換資訊」工作表；新增「BOM 檢查」分頁（數量與位置、同料號不同結果、單位寫法、缺欄位），單位寫法可一鍵統一；可自訂輸出格式（內建 RSI 唯讀，可複製、匯出入格式檔）；新增 BOM 版本比對，可複製變更清單。另有小工具整理（TL 系列：EDID、Pattern、Hex 工具頁改由原始檔提供，刪除引擎裡重複的舊頁面，Gamma Tuner 與 Tool Box 共用工具視窗），以及切換語言時閃出舊版畫面的修正（LS1）。
+
 ### RSI BOM Converter 重做（RB 系列，使用者 2026-12-11）
 - **RB0（鎖定現有行為）**：只加測試，行為不變。自製測試用 BOM（`tests/legacy/fixtures/rsi-bom/`，.xlsx 與 .xls）用目前的 RSI BOM Converter 轉換，下載的 Excel 每一格、畫面上的結果與預設規則存成標準答案；重做後的頁面必須得到相同結果，刻意的改變會記在這裡。測試：E2E `rsi-bom.spec.js`。
 - **RB1（新頁面：讀檔與結果表）**：還沒接到 App，行為不變。重做的頁面 `legacy/tools/rsi-bom.html`（不用 React；讀 .xlsx，以及 .xls 的 BIFF8、HTML 表格與 Excel 2003 XML 三種），對同樣的測試檔顯示的內容與舊版逐格相同。測試：E2E `rsi-bom-page.spec.js`；`rsi-bom.spec.js` 多了 HTML／XML 的 .xls、分類統計與錯誤訊息的標準答案。
