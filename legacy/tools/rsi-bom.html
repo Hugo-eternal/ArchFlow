@@ -916,7 +916,8 @@ async function detect(book, cfg) {
     return s;
   };
   const named = book.sheets.filter(s => (cfg.sheetCandidates || []).includes(s.name));
-  let pool = named.length ? named : book.sheets.filter(s => s.name !== LAYOUT.sheet && s.name !== activeFormat().sheet);
+  const skip = [LAYOUT.sheet, activeFormat().sheet].map(x => x.toLowerCase());   // RV2: sheet names ignore case
+  let pool = named.length ? named : book.sheets.filter(s => !skip.includes(String(s.name).toLowerCase()));
   if (!pool.length) pool = book.sheets;
   let best = null;
   for (const sheet of pool) {
@@ -1718,9 +1719,11 @@ async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
   const files = new Map(book.files), text = n => utf8.decode(files.get(n));
   const wb = parseXml(text('xl/workbook.xml')), rels = parseXml(text('xl/_rels/workbook.xml.rels')), types = parseXml(text('[Content_Types].xml'));
   const sheetsEl = all(wb, 'sheets')[0], target = layout.sheet, report = info.report;
+  // RV2: Excel sheet names ignore case, so "Rsi_Bom" is replaced too (kept, a second "RSI_BOM" made a file Excel repairs)
+  const replaced = new Set([target, 'Info', report?.sheet].filter(Boolean).map(x => x.toLowerCase()));
   for (const s of all(wb, 'sheet')) {
     const name = s.getAttribute('name');
-    if (name !== target && name !== 'Info' && name !== report?.sheet) continue;
+    if (!replaced.has(String(name).toLowerCase())) continue;
     const index = all(wb, 'sheet').indexOf(s), id = s.getAttributeNS(NS_REL, 'id') || s.getAttribute('r:id');
     const rel = all(rels, 'Relationship').find(r => r.getAttribute('Id') === id);
     if (rel) {

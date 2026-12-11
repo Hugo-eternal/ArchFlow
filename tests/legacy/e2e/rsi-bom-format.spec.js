@@ -195,3 +195,23 @@ test('RBD: formats are kept, shared as files and deleted', async ({ page }) => {
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('archflow-rsi-formats-v1')))).toEqual({ active: 'rsi', list: [] });
   expect(errors).toEqual([]);
 });
+
+test('RV2: an earlier output sheet is replaced whatever the case of its name (Excel ignores it)', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const first = await download(page, rsi);
+  // the same workbook with the output sheet renamed in another case, opened again
+  await page.evaluate(async b64 => {
+    const R = window.__rsi, bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), files = await R.unzip(bytes.buffer);
+    const wb = new TextDecoder().decode(files.get('xl/workbook.xml'));
+    files.set('xl/workbook.xml', new TextEncoder().encode(wb.replace('name="RSI_BOM"', 'name="Rsi_Bom"')));
+    await R.openBuffer(await (await R.zip(files)).arrayBuffer(), 'again.xlsx');
+  }, first.buf.toString('base64'));
+  await expect(rsi.locator('.bar [data-act=download]')).toBeEnabled();
+  expect(await page.evaluate(() => window.__rsi.state.sheet)).toBe('Sheet1');
+  const again = await download(page, rsi);
+  const names = readXlsx(again.buf).sheets;
+  expect(names.filter(n => n.toLowerCase() === 'rsi_bom')).toEqual(['RSI_BOM']);
+  expect(names).toEqual(readXlsx(first.buf).sheets);
+  expect(errors).toEqual([]);
+});
