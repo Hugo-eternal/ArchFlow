@@ -172,3 +172,40 @@ test('HX3 reloading or closing ArchFlow with unexported tool changes asks', asyn
   await d.dismiss();
   expect(page.isClosed()).toBe(false);
 });
+
+// HX4: "Revert all" cleared the undo and redo lists, so it could not be taken back; it is now one undo step
+test('HX4 Revert all can be undone and redone as one step', async ({ page }) => {
+  const { hex, errors } = await openHex(page, Buffer.from([1, 2, 3, 4]));
+  const byte = i => hex.locator(`#view [data-a="${i}"]`).first();
+  await byte(0).click();
+  await expect(hex.locator('#view')).toBeFocused();
+  await page.keyboard.type('12');           // byte 0 → 12, the cursor moves on to byte 1
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('34');           // byte 2 → 34
+  await expect(hex.locator('#vMods')).toContainText('已修改 2 bytes');
+
+  await hex.locator('#bRevert').click();
+  await expect(hex.locator('#dlgP')).toContainText('Ctrl+Z');
+  await hex.locator('#dlgYes').click();
+  await expect(byte(0)).toHaveText('01');
+  await expect(byte(2)).toHaveText('03');
+  await expect(hex.locator('#vMods')).toContainText('尚未修改');
+  await expect(hex.locator('#view')).toBeFocused();
+
+  await page.keyboard.press('Control+z');   // both edits come back at once
+  await expect(byte(0)).toHaveText('12');
+  await expect(byte(2)).toHaveText('34');
+  await expect(hex.locator('#vMods')).toContainText('已修改 2 bytes');
+  await expect(hex.locator('#st')).toContainText('全部還原');
+
+  await page.keyboard.press('Control+y');   // and go again at once
+  await expect(byte(0)).toHaveText('01');
+  await expect(byte(2)).toHaveText('03');
+
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');   // the edits before it are still undone one by one
+  await expect(byte(2)).toHaveText('03');
+  await expect(byte(0)).toHaveText('12');
+  await expect(hex.locator('#vMods')).toContainText('已修改 1 bytes');
+  expect(errors).toEqual([]);
+});

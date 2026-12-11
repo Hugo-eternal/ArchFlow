@@ -405,7 +405,7 @@ function renderSide() {
   if (A.errors.length) h += `<h3>${T('警告', 'Warnings')}</h3><ul class="errs">${A.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   el.innerHTML = h;
   el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { moveTo(+b.dataset.go, false); focusView(); });
-  if ($('bRevert')) $('bRevert').onclick = async () => { if (await ask(T('全部還原？', 'Revert all changes?'), T(`${S.mods.size} 個已修改的位元組會改回開檔時的值，此動作無法復原。`, `${S.mods.size} changed bytes go back to the values the file was opened with. This cannot be undone.`), T('全部還原', 'Revert all'), T('取消', 'Cancel'))) { S.A.data.set(S.orig); if (S.origKnown) S.A.known.set(S.origKnown); S.A.st.segs = null; rehash(S.A); S.mods.clear(); S.undo = []; S.redo = []; refresh(); toast(T('已還原所有修改。', 'All changes reverted.')); } };
+  if ($('bRevert')) $('bRevert').onclick = async () => { if (await ask(T('全部還原？', 'Revert all changes?'), T(`${S.mods.size} 個已修改的位元組會改回開檔時的值；之後可以用「復原」（Ctrl+Z）取回。`, `${S.mods.size} changed bytes go back to the values the file was opened with; Undo (Ctrl+Z) brings them back.`), T('全部還原', 'Revert all'), T('取消', 'Cancel'))) { revertAll(); } };
 }
 
 /* ---------- view mode ---------- */
@@ -506,10 +506,26 @@ function markMod(i) {
 function history(dir) {
   const from = dir < 0 ? S.undo : S.redo, to = dir < 0 ? S.redo : S.undo, e = from.pop(); if (!e) return;
   to.push(e); const A = S.A;
+  if (e.items) {   // HX4: "Revert all" is one step: [index, value before, known before, value after, known after]
+    for (const [i, v0, k0, v1, k1] of e.items) { const [v, k] = dir < 0 ? [v0, k0] : [v1, k1]; A.data[i] = v; if (A.known) A.known[i] = k; markMod(i); }
+    if (A.known) A.st.segs = null;
+    S.pend = false; S.anchor = null; moveTo(e.items[0][0], false); syncButtons(); renderSide();
+    status(dir < 0 ? T(`已復原「全部還原」（${nB(e.items.length)}）`, `Undid "Revert all" (${nB(e.items.length)})`) : T(`已重做「全部還原」（${nB(e.items.length)}）`, `Redid "Revert all" (${nB(e.items.length)})`));
+    return;
+  }
   if (dir < 0) { A.data[e.i] = e.ov; if (A.known) A.known[e.i] = e.ok; } else { A.data[e.i] = e.nv; if (A.known) A.known[e.i] = 1; }
   if (A.known && !e.ok) A.st.segs = null;
   markMod(e.i); S.pend = false; S.anchor = null; moveTo(e.i, false); syncButtons();
   status(dir < 0 ? T(`已復原 ${hx(A.base + e.i, addrW(A))}`, `Undid ${hx(A.base + e.i, addrW(A))}`) : T(`已重做 ${hx(A.base + e.i, addrW(A))}`, `Redid ${hx(A.base + e.i, addrW(A))}`));
+}
+/* HX4: "Revert all" used to clear the undo and redo lists, so it could not be taken back. It is now one undo step. */
+function revertAll() {
+  const A = S.A, items = [...S.mods].sort((x, y) => x - y).map(i => [i, A.data[i], A.known ? A.known[i] : 1, S.orig[i], S.origKnown ? S.origKnown[i] : 1]);
+  if (!items.length) return;
+  A.data.set(S.orig); if (S.origKnown) A.known.set(S.origKnown); A.st.segs = null; rehash(A); S.mods.clear();
+  S.undo.push({ items }); S.redo = []; S.pend = false; S.anchor = null;
+  refresh(); focusView();   // so Ctrl+Z works right away
+  toast(T('已還原所有修改（Ctrl+Z 可以取回）。', 'All changes reverted (Ctrl+Z brings them back).'));
 }
 function syncButtons() { if ($('bUndo')) { $('bUndo').disabled = !S.undo.length; $('bRedo').disabled = !S.redo.length; } }
 function onKey(e) {
