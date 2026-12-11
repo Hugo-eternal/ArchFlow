@@ -1,13 +1,13 @@
 {
   "width": 1316,
-  "height": 620,
+  "height": 619,
   "elements": [
     {
       "depth": 0,
       "tag": "svg",
       "width": "1316",
-      "height": "620",
-      "viewBox": "-8 -112 1316 620"
+      "height": "619",
+      "viewBox": "-8 -111 1316 619"
     },
     {
       "depth": 1,
@@ -50,9 +50,9 @@
       "depth": 1,
       "tag": "rect",
       "x": "-8",
-      "y": "-112",
+      "y": "-111",
       "width": "1316",
-      "height": "620",
+      "height": "619",
       "fill": "#ffffff"
     },
     {
