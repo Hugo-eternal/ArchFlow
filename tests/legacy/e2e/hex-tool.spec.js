@@ -286,3 +286,79 @@ test('HX6 row stripes stay put while scrolling; offsets in muted-ink', async ({ 
   for (const sel of ['#sp .row .off', '.head .hx i']) expect(await hex.locator(sel).first().evaluate(e => getComputedStyle(e).color)).toBe('rgb(95, 108, 119)');
   expect(errors).toEqual([]);
 });
+
+// HX11: by address, one byte inserted near the start made every later byte "different" (8 KB with 1 byte inserted at
+// 0x100: 7,936 bytes in 1 range). Compare can now align the files on inserted / deleted bytes, and by address it
+// suggests that when it finds far fewer differences that way.
+async function openCompare(page, a, b) {
+  const { app, hex, errors } = await openHex(page, a, 'fw_v1.bin');
+  await hex.locator('#tabCmp').click();
+  await hex.locator('#fB').setInputFiles({ name: 'fw_v2.bin', mimeType: 'application/octet-stream', buffer: b });
+  await expect(hex.locator('#cview')).toBeVisible();
+  return { app, hex, errors };
+}
+
+test('HX11 one inserted byte: by address it suggests aligning; aligned it is one insertion', async ({ page }) => {
+  const a = Buffer.alloc(8192); for (let i = 0; i < a.length; i++) a[i] = (i * 7) & 255;
+  const b = Buffer.concat([a.subarray(0, 0x100), Buffer.from([0x99]), a.subarray(0x100, a.length - 1)]);
+  const { hex, errors } = await openCompare(page, a, b);
+  await expect(hex.locator('.verdict')).toHaveText('7,936 bytes 不同，1 段');
+  await expect(hex.locator('#vAlignHint')).toContainText('B 插入 1 bytes');
+
+  await hex.locator('#bAlignHint').click();
+  await expect(hex.locator('[data-cm="align"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(hex.locator('.verdict')).toHaveText('2 處差異');
+  await expect(hex.locator('#dl [data-di]')).toHaveText([/A 0x00000100\s*\+1 B/, /A 0x00001FFF\s*−1 B/]);
+  await expect(hex.locator('#st')).toContainText('A 0x00000100 · B 0x00000100，B 插入 1 bytes');
+
+  // double-click the inserted byte: Inspect / edit opens B at 0x100
+  await hex.locator('#csp .hx.b i[data-i="256"]').dblclick();
+  await expect(hex.locator('#tabView')).toHaveAttribute('aria-selected', 'true');
+  await expect(hex.locator('.chip.on')).toContainText('fw_v2.bin');
+  await expect(hex.locator('#st')).toContainText('0x0100');
+
+  // back in Compare the choice is kept; by address shows the old result again
+  await hex.locator('#tabCmp').click();
+  await expect(hex.locator('.verdict')).toHaveText('2 處差異');
+  await hex.locator('[data-cm="addr"]').click();
+  await expect(hex.locator('.verdict')).toHaveText('7,936 bytes 不同，1 段');
+  expect(errors).toEqual([]);
+});
+
+test('HX11 aligned: a changed byte inside 0xFF fill stays a change, not an insertion', async ({ page }) => {
+  const a = Buffer.alloc(64 * 1024, 0xFF), b = Buffer.from(a); b[1000] = 0x00; b[50000] = 0x01;
+  const { hex, errors } = await openCompare(page, a, b);
+  await expect(hex.locator('#vAlignHint')).toHaveCount(0);   // by address is already right: no hint
+  await hex.locator('[data-cm="align"]').click();
+  await expect(hex.locator('#dl [data-di]')).toHaveText([/A 0x000003E8\s*≠ 1 B/, /A 0x0000C350\s*≠ 1 B/]);
+  expect(errors).toEqual([]);
+});
+
+test('HX11 alignment covers both files and only pairs equal bytes (random edits)', async ({ page }) => {
+  const { hex } = await openHex(page, Buffer.from([0]));
+  const r = await hex.locator('body').evaluate(() => {
+    const al = window.__hex.alignBytes; let seed = 12345;
+    const rnd = n => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) % n; };
+    let bad = 0, far = 0;
+    for (let t = 0; t < 300; t++) {
+      const n = 1 + rnd(12000), a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = rnd(3) ? rnd(256) : 0xFF;
+      const bb = [...a]; let edits = 0;
+      for (let m = rnd(6); m >= 0; m--) {
+        const at = rnd(bb.length + 1), k = rnd(3), len = 1 + rnd(300); edits += len;
+        if (k === 0) bb.splice(at, 0, ...Array.from({ length: len }, () => rnd(256)));
+        else if (k === 1) bb.splice(at, len);
+        else for (let q = 0; q < len && at + q < bb.length; q++) bb[at + q] = rnd(256);
+      }
+      const b = Uint8Array.from(bb), ops = al(a, b); let ia = 0, ib = 0, ok = true, diff = 0;
+      for (const o of ops) {
+        if (o.a !== ia || o.b !== ib) { ok = false; break; }
+        if (o.t === 'eq') { for (let q = 0; q < o.n; q++) if (a[o.a + q] !== b[o.b + q]) ok = false; ia += o.n; ib += o.n; }
+        else { ia += o.an; ib += o.bn; diff += Math.max(o.an, o.bn); }
+      }
+      if (!ok || ia !== a.length || ib !== b.length) bad++;
+      else if (diff > edits * 2 + 64) far++;   // the differences found stay close to what was edited
+    }
+    return { bad, far };
+  });
+  expect(r).toEqual({ bad: 0, far: 0 });
+});

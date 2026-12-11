@@ -97,6 +97,18 @@ i.pend{background:#2B5C8A;color:#fff}
 /* compare */
 .cmp .hx i{width:23px}
 .cmp .hx.b{margin-left:22px;padding-left:14px;border-left:1px solid #EEF2F6}
+/* HX11: aligned compare shows B's own offsets in front of B's bytes */
+.cmp .off.ob{margin-left:12px;padding-left:10px;border-left:1px solid #EEF2F6;width:84px}
+.cmp.al .off{width:80px}
+.cmp.al .hx i{width:22px}
+.cmp.al .hx.b{margin-left:0;padding-left:0;border-left:0}
+.seg{display:inline-flex;gap:2px;background:#EEF2F6;border-radius:8px;padding:2px}
+.seg button{border:0;background:none;height:24px;padding:0 10px;border-radius:6px;cursor:pointer;font-size:13px;color:#4A5B6C}
+.seg button[aria-checked=true]{background:#fff;color:#14202C;font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.seg button:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}
+.hintbox{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#FFF4DC;color:#5C4000;font-size:12.5px}
+.hintbox .btn{margin-top:6px}
 i.d{background:#FDECEA;color:#A3321F;font-weight:600}
 i.o{background:repeating-linear-gradient(135deg,#F6E7C8 0 3px,#FFF8E8 3px 6px);color:#7A5400}
 .row.dc{background:#FFF9F8!important}
@@ -291,7 +303,7 @@ function toText(img) { const r = []; for (let i = 0; i < img.data.length; i += 1
 const S = {
   mode: 'view', a: null, b: null, ed: 'A',
   cur: 0, anchor: null, pane: 'hex', pend: false, hit: null,
-  diff: null, onlyDiff: true, di: -1
+  diff: null, onlyDiff: true, di: -1, cmp: 'addr'   // HX11: cmp = 'addr' (by address) or 'align' (follows inserted / deleted bytes)
 };
 /* A and B keep their own edit state (img.st), so switching files or swapping never loses edits.
    In Inspect / edit, S.A is the file being edited (S.ed picks A or B); in Compare, S.A / S.B are the two slots. */
@@ -595,6 +607,7 @@ function find() {
 
 /* ---------- compare mode ---------- */
 function computeDiff() {
+  if (S.cmp === 'align') { if (alignOk()) return computeAlignDiff(); S.cmp = 'addr'; }
   const A = S.A, B = S.B, lo = Math.min(A.base, B.base), hi = Math.max(A.base + A.data.length, B.base + B.data.length);
   const ranges = []; let s = -1, cnt = 0, onlyA = 0, onlyB = 0;
   for (let a = lo; a <= hi; a++) {
@@ -611,6 +624,98 @@ function computeDiff() {
   S.diff = { lo, hi, first, rows, ranges, cnt, onlyA, onlyB, diffRows: [...rowSet].sort((x, y) => x - y) };
   S.di = ranges.length ? 0 : -1;
 }
+/* HX11: aligned compare. By address, one byte inserted near the start made every later byte "different" (8 KB with
+   1 byte inserted at 0x100: 7,936 bytes in 1 range). alignBytes walks both files from their starts and finds where
+   they line up again after a change: the common start and end are taken off, A is indexed in 32-byte blocks, and a
+   rolling hash over B looks for the next block of A (keeping the current shift wins, then the block nearest to it),
+   checked byte by byte and then grown both ways. The result is a list of runs: eq (same bytes, n long) and chg (an bytes of A where B has bn:
+   an = 0 is an insertion in B, bn = 0 a deletion, an = bn changed values). Gaps count as 0xFF. Up to 8 MB a file
+   (two unrelated 8 MB files take about 2 s; similar files a few ms). */
+const ALIGN_MAX = 8 * 1024 * 1024, AW = 32, HB = 0x01000193;
+const HP = (() => { let p = 1; for (let k = 1; k < AW; k++) p = Math.imul(p, HB) >>> 0; return p; })();
+function blockHash(u8, k) { let h = 0; for (let q = 0; q < AW; q++) h = (Math.imul(h, HB) + u8[k + q]) >>> 0; return h; }
+function alignBytes(a, b) {
+  const N = a.length, M = b.length, ops = [];
+  let p = 0; while (p < N && p < M && a[p] === b[p]) p++;
+  let s = 0; while (s < N - p && s < M - p && a[N - 1 - s] === b[M - 1 - s]) s++;
+  if (p) ops.push({ t: 'eq', a: 0, b: 0, n: p });
+  const aE = N - s, bE = M - s; let i = p, j = p;
+  if (aE - i >= AW && bE - j >= AW) {
+    const idx = new Map();
+    for (let k = i; k + AW <= aE; k += AW) { const h = blockHash(a, k), l = idx.get(h); if (l) l.push(k); else idx.set(h, [k]); }
+    const same = (x, y) => { for (let q = 0; q < AW; q++) if (a[x + q] !== b[y + q]) return false; return true; };
+    const pickBlock = (l, y) => {   // the block of A (at or after i) nearest to where the current shift puts y
+      const exp = i + (y - j); let lo = 0, hi = l.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (l[m] < exp) lo = m + 1; else hi = m; }
+      const c = [l[lo], l[lo - 1], l[lo + 1], l[lo - 2]].filter(x => x != null && x >= i && x + AW <= aE).sort((x, y2) => Math.abs(x - exp) - Math.abs(y2 - exp));
+      for (const x of c) if (same(x, y)) return x;
+      return -1;
+    };
+    search: while (aE - i >= AW && bE - j >= AW) {
+      let h = blockHash(b, j);
+      for (let y = j; y + AW <= bE; y++) {
+        if (y > j) h = (Math.imul((h - Math.imul(b[y - 1], HP)) >>> 0, HB) + b[y + AW - 1]) >>> 0;
+        // the same shift as before first (a run of changed values, or uniform fill such as 0xFF), then the index
+        let x = i + (y - j);
+        if (!(x + AW <= aE && a[x] === b[y] && same(x, y))) { const l = idx.get(h); if (!l) continue; x = pickBlock(l, y); if (x < 0) continue; }
+        let yy = y; while (x > i && yy > j && a[x - 1] === b[yy - 1]) { x--; yy--; }
+        if (x > i || yy > j) ops.push({ t: 'chg', a: i, an: x - i, b: j, bn: yy - j });
+        let n = 0; while (x + n < aE && yy + n < bE && a[x + n] === b[yy + n]) n++;
+        ops.push({ t: 'eq', a: x, b: yy, n }); i = x + n; j = yy + n;
+        continue search;
+      }
+      break;
+    }
+  }
+  if (i < aE || j < bE) ops.push({ t: 'chg', a: i, an: aE - i, b: j, bn: bE - j });
+  if (s) ops.push({ t: 'eq', a: aE, b: bE, n: s });
+  // neighbouring runs of equal bytes become one
+  return ops.reduce((o, x) => { const l = o[o.length - 1]; if (l && l.t === 'eq' && x.t === 'eq' && l.a + l.n === x.a && l.b + l.n === x.b) l.n += x.n; else o.push(x); return o; }, []);
+}
+const alignOk = () => !!(S.A && S.B && S.A.data.length <= ALIGN_MAX && S.B.data.length <= ALIGN_MAX);
+function alignOps() {   // kept until either file changes (edits bump st.ver) or the files are swapped or replaced
+  const A = S.A, B = S.B, c = S.alc;
+  if (c && c.A === A && c.B === B && c.va === A.st.ver && c.vb === B.st.ver) return c.ops;
+  S.alc = { A, B, va: A.st.ver, vb: B.st.ver, ops: alignBytes(A.data, B.data) };
+  return S.alc.ops;
+}
+const opLen = o => (o.t === 'eq' ? o.n : Math.max(o.an, o.bn));
+function opText(o, short) {
+  if (!o.an) return short ? `+${fmtN(o.bn)} B` : T(`B 插入 ${nB(o.bn)}`, `${nB(o.bn)} inserted in B`);
+  if (!o.bn) return short ? `−${fmtN(o.an)} B` : T(`B 刪除 ${nB(o.an)}`, `${nB(o.an)} deleted in B`);
+  if (o.an === o.bn) return short ? `≠ ${fmtN(o.an)} B` : T(`${nB(o.an)} 值不同`, `${nB(o.an)} changed`);
+  return short ? `${fmtN(o.an)}→${fmtN(o.bn)} B` : T(`A 的 ${nB(o.an)} 換成 B 的 ${nB(o.bn)}`, `${nB(o.an)} of A replaced by ${nB(o.bn)} in B`);
+}
+function computeAlignDiff() {
+  const ops = alignOps(), rowStart = [], chg = [], diffRows = []; let rows = 0, ins = 0, del = 0, cnt = 0, eq = 0;
+  ops.forEach((o, k) => {
+    rowStart.push(rows); const nr = Math.ceil(opLen(o) / 16);
+    if (o.t === 'chg') { chg.push(k); for (let r = 0; r < nr; r++) diffRows.push(rows + r); if (!o.an) ins += o.bn; else if (!o.bn) del += o.an; else cnt += Math.max(o.an, o.bn); } else eq += o.n;
+    rows += nr;
+  });
+  S.diff = { mode: 'align', ops, rowStart, rows, chg, ranges: chg, diffRows, ins, del, cnt, eq };
+  S.di = chg.length ? 0 : -1;
+}
+const opAtRow = (D, r) => { let lo = 0, hi = D.rowStart.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (D.rowStart[m] <= r) lo = m; else hi = m - 1; } return lo; };
+/* by address, a hint when the files only look different because bytes were inserted or deleted (files up to 2 MB) */
+function alignHint(D) {
+  if (D.hint !== undefined || !D.ranges.length || S.A.data.length > 2 * 1024 * 1024 || S.B.data.length > 2 * 1024 * 1024) return;
+  D.hint = null;
+  setTimeout(() => {
+    if (S.diff !== D || S.mode !== 'cmp') return;
+    const ops = alignOps(), ch = ops.filter(o => o.t === 'chg'), bytes = ch.reduce((n, o) => n + Math.max(o.an, o.bn), 0);
+    D.hint = ch.some(o => o.an !== o.bn) && bytes * 2 < D.cnt + D.onlyA + D.onlyB ? { n: ch.length, first: ch.find(o => o.an !== o.bn) } : false;
+    if (D.hint) renderSide();
+  }, 0);
+}
+function setCmp(m) {
+  if (S.cmp === m) return;
+  S.cmp = m; S.diff = null; S.di = -1; if (CV) CV.scrollTop = 0;
+  const big = m === 'align' && S.A && S.B && S.A.data.length + S.B.data.length > 2 * 1024 * 1024 && !(S.alc && S.alc.A === S.A && S.alc.B === S.B);
+  if (!big) { refresh(); return; }
+  status(T('正在對齊…', 'Aligning…')); document.body.style.cursor = 'progress';   // let the message show before the work
+  setTimeout(() => { refresh(); document.body.style.cursor = ''; }, 30);
+}
 let CV = null;
 function renderCmpSide() {
   const el = $('side');
@@ -619,15 +724,29 @@ function renderCmpSide() {
   if (S.A && S.B) {
     if (!S.diff) computeDiff();
     const D = S.diff, same = !D.ranges.length;
+    if (D.mode === 'align') h += alignSide(D, same); else {
     h += `<h3>${T('比對結果', 'Result')}</h3><div class="verdict ${same ? 'same' : 'diff'}">${same ? T('內容完全相同', 'Identical') : T(`${nB(D.cnt + D.onlyA + D.onlyB)} 不同，${D.ranges.length} 段`, `${nB(D.cnt + D.onlyA + D.onlyB)} differ in ${D.ranges.length} range${D.ranges.length > 1 ? 's' : ''}`)}</div>
       <dl class="kv"><dt>${T('值不同', 'Different values')}</dt><dd class="mono">${fmtN(D.cnt)}</dd><dt>${T('只有 A 有', 'Only in A')}</dt><dd class="mono">${fmtN(D.onlyA)}</dd><dt>${T('只有 B 有', 'Only in B')}</dt><dd class="mono">${fmtN(D.onlyB)}</dd>
       <dt>CRC-32 A</dt><dd class="mono">${fileSums(S.A) ? hx(fileSums(S.A).crc) : busy()}</dd><dt>CRC-32 B</dt><dd class="mono">${fileSums(S.B) ? hx(fileSums(S.B).crc) : busy()}</dd></dl>
       <p class="note">${T('依位址對齊比對；紅色＝值不同，斜線＝只有一邊有資料。', 'Aligned by address; red = different value, stripes = data on one side only.')}</p>`;
+    alignHint(D);
+    if (D.hint) h += `<div class="hintbox" id="vAlignHint">${T(`看起來是位元組被插入或刪除：自動對齊後只有 ${D.hint.n} 處差異（第一處在 A ${hx(S.A.base + D.hint.first.a, 8)}，${opText(D.hint.first)}）。`, `Bytes look inserted or deleted: aligned, there ${D.hint.n > 1 ? 'are' : 'is'} only ${D.hint.n} difference${D.hint.n > 1 ? 's' : ''} (the first at A ${hx(S.A.base + D.hint.first.a, 8)}: ${opText(D.hint.first)}).`)}<br><button class="btn sm" id="bAlignHint">${T('改用自動對齊', 'Align automatically')}</button></div>`;
     if (D.ranges.length) h += `<h3>${T(`差異（${D.ranges.length}）`, `Differences (${D.ranges.length})`)}</h3><div class="list" id="dl">${D.ranges.slice(0, 2000).map(([a, b], i) => `<button data-di="${i}" class="${i === S.di ? 'on' : ''}"><span class="mono">${hx(a, 8)}</span><span>${fmtN(b - a)} B</span></button>`).join('')}</div>${D.ranges.length > 2000 ? `<p class="note">${T('只列前 2000 段', 'First 2000 ranges listed')}</p>` : ''}`;
+    }
   }
   el.innerHTML = h || `<p class="note">${T('開啟兩個檔案（A、B）即可比對。A 就是「解析／編輯」裡的檔案，編輯後的內容會直接拿來比。', 'Open two files (A and B) to compare. A is the file in Inspect / edit; your edits are compared as they are.')}</p>`;
   if (S.A && S.B) el.insertAdjacentHTML('beforeend', '<p class="note">' + T('雙擊比對畫面中的位元組，可到「解析／編輯」修改該檔。', 'Double-click a byte in the comparison to edit that file in Inspect / edit.') + '</p>');
   el.querySelectorAll('[data-di]').forEach(b => b.onclick = () => goDiff(+b.dataset.di));
+  if ($('bAlignHint')) $('bAlignHint').onclick = () => setCmp('align');
+}
+function alignSide(D, same) {
+  const A = S.A, B = S.B;
+  let h = `<h3>${T('比對結果（自動對齊）', 'Result (aligned)')}</h3><div class="verdict ${same ? 'same' : 'diff'}">${same ? T('內容完全相同', 'Identical') : T(`${D.chg.length} 處差異`, `${D.chg.length} difference${D.chg.length > 1 ? 's' : ''}`)}</div>
+    <dl class="kv"><dt>${T('相同', 'Same')}</dt><dd class="mono">${fmtN(D.eq)}</dd><dt>${T('B 插入', 'Inserted in B')}</dt><dd class="mono">${fmtN(D.ins)}</dd><dt>${T('B 刪除', 'Deleted in B')}</dt><dd class="mono">${fmtN(D.del)}</dd><dt>${T('值不同或取代', 'Changed or replaced')}</dt><dd class="mono">${fmtN(D.cnt)}</dd>
+    <dt>CRC-32 A</dt><dd class="mono">${fileSums(A) ? hx(fileSums(A).crc) : busy()}</dd><dt>CRC-32 B</dt><dd class="mono">${fileSums(B) ? hx(fileSums(B).crc) : busy()}</dd></dl>
+    <p class="note">${T('A、B 各自從頭比，找出插入與刪除的位元組後重新對齊；兩欄各自顯示自己的位址，空隙以 0xFF 計。紅色＝值不同，斜線＝只有一邊有資料。', 'A and B are read from their starts and lined up again after inserted or deleted bytes; each column shows its own addresses, gaps count as 0xFF. Red = different value, stripes = data on one side only.')}</p>`;
+  if (D.chg.length) h += `<h3>${T(`差異（${D.chg.length}）`, `Differences (${D.chg.length})`)}</h3><div class="list" id="dl">${D.chg.slice(0, 2000).map((k, i) => { const o = D.ops[k]; return `<button data-di="${i}" class="${i === S.di ? 'on' : ''}" title="${esc(opText(o))}"><span class="mono">A ${hx(A.base + o.a, 8)}</span><span>${opText(o, true)}</span></button>`; }).join('')}</div>${D.chg.length > 2000 ? `<p class="note">${T('只列前 2000 段', 'First 2000 ranges listed')}</p>` : ''}`;
+  return h;
 }
 function renderCmpWork() {
   const w = $('work');
@@ -642,21 +761,26 @@ function renderCmpWork() {
   w.innerHTML = `<div class="bar">
       <button class="btn sm" id="bPrev" title="Shift+F3">${T('↑ 上一個差異', '↑ Previous')}</button><button class="btn sm" id="bNext" title="F3">${T('↓ 下一個差異', '↓ Next')}</button>
       <label><input type="checkbox" id="cOnly" ${S.onlyDiff ? 'checked' : ''}> ${T('只顯示有差異的列', 'Show only rows with differences')}</label>
+      <span class="sep"></span><span class="seg" role="radiogroup" aria-label="${T('比對方式', 'Compare by')}"><button role="radio" data-cm="addr" aria-checked="${D.mode !== 'align'}">${T('依位址', 'By address')}</button><button role="radio" data-cm="align" aria-checked="${D.mode === 'align'}" ${alignOk() ? '' : `disabled title="${T('檔案超過 8 MB，只能依位址比對', 'Files over 8 MB are compared by address only')}"`}>${T('自動對齊', 'Aligned')}</button></span>
       <span class="sep"></span><button class="btn sm" id="bSwap">${T('A／B 對調', 'Swap A / B')}</button><button class="btn sm" id="bPickA">${T('換 A 檔', 'Replace A')}</button><button class="btn sm" id="bPickB">${T('換 B 檔', 'Replace B')}</button>
       <span class="status" id="st"></span></div>
-    <div class="view cmp" id="cview" tabindex="0" aria-label="${T('比對內容', 'Comparison')}"><div class="head"><span class="off">${T('位址', 'Address')}</span><span class="hx" style="width:${16 * 23 + 8}px">A · ${esc(S.A.name)}</span><span class="hx b">B · ${esc(S.B.name)}</span></div><div class="spacer" id="csp"></div></div>`;
+    <div class="view cmp${D.mode === 'align' ? ' al' : ''}" id="cview" tabindex="0" aria-label="${T('比對內容', 'Comparison')}"><div class="head">${D.mode === 'align'
+      ? `<span class="off">${T('A 位址', 'A address')}</span><span class="hx" style="width:${16 * 22 + 8}px">A · ${esc(S.A.name)}</span><span class="off ob">${T('B 位址', 'B address')}</span><span class="hx b">B · ${esc(S.B.name)}</span>`
+      : `<span class="off">${T('位址', 'Address')}</span><span class="hx" style="width:${16 * 23 + 8}px">A · ${esc(S.A.name)}</span><span class="hx b">B · ${esc(S.B.name)}</span>`}</div><div class="spacer" id="csp"></div></div>`;
   CV = $('cview'); CV.onscroll = drawCmp; new ResizeObserver(drawCmp).observe(CV);
   $('bPrev').onclick = () => goDiff(S.di - 1); $('bNext').onclick = () => goDiff(S.di + 1);
   $('cOnly').onchange = e => { S.onlyDiff = e.target.checked; CV.scrollTop = 0; drawCmp(); if (S.di >= 0) goDiff(S.di); };
   $('bSwap').onclick = () => { const a = S.a; S.a = S.b; S.b = a; S.ed = S.ed === 'A' ? 'B' : 'A'; S.diff = null; refresh(); toast(T('已對調 A／B（各自的修改都保留）', 'Swapped A / B (each keeps its changes)')); };
   $('bPickB').onclick = () => pick('B'); $('bPickA').onclick = () => pick('A');
+  w.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => setCmp(b.dataset.cm));
   CV.addEventListener('keydown', e => { if (e.key === 'n' && !e.ctrlKey) { e.preventDefault(); goDiff(S.di + (e.shiftKey ? -1 : 1)); } else if (e.key === 'p') { e.preventDefault(); goDiff(S.di - 1); } });
   w.querySelector('.bar').insertAdjacentHTML('afterbegin', fileChips() + '<span class="sep"></span>'); bindChips(w);
   CV.title = T('雙擊位元組：到「解析／編輯」修改該檔的這個位址', 'Double-click a byte to edit that file at this address');
   CV.addEventListener('dblclick', e => {
     const t = e.target.closest('.hx i'), row = t && t.closest('.row'); if (!row) return;
     const hxEl = t.parentElement, k = hxEl.classList.contains('b') ? 'B' : 'A', img = k === 'A' ? S.a : S.b;
-    const addr = parseInt(row.querySelector('.off').textContent, 16) + [...hxEl.children].indexOf(t);
+    // aligned rows carry each byte's index (data-i); by address the address follows from the row and the column
+    const addr = t.dataset.i != null ? img.base + +t.dataset.i : parseInt(row.querySelector('.off').textContent, 16) + [...hxEl.children].indexOf(t);
     if (addr < img.base || addr >= img.base + img.data.length) { toast(T(k + ' 檔在這個位址沒有資料', 'File ' + k + ' has no data at this address')); return; }
     S.ed = k; S.anchor = null; S.pend = false; setMode('view'); moveTo(addr - img.base, false); focusView();
     toast(T('正在編輯 ' + k + '：' + img.name + ' · ' + hx(addr, addrW(img)), 'Editing ' + k + ': ' + img.name + ' at ' + hx(addr, addrW(img))));
@@ -670,6 +794,7 @@ function drawCmp() {
   $('csp').style.height = Math.max(total * ROW, 1) + 'px';
   if (!total) { $('csp').innerHTML = `<div style="padding:18px 16px;color:#1D6B43;font-family:inherit">${T('沒有差異。', 'No differences.')}</div>`; return; }
   const top = Math.max(0, Math.floor(CV.scrollTop / ROW) - 4), n = Math.ceil(CV.clientHeight / ROW) + 8;
+  if (D.mode === 'align') return drawAligned(D, list, total, top, n);
   const fr = S.di >= 0 ? D.ranges[S.di] : null;
   const cell = (img, a, other) => {
     const i = a - img.base, k = i >= 0 && i < img.data.length && (!img.known || img.known[i]);
@@ -687,10 +812,29 @@ function drawCmp() {
   }
   $('csp').innerHTML = h;
 }
+function drawAligned(D, list, total, top, n) {
+  const A = S.A, B = S.B, cur = S.di >= 0 ? D.chg[S.di] : -1, blank = '<i class="g">  </i>';
+  const side = (img, o, s, mine, other) => {   // one cell: s = slot in the run, mine / other = bytes each side has there
+    if (s >= mine) return s < other ? '<i class="o">··</i>' : blank;
+    const i = (img === A ? o.a : o.b) + s, v = img.data[i], w = s < other ? (img === A ? B.data[o.b + s] : A.data[o.a + s]) : null;
+    return `<i class="${w == null ? 'o' : w !== v ? 'd' : ''}" data-i="${i}">${h2(v)}</i>`;
+  };
+  let h = '';
+  for (let p = top; p < Math.min(total, top + n); p++) {
+    const r = list ? list[p] : p, k = opAtRow(D, r), o = D.ops[k], s0 = (r - D.rowStart[k]) * 16;
+    const an = o.t === 'eq' ? o.n : o.an, bn = o.t === 'eq' ? o.n : o.bn;
+    let ha = '', hb = '';
+    for (let c = 0; c < 16; c++) { ha += side(A, o, s0 + c, an, bn); hb += side(B, o, s0 + c, bn, an); }
+    const jump = list && p > 0 && list[p - 1] !== r - 1;
+    const offA = s0 < an ? (A.base + o.a + s0).toString(16).toUpperCase().padStart(8, '0') : '', offB = s0 < bn ? (B.base + o.b + s0).toString(16).toUpperCase().padStart(8, '0') : '';
+    h += `<div class="row${p % 2 ? ' z' : ''}${o.t === 'chg' ? ' dc' : ''}${k === cur ? ' focus' : ''}${jump ? ' jump' : ''}" style="top:${p * ROW}px"><span class="off">${offA}</span><span class="hx">${ha}</span><span class="off ob">${offB}</span><span class="hx b">${hb}</span></div>`;
+  }
+  $('csp').innerHTML = h;
+}
 function goDiff(i) {
   const D = S.diff; if (!D || !D.ranges.length) { cmpStatus(); return; }
   S.di = (i + D.ranges.length) % D.ranges.length;
-  const r = Math.floor((D.ranges[S.di][0] - D.first) / 16), list = cmpRows(), p = list ? list.indexOf(r) : r;
+  const r = D.mode === 'align' ? D.rowStart[D.chg[S.di]] : Math.floor((D.ranges[S.di][0] - D.first) / 16), list = cmpRows(), p = list ? list.indexOf(r) : r;
   if (CV) { CV.scrollTop = Math.max(0, p * ROW - CV.clientHeight / 3); drawCmp(); CV.focus({ preventScroll: true }); }
   document.querySelectorAll('#dl [data-di]').forEach(b => b.classList.toggle('on', +b.dataset.di === S.di));
   document.querySelector(`#dl [data-di="${S.di}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -699,6 +843,7 @@ function goDiff(i) {
 function cmpStatus() {
   const st = $('st'), D = S.diff; if (!st || !D) return;
   st.className = 'status';
+  if (D.mode === 'align' && D.chg.length) { const o = D.ops[D.chg[S.di]]; st.textContent = T(`差異 ${S.di + 1} / ${D.chg.length}：A ${hx(S.A.base + o.a, 8)} · B ${hx(S.B.base + o.b, 8)}，${opText(o)}（F3／N 下一個）`, `Difference ${S.di + 1} / ${D.chg.length}: A ${hx(S.A.base + o.a, 8)} · B ${hx(S.B.base + o.b, 8)}, ${opText(o)} (F3 / N for next)`); return; }
   st.textContent = !D.ranges.length ? T('A 與 B 內容相同', 'A and B are identical') : T(`差異 ${S.di + 1} / ${D.ranges.length}：${hx(D.ranges[S.di][0], 8)}，${nB(D.ranges[S.di][1] - D.ranges[S.di][0])}（F3／N 下一個）`, `Difference ${S.di + 1} / ${D.ranges.length}: ${hx(D.ranges[S.di][0], 8)}, ${nB(D.ranges[S.di][1] - D.ranges[S.di][0])} (F3 / N for next)`);
 }
 
@@ -807,7 +952,7 @@ document.querySelectorAll('#lang button').forEach(b => b.onclick = () => { LANG 
 window.addEventListener('beforeunload', e => { if (dirtyFiles().length && !HOST) { e.preventDefault(); e.returnValue = ''; } });
 if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 Hex/Bin Editor & Compare', 'Close Hex/Bin Editor & Compare')); $('bClose').onclick = () => requestClose(); $('lang').hidden = true; document.querySelector('.brand .tag').hidden = true; }
 applyLang();
-window.__hex = { S, parseIntelHex, parseTextHex, toIntelHex, toText, crc32, sum8, computeDiff,
+window.__hex = { S, parseIntelHex, parseTextHex, toIntelHex, toText, crc32, sum8, computeDiff, alignBytes,
   // HX3, for 55b-hex-tool.js: changed bytes not exported yet, whether closing should ask first, and the close request
   unsaved: () => dirtyFiles().reduce((n, [, img]) => n + img.st.mods.size, 0),
   mustAsk: () => dirtyFiles().some(([, img]) => img.st.ackVer !== img.st.ver), requestClose };
