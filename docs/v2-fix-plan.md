@@ -345,6 +345,18 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] RV8 RSI BOM Converter：類型小視窗建立規則時，提示用實際的料號開頭；開頭與這個料號不符時不建立，欄位下顯示原因（`.tp-err`，`aria-invalid`）。測試：`rsi-bom-format.spec.js` RV8、`rsi-bom.spec.js` rules
 - [x] RV9 RSI BOM Converter：「複製表格」的純文字版把儲存格內的 Tab／換行改成空格（HTML 版不變）。測試：`rsi-bom-format.spec.js` RV9、RBD Copy table
 
+### 整體設計審查（CT／DR 系列；使用者 2026-12-11：「整體設計」也要審查，包括流程圖、時序圖、架構圖；**顏色統一先放著（太花 token），對比問題可以修**；推到 `v2-fix-review`）
+量測（2026-12-11，1440×900）：架構圖、流程圖、上電時序、專案時程四個編輯畫面的 HTML 文字對比全部 ≥ 4.5:1（只有裝飾用的「/」與縮放三角）；SVG 圖面文字與小工具頁另有下列不足。
+- [x] CT1 EDID Generator：頁尾 #687685（灰底 4.26:1）→ muted-ink #5F6C77；CEA 填充位元組 #B4BEC9（1.88:1）→ hint-ink #607386。測試：`edid-layout.spec.js` CT1
+- [ ] CT2 RSI BOM Converter：來源列號與「列」欄標題 `--faint` #97A2AD（2.3–2.9:1）、「BOM 檢查」數量徽章白字（3.64:1）、「沒有料號」分隔列白字 #6C8EBF（3.36:1，只改畫面，Excel 輸出不變）
+- [ ] CT3 Pattern Generator：腳本編輯器行號 #9AA8B6（2.22:1）
+- [ ] CT4 架構圖（功能檢視）：電源線名稱（例「3V3」）跟著線 35% 透明（約 1.9:1）；線保持淡，名稱改成可讀
+- [ ] CT5 上電時序：軌名下方的電壓／上升時間 #7A8694（3.57:1）、壓縮區段說明（3.57:1）、「可能回落」80% 透明（約 3.7:1）
+- 設計審查其他發現（**等使用者**，未經同意不做）：
+  - DR1 小工具頁字級：EDID／RSI／Hex／Pattern／Gamma 都有半像素字級（11.5、12.5、13.5、10.83 px）與 17／22 px。VS7（2026-12-10）列為「不處理」的理由是頁面原始碼在殼層 bundle 內；TL1 起都已是 `legacy/tools/` 的原始檔，理由不再成立，可逐頁改回字級表（11／12／13／14／15／18／24）。
+  - DR2 小工具頁共用小工具：toast、複製（含後備）、下載、時間戳記、確認框在 EDID、RSI、Hex、Gamma 各寫一份（行為略有不同，例如複製失敗的提示）；可抽成 `legacy/tools/_kit.js` 由產生器嵌入各頁。
+  - DR3 RSI BOM Converter 的「Project Name」標籤在中文介面沒有翻譯（它是寫進 Excel 的欄名，可改成「專案名稱（Project Name）」）。
+
 ### EDID Generator 佈局改版（EG 系列；使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生；每項只跑快速檢查，全部做完再跑完整驗證）
 頁面 `legacy/tools/edid.html`（TL1 起為原始檔，`55a-tool-pages.js` 載入）；`vendor/tools/` 的原版只作參考。產生的位元組與 .ini／Python 輸出在沒有用到新欄位時必須和改版前相同（EG0 的標準答案）。
 - [x] EG0 鎖定現有輸出：範例與幾組時序的 EDID 位元組、.ini 匯出、Python（main.py／output.txt，去掉時間）、解析結果存成標準答案；新 spec 直接開頁面。完成：`tests/legacy/e2e/edid-page.spec.js`（4 組：example、VESA／2 埠／交換＋極性、4K 交錯、Pixel Clock 空白自動算），標準答案 `tests/legacy/fixtures/edid/golden.json`（`EDID_GOLDEN_UPDATE=1` 更新）；頁面只把 .ini 匯出抽成 `iniText()`，`window.__edid` 加 `iniText`、`generateCode`

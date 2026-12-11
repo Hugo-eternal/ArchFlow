@@ -676,6 +676,20 @@ test('RV6: a datasheet paste skips words without digits and keeps thousands sepa
   expect(errors).toEqual([]);
 });
 
+test('CT1: the footer and the padding bytes reach 4.5:1', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const ratio = await page.evaluate(() => {
+    const lum = c => { const [R, G, B] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * R + 0.7152 * G + 0.0722 * B; };
+    const bg = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
+    const r = el => { const a = lum(getComputedStyle(el).color), b = lum(bg(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    return { footer: r(document.querySelector('footer')), pad: r(document.querySelector('.byte.r-pad')) };
+  });
+  expect(ratio.footer).toBeGreaterThanOrEqual(4.5);
+  expect(ratio.pad).toBeGreaterThanOrEqual(4.5);
+  expect(errors).toEqual([]);
+});
+
 test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behind an open dialog', async ({ page }) => {
   const { errors } = await openEdidPage(page);
   await loadCase(page, CASES.example);
