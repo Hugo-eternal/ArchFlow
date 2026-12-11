@@ -133,12 +133,16 @@ details.adv summary small{font-weight:400;font-size:12px;color:#5F7082}
 .blk h3 .bad{color:#9B3344;background:#FBEBEE;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:700}
 .grid{display:grid;grid-template-columns:34px repeat(16,minmax(0,1fr));gap:2px;font-size:12px}
 .grid .hd{color:#687685;text-align:center;font-size:11px;padding:2px 0}
-.byte{border:0;border-radius:4px;padding:4px 0;text-align:center;cursor:default;font-variant-numeric:tabular-nums;background:#F4F7FA;color:#22313F}
+.byte{border:0;border-radius:4px;padding:4px 0;text-align:center;cursor:pointer;font-variant-numeric:tabular-nums;background:#F4F7FA;color:#22313F}
 .byte.r-hdr{background:#E8ECF0}.byte.r-ven{background:#EDE8F7}.byte.r-basic{background:#E0EAF6}.byte.r-color{background:#F1F4F8}.byte.r-std{background:#F4F7FA;color:#647282}
 .byte.r-dtd{background:#E6F3EF;color:#0F5148}.byte.r-name{background:#FFF4E0;color:#6B4612}.byte.r-range{background:#FBEBEE;color:#7A2333}.byte.r-sum{background:#2B5C8A;color:#fff;font-weight:700}.byte.r-ext{background:#DCE3EA}
 .byte.r-cea{background:#EEF2F6}.byte.r-pad{background:transparent;color:#B4BEC9}
-.byte.hl{outline:2px solid #2563EB;outline-offset:-1px}
-.inspect{min-height:20px;font-size:12.5px;color:#405366;margin-top:8px}
+.inspect{min-height:20px;font-size:12.5px;color:#405366;margin-top:10px}
+.inspect.on{padding:8px 12px;border:1px solid #E1E7EE;border-radius:9px;background:#FBFCFD;min-height:62px}
+.inspect .ins-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.inspect .ins-h b{color:#14202C}
+.inspect .ins-v{margin-top:3px;color:#14202C;font-size:13px}.inspect .ins-m{margin-top:2px;color:#1F6B57}
+.inspect .pinned{font-size:11px;padding:1px 7px;border-radius:9px;background:#E7EFF7;color:#2B5C8A;font-weight:600}
+.byte[aria-pressed=true]{outline:2px solid #14202C;outline-offset:-1px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid #E1E7EE;margin:0 0 10px}
 .tabs.sub{margin-top:12px}
 .tabs button{border:0;background:transparent;padding:8px 12px;cursor:pointer;color:#5A6B7D;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -726,17 +730,78 @@ function renderMap() {
         const reg = b === 0 ? REG0(i) : REG1(i, blk[2] || 4);
         const el = document.createElement('button'); el.type = 'button'; el.className = 'byte ' + reg[0]; el.textContent = v.toString(16).toUpperCase().padStart(2, '0');
         const fld = b === 0 && i >= 54 && i < 72 ? ` · ${DTDF[i - 54]}` : '';
-        el.dataset.info = `0x${(b * 128 + i).toString(16).toUpperCase().padStart(3, '0')} (${b * 128 + i}) = 0x${el.textContent} (${v}) · ${T(reg[1], reg[2])}${fld}`;
-        el.setAttribute('aria-label', el.dataset.info);
-        el.onmouseenter = el.onfocus = () => { $('inspect').textContent = el.dataset.info; document.querySelectorAll('.byte.hl').forEach(x => x.classList.remove('hl')); el.classList.add('hl'); };
+        const at = b * 128 + i;
+        el.dataset.at = at; el.tabIndex = at === (state.pin ?? 0) ? 0 : -1;
+        el.setAttribute('aria-label', `0x${at.toString(16).toUpperCase().padStart(3, '0')} = 0x${el.textContent} · ${T(reg[1], reg[2])}${fld}`);
+        el.setAttribute('aria-pressed', String(at === state.pin));
         g.append(el);
       }
     }
     wrap.append(g); box.append(wrap);
   }
   $('mapLegend').innerHTML = [['r-hdr', '表頭', 'Header'], ['r-ven', '廠商／版本', 'Vendor / version'], ['r-basic', '基本參數', 'Basic'], ['r-dtd', '詳細時序', 'Detailed timing'], ['r-name', '名稱', 'Name'], ['r-range', '範圍限制', 'Range'], ['r-sum', '檢查碼', 'Checksum']].map(([c, zh, en]) => `<span><i class="byte ${c}" style="display:inline-block;width:12px;height:12px;padding:0"></i>${T(zh, en)}</span>`).join('');
-  $('inspect').textContent = T('滑過或用 Tab 走到位元組，可看位址與用途。', 'Hover or tab onto a byte to see its address and meaning.');
+  showInspect(state.pin ?? null);
 }
+// EG9: hovering or focusing a byte shows it; a click (or Enter) pins it, so the inspector keeps following that byte
+// while the inputs change. Arrow keys move through the bytes (one tab stop for the whole map).
+const hex = (v, n = 2) => '0x' + v.toString(16).toUpperCase().padStart(n, '0');
+function byteInfo(at) {
+  const B = state.edid.map(x => parseInt(x, 16)), v = B[at], blk = Math.floor(at / 128), i = at % 128, base = B.slice(0, 128);
+  const reg = blk === 0 ? REG0(i) : REG1(i, B[blk * 128 + 2] || 4);
+  const field = blk === 0 && i >= 54 && i < 72 ? DTDF[i - 54] : '';
+  let mean = '';
+  if (blk === 0) {
+    const d = base.slice(54, 72), w = (lo, hi) => lo | (hi << 8);
+    const pnp = w(base[9], base[8]);
+    const M = {
+      8: () => T(`廠商代碼 ${[10, 5, 0].map(s => String.fromCharCode(((pnp >> s) & 0x1F) + 64)).join('')}`, `Vendor ${[10, 5, 0].map(s => String.fromCharCode(((pnp >> s) & 0x1F) + 64)).join('')}`),
+      10: () => T(`產品代碼 ${hex(w(base[10], base[11]), 4)}`, `Product code ${hex(w(base[10], base[11]), 4)}`),
+      12: () => { const n = (base[12] | (base[13] << 8) | (base[14] << 16) | (base[15] << 24)) >>> 0; return T(`序號 ${n}`, `Serial ${n}`); },
+      16: () => T(`生產週 ${base[16]}`, `Week ${base[16]}`), 17: () => T(`生產年 ${base[17] + 1990}`, `Year ${base[17] + 1990}`),
+      18: () => `EDID ${base[18]}.${base[19]}`, 21: () => T(`寬 ${base[21]} cm`, `Width ${base[21]} cm`), 22: () => T(`高 ${base[22]} cm`, `Height ${base[22]} cm`),
+      54: () => T(`像素時脈 ${(w(d[0], d[1]) / 100).toFixed(2)} MHz`, `Pixel clock ${(w(d[0], d[1]) / 100).toFixed(2)} MHz`),
+      56: () => T(`水平有效 ${d[2] | ((d[4] >> 4) << 8)}`, `H active ${d[2] | ((d[4] >> 4) << 8)}`), 57: () => T(`水平遮沒 ${d[3] | ((d[4] & 15) << 8)}`, `H blanking ${d[3] | ((d[4] & 15) << 8)}`),
+      59: () => T(`垂直有效 ${d[5] | ((d[7] >> 4) << 8)}`, `V active ${d[5] | ((d[7] >> 4) << 8)}`), 60: () => T(`垂直遮沒 ${d[6] | ((d[7] & 15) << 8)}`, `V blanking ${d[6] | ((d[7] & 15) << 8)}`),
+      62: () => T(`水平前廊 ${d[8] | (((d[11] >> 6) & 3) << 8)}`, `H front porch ${d[8] | (((d[11] >> 6) & 3) << 8)}`), 63: () => T(`水平同步 ${d[9] | (((d[11] >> 4) & 3) << 8)}`, `H sync ${d[9] | (((d[11] >> 4) & 3) << 8)}`),
+      64: () => T(`垂直前廊 ${(d[10] >> 4) | (((d[11] >> 2) & 3) << 4)} · 垂直同步 ${(d[10] & 15) | ((d[11] & 3) << 4)}`, `V front porch ${(d[10] >> 4) | (((d[11] >> 2) & 3) << 4)} · V sync ${(d[10] & 15) | ((d[11] & 3) << 4)}`),
+      66: () => T(`影像寬 ${d[12] | ((d[14] >> 4) << 8)} mm`, `Image width ${d[12] | ((d[14] >> 4) << 8)} mm`), 67: () => T(`影像高 ${d[13] | ((d[14] & 15) << 8)} mm`, `Image height ${d[13] | ((d[14] & 15) << 8)} mm`),
+      71: () => { const f = d[17]; return [f & 0x80 ? T('交錯', 'interlaced') : T('逐行', 'progressive'), T(`立體 ${(f >> 5) & 3}`, `stereo ${(f >> 5) & 3}`), T(`同步類型 ${(f >> 3) & 3}`, `sync type ${(f >> 3) & 3}`), `V${f & 4 ? '+' : '−'} H${f & 2 ? '+' : '−'}`].join(' · '); },
+      126: () => T(`擴充區塊 ${base[126]} 個`, `${base[126]} extension block(s)`),
+    };
+    const key = { 9: 8, 11: 10, 13: 12, 14: 12, 15: 12, 19: 18, 55: 54, 58: 56, 61: 59, 65: 62, 68: 66 }[i] ?? i;
+    if (M[key]) mean = M[key]();
+  }
+  if (i === 127) { const sum = B.slice(blk * 128, blk * 128 + 128).reduce((x, y) => x + y, 0) % 256; mean = sum === 0 ? T('整個區塊加總 mod 256 = 0：正確', 'Block sum mod 256 = 0: correct') : T(`整個區塊加總 mod 256 = ${sum}：錯誤`, `Block sum mod 256 = ${sum}: wrong`); }
+  return { at, v, blk, region: T(reg[1], reg[2]), field, mean };
+}
+function showInspect(at) {
+  const box = $('inspect'); box.innerHTML = '';
+  if (at === null || !state.edid || at >= state.edid.length) { box.classList.remove('on'); box.textContent = T('滑過或用方向鍵走到位元組可看位址與用途；按一下（或 Enter）固定。', 'Hover or use the arrow keys on a byte to see its address and meaning; click (or Enter) to pin it.'); return; }
+  const f = byteInfo(at), el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  box.classList.add('on');
+  const head = el('div', 'ins-h', '');
+  head.append(el('b', 'mono', hex(f.at, 3)), el('span', '', ` (${f.at}) · ${T(`區塊 ${f.blk}`, `Block ${f.blk}`)} · ${f.region}${f.field ? ' · ' + f.field : ''}`));
+  if (state.pin === at) { head.append(el('span', 'pinned', T('已固定', 'Pinned'))); const u = el('button', 'linkbtn', T('取消固定', 'Unpin')); u.type = 'button'; u.id = 'bUnpin'; u.onclick = () => pinByte(null); head.append(u); }
+  const val = el('div', 'ins-v mono', `${hex(f.v)} · ${f.v} · ${f.v.toString(2).padStart(8, '0').replace(/(\d{4})(\d{4})/, '$1 $2')}`);
+  box.append(head, val);
+  if (f.mean) box.append(el('div', 'ins-m', f.mean));
+}
+function pinByte(at) {
+  state.pin = at === state.pin ? null : at;
+  document.querySelectorAll('.byte[aria-pressed=true]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  if (state.pin !== null) document.querySelector(`.byte[data-at="${state.pin}"]`)?.setAttribute('aria-pressed', 'true');
+  showInspect(state.pin ?? at);
+}
+const byteAt = at => document.querySelector(`.byte[data-at="${at}"]`);
+$('blocks').addEventListener('mouseover', e => { const b = e.target.closest('.byte'); if (b && state.pin == null) showInspect(+b.dataset.at); });
+$('blocks').addEventListener('focusin', e => { const b = e.target.closest('.byte'); if (!b) return; document.querySelectorAll('.byte[tabindex="0"]').forEach(x => { x.tabIndex = -1; }); b.tabIndex = 0; if (state.pin == null) showInspect(+b.dataset.at); });
+$('blocks').addEventListener('click', e => { const b = e.target.closest('.byte'); if (b) pinByte(+b.dataset.at); });
+$('blocks').addEventListener('keydown', e => {
+  const b = e.target.closest('.byte'); if (!b) return;
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16, Home: -(+b.dataset.at % 16), End: 15 - (+b.dataset.at % 16) }[e.key];
+  if (step === undefined) { if (e.key === 'Escape' && state.pin != null) { e.preventDefault(); pinByte(null); } return; }
+  e.preventDefault(); byteAt(Math.min(Math.max(+b.dataset.at + step, 0), state.edid.length - 1))?.focus();
+});
 
 /* ---------- decoded view (helps check an imported file) ---------- */
 function renderDecoded() {
@@ -991,7 +1056,7 @@ $('bReset').onclick = async () => {
   for (const id of FIELDS) $(id).value = '';
   for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
-  $('preset').value = ''; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); $('edidLen').textContent = '';
+  $('preset').value = ''; state.pin = null; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); $('edidLen').textContent = '';
   showErrors([]); renderMap(); renderDecoded(); updateLive(); $('h_active').focus();
   toast(T('已將所有欄位重設為預設值。', 'All fields have been reset to default values.'));
 };

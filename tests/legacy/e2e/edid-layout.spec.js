@@ -438,3 +438,58 @@ test('EG8: a template change regenerates the code in the Python tab', async ({ p
   await page.locator('#bTplDefault').click();
   expect((await page.locator('#codeView').inputValue()).split('\n').length).toBeGreaterThan(380);
 });
+
+test('EG9: a byte can be pinned in the inspector; it follows the byte while the inputs change', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const ins = page.locator('#inspect'), byte = at => page.locator(`.byte[data-at="${at}"]`);
+  await byte(8).hover();
+  await expect(ins).toContainText('0x008');
+  await expect(ins.locator('.ins-m')).toHaveText('廠商代碼 UKN');
+  await byte(54).click();
+  await expect(byte(54)).toHaveAttribute('aria-pressed', 'true');
+  await expect(ins.locator('.ins-h')).toContainText('(54) · 區塊 0 · 詳細時序 DTD 1 · Pixel clock L');
+  await expect(ins.locator('.pinned')).toHaveText('已固定');
+  await expect(ins.locator('.ins-v')).toHaveText('0x39 · 57 · 0011 1001');                 // 14137 = 0x3739: the low byte
+  await expect(ins.locator('.ins-m')).toHaveText('像素時脈 141.37 MHz');
+  // hovering elsewhere keeps the pinned byte; a new EDID keeps it pinned and shows the new value
+  await byte(127).hover();
+  await expect(ins.locator('.ins-m')).toHaveText('像素時脈 141.37 MHz');
+  await page.locator('#h_fp').fill('100');
+  await expect(ins.locator('.ins-m')).toHaveText('像素時脈 144.06 MHz');
+  await expect(byte(54)).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#bUnpin').click();
+  await expect(byte(54)).toHaveAttribute('aria-pressed', 'false');
+  await byte(127).hover();
+  await expect(ins.locator('.ins-m')).toHaveText('整個區塊加總 mod 256 = 0：正確');
+  expect(errors).toEqual([]);
+});
+
+test('EG9: the byte map is one tab stop; arrow keys move, Enter pins, Esc unpins', async ({ page }) => {
+  await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await expect(page.locator('.byte[tabindex="0"]')).toHaveCount(1);
+  await page.locator('.byte[data-at="0"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.byte[data-at="1"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.byte[data-at="17"]')).toBeFocused();
+  await expect(page.locator('#inspect .ins-m')).toHaveText('生產年 2025');
+  await page.keyboard.press('End');
+  await expect(page.locator('.byte[data-at="31"]')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Home');
+  await expect(page.locator('.byte[data-at="64"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.byte[data-at="64"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#inspect .ins-m')).toHaveText('垂直前廊 32 · 垂直同步 2');
+  await expect(page.locator('.byte[tabindex="0"]')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.byte[data-at="64"]')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.lang button[data-lang=en]').click();
+  await page.locator('.byte[data-at="71"]').click();
+  await expect(page.locator('#inspect .ins-m')).toHaveText('progressive · stereo 0 · sync type 3 · V− H−');
+  await expect(page.locator('#inspect .pinned')).toHaveText('Pinned');
+});
