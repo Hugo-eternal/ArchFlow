@@ -116,7 +116,9 @@ details.adv summary::before{content:"▸";color:#5F7082;font-size:12px;transitio
 details.adv[open] summary::before{transform:rotate(90deg)}
 details.adv summary small{font-weight:400;font-size:12px;color:#5F7082}
 .timing{display:grid;gap:10px;margin-top:6px}
-.tbar{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;font-size:12px;color:#5A6B7D}
+.tbar{display:grid;grid-template-columns:28px 1fr auto;gap:4px 8px;align-items:center;font-size:12px;color:#5A6B7D}
+.tbar .tot{font-variant-numeric:tabular-nums;color:#14202C;font-weight:600;text-align:right;min-width:92px}.tbar .tot small{font-weight:400;color:#5F7082}
+.tparts{grid-column:2/4;display:flex;flex-wrap:wrap;gap:2px 14px;font-variant-numeric:tabular-nums}.tparts span{display:inline-flex;align-items:center;gap:5px}.tparts i{width:9px;height:9px;border-radius:2px;display:inline-block;box-shadow:inset 0 0 0 1px rgba(20,32,44,.12)}.tparts b{color:#14202C;font-weight:600}
 .tbar .bar{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid #E1E7EE}
 .tbar .bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;font-size:11.5px;min-width:2px}
 .s-sync{background:#2B5C8A;color:#fff}.s-bp{background:#BCD0E6;color:#1E3F6B}.s-act{background:#E6F3EF;color:#1F6B57}.s-fp{background:#F6E6CC;color:#6B4612}
@@ -271,8 +273,7 @@ footer a{color:#2B5C8A}
     <div id="errBox"></div>
     <div class="card">
       <h2 data-t="時序示意|Timing at a glance"></h2>
-      <div class="timing"><div class="tbar"><span>H</span><div class="bar" id="hBar"></div></div><div class="tbar"><span>V</span><div class="bar" id="vBar"></div></div></div>
-      <div class="legend" style="margin-top:10px"><span><i class="s-act"></i><span data-t="有效區|Active"></span></span><span><i class="s-fp"></i><span data-t="前廊|Front porch"></span></span><span><i class="s-sync"></i><span data-t="同步|Sync"></span></span><span><i class="s-bp"></i><span data-t="後廊|Back porch"></span></span></div>
+      <div class="timing"><div class="tbar"><span>H</span><div class="bar" id="hBar" role="img"></div><span class="tot" id="hTot"></span><div class="tparts" id="hParts" aria-hidden="true"></div></div><div class="tbar"><span>V</span><div class="bar" id="vBar" role="img"></div><span class="tot" id="vTot"></span><div class="tparts" id="vParts" aria-hidden="true"></div></div></div>
     </div>
 
     <div class="card">
@@ -520,14 +521,23 @@ function updateLive() {
   }
   const hs = d.max_h_image_size, vs = d.max_v_image_size;
   $('diag').textContent = hs > 0 && vs > 0 ? T(`對角線 ${(Math.hypot(hs, vs) / 25.4).toFixed(1)} 吋 · 基本區塊以公分存：${Math.floor(hs / 10) % 256} × ${Math.floor(vs / 10) % 256} cm`, `Diagonal ${(Math.hypot(hs, vs) / 25.4).toFixed(1)}″ · the base block stores centimetres: ${Math.floor(hs / 10) % 256} × ${Math.floor(vs / 10) % 256} cm`) : '';
-  bar('hBar', [[d.horizontal_active, 's-act', 'Active'], [d.horizontal_front_porch, 's-fp', 'FP'], [d.horizontal_sync_width, 's-sync', 'Sync'], [d.horizontal_back_porch, 's-bp', 'BP']]);
-  bar('vBar', [[d.vertical_active, 's-act', 'Active'], [d.vertical_front_porch, 's-fp', 'FP'], [d.vertical_sync_width, 's-sync', 'Sync'], [d.vertical_back_porch, 's-bp', 'BP']]);
+  bar('h', [d.horizontal_active, d.horizontal_front_porch, d.horizontal_sync_width, d.horizontal_back_porch], 'px', pcE && ht ? `${(pcE * 1000 / ht).toFixed(2)} kHz` : '');
+  bar('v', [d.vertical_active, d.vertical_front_porch, d.vertical_sync_width, d.vertical_back_porch], T('行', 'lines'), pcE && ht && vt ? `${(pcE * 1e6 / ht / vt).toFixed(2)} Hz` : '');
 }
-function bar(id, parts) {
-  const el = $(id), total = parts.reduce((s, p) => s + Math.max(0, p[0]), 0);
-  el.innerHTML = '';
-  if (!total) { el.innerHTML = `<span style="flex:1;color:#687685">${T('尚未輸入', 'Nothing entered yet')}</span>`; return; }
-  for (const [v, cls, lab] of parts) { if (v <= 0) continue; const s = document.createElement('span'); s.className = cls; s.style.flex = String(Math.max(v / total, 0.012)); s.title = `${lab}: ${v}`; s.textContent = v / total > 0.06 ? `${lab} ${v}` : ''; el.append(s); }
+// EG10: each segment named with its value under the bar (porches are too thin to label inside), the total on the right
+const SEGS = [['s-act', '有效', 'Active'], ['s-fp', '前廊', 'Front porch'], ['s-sync', '同步', 'Sync'], ['s-bp', '後廊', 'Back porch']];
+function bar(axis, vals, unit, rate) {
+  const el = $(`${axis}Bar`), parts = $(`${axis}Parts`), total = vals.reduce((s, v) => s + Math.max(0, v), 0);
+  el.innerHTML = ''; parts.innerHTML = '';
+  if (!total) { el.innerHTML = `<span style="flex:1;color:#687685">${T('尚未輸入', 'Nothing entered yet')}</span>`; $(`${axis}Tot`).textContent = ''; el.setAttribute('aria-label', T('尚未輸入', 'Nothing entered yet')); return; }
+  vals.forEach((v, k) => {
+    const [cls, zh, en] = SEGS[k];
+    if (v > 0) { const sp = document.createElement('span'); sp.className = cls; sp.style.flex = String(Math.max(v / total, 0.012)); sp.title = `${T(zh, en)} ${v}`; sp.textContent = v / total > 0.12 ? `${T(zh, en)} ${v}` : ''; el.append(sp); }
+    const lab = document.createElement('span'), dot = document.createElement('i'), b = document.createElement('b');
+    dot.className = cls; b.textContent = String(v); lab.append(dot, `${T(zh, en)} `, b); parts.append(lab);
+  });
+  $(`${axis}Tot`).innerHTML = ''; $(`${axis}Tot`).append(`${total} `, Object.assign(document.createElement('small'), { textContent: unit + (rate ? ` · ${rate}` : '') }));
+  el.setAttribute('aria-label', `${axis === 'h' ? T('水平', 'Horizontal') : T('垂直', 'Vertical')}: ${vals.map((v, k) => `${T(SEGS[k][1], SEGS[k][2])} ${v}`).join(', ')}; ${T('總長', 'total')} ${total} ${unit}${rate ? ', ' + rate : ''}`);
 }
 document.querySelectorAll('main input, main select:not(#preset)').forEach(i => i.addEventListener('input', () => { i.classList.remove('bad'); state.touched.add(i.id); if (LINKED.includes(i.id)) $('preset').value = ''; if (LINKED.includes(i.id)) relink(i.id); updateLive(); autoGen(); }));
 // the output format, ports and swap only change the Python code

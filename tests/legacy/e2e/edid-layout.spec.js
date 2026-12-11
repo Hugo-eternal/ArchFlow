@@ -493,3 +493,23 @@ test('EG9: the byte map is one tab stop; arrow keys move, Enter pins, Esc unpins
   await expect(page.locator('#inspect .ins-m')).toHaveText('progressive · stereo 0 · sync type 3 · V− H−');
   await expect(page.locator('#inspect .pinned')).toHaveText('Pinned');
 });
+
+test('EG10: the timing diagram names every segment with its value and shows the totals', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await expect(page.locator('#hBar')).toHaveText('尚未輸入');
+  await loadCase(page, CASES.example);
+  await expect(page.locator('#hParts > span')).toHaveText(['有效 1920', '前廊 60', '同步 60', '後廊 60']);
+  await expect(page.locator('#vParts > span')).toHaveText(['有效 1080', '前廊 32', '同步 2', '後廊 8']);
+  await expect(page.locator('#hTot')).toHaveText('2100 px · 67.32 kHz');
+  await expect(page.locator('#vTot')).toHaveText('1122 行 · 60.00 Hz');
+  await expect(page.locator('#hBar')).toHaveAttribute('aria-label', '水平: 有效 1920, 前廊 60, 同步 60, 後廊 60; 總長 2100 px, 67.32 kHz');
+  // the segments follow the signal order, as the table
+  expect(await page.locator('#hBar > span').evaluateAll(s => s.map(x => x.className))).toEqual(['s-act', 's-fp', 's-sync', 's-bp']);
+  await page.locator('#v_sync').fill('5');
+  await expect(page.locator('#vParts > span').nth(2)).toHaveText('同步 5');
+  await expect(page.locator('#vTot')).toHaveText('1125 行 · 60.00 Hz');           // the frame rate is kept: the clock follows (EG2)
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(page.locator('#hParts > span')).toHaveText(['Active 1920', 'Front porch 60', 'Sync 60', 'Back porch 60']);
+  await expect(page.locator('#vTot')).toHaveText('1125 lines · 60.00 Hz');
+  expect(errors).toEqual([]);
+});

@@ -11,6 +11,9 @@ export async function openEdidPage(page, lang = 'zh') {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  // the page keeps its language in localStorage; set it before every load so a reload under load cannot fall back to
+  // the browser's language (seen once in a quick check: one case of the golden test came out in English)
+  await page.addInitScript(l => { try { localStorage.setItem('edid-web-lang', l); } catch { /* ignore */ } }, lang);
   await page.goto(EDID_PAGE);
   await page.locator(`.lang button[data-lang=${lang}]`).click();
   return { errors };
