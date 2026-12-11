@@ -317,7 +317,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；發版 PR `v2-fix` → `release` 待使用者合併）。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
+- 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；發版 PR Hugo-eternal/ArchFlow#22 待使用者合併）。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
 - **最後通過的驗證**：HX 系列結束後 **完整驗證** `npm run v2:check`（2026-12-11，HX8 之後：patch block、locale、pack、unit＋golden 全部通過（142 秒）、E2E 259/259（4 workers，3.8 分鐘）），已推送 `v2-fix`。V2.18.3 版本 commit 另跑完整驗證（見封存檔）。
 
