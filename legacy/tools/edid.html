@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EDID Generator · Web Demo</title>
+<title>EDID Generator</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%232B5C8A%22 stroke-width=%222%22%3E%3Crect x=%222%22 y=%224%22 width=%2220%22 height=%2213%22 rx=%222%22/%3E%3Cpath d=%22M8 21h8M12 17v4%22/%3E%3C/svg%3E">
 <style>
 [hidden]{display:none !important}
@@ -15,7 +15,7 @@
 .ib.close svg{width:18px;height:18px}
 
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0}body{min-height:100vh}
 body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;font-size:14px;color:#14202C;background:#F3F5F8;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 .mono{font-family:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace}
@@ -23,7 +23,6 @@ header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 .brand{display:flex;align-items:center;gap:10px}
 .brand img{width:30px;height:30px;border-radius:7px}
 .brand b{font-size:17px;letter-spacing:.01em}
-.tag{font-size:12px;color:#405366;background:#EEF2F6;border-radius:6px;padding:2px 8px}
 .grow{flex:1}
 .btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid #DCE3EA;border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
 .btn:hover:not(:disabled){background:#F4F7FA;border-color:#C9D5E2}
@@ -75,7 +74,7 @@ main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-colu
 /* the results stay in view while the inputs scroll */
 @media (min-width:1101px){section.out{position:sticky;top:74px;max-height:calc(100vh - 92px);overflow:auto;overscroll-behavior:contain;border-radius:12px}}
 @media (max-width:1100px){main{grid-template-columns:1fr}}
-@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;padding:8px 12px;row-gap:6px}header.top .grow{flex-basis:100%;height:0;order:1}header.top .brand{order:0}header.top>*:not(.brand):not(.grow){order:2}header.top .brand .tag{display:none}.menu{right:auto;left:0}}
+@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;padding:8px 12px;row-gap:6px}header.top .grow{flex-basis:100%;height:0;order:1}header.top .brand{order:0}header.top>*:not(.brand):not(.grow){order:2}.menu{right:auto;left:0}}
 .card{background:#fff;border:1px solid #E1E7EE;border-radius:12px;padding:16px 18px;margin-bottom:14px}
 .card h2{margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
 .card h2 small{font-size:12px;font-weight:400;color:#5F7082}
@@ -171,7 +170,7 @@ dialog.sheet .actions{align-items:center}dialog.sheet .grow{flex:1}
 .dialog h3{margin:0 0 8px;font-size:16px}
 .dialog p{margin:0 0 16px;color:#405366;line-height:1.55}
 .dialog .actions{justify-content:flex-end}
-footer{max-width:1440px;margin:0 auto;padding:0 18px 22px;display:flex;gap:16px;align-items:center;color:#687685;font-size:12px}
+footer{max-width:1440px;margin:0 auto;padding:0 18px 14px;display:flex;gap:8px;align-items:center;color:#687685;font-size:11.5px}
 footer a{color:#2B5C8A}
 .hint{font-size:12px;color:#5F7082;line-height:1.5;margin:8px 0 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -180,7 +179,7 @@ footer a{color:#2B5C8A}
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span><b>EDID Generator</b><span class="tag" data-t="Web Demo|Web Demo"></span></div>
+  <div class="brand"><span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg></span><b>EDID Generator</b></div>
   <div class="grow"></div>
   <div class="menu-wrap"><button class="btn ghost" id="mOpenBtn" type="button" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg><span data-t="開啟|Open"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="menu" id="mOpen" role="menu" hidden>
@@ -299,7 +298,7 @@ footer a{color:#2B5C8A}
 
   </section>
 </main>
-<footer><span>EDID Generator · Web Demo</span><a href="https://people.freedesktop.org/~imirkin/edid-decode/" target="_blank" rel="noopener" data-t="EDID Decoder Web（另開分頁）|EDID Decoder Web (new tab)"></a><span class="grow"></span><span>GuoWei Chiu</span></footer>
+<footer><span>GuoWei Chiu</span><span aria-hidden="true">·</span><a href="https://people.freedesktop.org/~imirkin/edid-decode/" target="_blank" rel="noopener" data-t="用 EDID Decoder 核對（另開分頁）|Check with EDID Decoder (new tab)"></a></footer>
 
 <dialog class="sheet" id="sheetDlg" aria-labelledby="shTitle">
   <h3 id="shTitle" data-t="從 datasheet 填入|From a datasheet"></h3>
@@ -1058,7 +1057,7 @@ document.addEventListener('drop', e => {
 });
 // Inside ArchFlow, Esc closes the tool once nothing in it (menu, confirm dialog) wants Esc itself.
 if (HOST) window.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && $('modal').hidden && !document.querySelector('dialog[open]') && !document.querySelector('.menu:not([hidden])')) { try { HOST.close(); } catch { /* ignore */ } } });
-if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 EDID Generator', 'Close EDID Generator')); $('bClose').onclick = () => { try { HOST.close(); } catch { /* ignore */ } }; document.querySelector('.lang').hidden = true; document.querySelector('.brand .tag').hidden = true; }
+if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 EDID Generator', 'Close EDID Generator')); $('bClose').onclick = () => { try { HOST.close(); } catch { /* ignore */ } }; document.querySelector('.lang').hidden = true; }
 
 /* ---------- reset ---------- */
 $('bReset').onclick = async () => {

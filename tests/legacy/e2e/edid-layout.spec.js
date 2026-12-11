@@ -513,3 +513,21 @@ test('EG10: the timing diagram names every segment with its value and shows the 
   await expect(page.locator('#vTot')).toHaveText('1125 lines · 60.00 Hz');
   expect(errors).toEqual([]);
 });
+
+test('EG11: no "Web Demo"; a slim footer with the author and the decoder link; the header stays on top', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await expect(page).toHaveTitle('EDID Generator');
+  expect(await page.locator('body').innerText()).not.toContain('Web Demo');
+  const foot = page.locator('footer');
+  await expect(foot).toHaveText('GuoWei Chiu·用 EDID Decoder 核對（另開分頁）');
+  await expect(foot.locator('a')).toHaveAttribute('target', '_blank');
+  await expect(foot.locator('a')).toHaveAttribute('rel', 'noopener');
+  expect((await foot.boundingBox()).height).toBeLessThan(40);
+  // the body grew with the page: the sticky header used to scroll away past one screen
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(700);
+  expect(await page.locator('header.top').evaluate(e => e.getBoundingClientRect().top)).toBe(0);
+  expect(errors).toEqual([]);
+});

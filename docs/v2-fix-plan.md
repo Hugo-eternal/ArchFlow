@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR Hugo-eternal/ArchFlow#23，等使用者合併）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：EG10 **快速檢查** `--changed`（見封存檔 EG10）；最後一次完整驗證是 V2.20.0 發版 commit 15bd647。之前：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
+- **最後通過的驗證**：EG11 **快速檢查** `--changed`（見封存檔 EG11）；最後一次完整驗證是 V2.20.0 發版 commit 15bd647。之前：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
 
-**下一步**：**EG 系列**（EDID Generator 佈局改版，清單「EDID Generator 佈局改版」，使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生）：EG0–EG11 依序，每項只跑快速檢查並在本機 commit，全部做完跑一次完整驗證再一起推送（EG0 已推送，所以也在 PR Hugo-eternal/ArchFlow#23 裡）。進度：EG0–EG10 完成。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。前一批：RB 系列（RSI BOM Converter 重做）已發版 V2.20.0。
+**下一步**：**EG 系列**（EDID Generator 佈局改版，清單「EDID Generator 佈局改版」，使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生）：EG0–EG11 依序，每項只跑快速檢查並在本機 commit，全部做完跑一次完整驗證再一起推送（EG0 已推送，所以也在 PR Hugo-eternal/ArchFlow#23 裡）。進度：EG0–EG11 完成。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。前一批：RB 系列（RSI BOM Converter 重做）已發版 V2.20.0。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -347,7 +347,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] EG8 匯出只留一處：結果區只留「複製」，下載都在「匯出」選單；Python 範本與程式碼移到結果區的「Python」分頁，自動更新。完成：下載只在標題列「匯出」（.ini、.bin、.hex、Intel HEX、C 陣列、main.py，新增 output.txt）；拿掉「產生 Python 程式碼」按鈕、結果區的下載 .bin／.hex／C 陣列與程式碼卡片的下載鈕；EDID 卡片多「Python」分頁（範本列＋main.py／output.txt＋說明），程式碼在 EDID、範本、輸出格式／埠數／交換、型號變更時自動更新（`syncCode`）；卡片底下只留一個複製鈕（Python 分頁時複製目前分頁）；換範本一律提示。測試：`edid-layout.spec.js` EG8 兩項
 - [x] EG9 位元組檢視：點選位元組固定顯示位址、值（hex／dec／二進位）、區域與欄位意義。完成：位元組圖：滑過或方向鍵走到位元組時檢視器顯示位址（hex／十進位）、區塊、區域、DTD 欄位、值（hex／十進位／二進位）與合起來的意義（廠商代碼、產品、序號、週／年、版本、尺寸、像素時脈、有效／遮沒／前廊／同步、旗標、擴充數、檢查碼是否正確）；按一下或 Enter 固定（`aria-pressed`，再按或 Esc 或「取消固定」解除），重新產生後仍固定並顯示新值；整張圖只有一個 Tab 停點，方向鍵／Home／End 移動。測試：`edid-layout.spec.js` EG9 兩項
 - [x] EG10 時序圖每段標出數值與總長。完成：時序圖每條下方列出四段（色塊＋名稱＋數值，前廊／同步太窄不能寫在條內），右側總長與頻率（H：px · kHz，V：行 · Hz，用寫入 EDID 的時脈）；條內只在段落 > 12% 時寫字；拿掉原本的獨立圖例；每條 `role=img` 並有完整 aria-label。測試：`edid-layout.spec.js` EG10
-- [ ] EG11 標題列與頁尾：拿掉「Web Demo」，頁尾只留作者與 EDID Decoder 連結，縮小
+- [x] EG11 標題列與頁尾：拿掉「Web Demo」，頁尾只留作者與 EDID Decoder 連結，縮小。完成：拿掉標題列與 `<title>` 的「Web Demo」（含殼層隱藏它的程式與 `.tag` 樣式）；頁尾改成「GuoWei Chiu · 用 EDID Decoder 核對（另開分頁）」，字級 11.5px、下方留白 14px；順手修 `html,body{height:100%}` 讓 body 固定一個畫面高、捲過一個畫面後固定的標題列被捲走（改 `body{min-height:100vh}`）。測試：`edid-layout.spec.js` EG11
 
 ### Hex/Bin 編輯比對升級（使用者 2026-12-11：照建議開始修改，從 HX0 開始；**不做 Motorola S-record**；依編號逐項，每項一個 commit）
 目標：從通用 Hex 檢視器升級成「韌體與燒錄檔工作台」。工具頁原本以跳脫過的字串 `vg` 嵌在引擎（L6763–7486，兩份相同），HX0 起改由 `legacy/tools/hex.html` 提供；`vendor/tools/hex.html` 保留為 V2.10.1 原版參考，不修改。
