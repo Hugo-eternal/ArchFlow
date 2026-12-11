@@ -229,3 +229,37 @@ test('EG4: a timing outside the range limits descriptor is a warning, not an err
   await expect(page.locator('#status')).toHaveClass('status ok');
   await expect(warn).toHaveCount(0);
 });
+
+test('EG5: vendor PNP ID, product code and serial go into bytes 8–15 and the .ini; empty keeps the old bytes', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const original = await bytes(page);
+  const at = (i, n) => page.evaluate(([i, n]) => window.__edid.state.edid.slice(i, i + n).join(' '), [i, n]);
+  await page.locator('#vendor_id').fill('auo');
+  await page.locator('#product_code').fill('0x1234');
+  await page.locator('#serial_number').fill('305419896');
+  await expect.poll(() => at(8, 8)).toBe('0x06 0xAF 0x34 0x12 0x78 0x56 0x34 0x12');   // AUO = 1, 21, 15
+  await expect(page.locator('#status')).toHaveClass('status ok');                       // checksums still right
+  await page.locator('#tDec').click();
+  await expect(page.locator('#dec')).toContainText('AUO · 產品 0x1234');
+  await expect(page.locator('#dec')).not.toContainText('未設定時的預設值');
+  await expect(page.locator('#dec')).toContainText('305419896 (0x12345678)');
+  const ini = await page.evaluate(() => window.__edid.iniText());
+  expect(ini).toContain('hsync_polarity = 0\nvendor_id = AUO\nproduct_code = 0x1234\nserial_number = 305419896\n');
+  // the .ini brings them back
+  await page.reload();
+  await page.locator('#fIni').setInputFiles({ name: 'ids.ini', mimeType: 'text/plain', buffer: Buffer.from(ini) });
+  await expect(page.locator('#vendor_id')).toHaveValue('AUO');
+  await expect.poll(() => at(8, 8)).toBe('0x06 0xAF 0x34 0x12 0x78 0x56 0x34 0x12');
+  // wrong values say why; empty gives the old bytes back
+  await page.locator('#vendor_id').fill('A1');
+  await expect(page.locator('#err_vendor_id')).toHaveText('廠商 PNP ID 是 3 個英文字母（例如 AUO）');
+  await page.locator('#product_code').fill('70000');
+  await expect(page.locator('#err_product_code')).toContainText('0～65535');
+  for (const id of ['vendor_id', 'product_code', 'serial_number']) await page.locator(`#${id}`).fill('');
+  await expect.poll(() => bytes(page)).toBe(original);
+  expect(await page.evaluate(() => window.__edid.iniText())).not.toContain('vendor_id');
+  await page.locator('#tDec').click();
+  await expect(page.locator('#dec')).toContainText('UKN · 產品 0x0000（UKN 是未設定時的預設值，可在「廠商 PNP ID」填入）');
+  expect(errors).toEqual([]);
+});

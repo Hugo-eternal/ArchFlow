@@ -195,6 +195,9 @@ footer a{color:#2B5C8A}
       <p class="sub" data-t="產生 EDID 基本區塊（128 bytes）與 CEA 擴充區塊（128 bytes），並產出燒錄用的 Python 程式碼。|Builds the EDID base block (128 bytes) and a CEA extension block (128 bytes), and the Python code that writes them."></p>
       <div class="row"><label for="model_name" data-t="型號 Model Name|Model Name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional, e.g. Demo"><span></span></div>
       <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Empty = model name"><span class="count" id="dnCount">0/12</span></div>
+      <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="3 個字母，空白＝UKN|3 letters; empty = UKN"><span></span></div>
+      <div class="row"><label for="product_code" data-t="產品代碼|Product code"></label><input type="text" id="product_code" spellcheck="false" class="mono" data-p="0–65535 或 0x…，空白＝0|0–65535 or 0x…; empty = 0"><span></span></div>
+      <div class="row"><label for="serial_number" data-t="序號|Serial number"></label><input type="text" id="serial_number" spellcheck="false" class="mono" data-p="32 位元數字或 0x…，空白＝不變|32-bit number or 0x…; empty = unchanged"><span></span></div>
       <div class="segrow"><label data-t="輸出格式|Output Format"></label><div class="seg" id="sFormat" role="radiogroup"><button type="button" role="radio" data-v="OLDI">OLDI</button><button type="button" role="radio" data-v="VESA">VESA</button></div></div>
       <div class="segrow"><label data-t="LVDS 埠數|LVDS Ports"></label><div class="seg" id="sPorts" role="radiogroup"><button type="button" role="radio" data-v="1_port" data-t="1 埠|1 port"></button><button type="button" role="radio" data-v="2_port" data-t="2 埠|2 ports"></button></div></div>
       <div class="segrow"><label data-t="A／B 埠交換|A/B ports"></label><div class="seg" id="sSwap" role="radiogroup"><button type="button" role="radio" data-v="Ports A and B not Swapped" data-t="不交換|Normal"></button><button type="button" role="radio" data-v="Ports A and B Swapped" data-t="交換 A／B|Swapped"></button></div></div>
@@ -301,7 +304,8 @@ const HOST = (() => { try { return window.parent !== window && window.parent.afE
 let LANG = HOST ? (HOST.lang === 'en' ? 'en' : 'zh') : (() => { try { return localStorage.getItem('edid-web-lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en'); } catch { return 'zh'; } })();
 const T = (zh, en) => (LANG === 'en' ? en : zh);
 const $ = id => document.getElementById(id);
-const FIELDS = ['model_name', 'display_name', 'h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync', 'frame_rate', 'pixel_clock'];
+const IDS = ['vendor_id', 'product_code', 'serial_number'];
+const FIELDS = ['model_name', 'display_name', ...IDS, 'h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync', 'frame_rate', 'pixel_clock'];
 const ADV = { week_number: 1, year_number: new Date().getFullYear(), max_h_image_size: 165, max_v_image_size: 100, interlaced: 0, sound: 0, output_type: 3, vsync_polarity: 0, hsync_polarity: 0 };
 const state = { msgs: [], warns: [], fieldErrs: [], touched: new Set(), src: '', stale: '', link: 'rate', tpl: null, format: 'OLDI', ports: '1_port', swap: 'Ports A and B not Swapped', edid: null, code: null, codeTab: 'main', canPy: false };
 
@@ -366,7 +370,9 @@ function inputData() {
     vertical_active: intOr0(v('v_active')), vertical_front_porch: intOr0(v('v_fp')), vertical_back_porch: intOr0(v('v_bp')), vertical_sync_width: intOr0(v('v_sync')),
     week_number: advInt('week_number', 1), year_number: advInt('year_number', 2025), max_h_image_size: advInt('max_h_image_size', 165), max_v_image_size: advInt('max_v_image_size', 100),
     interlaced: advInt('interlaced', 0), sound: advInt('sound', 0), output_type: advInt('output_type', 3), vsync_polarity: advInt('vsync_polarity', 0), hsync_polarity: advInt('hsync_polarity', 0),
-    model_name: v('model_name'), display_name: v('display_name')
+    model_name: v('model_name'), display_name: v('display_name'),
+    // EG5: written only when filled in; empty keeps the bytes the desktop tool writes
+    vendor_id: v('vendor_id').trim().toUpperCase(), product_code: v('product_code').trim(), serial_number: v('serial_number').trim()
   };
 }
 
@@ -400,9 +406,14 @@ const CHECKS = [
   ['hsync_polarity', d => d.hsync_polarity < 0 || d.hsync_polarity > 1, ['HSync Polarity 只能是 0 或 1', 'HSync Polarity must be 0 or 1']],
   ['week_number', d => d.week_number < 0 || d.week_number > 52, ['Week Number 必須在 0～52 之間', 'Week Number must be between 0 and 52']],
   ['year_number', d => d.year_number < 1990 || d.year_number > 2245, ['Year Number 必須在 1990～2245 之間（EDID 以 1990 起算的一個位元組）', 'Year Number must be between 1990 and 2245 (one byte counted from 1990)']],
+  ['vendor_id', d => d.vendor_id !== '' && !/^[A-Z]{3}$/.test(d.vendor_id), ['廠商 PNP ID 是 3 個英文字母（例如 AUO）', 'The vendor PNP ID is 3 letters (e.g. AUO)']],
+  ['product_code', d => d.product_code !== '' && !(idNum(d.product_code) <= 0xFFFF), ['產品代碼必須是 0～65535（或 0x0000～0xFFFF）', 'The product code must be 0 to 65535 (or 0x0000 to 0xFFFF)']],
+  ['serial_number', d => d.serial_number !== '' && !(idNum(d.serial_number) <= 0xFFFFFFFF), ['序號必須是 0～4294967295（或 0x0～0xFFFFFFFF）', 'The serial number must be 0 to 4294967295 (or 0x0 to 0xFFFFFFFF)']],
   ['display_name', d => !/^[\x20-\x7E]*$/.test(nameOf(d)), ['顯示器名稱只能用英數與一般符號（ASCII）', 'The display name can only use ASCII letters, digits and symbols']],
   ['display_name', d => nameOf(d).length > 12, ['顯示器名稱最多 12 個字元', 'The display name can be at most 12 characters']]
 ];
+// a product code or serial: decimal or 0x hex; NaN otherwise
+const idNum = t => /^0x[0-9a-f]{1,8}$/i.test(t) ? parseInt(t, 16) : /^\d{1,10}$/.test(t) ? Number(t) : NaN;
 // the name written into the monitor-name descriptor: the display name, else the model name
 const nameOf = d => (d.display_name.trim() || d.model_name.trim() || 'Display').replace(/\s+$/, '');
 // only: the ids to mark (null: all of them); each problem says whether its field was marked
@@ -420,6 +431,9 @@ const BASE = [0x00,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x00, 0x55,0x6E,0x00,0x00,0x00,
 const CEA = [0x02,0x03,0x24,0xB2,0x42,0x61,0x01,0x67, 0x03,0x0C,0x00,0x00,0x00,0x00,0x44,0x6D, 0xD8,0x5D,0xC4,0x01,0x46,0x80,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0xE2,0x00,0x4F, 0xE3,0x0D,0x82,0x61,0x00,0x00,0x00,0x00, ...new Array(88).fill(0)];
 function buildEdid(t) {
   const e = BASE.slice(), c = CEA.slice();
+  if (t.vendor_id) { const c = [...t.vendor_id].map(ch => ch.charCodeAt(0) - 64), id = (c[0] << 10) | (c[1] << 5) | c[2]; e[8] = id >> 8; e[9] = id & 0xFF; }
+  if (t.product_code) { const n = idNum(t.product_code); e[10] = n & 0xFF; e[11] = n >> 8; }
+  if (t.serial_number) { const n = idNum(t.serial_number); for (let i = 0; i < 4; i++) e[12 + i] = Math.floor(n / 2 ** (8 * i)) & 0xFF; }
   e[16] = t.week_number;
   e[17] = t.year_number - 1990;
   e[21] = Math.floor(t.max_h_image_size / 10) % 256;
@@ -643,7 +657,9 @@ function renderDecoded() {
   rows.push([T('表頭', 'Header'), hdr ? T('正確', 'Valid') : T('不正確', 'Not valid')]);
   if (b.length >= 128) {
     const id = ((b[8] << 8) | b[9]), mfr = [10, 5, 0].map(s => String.fromCharCode(((id >> s) & 0x1F) + 64)).join('');
-    rows.push([T('廠商代碼', 'Manufacturer'), `${mfr} · ${T('產品', 'product')} 0x${((b[11] << 8) | b[10]).toString(16).toUpperCase().padStart(4, '0')}`]);
+    rows.push([T('廠商代碼', 'Manufacturer'), `${mfr} · ${T('產品', 'product')} 0x${((b[11] << 8) | b[10]).toString(16).toUpperCase().padStart(4, '0')}` + (id === 0x556E ? T('（UKN 是未設定時的預設值，可在「廠商 PNP ID」填入）', ' (UKN is the default when none is set; fill in Vendor PNP ID)') : '')]);
+    const sn = (b[12] | (b[13] << 8) | (b[14] << 16) | (b[15] << 24)) >>> 0;
+    rows.push([T('序號', 'Serial number'), `${sn} (0x${sn.toString(16).toUpperCase().padStart(8, '0')})`]);
     rows.push([T('生產週／年', 'Week / year'), `${b[16]} / ${b[17] + 1990}`]);
     rows.push([T('EDID 版本', 'EDID version'), `${b[18]}.${b[19]}`]);
     rows.push([T('影像尺寸', 'Image size'), `${b[21]} × ${b[22]} cm`]);
@@ -779,6 +795,7 @@ function loadIni(text, name) {
   const missing = [];
   for (const [k, id] of Object.entries(INI_MAP)) { if (k in e) $(id).value = e[k]; else if (k === 'display_name') $(id).value = ''; else missing.push(k); }
   for (const k of Object.keys(ADV)) $(k).value = k in e ? e[k] : '';
+  for (const k of IDS) $(k).value = k in e ? e[k] : '';
   showErrors(missing.length ? [T(`讀取 INI 時缺少欄位：${missing.join(', ')}`, `Error reading INI file: missing ${missing.join(', ')}`)] : []);
   if (Object.keys(ADV).some(k => k in e)) $('adv').open = true;
   state.touched = new Set(); linkFromValues(); updateLive(); dnCount();
@@ -802,8 +819,9 @@ function iniText() {
     `horizontal_active = ${d.horizontal_active}`, `horizontal_front_porch = ${d.horizontal_front_porch}`, `horizontal_back_porch = ${d.horizontal_back_porch}`, `horizontal_sync_width = ${d.horizontal_sync_width}`,
     `vertical_active = ${d.vertical_active}`, `vertical_front_porch = ${d.vertical_front_porch}`, `vertical_back_porch = ${d.vertical_back_porch}`, `vertical_sync_width = ${d.vertical_sync_width}`,
     `week_number = ${d.week_number}`, `year_number = ${d.year_number}`, `max_h_image_size = ${d.max_h_image_size}`, `max_v_image_size = ${d.max_v_image_size}`,
-    `interlaced = ${d.interlaced}`, `sound = ${d.sound}`, `output_type = ${d.output_type}`, `vsync_polarity = ${d.vsync_polarity}`, `hsync_polarity = ${d.hsync_polarity}`, '', ''];
-  return lines.join('\n');
+    `interlaced = ${d.interlaced}`, `sound = ${d.sound}`, `output_type = ${d.output_type}`, `vsync_polarity = ${d.vsync_polarity}`, `hsync_polarity = ${d.hsync_polarity}`];
+  for (const k of IDS) if (d[k]) lines.push(`${k} = ${d[k]}`);   // EG5: only when set, so older files stay as they were
+  return [...lines, '', ''].join('\n');
 }
 $('bExportIni').onclick = () => {
   const d = inputData();
