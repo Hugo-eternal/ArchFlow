@@ -31,3 +31,24 @@ test('one architecture card; the preview shows both views; other types keep thei
   expect(await f.evaluate(() => currentDesign().type)).toBe('function');
   expect(errors).toEqual([]);
 });
+
+// VS38: the preview is decorative motion beside the form: it alternates twice (14 s), then rests on the function
+// view; the pointer over it holds it (WCAG 2.2.2). With reduced motion it does not move at all (S5).
+test('VS38: the preview stops after two rounds on the function view and holds under the pointer', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  const f = engine(page);
+  const anims = () => f.evaluate(() => document.getAnimations().filter(a => a.effect?.target?.closest?.('svg.v2f-pv')).map(a => ({ name: a.animationName, iterations: a.effect.getComputedTiming().iterations, state: a.playState })));
+  await expect.poll(async () => (await anims()).length).toBe(5);
+  expect((await anims()).every(a => a.iterations === 2)).toBe(true);
+  await app.locator('.af2-board').hover();
+  await expect.poll(async () => (await anims()).map(a => a.state)).toEqual(Array(5).fill('paused'));
+  await page.mouse.move(2, 2);
+  await expect.poll(async () => (await anims()).map(a => a.state)).toEqual(Array(5).fill('running'));
+  // the end of the second round: the function view, its pill highlighted
+  expect(await f.evaluate(() => {
+    for (const a of document.getAnimations()) if (a.effect?.target?.closest?.('svg.v2f-pv')) a.finish();
+    const q = s => getComputedStyle(document.querySelector('svg.v2f-pv ' + s));
+    return [q('.v2f-pv-fn').opacity, q('.v2f-pv-pw').opacity, q('.v2f-pv-pill-fn').fill, q('.v2f-pv-pill-pw').fill];
+  })).toEqual(['1', '0', 'rgb(20, 32, 44)', 'rgb(138, 153, 168)']);
+  expect(errors).toEqual([]);
+});
