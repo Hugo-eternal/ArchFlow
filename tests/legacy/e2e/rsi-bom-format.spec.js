@@ -263,3 +263,18 @@ test('RV8: the type popover only creates a rule whose prefix starts the part num
   expect(await rules()).toBe(before + 1);
   expect(errors).toEqual([]);
 });
+
+test('RV9: Copy table\'s plain text keeps one line per row when a cell holds a tab or line break', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'checks.xlsx');
+  await page.evaluate(() => { window.__rsi.state.fns[2] = 'Bulk\tcap\non 5V'; });
+  await rsi.getByRole('button', { name: '複製表格' }).click();
+  await expect(rsi.locator('.toast')).toContainText('已複製 8 列');
+  const text = await page.evaluate(async () => { const [item] = await navigator.clipboard.read(); return (await item.getType('text/plain')).text(); });
+  const lines = text.split('\n');
+  expect(lines).toHaveLength(9);
+  expect(lines[1].split('\t')[0]).toBe('Bulk cap on 5V');
+  expect(lines.every(l => l.split('\t').length === lines[0].split('\t').length)).toBe(true);
+  expect(errors).toEqual([]);
+});

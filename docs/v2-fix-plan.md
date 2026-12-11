@@ -343,7 +343,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] RV6 EDID Generator：datasheet 貼上忽略沒有數字的字（`Min.` 不再填成「.」），`1,920` 這種千分位不拆開。測試：`edid-layout.spec.js` RV6、EG7
 - [x] RV7 RSI BOM Converter：.xls 轉換時重複的工作表名稱編號不累加（`Sheet_2_3` → `Sheet_3`）。測試：`rsi-bom-page.spec.js` RV7
 - [x] RV8 RSI BOM Converter：類型小視窗建立規則時，提示用實際的料號開頭；開頭與這個料號不符時不建立，欄位下顯示原因（`.tp-err`，`aria-invalid`）。測試：`rsi-bom-format.spec.js` RV8、`rsi-bom.spec.js` rules
-- [ ] RV9 RSI BOM Converter：「複製表格」的純文字版把儲存格內的 Tab／換行改成空格
+- [x] RV9 RSI BOM Converter：「複製表格」的純文字版把儲存格內的 Tab／換行改成空格（HTML 版不變）。測試：`rsi-bom-format.spec.js` RV9、RBD Copy table
 
 ### EDID Generator 佈局改版（EG 系列；使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生；每項只跑快速檢查，全部做完再跑完整驗證）
 頁面 `legacy/tools/edid.html`（TL1 起為原始檔，`55a-tool-pages.js` 載入）；`vendor/tools/` 的原版只作參考。產生的位元組與 .ini／Python 輸出在沒有用到新欄位時必須和改版前相同（EG0 的標準答案）。

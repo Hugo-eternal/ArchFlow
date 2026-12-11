@@ -1956,7 +1956,8 @@ async function download() {
 /** Copies the result as a table (HTML for Excel/Word, tab-separated text for the rest). */
 async function copyTable() {
   const fmt = activeFormat(), items = rowsNow(), rows = fmt.noPnSection ? [...items.filter(x => x.pn), ...items.filter(x => !x.pn)] : items, heads = fmt.cols.map(c => c.header);
-  const plain = [heads, ...rows.map(x => fmt.cols.map(c => c.key === 'spec' ? x.spec : outCell(c.key, x)))].map(r => r.join('\t')).join('\n');
+  const flat = v => String(v).replace(/[\t\r\n]+/g, ' ');   // RV9: a tab or line break inside a cell would start a new column or row
+  const plain = [heads, ...rows.map(x => fmt.cols.map(c => c.key === 'spec' ? x.spec : outCell(c.key, x)))].map(r => r.map(flat).join('\t')).join('\n');
   const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const cell = 'border:1px solid #A6A6A6;padding:3px 8px;font:11pt Calibri,sans-serif;text-align:center';
   const td = (c, x) => `<td style="${cell}${c.bold ? ';font-weight:bold' : ''}">${c.key === 'spec' ? x.segs.map(s => s.mpn ? `<b style="color:#${S.cfg.mpnColor}">${esc(s.text)}</b>` : esc(s.text)).join('') : esc(outCell(c.key, x))}</td>`;
