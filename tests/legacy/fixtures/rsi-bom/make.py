@@ -7,6 +7,8 @@ rows without a part number, rows without a quantity, a header row that is not
 the first row, column-name variants (aliases), several worksheets, formula cells
 (one with and one without a cached result), a workbook that already has an
 RSI_BOM sheet, and a hand-made reference sheet (Sheet2) the tool checks against.
+The same BOMs also come as an HTML table and as Excel 2003 XML saved with .xls,
+which some systems export and the tool reads too.
 
 Run from the repository root (needs openpyxl and xlwt):
     python3 tests/legacy/fixtures/rsi-bom/make.py
@@ -153,6 +155,43 @@ def write_xls(path, sheets):
     wb.save(path)
 
 
+def esc(v):
+    return str(v).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def write_html(path, sheets):
+    """An "Excel" file that is an HTML table (what some systems export as .xls)."""
+    out = ['<html><head><meta charset="utf-8"></head><body>']
+    for _, rows in sheets:
+        out.append('<table>')
+        for row in rows:
+            out.append('<tr>' + ''.join(f'<td>{esc(v)}</td>' for v in row) + '</tr>')
+        out.append('</table>')
+    out.append('</body></html>')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(out))
+
+
+def write_xml2003(path, sheets):
+    """Excel 2003 XML Spreadsheet saved as .xls."""
+    out = ['<?xml version="1.0" encoding="UTF-8"?>', '<?mso-application progid="Excel.Sheet"?>',
+           '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">']
+    for name, rows in sheets:
+        out.append(f'<Worksheet ss:Name="{esc(name)}"><Table>')
+        for row in rows:
+            cells = []
+            for c, v in enumerate(row, 1):
+                if v == '':
+                    continue
+                kind = 'Number' if isinstance(v, (int, float)) else 'String'
+                cells.append(f'<Cell ss:Index="{c}"><Data ss:Type="{kind}">{esc(v)}</Data></Cell>')
+            out.append('<Row>' + ''.join(cells) + '</Row>')
+        out.append('</Table></Worksheet>')
+    out.append('</Workbook>')
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(out))
+
+
 def main():
     basic = [('Sheet1', TITLE + [STD_HEADER] + table(STD_HEADER))]
     variants = [('Notes', [['This sheet is not the BOM'], ['Qty', 'note']]),
@@ -163,6 +202,8 @@ def main():
     write_xls(os.path.join(HERE, 'basic.xls'), basic)
     write_xlsx(os.path.join(HERE, 'variants.xlsx'), variants)
     write_xls(os.path.join(HERE, 'variants.xls'), variants)
+    write_html(os.path.join(HERE, 'html-table.xls'), basic)
+    write_xml2003(os.path.join(HERE, 'xml2003.xls'), variants)
 
 
 if __name__ == '__main__':

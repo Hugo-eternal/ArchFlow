@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>RSI BOM Converter</title>
+<!-- RSI BOM Converter (v2-fix RB1–RB3). Styles: vendor/rsi-bom/style.css of the original, unchanged below this line. -->
+<style>
+:root{
+ --ink:#1C2733;--text:#1C2733;--text2:#4A5765;--muted:#647080;--faint:#97A2AD;
+ --line:#E3E7EB;--line2:#EEF1F4;--soft:#F3F5F7;--board:#F6F7F9;
+ --trace:#2B5C8A;--trace-h:#234D75;--tint:#EAF0F6;--danger:#A33A32;--ok:#2E7D57;
+ --xhead:#2F5496;
+ --ui:"Source Han Sans TC","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+ --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:var(--ui);color:var(--text);background:var(--board);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
+svg{flex:0 0 auto}
+.app{display:grid;grid-template-rows:52px minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100vh}
+.app.with-rules{grid-template-columns:minmax(0,1fr) 440px}
+.app.with-rules .bar{grid-column:1/3}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:var(--mono);font-size:12.5px}
+.spacer{flex:1}
+
+/* app bar */
+.bar{display:flex;align-items:center;gap:6px;padding:0 12px 0 14px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;padding-right:12px;margin-right:4px;border-right:1px solid var(--line);height:30px}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--ink);position:relative}
+.logo::before,.logo::after{content:"";position:absolute;background:#fff;border-radius:1.5px}
+.logo::before{left:5px;top:7px;width:9px;height:6px}
+.logo::after{right:5px;bottom:6px;width:8px;height:6px;background:#C7832F}
+.word{font-weight:700;font-size:15px}
+.chip{white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--trace);background:var(--tint);padding:3px 8px;border-radius:10px}
+.file{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;min-width:0}
+.file svg{width:17px;height:17px;color:#1E7145}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 11px;border-radius:7px;border:1px solid transparent;background:transparent;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.btn svg{width:16px;height:16px;color:var(--text2)}
+.btn.ghost-l:hover{background:var(--soft)}
+.btn[aria-pressed=true]{background:var(--tint);color:var(--trace)}
+.btn[aria-pressed=true] svg{color:var(--trace)}
+.btn.primary{background:var(--trace);color:#fff;font-weight:600}
+.btn.primary svg{color:#fff}
+.btn.primary:hover{background:var(--trace-h)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.big{height:40px;padding:0 16px;font-size:14px}
+.btn.ghost-l.big{border-color:var(--line);background:#fff}
+.link{border:0;background:none;color:var(--trace);cursor:pointer;font-size:12.5px;padding:0 4px;font-weight:500}
+.link:hover{text-decoration:underline}
+.ib{width:28px;height:28px;display:inline-grid;place-items:center;border:0;border-radius:6px;background:transparent;cursor:pointer;color:var(--muted);flex:none}
+.ib:hover{background:var(--soft);color:var(--text)}
+.ib.danger:hover{background:#FBEDEC;color:var(--danger)}
+.ib svg{width:15px;height:15px}
+
+/* empty state */
+.main{min-height:0;overflow:auto}
+.drop{min-height:100%;display:grid;place-items:center;padding:32px;transition:background .15s}
+.drop.over{background:var(--tint)}
+.drop-card{max-width:560px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:44px 40px;border:1.5px dashed #C6CFD8;border-radius:16px;background:#fff}
+.drop.over .drop-card{border-color:var(--trace)}
+.drop-icon{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:#E8F3EC;color:#1E7145}
+.drop-icon svg{width:28px;height:28px}
+.drop-card h1{margin:6px 0 0;font-size:22px;font-weight:700}
+.drop-card p{margin:0;color:var(--text2);font-size:14px;line-height:1.7}
+.drop-acts{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.drop-note{font-size:12.5px!important;color:var(--muted)!important}
+.drop-err{display:flex;align-items:center;gap:7px;color:var(--danger)!important;font-size:13px!important;font-weight:500;margin:0}
+.drop-err svg{width:16px;height:16px}
+
+/* working view */
+.work{padding:16px 20px 24px;display:flex;flex-direction:column;gap:14px;min-height:100%}
+.src{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.src label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--text2);font-weight:500}
+.src label.grow{flex:1;min-width:220px}
+.src select,.src input{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 9px;font-size:13.5px;min-width:150px}
+.src input[type=number]{width:80px;min-width:0}
+.src label.bad select{border-color:var(--danger);box-shadow:0 0 0 3px #FBEDEC}
+.warn-line{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 0;padding:10px 12px;border-radius:8px;background:#FFF6E8;color:#7A4B0C;font-size:13px;line-height:1.6}
+.warn-line svg{width:16px;height:16px;margin-top:3px;color:#B7791F}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:10px}
+.card{display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left}
+.card strong{font-size:22px;font-weight:700;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.card span{font-size:12px;color:var(--muted)}
+.card.check{cursor:pointer}
+.card.check strong svg{width:18px;height:18px}
+.card.good strong{color:var(--ok)}
+.card.bad{border-color:#EBC9C5;background:#FDF6F5}
+.card.bad strong{color:var(--danger)}
+.tabs{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.tabs [role=tab]{height:36px;padding:0 12px;border:0;border-bottom:2px solid transparent;background:none;cursor:pointer;font-size:13.5px;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:6px;margin-bottom:-1px}
+.tabs [role=tab][aria-selected=true]{color:var(--text);border-bottom-color:var(--trace);font-weight:600}
+.badge{min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+.tbl-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto}
+.pad{padding:10px 14px 0;margin:0}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.tbl th{position:sticky;top:0;z-index:1;background:var(--xhead);color:#fff;font-weight:600;padding:9px 10px;text-align:center;white-space:nowrap;font-size:12.5px}
+.tbl.compact th{background:var(--soft);color:var(--text2);text-align:left}
+.tbl td{padding:7px 10px;border-bottom:1px solid var(--line2);text-align:center;vertical-align:middle}
+.tbl.compact td{text-align:left}
+.tbl tbody tr:nth-child(even):not(.sep) td{background:#F7F7F6}
+.tbl tr.nopn td{background:#F1F1F1!important}
+.tbl tr.sep td{background:#6C8EBF!important;color:#fff;font-weight:700;text-align:center;font-size:12.5px}
+.tbl .c-src{color:var(--faint);font-size:11.5px;width:44px;font-variant-numeric:tabular-nums}
+.tbl .c-fn{width:150px}
+.tbl .c-fn input{width:100%;height:28px;border:1px solid transparent;border-radius:6px;background:transparent;text-align:center;font-size:13px}
+.tbl .c-fn input:hover{border-color:var(--line);background:#fff}
+.tbl .c-fn input:focus{outline:none;border-color:var(--trace);background:#fff;box-shadow:0 0 0 3px var(--tint)}
+.tbl .c-spec{min-width:320px;line-height:1.55}
+.tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl th.num{text-align:right}
+.tbl .ex{color:var(--text2)}
+.tbl .empty{color:var(--muted);padding:28px;text-align:center}
+.tbl tr.bad-row td{background:#FDF6F5!important}
+.ok-t,.bad-t{display:inline-flex;align-items:center;gap:5px;font-weight:600;white-space:nowrap}
+.ok-t{color:var(--ok)}.bad-t{color:var(--danger)}
+.ok-t svg,.bad-t svg{width:15px;height:15px}
+
+/* rules panel */
+.rules{grid-row:2;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:#fff;border-left:1px solid var(--line);min-height:0;animation:slide .2s cubic-bezier(.16,1,.3,1)}
+@keyframes slide{from{translate:16px 0;opacity:0}}
+.rules-head{display:grid;grid-template-columns:1fr auto;padding:14px 14px 8px 16px;gap:2px 8px}
+.rules-head strong{font-size:15px}
+.rules-head .muted{grid-row:2;font-size:12px}
+.rules-head .ib{grid-row:1/3;grid-column:2}
+.rules-tools{display:flex;gap:8px;padding:0 14px 10px 16px}
+.find{flex:1;height:32px;border:1px solid var(--line);border-radius:7px;padding:0 9px;font-size:13px}
+.rules-list{overflow:auto;padding:0 14px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.rules-list h4{margin:8px 0 0;font-size:12px;color:var(--muted);font-weight:600}
+.rule{border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.rule:focus-within{border-color:#B9C8D7;box-shadow:0 0 0 3px var(--tint)}
+.rule-top{display:flex;align-items:flex-end;gap:8px}
+.rule-top label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);font-weight:500}
+.rule-top input{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px}
+.pfx input{width:72px;font-family:var(--mono);font-weight:600}
+.typ{flex:1}
+.typ input{width:100%;font-weight:600}
+.rule-name{flex:1;font-size:13px;align-self:center}
+.cnt{min-width:26px;height:22px;border-radius:11px;background:var(--soft);color:var(--text2);font-size:11.5px;font-weight:600;display:inline-grid;place-items:center;padding:0 7px;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.chip-f{display:inline-flex;align-items:center;height:26px;border:1px solid #D5DEE7;border-radius:13px;background:#F6F9FC;font-size:12px;padding:0 2px}
+.chip-f.mpn{border-color:#E6C2C2;background:#FDF5F5;color:#8F1D1D}
+.chip-f .nm{padding:0 3px;font-family:var(--mono);font-size:11.5px}
+.chip-f button{width:20px;height:20px;border:0;border-radius:10px;background:none;cursor:pointer;display:grid;place-items:center;color:var(--faint);padding:0}
+.chip-f button:hover:not(:disabled){background:#E4EBF2;color:var(--text)}
+.chip-f button:disabled{opacity:.3;cursor:default}
+.chip-f button svg{width:12px;height:12px}
+.add-f{height:26px;border:1px dashed #B9C6D3;border-radius:13px;background:#fff;font-size:12px;color:var(--trace);padding:0 6px;cursor:pointer}
+.rule-opts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12px;color:var(--text2)}
+.rule-opts label{display:inline-flex;align-items:center;gap:5px}
+.rule-opts select{height:26px;border:1px solid var(--line);border-radius:6px;font-size:12px;max-width:150px}
+.sep-in{width:44px;height:26px;border:1px solid var(--line);border-radius:6px;text-align:center;font-family:var(--mono)}
+.chk input{margin:0}
+.rule-prev{margin:0;font-size:11.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rule.fmt .row-l{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2)}
+.rule.fmt .row-l>span{min-width:150px}
+.rule.fmt input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;padding:1px;background:#fff}
+.rule.fmt select{height:26px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+.rule.fmt .link{align-self:flex-start}
+.rules-foot{display:flex;gap:4px;padding:10px 14px;border-top:1px solid var(--line)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;display:flex;align-items:center;gap:10px;max-width:min(640px,calc(100vw - 40px));padding:9px 8px 9px 14px;border-radius:10px;background:#1C2733;color:#fff;font-size:13px;box-shadow:0 14px 36px -10px rgba(15,24,33,.55);animation:pop .18s ease-out;z-index:100}
+@keyframes pop{from{opacity:0;translate:-50% 6px}}
+.toast .x{width:26px;height:26px;border:0;border-radius:6px;background:transparent;color:#B9C3CC;cursor:pointer;display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){.rules,.toast,.menu{animation:none}}
+@media (max-width:960px){.app.with-rules{grid-template-columns:minmax(0,1fr)}.rules{position:fixed;right:0;top:52px;bottom:0;width:min(440px,100vw);z-index:60;box-shadow:-20px 0 40px -20px rgba(15,24,33,.35)}}
+.main{grid-row:2;grid-column:1}
+.rules{grid-column:2}
+.add-f{max-width:96px}
+@media (max-width:960px){.rules{grid-column:auto}}
+.tbl.compact th.num{text-align:right}
+.info-line{margin:-4px 0 0;padding:9px 12px;border-radius:8px;background:var(--tint);color:#24476B;font-size:12.5px;line-height:1.6}
+/* ---- compact rules list ---- */
+.rrow{border:1px solid var(--line);border-radius:9px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.rrow.open{border-color:#B9C8D7;box-shadow:0 0 0 3px var(--tint)}
+.rrow-line{display:flex;align-items:center;gap:6px;padding:6px 6px 0 8px}
+.rrow .pfx{width:64px;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 7px;font:600 13px var(--mono);text-align:center;background:#FAFBFC}
+.rrow .pfx.fixed{display:inline-grid;place-items:center;font:600 12px var(--ui);color:var(--text2);border-style:dashed}
+.rrow .arrow{color:var(--faint);font-size:13px}
+.rrow .typ{flex:1;min-width:0;height:30px;border:1px solid transparent;border-radius:6px;padding:0 8px;font-weight:650;font-size:13.5px;background:transparent}
+.rrow .typ:hover{border-color:var(--line);background:#fff}
+.rrow .typ:focus{outline:none;border-color:var(--trace);background:#fff;box-shadow:0 0 0 3px var(--tint)}
+.rrow .cnt{min-width:24px;height:20px;border-radius:10px;font-size:11px;font-weight:600;display:inline-grid;place-items:center;padding:0 6px;color:var(--faint);background:var(--soft)}
+.rrow .cnt.on{color:#fff;background:var(--trace)}
+.rrow .exp svg{transition:rotate .15s}
+.rrow .exp[aria-expanded=true] svg{rotate:180deg}
+.rrow-sum{display:flex;flex-wrap:wrap;align-items:center;gap:0;width:100%;padding:4px 10px 8px 82px;border:0;background:none;text-align:left;cursor:pointer;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+.rrow-sum:hover{color:var(--text2)}
+.rrow-sum i{font-style:normal;color:var(--faint);padding:0 3px}
+.rrow-sum .mpn{color:#A8261F}
+.rrow-sum em{font-style:normal;font-family:var(--ui);margin-left:8px;padding:0 6px;border-radius:8px;background:#F1F4F7;color:var(--text2)}
+.rrow-edit{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px}
+.rrow-edit .lbl{font-size:11.5px;color:var(--muted);font-weight:600}
+.rrow-foot{display:flex;align-items:center;gap:6px}
+.copy-from{height:28px;border:1px solid var(--line);border-radius:6px;font-size:12px;max-width:220px;color:var(--text2)}
+.danger-t{color:var(--danger)!important}
+.danger-t svg{color:var(--danger)!important}
+.suggest{border:1px dashed #C9B37A;background:#FFFBF0;border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:#6E5410}
+.suggest>span{display:flex;align-items:center;gap:6px}
+.suggest svg{width:14px;height:14px}
+.suggest-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sg{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 6px 0 9px;border:1px solid #E2CF9C;border-radius:13px;background:#fff;cursor:pointer;font-size:12px;color:#6E5410}
+.sg b{font-family:var(--mono)}
+.sg:hover{border-color:#B7791F}
+.fmt{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.fmt .row-l{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2)}
+.fmt .row-l>span{min-width:140px}
+.fmt input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:6px;padding:1px;background:#fff}
+.fmt select{height:26px;border:1px solid var(--line);border-radius:6px;font-size:12px}
+.fmt .link{align-self:flex-start}
+.fmt .chk{align-items:flex-start;line-height:1.5}
+/* ---- type cell + popover ---- */
+.type-btn{border:1px solid transparent;background:none;border-radius:6px;padding:3px 8px;font-weight:700;cursor:pointer;font-size:13px}
+.type-btn:hover{border-color:#C9D5E1;background:#fff;box-shadow:0 1px 2px rgba(20,32,44,.06)}
+.typepop{position:fixed;z-index:120;width:320px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px;box-shadow:0 18px 44px -12px rgba(15,24,33,.35);display:flex;flex-direction:column;gap:9px;animation:pop2 .15s ease-out}
+@keyframes pop2{from{opacity:0;translate:0 -4px}}
+.tp-head{margin:0;font-size:12.5px;font-weight:600;color:var(--text2)}
+.tp-row{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--muted);font-weight:500}
+.tp-row input{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 9px;font-size:13.5px;font-weight:600;color:var(--text)}
+.tp-row input:focus{outline:none;border-color:var(--trace);box-shadow:0 0 0 3px var(--tint)}
+.tp-check{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:var(--text2);line-height:1.5}
+.tp-check input{margin-top:3px}
+.tp-acts{display:flex;align-items:center;gap:6px}
+/* ---- inside ArchFlow ---- */
+.brand.tool{gap:8px}
+.tool-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#E8F3EC;color:#1E7145}
+.tool-icon svg{width:16px;height:16px}
+.fname{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib.close{margin-left:4px;width:32px;height:32px}
+.ib.close svg{width:18px;height:18px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+// RSI BOM Converter (v2-fix RB1–RB3): rebuilt from the original React bundle (vendor/rsi-bom, kept for reference).
+// Same screens, class names (style above = vendor/rsi-bom/style.css) and results; the golden files in
+// tests/legacy/fixtures/rsi-bom/golden were captured from the original and must keep matching.
+// Sections: host and language · icons · DOM helper · zip · xlsx reading · .xls/.xml/.html reading ·
+// finding the BOM · conversion · screen.
+
+// ── host and language ───────────────────────────────────────────────────────────────────────────
+const HOST = (() => { try { return window.parent !== window && window.parent.afRsiHost ? window.parent.afRsiHost : null; } catch { return null; } })();
+const LANG = (() => {
+  let l = '';
+  try { l = new URLSearchParams(location.search).get('lang') || ''; } catch {}
+  if (!l) try { l = HOST?.lang || ''; } catch {}
+  if (!l) l = document.documentElement.lang || 'zh-Hant';
+  return /^en/i.test(l) ? 'en' : 'zh';
+})();
+const T = (zh, en) => LANG === 'en' ? en : zh;
+document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
+
+// ── icons (the original's lucide icons) ─────────────────────────────────────────────────────────
+const ICONS = {
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+  copy: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M16 4h2a2 2 0 0 1 2 2v4"/><path d="M21 14H11"/><path d="m15 10-4 4 4 4"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  ok: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+};
+function icon(name) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="1em" height="1em" aria-hidden="true">${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
+
+// ── DOM helper: h('button', { class, onClick, … }, …children) ───────────────────────────────────
+const ATTR_ONLY = new Set(['list', 'role', 'for']);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (!ATTR_ONLY.has(k) && !k.includes('-') && k in el) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  append(el, kids);
+  return el;
+}
+function append(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k === null || k === undefined || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+
+// ── zip: read with DecompressionStream, write with CompressionStream (both built into the browser) ──
+const utf8 = new TextDecoder('utf-8'), enc = new TextEncoder();
+async function inflateRaw(bytes) {
+  const out = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')));
+  return new Uint8Array(await out.arrayBuffer());
+}
+/** Entries of a zip archive, in order: Map name → Uint8Array. Throws on anything that is not a zip. */
+async function unzip(buf) {
+  const b = new Uint8Array(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let eocd = b.length - 22;
+  for (const stop = Math.max(0, b.length - 65557); eocd >= stop && dv.getUint32(eocd, true) !== 0x06054b50; eocd--);
+  if (eocd < 0 || b.length < 22 || dv.getUint32(eocd, true) !== 0x06054b50) throw new Error('not-zip');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const files = new Map();
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('not-zip');
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true), extra = dv.getUint16(p + 30, true), comment = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true), name = utf8.decode(b.subarray(p + 46, p + 46 + nameLen));
+    const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const data = b.subarray(start, start + size);
+    if (!name.endsWith('/')) files.set(name, method === 0 ? data.slice() : method === 8 ? await inflateRaw(data) : (() => { throw new Error('zip-method'); })());
+    p += 46 + nameLen + extra + comment;
+  }
+  return files;
+}
+
+// ── xlsx reading ────────────────────────────────────────────────────────────────────────────────
+const NS_MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const NS_REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const parseXml = s => new DOMParser().parseFromString(s, 'application/xml');
+const kids = (el, name) => [...el.childNodes].filter(n => n.nodeType === 1 && n.localName === name);
+const all = (el, name) => [...el.getElementsByTagNameNS('*', name)];
+const colName = n => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+const colNum = s => [...s.toUpperCase()].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+const cellRef = r => { const m = /^\$?([A-Z]+)\$?(\d+)$/i.exec(r); return m ? { c: colNum(m[1]), r: Number(m[2]) } : null; };
+function resolvePath(base, target) {
+  if (target.startsWith('/')) return target.slice(1);
+  const parts = base.split('/'); parts.pop();
+  for (const seg of target.split('/')) seg === '..' ? parts.pop() : seg !== '.' && parts.push(seg);
+  return parts.join('/');
+}
+
+/**
+ * A workbook: { files, sheets: [{ name, index, path }], grid(name) }. grid gives
+ * { rows: Map row → Map col → { v, f }, maxR, maxC, get(r, c) } with each cell's cached text (v) and formula (f).
+ */
+async function openXlsx(files) {
+  const text = n => files.has(n) ? utf8.decode(files.get(n)) : null;
+  const wbXml = text('xl/workbook.xml');
+  if (!wbXml) throw new Error('not-xlsx');
+  const wb = parseXml(wbXml), rels = parseXml(text('xl/_rels/workbook.xml.rels'));
+  const target = new Map(all(rels, 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
+  const sheets = all(wb, 'sheet').map((s, index) => ({
+    name: s.getAttribute('name'), index,
+    path: resolvePath('xl/workbook.xml', target.get(s.getAttributeNS(NS_REL, 'id') || s.getAttribute('r:id')) || ''),
+  }));
+  const sst = text('xl/sharedStrings.xml');
+  const shared = sst ? all(parseXml(sst), 'si').map(si => all(si, 't').map(t => t.textContent).join('')) : [];
+  const cache = new Map();
+  async function grid(name) {
+    if (cache.has(name)) return cache.get(name);
+    const sheet = sheets.find(s => s.name === name), doc = parseXml(text(sheet.path));
+    const rows = new Map(); let maxR = 0, maxC = 0;
+    for (const c of all(doc, 'c')) {
+      const at = cellRef(c.getAttribute('r') || '');
+      if (!at) continue;
+      const t = c.getAttribute('t'), raw = kids(c, 'v')[0]?.textContent ?? '', f = kids(c, 'f')[0]?.textContent || '';
+      let v = raw;
+      if (t === 's') v = shared[Number(raw)] ?? '';
+      else if (t === 'inlineStr') v = all(c, 't').map(x => x.textContent).join('');
+      else if (t === 'b') v = raw === '1' ? 'TRUE' : 'FALSE';
+      if (!rows.has(at.r)) rows.set(at.r, new Map());
+      rows.get(at.r).set(at.c, { v, f });
+      maxR = Math.max(maxR, at.r); maxC = Math.max(maxC, at.c);
+    }
+    const g = { rows, maxR, maxC, get: (r, col) => rows.get(r)?.get(col) };
+    cache.set(name, g);
+    return g;
+  }
+  return { files, sheets, grid };
+}
+
+// ── .xls (BIFF8 in a compound file), Excel 2003 XML and HTML tables ─────────────────────────────
+// They are read into sheets { name, rows: Map row → Map col → value, maxR, maxC, merges } and then written
+// as a plain .xlsx (values only), which the rest of the tool reads like any other workbook.
+class ReadError extends Error { constructor(code) { super(code); this.code = code; } }
+
+/** 'biff' | 'xml2003' | 'html' for the formats that need converting; null for .xlsx and anything else. */
+function sniff(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(buf.byteLength, 1024));
+  if (b[0] === 0xD0 && b[1] === 0xCF && b[2] === 0x11 && b[3] === 0xE0) return 'biff';
+  if (b[0] === 0x50 && b[1] === 0x4B) return null;
+  const head = utf8.decode(b).replace(/^﻿/, '').trimStart().slice(0, 600).toLowerCase();
+  if (!head.startsWith('<')) return null;
+  return head.includes('urn:schemas-microsoft-com:office:spreadsheet') ? 'xml2003' : /<(html|table|meta|!doctype)/.test(head) ? 'html' : null;
+}
+
+async function convertLegacy(buf) {
+  const kind = sniff(buf);
+  let sheets;
+  if (kind === 'biff') sheets = readBiff(readCompoundFile(buf));
+  else if (kind === 'xml2003') sheets = readXml2003(decodeText(buf));
+  else if (kind === 'html') sheets = readHtmlTables(decodeText(buf));
+  else throw new ReadError('unreadable');
+  if (!sheets.length) throw new ReadError('unreadable');
+  return { files: sheetsToXlsx(sheets), sheets: sheets.map(s => s.name), kind };
+}
+
+/** The Workbook stream of a compound file (CFB). */
+function readCompoundFile(buf) {
+  const dv = new DataView(buf), bytes = new Uint8Array(buf);
+  const secSize = 1 << dv.getUint16(30, true), miniSize = 1 << dv.getUint16(32, true);
+  if (secSize !== 512 && secSize !== 4096) throw new ReadError('unreadable');
+  const fatSectors = dv.getUint32(44, true), dirStart = dv.getUint32(48, true), miniCutoff = dv.getUint32(56, true);
+  const miniFatStart = dv.getUint32(60, true), miniFatCount = dv.getUint32(64, true);
+  let difat = dv.getUint32(68, true);
+  const offset = s => (s + 1) * secSize, END = 0xFFFFFFFE, FREE = 0xFFFFFFFF;
+  const fatList = [];
+  for (let i = 0; i < 109 && fatList.length < fatSectors; i++) fatList.push(dv.getUint32(76 + i * 4, true));
+  for (let n = 0; difat !== END && difat !== FREE && fatList.length < fatSectors && n < 1e5; n++) {
+    const per = secSize / 4 - 1;
+    for (let i = 0; i < per && fatList.length < fatSectors; i++) fatList.push(dv.getUint32(offset(difat) + i * 4, true));
+    difat = dv.getUint32(offset(difat) + per * 4, true);
+  }
+  const fat = [];
+  for (const s of fatList) for (let i = 0; i < secSize / 4; i++) fat.push(offset(s) + i * 4 + 4 <= buf.byteLength ? dv.getUint32(offset(s) + i * 4, true) : FREE);
+  const chain = (start, table) => {
+    const out = [], seen = new Set();
+    for (let s = start; s !== END && s !== FREE && s < table.length && !seen.has(s); s = table[s]) seen.add(s), out.push(s);
+    return out;
+  };
+  const stream = (start, size) => {
+    const out = new Uint8Array(size ?? chain(start, fat).length * secSize); let at = 0;
+    for (const s of chain(start, fat)) {
+      const n = Math.min(secSize, out.length - at);
+      if (n <= 0) break;
+      out.set(bytes.subarray(offset(s), offset(s) + n), at); at += n;
+    }
+    return out;
+  };
+  const dir = stream(dirStart), ddv = new DataView(dir.buffer), entries = [];
+  for (let p = 0; p + 128 <= dir.length; p += 128) {
+    const len = ddv.getUint16(p + 64, true); let name = '';
+    for (let i = 0; i < Math.max(0, len / 2 - 1); i++) name += String.fromCharCode(ddv.getUint16(p + i * 2, true));
+    entries.push({ name, type: dir[p + 66], start: ddv.getUint32(p + 116, true), size: ddv.getUint32(p + 120, true) });
+  }
+  const root = entries.find(e => e.type === 5);
+  if (entries.filter(e => e.type === 2).map(e => e.name).includes('EncryptedPackage')) throw new ReadError('encrypted');
+  const wb = entries.find(e => e.type === 2 && e.name === 'Workbook');
+  if (!wb) throw new ReadError(entries.some(e => e.type === 2 && e.name === 'Book') ? 'biff5' : 'unreadable');
+  if (wb.size >= miniCutoff || !root) return stream(wb.start, wb.size);
+  const mini = stream(root.start, root.size), mf = miniFatCount ? stream(miniFatStart) : new Uint8Array(0);
+  const mfv = new DataView(mf.buffer), miniFat = [];
+  for (let p = 0; p + 4 <= mf.length; p += 4) miniFat.push(mfv.getUint32(p, true));
+  const out = new Uint8Array(wb.size); let at = 0;
+  for (const s of chain(wb.start, miniFat)) {
+    const n = Math.min(miniSize, out.length - at);
+    if (n <= 0) break;
+    out.set(mini.subarray(s * miniSize, s * miniSize + n), at); at += n;
+  }
+  return out;
+}
+
+/** Worksheets of a BIFF8 Workbook stream: cell values (text, numbers, booleans, formula results) and merges. */
+function readBiff(data) {
+  const dv = new DataView(data.buffer, data.byteOffset, data.byteLength), recs = [];
+  for (let p = 0; p + 4 <= data.length;) {
+    const type = dv.getUint16(p, true), len = dv.getUint16(p + 2, true);
+    recs.push({ type, pos: p, data: data.subarray(p + 4, p + 4 + len) }); p += 4 + len;
+  }
+  const byPos = new Map(recs.map((r, i) => [r.pos, i]));
+  const u16 = (d, p) => d[p] | d[p + 1] << 8, u32 = (d, p) => (d[p] | d[p + 1] << 8 | d[p + 2] << 16) + d[p + 3] * 16777216;
+  const f64 = (d, p) => new DataView(d.buffer, d.byteOffset + p, 8).getFloat64(0, true);
+  const latin = (d, p, n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(d[p + i]); return s; };
+  const wide = (d, p, n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(u16(d, p + i * 2)); return s; };
+  // a record and its CONTINUE records read as one stream; strings may switch between 8- and 16-bit at a boundary
+  function reader(i) {
+    const parts = [recs[i].data];
+    for (let k = i + 1; k < recs.length && recs[k].type === 0x3C; k++) parts.push(recs[k].data);
+    let part = 0, at = 0;
+    const left = () => parts[part].length - at, next = () => part < parts.length - 1 ? (part++, at = 0, true) : false;
+    const byte = () => { while (left() <= 0) if (!next()) throw new ReadError('unreadable'); return parts[part][at++]; };
+    const word = () => byte() | byte() << 8, dword = () => word() + word() * 65536;
+    const skip = n => { while (n > 0) { if (left() <= 0 && !next()) return; const k = Math.min(n, left()); at += k; n -= k; } };
+    function chars(n, flags) {
+      let s = '', w = flags & 1;
+      while (s.length < n) {
+        if (left() <= 0) { if (!next()) break; w = parts[part][at++] & 1; continue; }
+        if (w) {
+          if (left() < 2) { at = parts[part].length; continue; }
+          s += String.fromCharCode(parts[part][at] | parts[part][at + 1] << 8); at += 2;
+        } else s += String.fromCharCode(parts[part][at++]);
+      }
+      return s;
+    }
+    function xlString(lenBytes) {
+      const n = lenBytes === 1 ? byte() : word(), flags = byte();
+      const runs = flags & 8 ? word() : 0, ext = flags & 4 ? dword() : 0, s = chars(n, flags);
+      skip(runs * 4 + ext);
+      return s;
+    }
+    return { byte, word, dword, xlString };
+  }
+  const bound = [], sst = []; let date1904 = false;
+  for (let i = 0; i < recs.length; i++) {
+    const { type, data: d } = recs[i];
+    if (type === 0x2F) throw new ReadError('encrypted'); // FILEPASS
+    if (type === 0x22) date1904 = u16(d, 0) === 1;
+    if (type === 0x85) { // BOUNDSHEET
+      const n = d[6], name = d[7] & 1 ? wide(d, 8, n) : latin(d, 8, n);
+      bound.push({ name, pos: u32(d, 0), kind: d[5], hidden: d[4] !== 0 });
+    }
+    if (type === 0xFC) { // SST
+      const r = reader(i); r.dword(); const n = r.dword();
+      try { for (let k = 0; k < n; k++) sst.push(r.xlString(2)); } catch {}
+    }
+    if (type === 0x0A) break; // EOF of the globals
+  }
+  if (!recs.length || recs[0].type !== 0x809) throw new ReadError([0x09, 0x209, 0x409].includes(recs[0]?.type) ? 'biff5' : 'unreadable');
+  if (u16(recs[0].data, 0) < 0x600) throw new ReadError('biff5');
+  const rk = x => {
+    let v;
+    if (x & 2) v = (x | 0) >> 2;
+    else { const t = new DataView(new ArrayBuffer(8)); t.setUint32(4, x & 0xFFFFFFFC, true); t.setUint32(0, 0, true); v = t.getFloat64(0, true); }
+    return x & 1 ? v / 100 : v;
+  };
+  const num = x => Number.isFinite(x) ? x : '';
+  const sheets = [];
+  for (const b of bound) {
+    if (b.kind !== 0) continue; // worksheets only
+    const rows = new Map(), merges = []; let maxR = 0, maxC = 0, pending = null;
+    const put = (r, c, v) => {
+      if (v === '' || v === undefined || v === null) return;
+      if (!rows.has(r + 1)) rows.set(r + 1, new Map());
+      rows.get(r + 1).set(c + 1, v); maxR = Math.max(maxR, r + 1); maxC = Math.max(maxC, c + 1);
+    };
+    let i = byPos.get(b.pos);
+    if (i === undefined) continue;
+    for (i++; i < recs.length; i++) {
+      const { type, data: d } = recs[i];
+      if (type === 0x0A) break;
+      switch (type) {
+        case 0xFD: put(u16(d, 0), u16(d, 2), sst[u32(d, 6)] ?? ''); break; // LABELSST
+        case 0x204: case 0xD6: { const r = reader(i), row = r.word(), col = r.word(); r.word(); put(row, col, r.xlString(2)); break; } // LABEL, RSTRING
+        case 0x203: put(u16(d, 0), u16(d, 2), num(f64(d, 6))); break; // NUMBER
+        case 0x27E: put(u16(d, 0), u16(d, 2), num(rk(u32(d, 6)))); break; // RK
+        case 0xBD: { const row = u16(d, 0); let col = u16(d, 2); for (let p = 4; p + 6 <= d.length - 2; p += 6) put(row, col++, num(rk(u32(d, p + 2)))); break; } // MULRK
+        case 0x205: put(u16(d, 0), u16(d, 2), d[7] ? '' : d[6] ? 'TRUE' : 'FALSE'); break; // BOOLERR
+        case 0x06: { // FORMULA: its cached result
+          const row = u16(d, 0), col = u16(d, 2);
+          if (d[12] === 0xFF && d[13] === 0xFF) { const k = d[6]; if (k === 0) pending = [row, col]; else if (k === 1) put(row, col, d[8] ? 'TRUE' : 'FALSE'); }
+          else put(row, col, num(f64(d, 6)));
+          break;
+        }
+        case 0x207: if (pending) { put(pending[0], pending[1], reader(i).xlString(2)); pending = null; } break; // STRING after FORMULA
+        case 0xE5: { const n = u16(d, 0); for (let k = 0; k < n; k++) { const p = 2 + k * 8; merges.push([u16(d, p) + 1, u16(d, p + 4) + 1, u16(d, p + 2) + 1, u16(d, p + 6) + 1]); } break; } // MERGEDCELLS
+        default:
+      }
+    }
+    sheets.push({ name: b.name, rows, maxR, maxC, merges, date1904 });
+  }
+  return sheets;
+}
+
+function decodeText(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  const s = utf8.decode(b);
+  const cs = /charset=["']?([\w-]+)/i.exec(s.slice(0, 2000))?.[1] || /encoding=["']([\w-]+)/i.exec(s.slice(0, 200))?.[1];
+  if (cs && !/utf-?8/i.test(cs)) try { return new TextDecoder(cs.toLowerCase()).decode(b); } catch {}
+  return s;
+}
+const htmlValue = t => {
+  const s = String(t ?? '').replace(/ /g, ' ').trim();
+  return /^-?\d+(\.\d+)?$/.test(s) && !/^0\d/.test(s) && s.length < 16 ? Number(s) : s;
+};
+function readHtmlTables(text) {
+  const doc = new DOMParser().parseFromString(text, 'text/html'), out = [];
+  [...doc.querySelectorAll('table')].filter(t => !t.parentElement.closest('table')).forEach((table, ti) => {
+    const rows = new Map(), taken = new Set(), merges = []; let maxR = 0, maxC = 0;
+    [...table.rows].forEach((tr, ri) => {
+      const r = ri + 1; let c = 1;
+      for (const td of tr.cells) {
+        while (taken.has(`${r}:${c}`)) c++;
+        const cs = Math.max(1, Number(td.colSpan) || 1), rs = Math.max(1, Number(td.rowSpan) || 1), v = htmlValue(td.innerText ?? td.textContent);
+        if (v !== '') { if (!rows.has(r)) rows.set(r, new Map()); rows.get(r).set(c, v); }
+        for (let a = 0; a < rs; a++) for (let b = 0; b < cs; b++) taken.add(`${r + a}:${c + b}`);
+        if (cs > 1 || rs > 1) merges.push([r, c, r + rs - 1, c + cs - 1]);
+        maxR = Math.max(maxR, r + rs - 1); maxC = Math.max(maxC, c + cs - 1); c += cs;
+      }
+    });
+    out.push({ name: ti ? `Sheet${ti + 1}` : 'Sheet1', rows, maxR, maxC, merges });
+  });
+  return out;
+}
+function readXml2003(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new ReadError('unreadable');
+  const NS = 'urn:schemas-microsoft-com:office:spreadsheet', ss = (el, n) => el.getAttributeNS(NS, n) ?? el.getAttribute(`ss:${n}`), out = [];
+  for (const ws of doc.getElementsByTagNameNS('*', 'Worksheet')) {
+    const rows = new Map(), merges = []; let maxR = 0, maxC = 0, r = 0;
+    const table = ws.getElementsByTagNameNS('*', 'Table')[0];
+    for (const row of table ? [...table.children].filter(e => e.localName === 'Row') : []) {
+      r = Number(ss(row, 'Index')) || r + 1;
+      let c = 0;
+      for (const cell of [...row.children].filter(e => e.localName === 'Cell')) {
+        c = Number(ss(cell, 'Index')) || c + 1;
+        const data = [...cell.children].find(e => e.localName === 'Data'), across = Number(ss(cell, 'MergeAcross')) || 0, down = Number(ss(cell, 'MergeDown')) || 0;
+        if (data) {
+          const type = ss(data, 'Type'), v = type === 'Number' ? Number(data.textContent) : type === 'Boolean' ? (data.textContent === '1' ? 'TRUE' : 'FALSE') : data.textContent;
+          if (v !== '' && !(typeof v === 'number' && !Number.isFinite(v))) { if (!rows.has(r)) rows.set(r, new Map()); rows.get(r).set(c, v); }
+        }
+        if (across || down) merges.push([r, c, r + down, c + across]);
+        maxR = Math.max(maxR, r + down); maxC = Math.max(maxC, c + across); c += across;
+      }
+    }
+    out.push({ name: ss(ws, 'Name') || `Sheet${out.length + 1}`, rows, maxR, maxC, merges });
+  }
+  return out;
+}
+
+const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+function sheetName(name, used) {
+  let n = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
+  for (let k = 2; used.has(n.toLowerCase()); k++) n = `${n.slice(0, 28)}_${k}`;
+  used.add(n.toLowerCase());
+  return n;
+}
+/** Sheets read from .xls/.xml/.html as the files of a values-only .xlsx (same parts the original wrote). */
+function sheetsToXlsx(sheets) {
+  const files = new Map(), used = new Set(), names = sheets.map(s => sheetName(s.name, used)), put = (n, s) => files.set(n, enc.encode(s));
+  const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  sheets.forEach((s, i) => {
+    const rows = [...s.rows.keys()].sort((a, b) => a - b).map(r => `<row r="${r}">${[...s.rows.get(r).entries()].sort((a, b) => a[0] - b[0])
+      .map(([c, v]) => typeof v === 'number' ? `<c r="${colName(c)}${r}"><v>${v}</v></c>` : `<c r="${colName(c)}${r}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`).join('')}</row>`).join('');
+    const merges = s.merges?.length ? `<mergeCells count="${s.merges.length}">${s.merges.map(([r1, c1, r2, c2]) => `<mergeCell ref="${colName(c1)}${r1}:${colName(c2)}${r2}"/>`).join('')}</mergeCells>` : '';
+    put(`xl/worksheets/sheet${i + 1}.xml`, `${XML}<worksheet xmlns="${NS_MAIN}"><sheetData>${rows}</sheetData>${merges}</worksheet>`);
+  });
+  put('[Content_Types].xml', `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`);
+  put('_rels/.rels', `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  put('xl/workbook.xml', `${XML}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${names.map((n, i) => `<sheet name="${xmlEsc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`);
+  put('xl/_rels/workbook.xml.rels', `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((n, i) => `<Relationship Id="rId${i + 1}" Type="${NS_REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${names.length + 1}" Type="${NS_REL}/styles" Target="styles.xml"/></Relationships>`);
+  put('xl/styles.xml', `${XML}<styleSheet xmlns="${NS_MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  return files;
+}
+
+/** Any supported file as a workbook; { book, converted } or throws ReadError / Error. */
+async function readWorkbook(buf) {
+  let converted = null;
+  if (sniff(buf)) {
+    try { converted = await convertLegacy(buf); }
+    catch (e) { throw e instanceof ReadError ? e : new ReadError('unreadable'); } // any failure here is an unreadable .xls
+  }
+  const book = await openXlsx(converted ? converted.files : await unzip(buf));
+  return { book, converted };
+}
+
+// ── finding the BOM: sheet, header row, columns ─────────────────────────────────────────────────
+const FIELDS = ['ItemNumber', 'Quantity', 'Part_Number', 'Part Reference', 'Part_Type', 'Value', 'Maker', 'Maker_Part_Number', 'Temperature_Characteristics', 'Package', 'Rate_Voltage', 'Inductor_Value_Unit_Uh', 'Tolerance', 'Power_Raing_Unit_W', 'Maximum_Rate_Current'];
+const rule = (type, spec_fields, more = {}) => ({ type, spec_fields, separator: '/', skip_empty: true, vendor_field: 'Maker', ...more });
+const DEFAULTS = {
+  rules: [
+    { prefix: '02', ...rule('ASIC', ['Maker_Part_Number', 'Package'], { use_field_as_type: 'Part_Type' }) },
+    { prefix: '18', ...rule('Inductor', ['Value', 'Tolerance', 'Maximum_Rate_Current', 'Maker_Part_Number']) },
+    { prefix: '20', ...rule('Connector', ['Maker_Part_Number', 'Package'], { use_field_as_type: 'Part_Type' }) },
+    { prefix: '28', ...rule('Capacitor', ['Value', 'Temperature_Characteristics', 'Package', 'Rate_Voltage', 'Maker_Part_Number']) },
+    { prefix: '33', ...rule('Resistor', ['Value', 'Package', 'Tolerance', 'Power_Raing_Unit_W', 'Maker_Part_Number']) },
+    { prefix: '34', ...rule('Precision Resistor', ['Value', 'Package', 'Tolerance', 'Power_Raing_Unit_W', 'Maker_Part_Number']) },
+    { prefix: '38', ...rule('Bead', ['Value', 'Package', 'Rate_Voltage']) },
+    { prefix: '40', ...rule('Diode', ['Value', 'Package', 'Rate_Voltage'], { use_field_as_type: 'Part_Type' }) },
+  ],
+  fallback: rule('Other', ['Package', 'Value']),
+  noPart: rule('Unclassified', ['Maker_Part_Number']),
+  transforms: [{ field: 'Power_Raing_Unit_W', suffix: 'W' }],
+  mpnColor: 'C00000',
+  typeFallback: false,
+  headerRow: 6,
+  sheetCandidates: ['Sheet1', '工作表1'],
+  keyCandidates: ['AUO_Part_Number', 'Part_Number'],
+  aliases: {
+    'Quantity': ['Qty', 'QTY', 'Q ty', '數量', '用量', 'Usage'],
+    'Maker': ['Manufacturer', 'Mfr', 'Mfg', 'Vendor', '廠商', '製造商'],
+    'Maker_Part_Number': ['MPN', 'Mfr Part Number', 'Manufacturer Part Number', 'Mfr PN', 'Mfr P/N', 'Vendor Part Number', '廠商料號', '原廠料號'],
+    'Part_Number': ['PN', 'P/N', 'Part No', 'Part Number', 'Item Number', '料號'],
+    'Part Reference': ['Reference', 'References', 'Designator', 'Designators', 'RefDes', 'Ref', 'Location', '位置', '零件位置'],
+    'Part_Type': ['Type', 'Category', 'Component Type', '類別', '零件類型'],
+    'Value': ['Val', '值'],
+    'Package': ['Footprint', 'Case', '封裝'],
+    'Tolerance': ['Tol', '誤差', '公差'],
+    'Rate_Voltage': ['Rated Voltage', 'Voltage Rating', 'Voltage', '耐壓', '額定電壓'],
+    'Power_Raing_Unit_W': ['Power_Rating_Unit_W', 'Power Rating', 'Power Rating (W)', 'Wattage', '功率'],
+    'Temperature_Characteristics': ['Temp Characteristics', 'Temperature Characteristic', 'Dielectric', '溫度特性'],
+    'Maximum_Rate_Current': ['Maximum_Rated_Current', 'Rated Current', 'Max Current', '額定電流'],
+    'Inductor_Value_Unit_Uh': ['Inductance', 'Inductance (uH)', '電感值'],
+  },
+};
+const clone = x => JSON.parse(JSON.stringify(x));
+const findName = (list, name) => list.find(x => String(x).trim().toLowerCase() === String(name).trim().toLowerCase());
+
+/** The RSI_BOM sheet's layout: where it starts and its columns (the purchasing team's format). */
+const LAYOUT = {
+  sheet: 'RSI_BOM', startCol: 3, infoRow: 5, headerRow: 8, numericQty: true,
+  cols: [
+    { key: 'fn', header: 'Function', width: 15.7 },
+    { key: 'type', header: 'Component_Type', width: 21.9, bold: true },
+    { key: 'spec', header: 'Specifications', width: 53.6 },
+    { key: 'vendor', header: 'vendor', width: 14.9 },
+    { key: 'pn', header: 'part_number', width: 23.6 },
+    { key: 'qty', header: '# of parts', width: 17.9 },
+  ],
+};
+
+const normName = x => String(x ?? '').toLowerCase().replace(/[^0-9a-z一-鿿]/g, '');
+/** Column name (normalised) → field, from the rules' aliases. */
+function aliasTable(cfg) {
+  const aliases = cfg && cfg.aliases && typeof cfg.aliases === 'object' ? cfg.aliases : DEFAULTS.aliases, out = {};
+  for (const field of Object.keys(aliases)) {
+    out[normName(field)] = field;
+    for (const a of Array.isArray(aliases[field]) ? aliases[field] : []) { const n = normName(a); if (n && !out[n]) out[n] = field; }
+  }
+  out[normName('Quantity')] ||= 'Quantity';
+  return out;
+}
+/** Renames header cells to their field when an alias matches; returns [[column name, field]…] for the note. */
+function mapHeaders(headers, cfg) {
+  const table = aliasTable(cfg), mapped = [];
+  for (const [col, name] of headers) {
+    const field = table[normName(name)];
+    if (!field || field === name || [...headers.values()].includes(field)) continue;
+    headers.set(col, field); mapped.push([name, field]);
+  }
+  return mapped;
+}
+/** The sheet and header row that look most like a BOM (a row with Quantity and other known columns). */
+async function detect(book, cfg) {
+  const table = aliasTable(cfg), known = row => {
+    const s = new Set();
+    for (const c of row ? row.values() : []) { const f = table[normName(c.v)]; if (f) s.add(f); }
+    return s;
+  };
+  const named = book.sheets.filter(s => (cfg.sheetCandidates || []).includes(s.name));
+  let pool = named.length ? named : book.sheets.filter(s => s.name !== LAYOUT.sheet);
+  if (!pool.length) pool = book.sheets;
+  let best = null;
+  for (const sheet of pool) {
+    let g;
+    try { g = await book.grid(sheet.name); } catch { continue; }
+    let row = 0, score = 0, firstQty = 0, alt = 0, altScore = 0;
+    for (let r = 1; r <= Math.min(30, g.maxR); r++) {
+      const s = known(g.rows.get(r));
+      if (s.has('Quantity')) { firstQty ||= r; if (s.size > score && s.size >= 2) { score = s.size; row = r; } }
+      else if (s.size > altScore && s.size >= 3) { altScore = s.size; alt = r; }
+    }
+    row ||= firstQty;
+    if (!row && alt) { row = alt; score = altScore - 0.5; }
+    if (!best || score > best.score || (!best.row && row)) best = { sheet, row, score };
+    if (named.length) break;
+  }
+  return { sheet: best ? best.sheet : book.sheets[0], row: (best && best.row) || cfg.headerRow, auto: !!(best && best.row) };
+}
+/** The BOM rows under the header row: { headers, rows, empty, mapped, qtyMissing, noQty }. */
+async function readTable(book, sheetName_, headerRow, cfg) {
+  const g = await book.grid(sheetName_), headers = new Map();
+  for (const [col, cell] of g.rows.get(headerRow) || new Map()) {
+    const v = String(cell.v ?? '').trim();
+    if (v && ![...headers.values()].includes(v)) headers.set(col, v);
+  }
+  const mapped = mapHeaders(headers, cfg), rows = [];
+  for (let r = headerRow + 1; r <= g.maxR; r++) {
+    const cells = g.rows.get(r);
+    if (!cells) continue;
+    const row = { __row: r };
+    for (const [col, name] of headers) { const c = cells.get(col); row[name] = c ? c.v : ''; } // the cached value: QUIRK RB0
+    rows.push(row);
+  }
+  const names = [...headers.values()];
+  const empty = ![...g.rows.values()].some(cells => [...cells.values()].some(c => String(c.v ?? '').trim() !== '' || c.f));
+  return {
+    headers: [...headers.entries()].sort((a, b) => a[0] - b[0]).map(([col, name]) => ({ col, name })),
+    rows, empty, mapped,
+    qtyMissing: rows.length > 0 && !names.includes('Quantity'),
+    noQty: names.includes('Quantity') ? rows.filter(x => !text(x.Quantity) && Object.keys(x).some(k => k !== '__row' && text(x[k]) !== '')).map(x => x.__row) : [],
+  };
+}
+/** A cell's value, computing a formula without a cached result (CONCATENATE/CONCAT, &, cell references). */
+async function cellValue(book, sheet, r, c, depth = 0) {
+  const cell = (await book.grid(sheet)).get(r, c);
+  if (!cell) return '';
+  return cell.v !== '' || !cell.f || depth > 8 ? cell.v : formula(book, sheet, cell.f, depth + 1);
+}
+async function formula(book, sheet, src, depth) {
+  const s = src.replace(/^=/, '').trim(); let i = 0;
+  const peek = () => s[i], ws = () => { while (s[i] === ' ') i++; };
+  async function term() {
+    ws();
+    if (peek() === '"') {
+      let out = '';
+      for (i++; i < s.length;) {
+        if (s[i] === '"') { if (s[i + 1] === '"') { out += '"'; i += 2; continue; } i++; break; }
+        out += s[i++];
+      }
+      return out;
+    }
+    const m = /^(?:'((?:[^']|'')+)'|([^\s!(),&"]+))!(\$?[A-Z]+\$?\d+)|^(\$?[A-Z]+\$?\d+)\b|^(CONCATENATE|CONCAT)\s*\(/i.exec(s.slice(i));
+    if (!m) throw new Error('formula');
+    i += m[0].length;
+    if (m[5]) {
+      let out = '';
+      ws(); if (peek() === ')') { i++; return out; }
+      for (;;) {
+        out += await expr(); ws();
+        if (peek() === ',') { i++; continue; }
+        if (peek() === ')') { i++; break; }
+        throw new Error('formula');
+      }
+      return out;
+    }
+    const other = m[1] ? m[1].replace(/''/g, "'") : m[2] || sheet, at = cellRef(m[3] || m[4]);
+    return String(await cellValue(book, other, at.r, at.c, depth));
+  }
+  async function expr() { let v = await term(); for (ws(); peek() === '&'; ws()) { i++; v += await term(); } return v; }
+  try { return await expr(); } catch { return ''; }
+}
+
+// ── conversion ──────────────────────────────────────────────────────────────────────────────────
+/** A cell as text: numbers as JS prints them, "1.0" → "1". */
+function text(v) {
+  if (v == null) return '';
+  if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+  const s = String(v).trim();
+  return /^-?\d+\.0+$/.test(s) ? s.replace(/\.0+$/, '') : s;
+}
+function withUnit(cfg, field, v) {
+  if (!v) return v;
+  for (const t of cfg.transforms) if (t.field === field && t.suffix && !v.toUpperCase().endsWith(t.suffix.toUpperCase())) v += t.suffix;
+  return v;
+}
+/** The rule whose prefix starts the part number; longer prefixes first, case ignored. */
+function matchRule(cfg, pn) {
+  const p = pn.trim().toUpperCase();
+  for (const r of [...cfg.rules].filter(r => r.prefix).sort((a, b) => b.prefix.length - a.prefix.length)) if (p.startsWith(r.prefix.trim().toUpperCase())) return r;
+  return null;
+}
+/** Specifications as segments [{ text, mpn }], separators included. */
+function segments(cfg, r, row) {
+  const sep = r.separator ?? '/', parts = [];
+  for (const f of r.spec_fields) { const v = withUnit(cfg, f, text(row[f])); if (r.skip_empty === false || v) parts.push([f, v]); }
+  const out = [];
+  parts.forEach(([f, v], i) => { if (i > 0) out.push({ text: sep, mpn: false }); out.push({ text: v, mpn: f === 'Maker_Part_Number' }); });
+  return out;
+}
+/** BOM rows → RSI rows (rows without a quantity are left out). */
+function convert(cfg, rows, keyField) {
+  const out = [];
+  rows.forEach((row, n) => {
+    const pn = text(row[keyField]), qty = text(row.Quantity);
+    if (!qty) return;
+    let r, prefix, type;
+    if (!pn) { r = cfg.noPart; prefix = ''; type = text(row.Part_Type) || r.type; }
+    else {
+      const m = matchRule(cfg, pn);
+      r = m || cfg.fallback; prefix = m ? m.prefix : '';
+      type = r.use_field_as_type ? text(row[r.use_field_as_type]) || (cfg.typeFallback || !(r.use_field_as_type in row) ? r.type : '') : r.type;
+    }
+    const segs = segments(cfg, r, row);
+    out.push({ src: row.__row ?? n, type, segs, spec: segs.map(s => s.text).join(''), pn, qty, vendor: text(row[r.vendor_field || 'Maker']), prefix, ruleType: r.type, fn: '' });
+  });
+  return out;
+}
+
+// ── screen ──────────────────────────────────────────────────────────────────────────────────────
+const S = {
+  cfg: clone(DEFAULTS),
+  book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
+  project: '', fns: {}, tab: 'result', error: '', toast: null,
+};
+let readToken = 0;
+const root = document.getElementById('root');
+
+function rowsNow() {
+  if (!S.table) return [];
+  return convert(S.cfg, S.table.rows, S.keyField).map(x => ({ ...x, fn: S.fns[x.src] || '' }));
+}
+function stats(items) {
+  const withPn = items.filter(x => x.pn), byPrefix = new Map(), preview = new Map(), unmatched = new Map();
+  for (const x of withPn) {
+    byPrefix.set(x.prefix, (byPrefix.get(x.prefix) || 0) + 1);
+    if (!preview.has(x.prefix)) preview.set(x.prefix, `${x.pn} → ${x.spec || '—'}`);
+    if (!x.prefix) { const p = x.pn.slice(0, 2); unmatched.set(p, (unmatched.get(p) || 0) + 1); }
+  }
+  return { byPrefix, preview, noPn: items.length - withPn.length, unmatched };
+}
+
+function say(msg) {
+  if (HOST) { try { HOST.toast(msg); return; } catch {} }
+  S.toast = msg; renderToast();
+}
+let toastTimer = 0;
+function renderToast() {
+  root.querySelector('.toast')?.remove();
+  clearTimeout(toastTimer);
+  if (!S.toast) return;
+  root.querySelector('.app').append(h('div', { class: 'toast', role: 'status' }, h('span', null, S.toast),
+    h('button', { type: 'button', class: 'x', 'aria-label': T('關閉', 'Close'), onClick: () => { S.toast = null; renderToast(); } }, icon('x'))));
+  toastTimer = setTimeout(() => { S.toast = null; renderToast(); }, 3200);
+}
+
+const fileInput = accept => h('input', { type: 'file', accept, hidden: true, onChange: e => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ''; } });
+
+async function openFile(file) {
+  if (!/\.(xlsx|xls)$/i.test(file.name)) { S.error = T('請選擇 Excel 檔（.xlsx 或 .xls）。', 'Choose an Excel file (.xlsx or .xls).'); render(); return; }
+  await openBuffer(await file.arrayBuffer(), file.name);
+}
+async function openBuffer(buf, name) {
+  S.error = '';
+  let res;
+  try { res = await readWorkbook(buf); }
+  catch (e) {
+    if (e instanceof ReadError) {
+      S.error = { encrypted: T('這個 .xls 有密碼保護。請在 Excel 移除密碼後再開啟。', 'This .xls is password-protected. Remove the password in Excel, then open it here.'),
+        biff5: T('這是 Excel 95 以前的格式。請在 Excel 另存為 .xlsx 後再開啟。', 'This is an Excel 95 or older file. Save it as .xlsx in Excel, then open it here.') }[e.code]
+        || T('無法讀取這個 .xls 檔。請在 Excel 另存為 .xlsx 後再試一次。', 'This .xls file could not be read. Save it as .xlsx in Excel and try again.');
+    } else S.error = T('無法讀取這個檔案，請確認是 Excel .xlsx。', 'This file could not be read. Make sure it is an Excel .xlsx file.');
+    render();
+    return;
+  }
+  const found = await detect(res.book, S.cfg);
+  Object.assign(S, { book: res.book, fileName: name, sheet: found.sheet.name, headerRow: found.row, keyField: '', table: null, fns: {}, tab: 'result', project: '' });
+  render();
+  await reread();
+  if (res.converted) say(T('已讀取 .xls。下載的 RSI Excel 為 .xlsx，原工作表保留數值，不含原本的格式。', 'Opened the .xls. The RSI download is an .xlsx; the original sheets keep their values but not their formatting.'));
+}
+/** Reads the BOM again after the sheet, header row or rules changed. */
+async function reread() {
+  if (!S.book || !S.sheet) return;
+  const token = ++readToken, table = await readTable(S.book, S.sheet, S.headerRow, S.cfg);
+  if (token !== readToken) return;
+  S.table = table;
+  const names = table.headers.map(x => x.name);
+  S.keyField = S.keyField && names.includes(S.keyField) ? S.keyField : S.cfg.keyCandidates.map(k => findName(names, k)).find(Boolean) || '';
+  renderResults();
+}
+
+function render() {
+  const app = h('div', { class: 'app' }, header(), h('main', { class: 'main' }, S.book ? work() : dropZone()));
+  root.replaceChildren(app);
+  if (S.book) renderResults();
+  renderToast();
+}
+
+function header() {
+  const input = fileInput('.xlsx,.xls,application/vnd.ms-excel');
+  return h('header', { class: 'bar' },
+    HOST ? h('div', { class: 'brand tool' }, h('span', { class: 'tool-icon', 'aria-hidden': 'true' }, icon('file')), h('span', { class: 'word' }, 'RSI BOM Converter'))
+      : h('div', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }), h('span', { class: 'word' }, 'ArchFlow'), h('span', { class: 'chip' }, 'RSI BOM Converter')),
+    S.book ? h('span', { class: 'file' }, icon('file'), h('span', { class: 'fname' }, S.fileName), h('button', { type: 'button', class: 'link', onClick: () => input.click() }, T('換檔案', 'Change'))) : null,
+    h('span', { class: 'spacer' }),
+    h('button', { type: 'button', class: 'btn ghost-l', 'aria-pressed': 'false', 'data-act': 'rules' }, icon('sliders'), T('轉換規則', 'Rules')),
+    HOST ? h('button', { type: 'button', class: 'ib close', 'aria-label': T('關閉 RSI BOM Converter', 'Close RSI BOM Converter'), title: T('關閉（Esc）', 'Close (Esc)'), onClick: () => HOST.close() }, icon('x')) : null,
+    input);
+}
+
+function dropZone() {
+  const input = fileInput('.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel');
+  const zone = h('div', {
+    class: 'drop',
+    onDragover: e => { e.preventDefault(); zone.classList.add('over'); },
+    onDragleave: () => zone.classList.remove('over'),
+    onDrop: e => { e.preventDefault(); zone.classList.remove('over'); const f = e.dataTransfer.files?.[0]; if (f) openFile(f); },
+  }, h('div', { class: 'drop-card' },
+    h('span', { class: 'drop-icon', 'aria-hidden': 'true' }, icon('file')),
+    h('h1', null, T('把 BOM 轉成 RSI 格式', 'Turn a BOM into the RSI format')),
+    h('p', null, T('拖曳 BOM Excel 到這裡，或選擇檔案。依料號開頭分類元件、組出 Specifications，下載時保留原本的工作表並加上 RSI_BOM。', 'Drop a BOM Excel file here or choose one. Parts are classified by part-number prefix and Specifications are built for each row; the download keeps your sheets and adds RSI_BOM.')),
+    h('div', { class: 'drop-acts' }, h('button', { type: 'button', class: 'btn primary big', onClick: () => input.click() }, icon('upload'), T('選擇 BOM 檔案', 'Choose a BOM file'))),
+    h('p', { class: 'drop-note' }, T('支援 .xlsx 與 .xls。檔案只在這台電腦上處理，不會上傳。', 'Works with .xlsx and .xls. Files are processed on this computer and never uploaded.')),
+    S.error ? h('p', { class: 'drop-err', role: 'alert' }, icon('alert'), S.error) : null,
+    input));
+  return zone;
+}
+
+function work() {
+  const header = h('input', { type: 'number', min: '1', max: '200', value: String(S.headerRow), onInput: e => {
+    const n = Math.max(1, Math.min(200, Number(e.target.value) || 1));
+    if (e.target.value !== String(n)) e.target.value = String(n);
+    if (n !== S.headerRow) { S.headerRow = n; reread(); }
+  } });
+  return h('div', { class: 'work' },
+    S.error ? h('p', { class: 'drop-err', role: 'alert' }, icon('alert'), S.error) : null,
+    h('section', { class: 'src', 'aria-label': T('來源設定', 'Source') },
+      h('label', null, h('span', null, T('來源工作表', 'Source sheet')),
+        sheetSelect()),
+      h('label', null, h('span', null, T('標題列', 'Header row')), header),
+      h('label', { class: 'pn-field' }, h('span', null, T('料號欄位', 'Part number column')),
+        h('select', { class: 'pn-select', onChange: e => { S.keyField = e.target.value; renderResults(); } })),
+      h('label', { class: 'grow' }, h('span', null, 'Project Name'),
+        h('input', { value: S.project, maxLength: 120, placeholder: T('寫入 RSI_BOM 的專案名稱', 'Written into RSI_BOM'), onInput: e => { S.project = e.target.value; } }))),
+    h('div', { class: 'results' }));
+}
+
+function sheetSelect() {
+  const sel = h('select', { onChange: e => { S.sheet = e.target.value; reread(); } }, S.book.sheets.map(s => h('option', { value: s.name }, s.name)));
+  sel.value = S.sheet;
+  return sel;
+}
+
+/** Notes, summary, tabs and table: everything that follows the sheet, header row, part-number column and rules. */
+function renderResults() {
+  const box = root.querySelector('.results');
+  if (!box) return;
+  const t = S.table, names = t?.headers.map(x => x.name) || [], noKey = !!t && !S.keyField, key0 = S.cfg.keyCandidates[0];
+  // the part-number select follows the header row
+  const sel = root.querySelector('.pn-select');
+  sel.replaceChildren(h('option', { value: '' }, T('（不使用：全部視為沒有料號）', '(none: no part numbers)')), ...names.map(n => h('option', { value: n }, n)));
+  sel.value = S.keyField;
+  sel.closest('label').className = noKey ? 'bad' : '';
+  const items = rowsNow(), withPn = items.filter(x => x.pn), noPn = items.filter(x => !x.pn), st = stats(items);
+  const warn = msg => h('p', { class: 'warn-line' }, icon('alert'), msg), info = msg => h('p', { class: 'info-line' }, msg);
+  const notes = [
+    t?.empty ? warn(T(`工作表「${S.sheet}」沒有資料。請在「來源工作表」選擇放 BOM 的工作表，或換一個檔案。`, `Sheet "${S.sheet}" is empty. Pick the sheet that holds the BOM under Source sheet, or choose another file.`))
+      : noKey ? warn(T(`在第 ${S.headerRow} 列找不到 ${S.cfg.keyCandidates.join(' 或 ')}，所有列都會被當成「沒有料號」。請選擇料號欄位或調整標題列。`, `Row ${S.headerRow} has no ${S.cfg.keyCandidates.join(' or ')} column, so every row counts as having no part number. Choose the column or change the header row.`)) : null,
+    !noKey && S.keyField && !findName([S.keyField], key0) && !findName(names, key0)
+      ? info(T(`這份檔案沒有 ${key0} 欄，已改用 ${S.keyField}。原程式只認 ${key0}，會把每一列都當成沒有料號；要得到和原程式一樣的結果，請把料號欄位改成空白。`, `This file has no ${key0} column, so ${S.keyField} is used. The original script only reads ${key0} and would treat every row as having no part number; clear the part number column to get its exact result.`)) : null,
+    !t?.empty && t?.qtyMissing ? warn(T(`第 ${S.headerRow} 列找不到數量欄位（Quantity／Qty／數量），所有料都會被略過。請調整標題列，或在轉換規則的 aliases 加入這份 BOM 的數量欄名。`, `Row ${S.headerRow} has no quantity column (Quantity, Qty, ...), so every item is skipped. Change the header row, or add the column name to aliases in the conversion rules.`))
+      : t?.noQty?.length ? warn(T(`有 ${t.noQty.length} 列有資料但沒有數量，不會輸出：第 ${t.noQty.slice(0, 12).join('、')}${t.noQty.length > 12 ? ' …' : ''} 列。`, `${t.noQty.length} rows have data but no quantity and are left out: row ${t.noQty.slice(0, 12).join(', ')}${t.noQty.length > 12 ? ' ...' : ''}.`)) : null,
+    t?.mapped?.length ? info(T(`已自動對應欄位：${t.mapped.map(m => m[0] + ' → ' + m[1]).join('、')}`, `Columns matched automatically: ${t.mapped.map(m => m[0] + ' → ' + m[1]).join(', ')}`)) : null,
+  ];
+  const card = (n, label) => h('div', { class: 'card' }, h('strong', null, n), h('span', null, label));
+  const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === id), onClick: () => { S.tab = id; renderResults(); } }, label);
+  box.replaceChildren(...notes.filter(Boolean),
+    h('section', { class: 'cards', 'aria-label': T('摘要', 'Summary') },
+      card(items.length, T('元件列', 'Part rows')), card(withPn.length, T('有料號', 'With part number')),
+      card(noPn.length, T('沒有料號', 'Without part number')), card(st.byPrefix.size, T('分類', 'Categories'))),
+    h('div', { class: 'tabs', role: 'tablist' }, tab('result', T('轉換結果', 'Result')), tab('group', T('分類統計', 'By category')),
+      h('span', { class: 'spacer' }),
+      S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel', 'Click a type to change it; Function goes into the Excel file')) : null),
+    S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
+    S.tab === 'group' ? groupTable(withPn, noPn, st) : null);
+}
+
+const specCell = segs => segs.length ? segs.map(s => s.mpn ? h('b', { style: `color:#${S.cfg.mpnColor}` }, s.text) : h('span', null, s.text)) : h('span', { class: 'muted' }, '—');
+
+function resultRow(x, nopn) {
+  return h('tr', { class: nopn ? 'nopn' : '', title: x.pn ? T(`規則：${x.prefix || '其他'} → ${x.ruleType}`, `Rule: ${x.prefix || 'other'} → ${x.ruleType}`) : '' },
+    h('td', { class: 'c-src' }, x.src),
+    h('td', { class: 'c-fn' }, h('input', { value: x.fn, 'aria-label': `Function ${x.pn || x.src}`, placeholder: '—', onInput: e => { S.fns[x.src] = e.target.value; } })),
+    h('td', { class: 'c-type' }, h('button', { type: 'button', class: 'type-btn', title: T('點一下修改這一類的類型', 'Click to change the type for this group') }, x.type || h('span', { class: 'muted' }, T('（空白）', '(blank)')))),
+    h('td', { class: 'c-spec' }, specCell(x.segs)),
+    h('td', null, x.vendor),
+    h('td', { class: 'mono' }, x.pn),
+    h('td', { class: 'num' }, x.qty));
+}
+function resultTable(items, withPn, noPn) {
+  return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+    h('thead', null, h('tr', null, h('th', { class: 'c-src' }, T('列', 'Row')), LAYOUT.cols.map(c => h('th', { class: `c-${c.key}` }, c.header)))),
+    h('tbody', null,
+      withPn.map(x => resultRow(x, false)),
+      noPn.length ? h('tr', { class: 'sep' }, h('td'), h('td', { colSpan: 6 }, '--- Items without Part Number ---')) : null,
+      noPn.map(x => resultRow(x, true)),
+      items.length ? null : h('tr', null, h('td', { colSpan: 7, class: 'empty' }, T('沒有可轉換的列：Quantity 欄位空白的列會被略過。', 'No rows to convert: rows without a Quantity are skipped.'))))));
+}
+function groupTable(withPn, noPn, st) {
+  return h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl compact' },
+    h('thead', null, h('tr', null, h('th', null, T('料號開頭', 'Prefix')), h('th', null, 'Component_Type'), h('th', { class: 'num' }, T('列數', 'Rows')), h('th', null, T('範例', 'Example')))),
+    h('tbody', null,
+      [...st.byPrefix.entries()].map(([p, n]) => {
+        const first = withPn.find(x => x.prefix === p);
+        return h('tr', null, h('td', { class: 'mono' }, p || T('（其他）', '(other)')), h('td', null, h('b', null, first?.ruleType)), h('td', { class: 'num' }, n),
+          h('td', { class: 'ex' }, first?.pn, ' → ', specCell(first?.segs || [])));
+      }),
+      noPn.length ? h('tr', { class: 'sep' }, h('td', { colSpan: 4 }, T('沒有料號', 'Without part number'))) : null,
+      [...new Set(noPn.map(x => x.type))].map(type => h('tr', null, h('td', { class: 'muted' }, '—'), h('td', null, h('b', null, type)), h('td', { class: 'num' }, noPn.filter(x => x.type === type).length), h('td'))))));
+}
+
+// Esc closes the tool (the App also handles it: 20-tool-esc.js); a popup or the rules panel closes first
+if (HOST) window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.typepop')) return;
+  HOST.close();
+});
+
+render();
+
+// test hook
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer };
+</script>
+</body>
+</html>

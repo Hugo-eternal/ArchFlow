@@ -29,6 +29,20 @@
       ["20","","Heatsink","HS-1010","Generic","","1"],
       ["21","","Test Point","TP-1.0","","","1"],
       ["22","","Unclassified","—","","","2"]
+    ],
+    "group": [
+      ["沒有料號"],
+      ["—","Timing Controller","1",""],
+      ["—","Inductor","1",""],
+      ["—","FPC Connector","1",""],
+      ["—","Capacitor","3",""],
+      ["—","Resistor","3",""],
+      ["—","Bead","1",""],
+      ["—","Schottky Diode","1",""],
+      ["—","Unclassified","2",""],
+      ["—","Other","1",""],
+      ["—","Heatsink","1",""],
+      ["—","Test Point","1",""]
     ]
   },
   "rsi": {

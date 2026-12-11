@@ -10,10 +10,9 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openIndex } from './helpers.js';
-import { readXlsx, cellText } from './xlsx-read.js';
+import { cellText } from './xlsx-read.js';
+import { DIR, UPDATE, screen, checkTab, workbook, golden, readGolden, badFiles } from './rsi-bom-shared.js';
 
-const DIR = 'tests/legacy/fixtures/rsi-bom';
-const UPDATE = !!process.env.RSI_GOLDEN_UPDATE;
 const TITLE = 'RSI BOM Converter';
 
 async function openRsi(page) {
@@ -36,64 +35,13 @@ async function download(page, rsi) {
   return { name: dl.suggestedFilename(), buf: fs.readFileSync(file) };
 }
 
-/** What the tool shows: summary cards, notes, and the result table. */
-async function screen(rsi) {
-  return rsi.locator('.app').evaluate(app => ({
-    summary: [...app.querySelectorAll('.cards .card')].map(c => `${c.querySelector('span')?.textContent}: ${c.querySelector('strong')?.textContent}`),
-    notes: [...app.querySelectorAll('.info-line, .warn-line')].map(p => p.textContent.trim()),
-    rows: [...app.querySelectorAll('.tbl tbody tr')].map(tr => [...tr.cells].map(td => td.querySelector('input')?.value ?? td.textContent.trim())),
-  }));
-}
-
-/** The downloaded workbook as plain data; the conversion time is masked. */
-function workbook(buf) {
-  const wb = readXlsx(buf);
-  const out = { sheets: wb.sheets, rsi: null, other: {} };
-  for (const name of wb.sheets) {
-    const sh = wb.sheet(name);
-    if (name === 'RSI_BOM') {
-      for (const c of Object.values(sh.cells)) {
-        if (typeof c.v === 'string') c.v = c.v.replace(/Conversion Time: \d{4}-\d\d-\d\d \d\d:\d\d:\d\d/, 'Conversion Time: <time>');
-      }
-      out.rsi = sh;
-    } else {
-      out.other[name] = Object.fromEntries(Object.entries(sh.cells).filter(([, c]) => c.v !== undefined || c.f !== undefined)
-        .map(([a, c]) => [a, c.f !== undefined ? `=${c.f}${c.v !== undefined && c.v !== '' ? ' → ' + cellText(c) : ''}` : cellText(c)]));
-    }
-  }
-  return out;
-}
-
-// JSON with one cell / one row per line, so a golden diff points at the cell that changed.
-function stringify(v, depth = 0) {
-  if (depth >= 3 || v === null || typeof v !== 'object') return JSON.stringify(v);
-  const pad = '  '.repeat(depth + 1), end = '  '.repeat(depth);
-  const items = Array.isArray(v) ? v.map(x => pad + stringify(x, depth + 1)) : Object.entries(v).map(([k, x]) => `${pad}${JSON.stringify(k)}: ${stringify(x, depth + 1)}`);
-  if (!items.length) return Array.isArray(v) ? '[]' : '{}';
-  return Array.isArray(v) ? `[\n${items.join(',\n')}\n${end}]` : `{\n${items.join(',\n')}\n${end}}`;
-}
-
-function golden(name, data) {
-  const file = path.join(DIR, 'golden', name + '.json');
-  if (UPDATE) {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, stringify(data) + '\n');
-    return;
-  }
-  expect(data).toEqual(JSON.parse(fs.readFileSync(file, 'utf8')));
-}
-
-for (const file of ['basic.xlsx', 'basic.xls', 'variants.xlsx', 'variants.xls']) {
+for (const file of ['basic.xlsx', 'basic.xls', 'variants.xlsx', 'variants.xls', 'html-table.xls', 'xml2003.xls']) {
   test(`${file}: conversion matches the golden output`, async ({ page }) => {
     const { rsi, errors } = await openRsi(page);
     await load(rsi, file);
     const ui = await screen(rsi);
-    if (file.startsWith('variants')) {
-      // Sheet2 holds a hand-made RSI table: the tool checks its specifications against the conversion
-      const tab = rsi.getByRole('tab', { name: /與Sheet2比對/ });
-      await tab.click();
-      ui.check = await rsi.locator('.tbl tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(td => td.textContent.trim())));
-    }
+    // Sheet2 holds a hand-made RSI table: the tool checks its specifications against the conversion
+    if (/variants|xml2003/.test(file)) ui.check = await checkTab(rsi);
     const out = await download(page, rsi);
     golden(file, { file: out.name, ui, ...workbook(out.buf) });
     expect(errors).toEqual([]);
@@ -106,10 +54,9 @@ for (const file of ['basic.xlsx', 'basic.xls', 'variants.xlsx', 'variants.xls'])
 // so that row's Value is empty and its Specifications lose "10K". The 0.1uF row's formula has a cached value
 // and converts normally.
 test('the .xls and .xlsx copies of a BOM give the same RSI_BOM', () => {
-  const read = n => JSON.parse(fs.readFileSync(path.join(DIR, 'golden', n + '.json'), 'utf8'));
   const cut = s => s.replace(/^10K\//, '');
   for (const name of ['basic', 'variants']) {
-    const a = read(name + '.xlsx'), b = read(name + '.xls');
+    const a = readGolden(name + '.xlsx'), b = readGolden(name + '.xls');
     if (name === 'variants') {
       const row = b.ui.rows.findIndex(r => r[5] === '33.10002.0F1');
       expect(a.ui.rows[row][3]).toBe(cut(b.ui.rows[row][3])); // QUIRK
@@ -153,5 +100,22 @@ test('the default rules export as BOM_rules.json', async ({ page }) => {
   const rules = fs.readFileSync(await dl.path(), 'utf8');
   if (UPDATE) fs.writeFileSync(file, rules.endsWith('\n') ? rules : rules + '\n');
   else expect(JSON.parse(rules)).toEqual(JSON.parse(fs.readFileSync(file, 'utf8')));
+  expect(errors).toEqual([]);
+});
+
+// Files it cannot read: the message on the start screen, and at the top once a BOM is open (the BOM stays)
+test('unreadable files show their message', async ({ page }) => {
+  const { rsi, errors } = await openRsi(page);
+  const input = rsi.locator('input[type=file][accept^=".xlsx"]').first(), messages = {};
+  for (const [name, buffer] of badFiles()) {
+    await input.setInputFiles({ name, mimeType: 'application/octet-stream', buffer });
+    messages[name] = (await rsi.locator('.drop-err').textContent()).trim();
+  }
+  await load(rsi, 'basic.xlsx');
+  await input.setInputFiles({ name: 'locked.xls', mimeType: 'application/octet-stream', buffer: badFiles().find(f => f[0] === 'locked.xls')[1] });
+  await expect(rsi.locator('.work > .drop-err')).toBeVisible();
+  messages['locked.xls, with a BOM open'] = (await rsi.locator('.work > .drop-err').textContent()).trim();
+  messages['the open BOM stays'] = (await rsi.locator('.fname').textContent()) + ' · ' + (await rsi.locator('.tbl tbody tr').count()) + ' rows';
+  golden('errors', messages);
   expect(errors).toEqual([]);
 });

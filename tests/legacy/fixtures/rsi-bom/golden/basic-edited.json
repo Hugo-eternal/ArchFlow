@@ -29,6 +29,20 @@
       ["","--- Items without Part Number ---"],
       ["21","","Test Point","TP-1.0","","","1"],
       ["22","","Unclassified","—","","","2"]
+    ],
+    "group": [
+      ["02","ASIC","1","02.ASIC0001.001 → AS1234-QFN/QFN-48"],
+      ["18","Inductor","1","18.IND00100.0A1 → 10uH/20%/2.1A/XAL4030-103"],
+      ["20","Connector","1","20.CON00040.000 → FH12-40S-0.5SH/SMD"],
+      ["28","Capacitor","3","28.10404.0K1 → 0.1uF/X7R/0402/16V/GRM155R71C104KA88D"],
+      ["33","Resistor","2","33.10002.0F1 → 10K/0402/1%/1/16W/RC0402FR-0710KL"],
+      ["34","Precision Resistor","1","34.49R92.0B1 → 49.9/0603/0.1%/0.1W/RG1608P-49R9-B-T5"],
+      ["38","Bead","1","38.BEAD0600.001 → 600R@100MHz/0603"],
+      ["40","Diode","2","40.DIO00001.001 → BAT54/SOT-23/30V"],
+      ["（其他）","Other","2","ab.lower.case → ?"],
+      ["沒有料號"],
+      ["—","Test Point","1",""],
+      ["—","Unclassified","1",""]
     ]
   },
   "rsi": {

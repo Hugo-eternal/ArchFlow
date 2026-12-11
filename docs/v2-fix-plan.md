@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.19.0**（2026-12-11，HX 系列 Hex/Bin 工具升級；`release`＝PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。`v2-fix` 之後有 TL 系列（小工具整理），未發版。上一版 V2.18.3（PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：RB0 **快速檢查** `--changed`（新 E2E `rsi-bom.spec.js` 8 項，另以 4 worker 重複 4 次 32/32）。上一次完整驗證：TL 系列結束後（unit＋golden 全部、E2E 261/261）。TL 系列與 LS1 尚未發版。
+- **最後通過的驗證**：RB1 **快速檢查** `--changed`（`rsi-bom.spec.js` 11 項、`rsi-bom-page.spec.js` 9 項）。上一次完整驗證：TL 系列結束後（unit＋golden 全部、E2E 261/261）。TL 系列與 LS1 尚未發版。
 
-**下一步**：RSI BOM Converter 重做（清單「RSI BOM Converter 重做（RB 系列）」，使用者 2026-12-11：先做 A；要支援 .xls；規則各自調整；不做 E）：順序 RB0–RB3（重做、結果與舊版一致）→ RBA → RBB → RBD → RBC；每項只跑快速檢查，整批做完跑一次完整驗證。RB0 完成（`rsi-bom.spec.js`＋`tests/legacy/fixtures/rsi-bom/golden/`）；下一項 **RB1**（新頁面 `legacy/tools/rsi-bom.html`：讀 .xlsx／.xls、選工作表與標題列、自動對應欄位）。前一批：TL 系列（小工具整理）與 LS1 已完成、未發版；工具頁約定見 `legacy/tools/README.md`。
+**下一步**：RSI BOM Converter 重做（清單「RSI BOM Converter 重做（RB 系列）」，使用者 2026-12-11：先做 A；要支援 .xls；規則各自調整；不做 E）：順序 RB0–RB3（重做、結果與舊版一致）→ RBA → RBB → RBD → RBC；每項只跑快速檢查，整批做完跑一次完整驗證。RB0、RB1 完成（標準答案 `tests/legacy/fixtures/rsi-bom/golden/`；新頁面 `legacy/tools/rsi-bom.html` 尚未接到 App）；下一項 **RB2**（規則編輯器、改類型小視窗、匯入匯出、沿用 localStorage 規則）。前一批：TL 系列（小工具整理）與 LS1 已完成、未發版；工具頁約定見 `legacy/tools/README.md`。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -379,8 +379,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 現況：殼層裡的 React 19＋JSZip bundle（`vendor/rsi-bom/bundle.js` 368 KB，無原始碼）；規則只存在各自瀏覽器的 localStorage；轉換結果沒有測試。
 重做成 `legacy/tools/rsi-bom.html`（一般頁面、不用 React；讀寫 .xlsx 用瀏覽器內建的 Compression／DecompressionStream，自己解析 .xls），由 `55a-tool-pages.js` 載入。先保證結果和舊版一致，再加新功能。每項一個 commit，只跑快速檢查，整批做完跑一次完整驗證。
 - [x] RB0 鎖定現有行為：自製測試用 BOM（.xlsx 與 .xls；涵蓋八種料號開頭、沒有規則的開頭、沒有料號、沒有數量、標題列不在第一列、欄名變體、多個工作表、已有 RSI_BOM 可比對），用**舊版**轉換並存成標準答案（`RSI_BOM` 每一格、摘要、預設規則）；E2E 特性測試對目前版本通過。使用者之後有真實 BOM 時再補進來。完成：`tests/legacy/fixtures/rsi-bom/`（`make.py` 產生 4 個測試檔；`golden/` 7 份標準答案）、`tests/legacy/e2e/rsi-bom.spec.js`（8 項）、`tests/legacy/e2e/xlsx-read.js`（測試用 .xlsx 讀取器）。舊版其實已能讀 .xls（BIFF8／XML 2003／HTML），比對只看 `Sheet2`／`工作表2`；QUIRK：沒有快取值的公式在資料列讀成空白
-- [ ] RB1 新頁面：讀檔（.xlsx；.xls 含 BIFF8／CFB 解析，密碼保護與 Excel 95 以前的格式給明確訊息）、選工作表與標題列、自動對應料號／數量等欄位、各種錯誤訊息
-- [ ] RB2 規則引擎與規則編輯器：料號開頭比對（較長優先）、Specifications 組合、以欄位當類型、跳過空欄、單位；沿用現有規則 JSON 格式，舊的 localStorage 規則自動搬過來
+- [x] RB1 新頁面：讀檔（.xlsx；.xls 含 BIFF8／CFB 解析，密碼保護與 Excel 95 以前的格式給明確訊息）、選工作表與標題列、自動對應料號／數量等欄位、各種錯誤訊息。完成：`legacy/tools/rsi-bom.html`（不用 React；同樣的 class 與舊版 CSS；zip 用瀏覽器內建 DecompressionStream）。舊版也讀 HTML 表格與 Excel 2003 XML 存成的 .xls，一併移植並加測試檔。轉換核心（預設規則、料號開頭比對、Specifications）也在這一步，因為結果表要用；畫面與舊版逐格相同（`rsi-bom-page.spec.js` 9 項，對 RB0 標準答案）。尚未接到 App（RB3 切換）
+- [ ] RB2 規則編輯器：規則面板（新增、刪除、搜尋、Specifications 欄位順序、分隔、vendor、以欄位當類型、跳過空欄、單位、MPN 顏色）、點類型改類型的小視窗、匯入／匯出規則 JSON（沿用現有格式）、恢復預設；舊的 localStorage 規則（`archflow-rsi-demo-v1`）自動沿用
 - [ ] RB3 輸出與切換：保留原工作表並加入 `RSI_BOM`（版面與舊版相同）、與工作表比對、複製表格；RB0 的標準答案全部相符後切換到新頁面，刪除引擎裡的 bundle（`fg`／`gg`）
 - [ ] RBA 規則可管理（A）：每個人仍各自調整規則（不被限縮）。另可載入一份共用的「基準規則檔」，個人規則疊在上面，並顯示和基準的差異；規則檔有名稱、版本、修改日期與說明；每條規則可附範例料號與預期結果（規則測試），改規則時立即顯示哪些範例變了；輸出多一張「轉換資訊」工作表（來源檔名與校驗碼、規則名稱與版本、日期、未分類料號）
 - [ ] RBB BOM 檢查（B）：數量與零件位置數不符、同料號不同規格、單位寫法不一（可統一）、缺少必要欄位；逐列列出，點選跳到該列

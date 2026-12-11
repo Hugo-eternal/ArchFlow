@@ -21,9 +21,10 @@ node tools/pack.mjs
 | `pattern.html` | Pattern Generator | `55a-tool-pages.js` | 殼層 | `afPgHost` | `window.__pg` | `tool-windows.spec.js` |
 | `gamma-tuner.html` | Gamma Tuner | `80-gamma-tuner.js` | `toolWindow()` | `afGammaHost` | — | `gamma-tool.spec.js`、`gamma-vlc-order.spec.js` |
 | `pcb-trace-width.html`、`resistor-divider.html`、`unit-converter.html`、`delay-softstart.html` | Tool Box 的小應用 | `89-toolbox.js` | `toolWindow()` | `afToolboxHost` | — | `toolbox*.spec.js` |
+| `rsi-bom.html` | RSI BOM Converter（重做中，RB 系列；RB3 才接到 App，之前只在測試中單獨開啟） | （RB3：`55a-tool-pages.js`） | 殼層 | `afRsiHost` | `window.__rsi` | `rsi-bom-page.spec.js`；舊版的標準答案 `rsi-bom.spec.js` |
 | `fishbone.html` | 魚骨圖**編輯器**（不是小工具） | `56d-fishbone-frame.js` | 編輯區 | `afFishHost` | — | `fishbone*.spec.js` |
 
-- **RSI BOM Converter** 是殼層裡的 React bundle（`vendor/rsi-bom/`），沒有原始碼，不在這裡。
+- **RSI BOM Converter** 目前仍是殼層裡的 React bundle（`vendor/rsi-bom/`，沒有原始碼）；重做的頁面 `rsi-bom.html` 在 RB3 換上。測試用 BOM 與舊版的標準答案在 `tests/legacy/fixtures/rsi-bom/`（`make.py` 產生）。
 - `vendor/tools/` 保留 V2.10.1 的 EDID、Hex、Pattern 原版，只作參考，不要改。
 - Pattern Generator 的程式是原廠壓縮過的 bundle；它的 HTML 與 CSS 可以照常修改。
 
