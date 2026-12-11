@@ -146,6 +146,24 @@ td.low{color:var(--bad)}
       <div class="card stat"><div class="k" id="rK"></div><div class="val" id="rw"></div></div>
     </div>
 
+    <!-- TB11: the IPC-2221 minimum for internal and external layers, as the DigiKey calculator and most web calculators
+         give it, beside the suggested width; for comparison only (the suggestion follows IPC-2152) -->
+    <section class="card" id="i21">
+      <div class="card-h"><h2 data-t="IPC-2221 對照（內層／外層最小線寬）|IPC-2221 check (internal / external minimum)"></h2><span class="sub" data-t="僅供對照，建議線寬仍依 IPC-2152|For comparison; the suggestion follows IPC-2152"></span></div>
+      <div class="rbody">
+        <div class="cvs">
+          <label class="cv"><span class="cl" data-t="溫升|Temperature rise"></span><input class="txt num" type="number" id="iRise" min="1" step="1" value="10" inputmode="decimal"><span class="unit">°C</span></label>
+          <span class="hint" id="iHint"></span>
+        </div>
+        <div class="facts rfacts" aria-live="polite">
+          <div><div class="k" data-t="內層最小線寬|Internal layer minimum"></div><div class="v" id="iInt"></div></div>
+          <div><div class="k" data-t="外層最小線寬（接觸空氣）|External layer minimum (in air)"></div><div class="v" id="iExt"></div></div>
+          <div><div class="k" id="iK3"></div><div class="v" id="iBy"></div></div>
+        </div>
+        <p class="hint" id="iNote"></p>
+      </div>
+    </section>
+
     <section class="card">
       <div class="card-h"><h2 data-t="線寬示意（等比例）|Trace to scale"></h2>
         <div class="legend"><span><i class="cu"></i><span data-t="建議線寬|Suggested width"></span></span><span><i class="ipc"></i><span data-t="規範線寬|Rule width"></span></span></div></div>
@@ -207,7 +225,7 @@ const $ = id => document.getElementById(id);
 const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
 let lang = HOST?.lang === 'en' ? 'en' : 'zh';
 const T = (zh, en) => lang === 'en' ? en : zh;
-const S = { std: '2152', I: 2, oz: 1, base: 1, amb: 25, ref: 25, tmax: 125, get dt() { return this.tmax - this.amb; } };
+const S = { std: '2152', I: 2, oz: 1, base: 1, amb: 25, ref: 25, tmax: 125, rise21: 10, get dt() { return this.tmax - this.amb; } };
 const AMBS = [25, 35, 50, 70, 85];
 const OZ = [0.5, 1, 2, 3];
 const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
@@ -223,6 +241,7 @@ function suggestW(I, oz, base, amb, ref = S.ref, tmax = S.tmax) {
 }
 // IPC-2221 (Fig. 6-4 as a formula): I = k·ΔT^0.44·A^0.725, k = 0.048 external, 0.024 internal; for comparison only
 function area2221(I, dt, k) { return Math.pow(I / (k * Math.pow(dt, 0.44)), 1 / 0.725); }
+function w2221(I, oz, dt, k) { return area2221(I, dt, k) / (1.378 * oz) * 0.0254; }   // mm (TB11)
 function areaStd(std, I, dt) { return std === 'ext' ? area2221(I, dt, 0.048) : std === 'int' ? area2221(I, dt, 0.024) : ipcArea(I, dt); }
 // the rise a trace of cross-section A (mil²) takes at current I: the area falls as the rise grows, so bisect on log ΔT
 function riseFor(I, A, std = '2152') {
@@ -402,6 +421,28 @@ function table() {
     + cols.map(t => `<td${on(t)}>${fmt(suggestW(I, S.oz, S.base, t))}</td>`).join('') + '</tr>').join('');
 }
 const valid = () => S.I > 0 && S.oz > 0 && S.base > 0 && S.tmax > S.amb && S.tmax > S.ref;
+// TB11: IPC-2221 internal / external minimum at a rise the user enters (10 °C as DigiKey's common value), the same
+// formula as the DigiKey calculator (k 0.024 / 0.048, b 0.44, c 0.725, 1 oz = 1.378 mil; pcb.ipc2221.test.js). The
+// ambient does not enter IPC-2221's width. Outside its charts (rise 10–100 °C, up to 35 A, up to 400 mil) it says so.
+function ipc2221(w) {
+  const dt = S.rise21, good = S.I > 0 && S.oz > 0 && dt > 0;
+  $('iRise').setAttribute('aria-invalid', String(!(dt > 0)));
+  const wi = good ? w2221(S.I, S.oz, dt, 0.024) : NaN, we = good ? w2221(S.I, S.oz, dt, 0.048) : NaN;
+  const both = v => Number.isFinite(v) ? `${fmt(v)} mm · ${fmt(v / 0.0254, 1)} mil` : '—';
+  $('iInt').textContent = both(wi); $('iExt').textContent = both(we);
+  $('iHint').textContent = T(`${S.I > 0 ? S.I : '—'} A、${S.oz > 0 ? S.oz : '—'} oz；環境溫度不影響 IPC-2221 線寬`, `${S.I > 0 ? S.I : '—'} A, ${S.oz > 0 ? S.oz : '—'} oz; the ambient does not change the IPC-2221 width`);
+  $('iK3').textContent = T(`建議線寬 ${fmt(w)} mm`, `Suggested ${fmt(w)} mm`);
+  const by = $('iBy'); by.classList.remove('ok', 'bad');
+  if (!(Number.isFinite(w) && good)) by.textContent = '—';
+  else if (w >= wi) { by.textContent = T(`兩層都夠（內層的 ${fmt(w / wi, 1)} 倍）`, `Enough for both (${fmt(w / wi, 1)}× internal)`); by.classList.add('ok'); }
+  else if (w >= we) { by.textContent = T(`只夠外層（內層要 ${fmt(wi)} mm）`, `External only (internal needs ${fmt(wi)} mm)`); by.classList.add('bad'); }
+  else { by.textContent = T(`兩層都不夠`, `Too narrow for both`); by.classList.add('bad'); }
+  const out = good && (dt < 10 || dt > 100 || S.I > 35 || we > 400 * 0.0254);
+  const note = $('iNote'); note.classList.toggle('warn', !(dt > 0) || out);
+  note.textContent = !(dt > 0) ? T('溫升要大於 0 °C。', 'The rise must be above 0 °C.')
+    : out ? T('超出 IPC-2221 曲線範圍（溫升 10–100 °C、電流 35 A 以下、線寬 400 mil 以下），數值是外推值，僅供參考。', 'Outside the IPC-2221 charts (rise 10–100 °C, up to 35 A, width up to 400 mil): the values are extrapolated, for reference only.')
+    : T('IPC-2221：A = (I ÷ (k × ΔT^0.44))^(1/0.725) mil²，線寬 = A ÷ (1.378 mil × oz)；k 內層 0.024、外層 0.048。與 DigiKey 等線上計算機相同。', 'IPC-2221: A = (I ÷ (k × ΔT^0.44))^(1/0.725) mil², width = A ÷ (1.378 mil × oz); k 0.024 internal, 0.048 external. The same as DigiKey and other web calculators.');
+}
 function update() {
   const ok = valid(), tOk = S.tmax > S.amb && S.tmax > S.ref;
   // UX10/T3: a bad number is flagged under its own field (it used to show under 環境溫度)
@@ -436,6 +477,7 @@ function update() {
   $('fRise').textContent = ok ? `${S.dt} °C` : '—';
   $('ipc').textContent = `${fmt(m)} mm`;
   $('fTemp').textContent = ok ? `${fmt(tt, 1)} °C` : '—';
+  ipc2221(w);
   chips();
   resist();
   $('fig').classList.toggle('is-stale', !ok);   // no stale drawing next to a bad input
@@ -448,7 +490,7 @@ window.afSetLang = setLang;
 const num = (id, key, after) => $(id).addEventListener('input', e => { S[key] = +e.target.value; after?.(); update(); });
 num('cur', 'I', () => { $('curR').value = S.I; });
 $('curR').addEventListener('input', e => { S.I = +e.target.value; $('cur').value = S.I; update(); });
-num('oz', 'oz'); num('base', 'base'); num('amb', 'amb'); num('ref', 'ref'); num('tmax', 'tmax');
+num('oz', 'oz'); num('base', 'base'); num('amb', 'amb'); num('ref', 'ref'); num('tmax', 'tmax'); num('iRise', 'rise21');
 $('std').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.std = b.dataset.v; if (valid()) chart(); });
 $('ambc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.amb = +b.dataset.v; $('amb').value = S.amb; update(); });
 $('ozc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.oz = +b.dataset.v; $('oz').value = S.oz; update(); });
@@ -459,7 +501,7 @@ $('rMax').addEventListener('input', resist);
 $('rW').addEventListener('input', () => { rwManual = true; resist(); });
 $('rSync').addEventListener('click', () => { rwManual = false; resist(); $('rW').focus(); });
 texts(); update();
-window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, area2221, areaStd, riseFor, suggestW, traceR, minWidthForDrop };
+window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, area2221, w2221, areaStd, riseFor, suggestW, traceR, minWidthForDrop };
 }
 </script>
 </body>

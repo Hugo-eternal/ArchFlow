@@ -8,9 +8,8 @@ import fs from 'fs';
 
 const src = fs.readFileSync('legacy/tools/pcb-trace-width.html', 'utf8');
 const line = re => { const m = src.match(re); if (!m) throw new Error('not found: ' + re); return m[0]; };
-const code = [line(/^const RHO20 = .*$/m), line(/^function area2221\(.*$/m), line(/^function traceR\(.*$/m)].join('\n');
-const { area2221, traceR } = new Function(code + '\nreturn { area2221, traceR };')();
-const mm = (I, oz, dt, k) => area2221(I, dt, k) / (1.378 * oz) * 0.0254;
+const code = [line(/^const RHO20 = .*$/m), line(/^function area2221\(.*$/m), line(/^function w2221\(.*$/m), line(/^function traceR\(.*$/m)].join('\n');
+const { w2221: mm, traceR } = new Function(code + '\nreturn { w2221, traceR };')();   // w2221 (TB11): width in mm
 
 describe('TB10: IPC-2221 widths match the DigiKey calculator', () => {
   it('1 A, 1 oz, 5 °C rise: internal 1.1901 mm, external 18.011 mil (within 0.005 %)', () => {
