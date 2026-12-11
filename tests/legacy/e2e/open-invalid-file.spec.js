@@ -15,7 +15,7 @@ test('VS32: 開啟 asks to replace the project only for a file that is a project
   await engine(page).evaluate(() => { projectMeta.name = '改過的專案'; projectMeta.dirty = true; });   // unsaved changes
   const dialogs = [];
   let answer = 'dismiss';
-  page.on('dialog', dl => { dialogs.push(dl.type() + ':' + dl.message().slice(0, 12)); dl.type() === 'confirm' && answer === 'accept' ? dl.accept() : dl.dismiss(); });
+  page.on('dialog', dl => { dialogs.push(dl.type() + ':' + dl.message()); dl.type() === 'confirm' && answer === 'accept' ? dl.accept() : dl.dismiss(); });
   const open = async file => {
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), app.getByRole('button', { name: '開啟', exact: true }).click()]);
     await chooser.setFiles(file);
@@ -24,7 +24,7 @@ test('VS32: 開啟 asks to replace the project only for a file that is a project
   for (const [name, body] of [['other.json', JSON.stringify({ hello: 'world' })], ['list.json', '[1,2,3]'], ['broken.json', 'not json {']]) {
     await open({ name, mimeType: 'application/json', buffer: Buffer.from(body) });
     await expect.poll(() => dialogs.length, name).toBe(1);
-    expect(dialogs.splice(0)[0], name).toMatch(/^alert:載入失敗/);       // no "replace everything?" first
+    expect(dialogs.splice(0)[0], name).toMatch(/^alert:載入失敗：.*原專案已保留。$/);   // no "replace everything?" first; and says the project is kept
     expect(await state(), name).toBe('改過的專案');
   }
   // a project file still asks first; Cancel keeps everything, OK opens it

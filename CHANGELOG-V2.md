@@ -50,6 +50,8 @@
 
 - **VS32 開啟檔案：確認是專案後才問要不要取代**：有未儲存的變更時按「開啟」，引擎在讀檔前就先問「開啟專案將取代目前所有設計。請先儲存 JSON。繼續？」；選了不是專案的 JSON（陣列、其他程式的 JSON、欄位錯誤），使用者同意取代全部之後才看到「載入失敗」。引擎 L558／L562（兩語系就地修改）把問句移到檔案讀完、檢查通過、要套用之前；不是 JSON 或內容不正確時直接說明失敗、原專案不動。英文問句一併改寫："Opening a project replaces all current designs. Save the current project as JSON first. Continue?"（原本開頭多空格、"Save first JSON"、"Continue ?"）。新 E2E `open-invalid-file`。
 
+- **VS33 載入失敗訊息一律說明原專案已保留**：檔案不是 JSON 或超過 8 MB 時說「…原專案已保留。」，但內容不正確（不是本工具的專案、欄位錯誤）時只說「載入失敗：檔案格式或內容不正確。請使用本工具匯出的 JSON。」。引擎 L563（兩語系就地修改）補上「原專案已保留。」／"The current project was preserved."；英文冒號後改小寫（"Load failed: the file…"），與另一種訊息一致。`open-invalid-file` 測試檢查訊息。
+
 ### 驗證工具（不影響 App 行為）
 - **VS18（補丁全部載入的檢查）**：補丁產生器在 `<script id="v2-fix">` 區塊最後設 `window.afPatches.loaded=true`；`patch-anchors` E2E 檢查它，並對五種設計各測一次開著專案切換語系（VS17 那類啟動時拋錯會讓之後的補丁無聲消失）。CLAUDE.md 補上補丁啟動時的寫法規則。
 - **VS1（E2E 輪詢與等畫面穩定）**：`expect.poll` 改用短間隔（20/50/100/100/250 ms）；新增 `settle(page)` 取代建立專案後的固定 800 ms 與 22 處固定等待。修正 8 個時程 spec 的潛在時序錯誤（`schedule-stream` 改動前單獨執行會失敗）。開發中單跑常用 spec 快約 15%；完整驗證時間不變（受 CPU 限制）。
