@@ -581,7 +581,7 @@ test('EG14: on a phone the page does not scroll sideways; the title shares its r
     await page.setViewportSize({ width, height: 800 });
     const { errors } = await openEdidPage(page, lang);
     await loadCase(page, CASES.example);
-    await page.locator('#adv summary').click();
+    await page.locator('#adv').evaluate(d => { d.open = true; });
     // nothing sticks out on the right (the page used to be 427 px wide at 390)
     const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1; }).map(e => `${e.tagName}#${e.id}.${e.className}`).slice(0, 5));
     expect(wide, `${width}`).toEqual([]);
@@ -620,5 +620,20 @@ test('EG15: English labels in sentence case, the link switch on one row, short I
   await expect(page.locator('#serial_number')).toHaveAttribute('placeholder', '空白＝9437184');
   // the choice groups are named by their labels
   for (const [g, name] of [['sFormat', '輸出格式'], ['sPorts', 'LVDS 埠數'], ['sSwap', 'A／B 埠交換'], ['sLink', '連動']]) await expect(page.getByRole('radiogroup', { name })).toHaveAttribute('id', g);
+  expect(errors).toEqual([]);
+});
+
+test('EG16: an image size of 2560 mm or more is written as 255 cm in the base block, not wrapped around', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('#adv').evaluate(d => { d.open = true; });
+  await page.locator('#max_h_image_size').fill('4095');
+  await page.locator('#max_v_image_size').fill('2300');
+  await expect(page.locator('#diag')).toContainText('基本區塊以公分存：255 × 230 cm（上限 255 cm）');
+  await expect.poll(() => page.evaluate(() => window.__edid.state.edid.slice(21, 23).join(' '))).toBe('0xFF 0xE6');   // 4095 mm used to give 0x99 (153 cm)
+  const b = await page.evaluate(() => window.__edid.state.edid.map(x => parseInt(x, 16)));
+  expect([b[66], b[67], b[68]]).toEqual([0xFF, 0xFC, 0xF8]);                                                         // the DTD keeps 4095 × 2300 mm
+  // under 2560 mm nothing changes
+  expect(await page.evaluate(() => { const d = window.__edid.inputData(); d.max_h_image_size = 2559; d.max_v_image_size = 9; return window.__edid.buildEdid(d).slice(21, 23); })).toEqual(['0xFF', '0x00']);
   expect(errors).toEqual([]);
 });

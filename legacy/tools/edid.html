@@ -456,6 +456,9 @@ function validate(d, only = null) {
 const BASE = [0x00,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0x00, 0x55,0x6E,0x00,0x00,0x00,0x00,0x90,0x00, 0x00,0x00,0x01,0x03,0x80,0x00,0x00,0x78, 0x0A,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x00,0x00,0x00,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01, 0x01,0x01,0x01,0x01,0x01,0x01,0x01,0x01,
   0x00,0x00,0x00,0x10,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x10,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x10, 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0x00,0x01,0x00];
 const CEA = [0x02,0x03,0x24,0xB2,0x42,0x61,0x01,0x67, 0x03,0x0C,0x00,0x00,0x00,0x00,0x44,0x6D, 0xD8,0x5D,0xC4,0x01,0x46,0x80,0x00,0x00, 0x00,0x00,0x00,0x00,0x00,0xE2,0x00,0x4F, 0xE3,0x0D,0x82,0x61,0x00,0x00,0x00,0x00, ...new Array(88).fill(0)];
+// bytes 21-22 hold the size in whole centimetres, one byte each: 2560 mm and up is written as 255 (EG16; it used to wrap
+// around, 4095 mm became 153 cm). The detailed timing keeps the exact millimetres.
+const sizeCm = mm => Math.min(255, Math.floor(mm / 10));
 function buildEdid(t) {
   const e = BASE.slice(), c = CEA.slice();
   if (t.vendor_id) { const c = [...t.vendor_id].map(ch => ch.charCodeAt(0) - 64), id = (c[0] << 10) | (c[1] << 5) | c[2]; e[8] = id >> 8; e[9] = id & 0xFF; }
@@ -463,8 +466,8 @@ function buildEdid(t) {
   if (t.serial_number) { const n = idNum(t.serial_number); for (let i = 0; i < 4; i++) e[12 + i] = Math.floor(n / 2 ** (8 * i)) & 0xFF; }
   e[16] = t.week_number;
   e[17] = t.year_number - 1990;
-  e[21] = Math.floor(t.max_h_image_size / 10) % 256;
-  e[22] = Math.floor(t.max_v_image_size / 10) % 256;
+  e[21] = sizeCm(t.max_h_image_size);
+  e[22] = sizeCm(t.max_v_image_size);
   const pc = Math.floor(t.pixel_clock * 100 + 1e-6);   // 138.7 * 100 is 13869.999… in floating point; plain truncation lost 10 kHz
   e[54] = pc & 0xFF; e[55] = pc >> 8;
   e[56] = t.horizontal_active & 0xFF;
@@ -530,7 +533,7 @@ function updateLive() {
     if (d.frame_rate > 0 && Math.abs(real - d.frame_rate) / d.frame_rate > 0.001) { ct.className = 'warn'; ct.textContent += T(`，與更新率欄 ${d.frame_rate} Hz 不同`, `, not the ${d.frame_rate} Hz in Frame Rate`); }
   }
   const hs = d.max_h_image_size, vs = d.max_v_image_size;
-  $('diag').textContent = hs > 0 && vs > 0 ? T(`對角線 ${(Math.hypot(hs, vs) / 25.4).toFixed(1)} 吋 · 基本區塊以公分存：${Math.floor(hs / 10) % 256} × ${Math.floor(vs / 10) % 256} cm`, `Diagonal ${(Math.hypot(hs, vs) / 25.4).toFixed(1)}″ · the base block stores centimetres: ${Math.floor(hs / 10) % 256} × ${Math.floor(vs / 10) % 256} cm`) : '';
+  $('diag').textContent = hs > 0 && vs > 0 ? T(`對角線 ${(Math.hypot(hs, vs) / 25.4).toFixed(1)} 吋 · 基本區塊以公分存：${sizeCm(hs)} × ${sizeCm(vs)} cm${hs >= 2560 || vs >= 2560 ? '（上限 255 cm）' : ''}`, `Diagonal ${(Math.hypot(hs, vs) / 25.4).toFixed(1)}″ · the base block stores centimetres: ${sizeCm(hs)} × ${sizeCm(vs)} cm${hs >= 2560 || vs >= 2560 ? ' (255 cm at most)' : ''}`) : '';
   bar('h', [d.horizontal_active, d.horizontal_front_porch, d.horizontal_sync_width, d.horizontal_back_porch], 'px', pcE && ht ? `${(pcE * 1000 / ht).toFixed(2)} kHz` : '');
   bar('v', [d.vertical_active, d.vertical_front_porch, d.vertical_sync_width, d.vertical_back_porch], T('行', 'lines'), pcE && ht && vt ? `${(pcE * 1e6 / ht / vt).toFixed(2)} Hz` : '');
 }
