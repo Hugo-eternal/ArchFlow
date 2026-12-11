@@ -73,7 +73,8 @@ header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:
 main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:start}
 /* the results stay in view while the inputs scroll */
 @media (min-width:1101px){section.out{position:sticky;top:74px;max-height:calc(100vh - 92px);overflow:auto;overscroll-behavior:contain;border-radius:12px}}
-@media (max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;padding:8px 12px;row-gap:6px}header.top .grow{flex-basis:100%;height:0;order:1}header.top .brand{order:0}header.top>*:not(.brand):not(.grow){order:2}.menu{right:auto;left:0}}
 .card{background:#fff;border:1px solid #E1E7EE;border-radius:12px;padding:16px 18px;margin-bottom:14px}
 .card h2{margin:0 0 4px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
 .card h2 small{font-size:12px;font-weight:400;color:#5F7082}
@@ -176,14 +177,6 @@ footer a{color:#2B5C8A}
 .hint{font-size:12px;color:#5F7082;line-height:1.5;margin:8px 0 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-/* EG14: phones. The title shares its row with the language (or close) button, the menus go on the second row; the
-   label column and the timing columns narrow so nothing scrolls sideways at 360 px */
-@media (max-width:640px){header.top{flex-wrap:wrap;height:auto;padding:8px 12px;row-gap:6px;column-gap:6px}header.top .grow{flex-basis:100%;height:0;order:1}header.top .brand{order:0;flex:1;min-width:0}header.top>*:not(.brand):not(.grow){order:2}header.top>.lang:not(.brand):not(.grow),header.top>.ib.close:not(.brand):not(.grow){order:0}.menu{right:auto;left:0}
-  main{padding:10px;gap:10px}.card{padding:14px 12px}
-  .row{grid-template-columns:104px minmax(0,1fr) 36px;gap:8px}.segrow{grid-template-columns:104px minmax(0,1fr);gap:8px}
-  .calc,.card p.hint3,.ferr:not(.t){margin-left:112px}dl.dec{grid-template-columns:110px minmax(0,1fr)}
-  .ttable{grid-template-columns:minmax(0,1fr) 88px 88px;column-gap:8px}
-  .tmtools{flex-wrap:wrap}.tmtools select{flex-basis:100%}}
 </style>
 </head>
 <body>
