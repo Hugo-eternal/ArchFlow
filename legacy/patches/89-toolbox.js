@@ -32,18 +32,15 @@ const TOOLBOX_APPS = [
 const TOOLBOX = { name: ['Tool Box', 'Tool Box'], desc: ['小應用合集：PCB 線寬、電阻分壓等', 'Small apps: PCB trace width, resistor divider and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬、電阻分壓與回授計算。', 'Small calculators and helpers in one place, such as PCB trace width and resistor dividers.'] };
 const TOOLBOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/><path d="M10 12v2h4v-2"/></svg>';
 const TB_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-let toolboxOpener = null, toolboxApp = TOOLBOX_APPS[0].id;
+let toolboxApp = TOOLBOX_APPS[0].id;
 window.afToolboxHost = { get lang() { return EN() ? 'en' : 'zh'; }, close: () => closeToolbox() };
 
-function toolboxScrim() {
-  let s = document.getElementById('v2fToolboxScrim'); if (s) return s;
-  s = document.createElement('div'); s.id = 'v2fToolboxScrim'; s.className = 'af2-tool-scrim'; s.hidden = true;
-  s.innerHTML = '<div class="af2-tooldlg is-toolbox" role="dialog" aria-modal="true"><div class="v2f-tb-top"><span class="v2f-tb-icon">' + TOOLBOX_ICON + '</span><span class="v2f-tb-title"></span><div class="v2f-tb-tabs" role="tablist"></div><span class="v2f-tb-grow"></span><button type="button" class="v2f-tb-close">' + TB_CLOSE + '</button></div><div class="v2f-tb-stage" role="tabpanel"></div></div>';
-  s.addEventListener('pointerdown', e => { if (e.target === s) closeToolbox(); });
-  s.querySelector('.v2f-tb-close').addEventListener('click', closeToolbox);
-  s.addEventListener('keydown', toolboxEsc);
-  document.body.append(s); return s;
-}
+// TL5: the window (backdrop, Esc, focus return, inert page — CR13 —, clipboard) is toolWindow() in 79b-tool-window.js
+const toolboxWin = toolWindow({ id: 'v2fToolboxScrim', cls: 'is-toolbox', build: d => {
+  d.innerHTML = '<div class="v2f-tb-top"><span class="v2f-tb-icon">' + TOOLBOX_ICON + '</span><span class="v2f-tb-title"></span><div class="v2f-tb-tabs" role="tablist"></div><span class="v2f-tb-grow"></span><button type="button" class="v2f-tb-close">' + TB_CLOSE + '</button></div><div class="v2f-tb-stage" role="tabpanel"></div>';
+  d.querySelector('.v2f-tb-close').addEventListener('click', closeToolbox);
+} });
+const toolboxScrim = () => toolboxWin.scrim();
 function toolboxTexts() {
   const s = toolboxScrim(), d = s.querySelector('[role=dialog]');
   d.setAttribute('aria-label', tr(...TOOLBOX.name)); s.querySelector('.v2f-tb-title').textContent = tr(...TOOLBOX.name);
@@ -67,26 +64,19 @@ function showToolboxApp(id) {
   const s = toolboxScrim(), a = TOOLBOX_APPS.find(x => x.id === id) || TOOLBOX_APPS[0]; toolboxApp = a.id;
   for (const b of s.querySelectorAll('.v2f-tb-app')) { const on = b.dataset.app === a.id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
   const stage = s.querySelector('.v2f-tb-stage'); let f = stage.querySelector(`iframe[data-app="${a.id}"]`);
-  if (!f) { f = document.createElement('iframe'); f.className = 'af2-tool-frame'; f.dataset.app = a.id; f.setAttribute('allow', 'clipboard-read *; clipboard-write *'); f.srcdoc = a.html(); f.addEventListener('load', () => { try { f.contentWindow.addEventListener('keydown', toolboxEsc); } catch (e) { /* ignore */ } }); stage.append(f); }
+  if (!f) { f = toolboxWin.frame({ 'data-app': a.id }); f.srcdoc = a.html(); stage.append(f); }
   f.title = tr(...a.name); stage.setAttribute('aria-label', tr(...a.name));
   for (const x of stage.querySelectorAll('iframe')) x.hidden = x !== f;
   try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ }
   return f;
 }
-// CR13: while the toolbox is open the rest of the page is inert, so Tab stays in the window (it was aria-modal, but Tab
-// walked on into the editor underneath). Only the elements this step made inert are released again.
-const toolboxInert = new Set();
-function toolboxInertOn(s) { for (const el of document.body.children) if (el !== s && !el.inert) { el.inert = true; toolboxInert.add(el); } }
-function toolboxInertOff() { for (const el of toolboxInert) el.inert = false; toolboxInert.clear(); }
 function openToolbox(id) {
-  const s = toolboxScrim(); if (s.hidden) toolboxOpener = document.activeElement; toolboxTexts();
-  const f = showToolboxApp(id || toolboxApp); s.hidden = false; toolboxInertOn(s);
+  const s = toolboxScrim(); toolboxTexts();
+  const f = showToolboxApp(id || toolboxApp); toolboxWin.open();
   requestAnimationFrame(() => { try { s.querySelector('.v2f-tb-app[aria-selected=true]')?.focus(); } catch (e) { /* ignore */ } });
   return f;
 }
-function closeToolbox() { const s = document.getElementById('v2fToolboxScrim'); if (!s || s.hidden) return; s.hidden = true; toolboxInertOff(); try { toolboxOpener?.focus?.({ preventScroll: true }); } catch (e) { /* ignore */ } }
-function toolboxEsc(ev) { if (ev.key !== 'Escape' || ev.defaultPrevented) return; ev.preventDefault(); ev.stopPropagation(); closeToolbox(); }
-window.addEventListener('keydown', ev => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) toolboxEsc(ev); });
+function closeToolbox() { toolboxWin.close(); }
 
 function toolboxEntries() {
   for (const home of document.querySelectorAll('.af2-tools-home')) {
@@ -132,4 +122,4 @@ toolboxEntries();
   '.v2f-tb-stage{flex:1;min-width:0;min-height:0;position:relative}.v2f-tb-stage iframe{position:absolute;inset:0}' +
   '@media (max-width:640px){.v2f-tb-top{padding:0 8px 0 12px;gap:8px}.v2f-tb-icon{display:none}.v2f-tb-title{padding-right:10px}}';
   document.head.append(css); }
-window.afToolbox = { open: openToolbox, close: closeToolbox, isOpen: () => !document.getElementById('v2fToolboxScrim')?.hidden, apps: () => TOOLBOX_APPS.map(a => a.id), frame: id => document.querySelector(`#v2fToolboxScrim iframe[data-app="${id || toolboxApp}"]`) };
+window.afToolbox = { open: openToolbox, close: closeToolbox, isOpen: toolboxWin.isOpen, apps: () => TOOLBOX_APPS.map(a => a.id), frame: id => document.querySelector(`#v2fToolboxScrim iframe[data-app="${id || toolboxApp}"]`) };

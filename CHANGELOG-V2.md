@@ -10,6 +10,7 @@
 - **TL2（Pattern Generator 頁面改為原始檔）**：頁面原本是引擎字串 `xg`，VS15 的分組數量顏色在工具視窗打開時套上去。現在頁面是 `legacy/tools/pattern.html`（含 VS15；程式部分仍是原廠壓縮過的 bundle，HTML 與 CSS 可直接改），由 `55a-tool-pages.js` 載入；補丁 `82e-tool-contrast.js` 移除。行為不變。測試：E2E `tool-windows.spec.js`「VS15」、unit `vendor.test.js`。
 - **TL3（三個內建工具頁由同一個補丁載入）**：Hex/Bin 的頁面也改由 `55a-tool-pages.js` 載入，`55b-hex-tool.js` 只留未匯出修改的提醒（HX3）。行為不變。測試：unit `vendor.test.js`、E2E `hex-tool.spec.js`。
 - **TL4（刪除引擎裡重複的工具頁）**：引擎裡 EDID、Hex/Bin、Pattern 三個工具頁的舊字串（`mg`、`vg`、`xg`，約 4,400 行，兩份語系都刪）已用不到，刪除；殼層 `G4` 改向 `window.afToolPages` 要頁面。引擎從 18,349 行減為 13,931 行（原第 10,375 行以後的行號都減 4,418）。`vendor/tools/` 保留 V2.10.1 原版作參考。行為不變。測試：unit `vendor.test.js`（新增：引擎不再含這三個字串）。
+- **TL5（Gamma Tuner 與 Tool Box 共用工具視窗）**：兩個由補丁加的工具視窗原本各寫一份，行為有落差。現在共用 `79b-tool-window.js` 的 `toolWindow()`（遮罩、點背景與 Esc 關閉、焦點回到打開前的位置、底下畫面 inert、iframe 剪貼簿權限）。Gamma Tuner 因此修好兩件事：複製按鈕可以使用剪貼簿（原本權限沒寫來源，與 HX13 同因），開著時底下畫面也 inert（Tool Box 原本就有，CR13）。測試：E2E `tool-windows.spec.js`「TL5」（舊版確認會失敗）、gamma／toolbox 既有測試。
 
 ## V2.19.0（2026-12-11）
 

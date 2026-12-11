@@ -5,7 +5,7 @@
  * @anchor tool .af2-tool-scrim:not([hidden]) [role=dialog]
  */
 // B16: Esc closes a built-in tool window (the tools sit in iframes, so the key is also caught inside them); same as its × button
-const TOOL_HOSTS={'RSI BOM Converter':'afRsiHost','EDID Generator':'afEdidHost','Hex/Bin Editor & Compare':'afHexHost','Pattern Generator':'afPgHost','Gamma Tuner':'afGammaHost'}; // T1 adds Gamma Tuner
+const TOOL_HOSTS={'RSI BOM Converter':'afRsiHost','EDID Generator':'afEdidHost','Hex/Bin Editor & Compare':'afHexHost','Pattern Generator':'afPgHost'}; // Gamma Tuner and Tool Box: toolWindow() in 79b-tool-window.js (TL5)
 function openTool(){const s=document.querySelector('.af2-tool-scrim:not([hidden])'),d=s?.querySelector('[role=dialog]');return d?{dialog:d,host:window[TOOL_HOSTS[d.getAttribute('aria-label')]]}:null}
 function closeToolOnEsc(ev){if(ev.key!=='Escape'||ev.defaultPrevented)return;const t=openTool();if(!t?.host?.close)return;ev.preventDefault();ev.stopPropagation();t.host.close()}
 window.addEventListener('keydown',closeToolOnEsc);

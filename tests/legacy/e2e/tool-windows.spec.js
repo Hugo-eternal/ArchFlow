@@ -48,3 +48,29 @@ test.describe('TL1 tool pages', () => {
     expect(errors).toEqual([]);
   });
 });
+
+// TL5: Gamma Tuner and Tool Box share toolWindow() (79b-tool-window.js). Gamma Tuner's frame used to have the clipboard
+// allowed without an origin (never matches a srcdoc frame from file://) and did not make the page behind it inert.
+test.describe('TL5 tool window', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+  test('TL5: Gamma Tuner: clipboard, inert page behind, Esc closes and the focus goes back', async ({ page }) => {
+    const { app, errors } = await openIndex(page);
+    const tile = app.locator('.af2-tools-home:visible .af2-tool-tile.is-gamma').first();
+    const inertNow = () => page.frame('app').evaluate(() => [...document.body.children].map(e => e.inert));
+    await expect(tile).toBeVisible();
+    const before = await inertNow();
+    await tile.focus(); await tile.press('Enter');
+    const frame = app.locator('#v2fGammaScrim iframe');
+    await expect(frame).toBeVisible();
+    expect(await frame.getAttribute('allow')).toBe('clipboard-read *; clipboard-write *');
+    const tool = app.frameLocator('#v2fGammaScrim iframe');
+    await expect(tool.locator('body')).not.toBeEmpty();
+    expect(await tool.locator('body').evaluate(() => navigator.clipboard.writeText('gamma').then(() => 'ok', e => e.name))).toBe('ok');
+    expect(await page.frame('app').evaluate(() => [...document.body.children].filter(e => e.id !== 'v2fGammaScrim' && e.tagName !== 'SCRIPT' && e.tagName !== 'STYLE').every(e => e.inert))).toBe(true);
+    await tool.locator('body').press('Escape');
+    await expect(frame).toBeHidden();
+    expect((await inertNow()).slice(0, before.length)).toEqual(before);   // what the window made inert is released
+    await expect(tile).toBeFocused();
+    expect(errors).toEqual([]);
+  });
+});
