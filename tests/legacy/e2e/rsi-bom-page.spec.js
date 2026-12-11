@@ -2,37 +2,9 @@
 // own, must show what the original shows for the same files: the golden files in tests/legacy/fixtures/rsi-bom/golden
 // were captured from the original by rsi-bom.spec.js.
 import { test, expect } from '@playwright/test';
-import fs from 'node:fs';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { DIR, screen, checkTab, workbook, readGolden, badFiles, RULE_SCENARIOS, STORE_KEY, storedRules, exportRules } from './rsi-bom-shared.js';
+import { screen, checkTab, workbook, readGolden, openPage, fileInput, load, download, badFiles, RULE_SCENARIOS, STORE_KEY, storedRules, exportRules } from './rsi-bom-shared.js';
 
-const PAGE = pathToFileURL(path.resolve('legacy/tools/rsi-bom.html')).href;
 const FILES = ['basic.xlsx', 'basic.xls', 'variants.xlsx', 'variants.xls', 'html-table.xls', 'xml2003.xls'];
-
-async function openPage(page, { stored } = {}) {
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(PAGE);
-  if (stored) {
-    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [STORE_KEY, JSON.stringify(stored)]);
-    await page.reload();
-  }
-  const rsi = page.locator('body');
-  await expect(rsi).toContainText('把 BOM 轉成 RSI 格式');
-  return { rsi: page, errors };
-}
-const fileInput = rsi => rsi.locator('input[type=file][accept^=".xlsx"]').first();
-async function load(rsi, file) {
-  await fileInput(rsi).setInputFiles(path.join(DIR, file));
-  await expect(rsi.getByRole('button', { name: '下載 RSI Excel' })).toBeEnabled();
-  await expect(rsi.locator('.tbl tbody tr').first()).toBeVisible();
-}
-async function download(page, rsi) {
-  const [dl] = await Promise.all([page.waitForEvent('download'), rsi.getByRole('button', { name: '下載 RSI Excel' }).click()]);
-  return { name: dl.suggestedFilename(), buf: fs.readFileSync(await dl.path()) };
-}
 
 for (const file of FILES) {
   test(`${file}: shows and downloads what the original does`, async ({ page }) => {

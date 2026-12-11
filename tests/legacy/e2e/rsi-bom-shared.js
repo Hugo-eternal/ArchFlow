@@ -3,6 +3,7 @@
 import { expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { readXlsx, cellText } from './xlsx-read.js';
 
 export const DIR = 'tests/legacy/fixtures/rsi-bom';
@@ -112,10 +113,15 @@ async function retype(rsi, src, type, { prefix, all } = {}) {
   await expect(pop).toHaveCount(0);
 }
 
-/** Exported rules (the 匯出規則 button; the rules panel must be open). */
+/**
+ * Exported rules (the 匯出規則 button; the rules panel must be open). `json` is the part the original writes
+ * ({ app, version, config }), compared with its golden files; `extra` holds what the rebuilt page adds beside it from
+ * RBA on (meta: name, version, date, notes), which earlier versions ignore when they import the file.
+ */
 export async function exportRules(page, rsi) {
   const [dl] = await Promise.all([page.waitForEvent('download'), rsi.getByRole('button', { name: '匯出規則' }).click()]);
-  return { name: dl.suggestedFilename(), json: JSON.parse(fs.readFileSync(await dl.path(), 'utf8')) };
+  const { app, version, config, ...extra } = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  return { name: dl.suggestedFilename(), json: { app, version, config }, extra };
 }
 
 /** A rules file as another person would share it: the defaults with their own changes. */
@@ -197,3 +203,30 @@ export const RULE_SCENARIOS = {
     return { ui, rules: (await exportRules(page, rsi)).json };
   },
 };
+
+// ── the rebuilt page opened on its own (rsi-bom-page.spec.js, rsi-bom-manage.spec.js) ──
+export const PAGE = pathToFileURL(path.resolve('legacy/tools/rsi-bom.html')).href;
+/** Opens legacy/tools/rsi-bom.html; `stored` = rules saved by an earlier version, `storage` = more localStorage. */
+export async function openPage(page, { stored, storage = {} } = {}) {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(PAGE);
+  const items = { ...(stored ? { [STORE_KEY]: stored } : {}), ...storage };
+  if (Object.keys(items).length) {
+    await page.evaluate(items => { for (const [k, v] of Object.entries(items)) localStorage.setItem(k, JSON.stringify(v)); }, items);
+    await page.reload();
+  }
+  await expect(page.locator('body')).toContainText('把 BOM 轉成 RSI 格式');
+  return { rsi: page, errors };
+}
+export const fileInput = rsi => rsi.locator('input[type=file][accept^=".xlsx"]').first();
+export async function load(rsi, file) {
+  await fileInput(rsi).setInputFiles(path.join(DIR, file));
+  await expect(rsi.getByRole('button', { name: '下載 RSI Excel' })).toBeEnabled();
+  await expect(rsi.locator('.tbl tbody tr').first()).toBeVisible();
+}
+export async function download(page, rsi) {
+  const [dl] = await Promise.all([page.waitForEvent('download'), rsi.getByRole('button', { name: '下載 RSI Excel' }).click()]);
+  return { name: dl.suggestedFilename(), buf: fs.readFileSync(await dl.path()) };
+}

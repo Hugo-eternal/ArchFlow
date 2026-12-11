@@ -100,7 +100,8 @@ test('the default rules export as BOM_rules.json', async ({ page }) => {
   const file = path.join(DIR, 'golden', 'rules-default.json');
   const rules = fs.readFileSync(await dl.path(), 'utf8');
   if (UPDATE) fs.writeFileSync(file, rules.endsWith('\n') ? rules : rules + '\n');
-  else expect(JSON.parse(rules)).toEqual(JSON.parse(fs.readFileSync(file, 'utf8')));
+  // RBA1: the rebuilt page also writes `meta` beside `config` (earlier versions ignore it); the rest is the original's
+  else { const { meta, ...json } = JSON.parse(rules); expect(json).toEqual(JSON.parse(fs.readFileSync(file, 'utf8'))); expect(meta).toEqual({ name: '', version: '', date: '', notes: '' }); }
   expect(errors).toEqual([]);
 });
 

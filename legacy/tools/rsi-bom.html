@@ -233,6 +233,25 @@ svg{flex:0 0 auto}
 .ib.close svg{width:18px;height:18px}
 /* rebuilt page (RB1): the box that is redrawn after each change takes no part in the layout */
 .results{display:contents}
+/* RBA1: the rules file's name, version, date and notes */
+.rinfo{border:1px solid var(--line);border-radius:9px;background:#FAFBFC}
+.rinfo.open{background:#fff}
+.rinfo-line{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px}
+.rinfo-line>svg{width:15px;height:15px;color:var(--muted);flex:none}
+.rinfo-sum{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.rinfo-sum strong{overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.rinfo-sum .ver{font:600 11.5px var(--mono);color:var(--trace)}
+.rinfo-sum .muted{font-size:11.5px}
+.rinfo .exp svg{transition:rotate .15s}
+.rinfo .exp[aria-expanded=true] svg{rotate:180deg}
+.rinfo-edit{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;padding:2px 10px 10px}
+.rinfo-edit label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);font-weight:500}
+.rinfo-edit .ri-notes,.rinfo-edit p{grid-column:1/-1}
+.rinfo-edit input,.rinfo-edit textarea{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:13px var(--ui);color:var(--text)}
+.rinfo-edit input{height:30px}
+.rinfo-edit textarea{resize:vertical;min-height:54px;line-height:1.45}
+.rinfo-edit input:focus,.rinfo-edit textarea:focus{outline:none;border-color:var(--trace);box-shadow:0 0 0 3px var(--tint)}
+.rinfo-edit p{margin:0;font-size:11.5px}
 </style>
 </head>
 <body>
@@ -876,7 +895,7 @@ function convert(cfg, rows, keyField) {
   return out;
 }
 
-// ── rules: each person's own, kept in this browser (localStorage); a shared base file comes with RBA ──
+// ── rules: each person's own, kept in this browser (localStorage) ──────────────────────────────────
 const STORE_KEY = 'archflow-rsi-demo-v1';
 const TYPE_SUGGESTIONS = ['IC', 'ASIC', 'MCU', 'PMIC', 'LDO', 'DC/DC', 'MOSFET', 'Transistor', 'Diode', 'TVS', 'LED', 'Capacitor', 'Resistor', 'Precision Resistor', 'Inductor', 'Bead', 'Crystal', 'Oscillator', 'Connector', 'Fuse', 'Switch', 'Thermistor', 'Test Point', 'PCB', 'Other'];
 const fixKeyCase = list => list.map(k => String(k).toLowerCase() === 'auo_part_number' ? 'AUO_Part_Number' : k);
@@ -894,9 +913,28 @@ function loadCfg() {
   return clone(DEFAULTS);
 }
 function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.cfg)); } catch {} }
+
+/* RBA1: what the rules file says about itself (name, version, notes, the date the rules last changed). It is kept next
+ * to the rules (INFO_KEY) and written to the rules file beside `config`: earlier versions read only `config`, so files
+ * stay interchangeable both ways. */
+const INFO_KEY = 'archflow-rsi-info-v1';
+const META_LIMITS = { name: 80, version: 20, date: 10, notes: 2000 };
+const emptyMeta = () => ({ name: '', version: '', date: '', notes: '' });
+const cleanMeta = m => ({ ...emptyMeta(), ...(m && typeof m === 'object' ? Object.fromEntries(Object.entries(META_LIMITS).filter(([k]) => m[k] != null).map(([k, n]) => [k, String(m[k]).slice(0, n)])) : {}) });
+const today = () => stamp().slice(0, 10);
+function loadInfo() {
+  try { const t = JSON.parse(localStorage.getItem(INFO_KEY)); if (t && typeof t === 'object') return { meta: cleanMeta(t.meta) }; } catch {}
+  return { meta: emptyMeta() };
+}
+function saveInfo() { try { localStorage.setItem(INFO_KEY, JSON.stringify(S.info)); } catch {} }
+function setMeta(patch) { Object.assign(S.info.meta, patch, { date: today() }); saveInfo(); renderRules(); }
+/** The rules file's name for a download: its name and version, or BOM_rules.json as before. */
+const rulesFileName = m => m.name.trim() ? `${`${m.name.trim()}${m.version.trim() ? ` v${m.version.trim()}` : ''}`.replace(/[\\/:*?"<>|\u0000-\u001F]+/g, '_')}.json` : 'BOM_rules.json';
+
 /** Changes the rules: saves them, redraws the rules panel (unless `panel: false`) and converts again. */
 function setCfg(change, { panel = true } = {}) {
   const c = clone(S.cfg); change(c); S.cfg = c; saveCfg();
+  S.info.meta.date = today(); saveInfo();
   if (panel) renderRules();
   if (S.book) reread();
 }
@@ -941,8 +979,8 @@ function addRule(prefix = '', from = null) {
 }
 function exportRules() {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg }, null, 2)], { type: 'application/json' }));
-  a.download = 'BOM_rules.json'; a.click();
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta }, null, 2)], { type: 'application/json' }));
+  a.download = rulesFileName(S.info.meta); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 async function importRules(file) {
@@ -950,8 +988,11 @@ async function importRules(file) {
     const data = JSON.parse(await file.text()), c = data.config || data;
     if (!Array.isArray(c.rules)) throw new Error('rules');
     if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
-    S.cfg = { ...clone(DEFAULTS), ...c }; saveCfg(); renderRules(); if (S.book) reread();
-    say(T(`已匯入 ${c.rules.length} 條規則。`, `Imported ${c.rules.length} rules.`));
+    S.cfg = { ...clone(DEFAULTS), ...c }; saveCfg();
+    S.info.meta = cleanMeta(data.config ? data.meta : null); saveInfo();
+    renderRules(); if (S.book) reread();
+    const m = S.info.meta, named = m.name ? `「${m.name}${m.version ? ` v${m.version}` : ''}」` : '';
+    say(named ? T(`已匯入${named}：${c.rules.length} 條規則。`, `Imported ${named.slice(1, -1)}: ${c.rules.length} rules.`) : T(`已匯入 ${c.rules.length} 條規則。`, `Imported ${c.rules.length} rules.`));
   } catch { say(T('無法讀取規則檔。', 'Could not read that rules file.')); }
 }
 
@@ -1003,6 +1044,25 @@ function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields
         r.use_field_as_type ? h('em', null, T(`類型取自 ${r.use_field_as_type}`, `type from ${r.use_field_as_type}`)) : null));
 }
 
+/** The rules file's name, version, date and notes: one line, opened to edit. */
+function infoBox() {
+  const m = S.info.meta, open = S.infoOpen;
+  const field = (key, label, input) => h('label', { class: `ri-${key}` }, h('span', null, label), input);
+  return h('div', { class: `rinfo${open ? ' open' : ''}` },
+    h('div', { class: 'rinfo-line' },
+      icon('file'),
+      h('span', { class: 'rinfo-sum' },
+        h('strong', null, m.name || T('未命名的規則', 'Untitled rules')),
+        m.version ? h('span', { class: 'ver' }, `v${m.version}`) : null,
+        h('span', { class: 'muted' }, m.date ? T(`修改於 ${m.date}`, `changed ${m.date}`) : JSON.stringify(S.cfg) === JSON.stringify(DEFAULTS) ? T('內建預設', 'built-in defaults') : T('沒有修改日期', 'no date'))),
+      h('button', { type: 'button', class: 'ib exp', 'data-k': 'info', 'aria-expanded': String(!!open), 'aria-label': T('規則檔資訊', 'Rules file details'), title: T('名稱、版本與說明', 'Name, version and notes'), onClick: () => { S.infoOpen = !open; renderRules(); } }, icon('down'))),
+    open ? h('div', { class: 'rinfo-edit' },
+      field('name', T('名稱', 'Name'), h('input', { 'data-k': 'meta:name', value: m.name, maxLength: META_LIMITS.name, placeholder: T('例如 採購 RSI 規則', 'e.g. Purchasing RSI rules'), onInput: e => setMeta({ name: e.target.value }) })),
+      field('version', T('版本', 'Version'), h('input', { 'data-k': 'meta:version', value: m.version, maxLength: META_LIMITS.version, placeholder: '1.0', onInput: e => setMeta({ version: e.target.value }) })),
+      field('notes', T('說明', 'Notes'), h('textarea', { 'data-k': 'meta:notes', value: m.notes, rows: 3, maxLength: META_LIMITS.notes, placeholder: T('這份規則的用途、這一版改了什麼…', 'What these rules are for, what this version changed…'), onInput: e => setMeta({ notes: e.target.value }) })),
+      h('p', { class: 'muted small' }, T('會寫進匯出的規則檔；修改日期在改規則或這裡的資訊時自動更新。', 'Saved in the exported rules file; the date updates when the rules or these details change.'))) : null);
+}
+
 function rulesPanel() {
   const cfg = S.cfg, fields = [...new Set([...FIELDS, ...(S.table?.headers.map(x => x.name) || [])])], st = stats(rowsNow());
   const toggle = key => { S.focus = S.focus === key ? null : key; S.scrollTo = S.focus; renderRules(); };
@@ -1017,6 +1077,7 @@ function rulesPanel() {
       h('input', { class: 'find', 'data-k': 'find', placeholder: T('找開頭或類型…', 'Find a prefix or type…'), value: S.find, onInput: e => { S.find = e.target.value; renderRules(); } }),
       h('button', { type: 'button', class: 'btn ghost-l', onClick: () => addRule() }, icon('plus'), T('新增規則', 'Add rule'))),
     h('div', { class: 'rules-list' },
+      infoBox(),
       st.unmatched.size ? h('div', { class: 'suggest' },
         h('span', null, icon('sparkles'), T('這份檔案有尚未分類的料號開頭：', 'Prefixes in this file without a rule:')),
         h('div', { class: 'suggest-chips' }, [...st.unmatched.entries()].map(([p, n]) => h('button', { type: 'button', class: 'sg', onClick: () => addRule(p), title: T(`為 ${p} 開頭建立規則`, `Create a rule for ${p}`) },
@@ -1047,7 +1108,7 @@ function rulesPanel() {
       h('button', { type: 'button', class: 'btn ghost-l', onClick: exportRules }, icon('download'), T('匯出規則', 'Export rules')),
       h('button', { type: 'button', class: 'btn ghost-l', onClick: () => importInput.click() }, icon('upload'), T('匯入', 'Import')),
       h('span', { class: 'spacer' }),
-      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => { S.focus = null; S.cfg = clone(DEFAULTS); saveCfg(); renderRules(); if (S.book) reread(); say(T('規則已恢復預設。', 'Rules reset to the defaults.')); } }, icon('reset'), T('恢復預設', 'Reset')),
+      h('button', { type: 'button', class: 'btn ghost-l', onClick: () => { S.focus = null; S.cfg = clone(DEFAULTS); saveCfg(); S.info.meta = emptyMeta(); saveInfo(); renderRules(); if (S.book) reread(); say(T('規則已恢復預設。', 'Rules reset to the defaults.')); } }, icon('reset'), T('恢復預設', 'Reset')),
       importInput));
 }
 
@@ -1369,7 +1430,7 @@ function renderActions() {
 
 // ── screen ──────────────────────────────────────────────────────────────────────────────────────
 const S = {
-  cfg: loadCfg(), rulesOpen: false, focus: null, scrollTo: null, find: '',
+  cfg: loadCfg(), info: loadInfo(), rulesOpen: false, infoOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
   project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false,
 };
@@ -1594,7 +1655,7 @@ saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, buildRsi, zip, unzip };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, buildRsi, zip, unzip };
 </script>
 </body>
 </html>
