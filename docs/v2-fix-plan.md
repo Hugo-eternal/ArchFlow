@@ -319,9 +319,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.18.3**（2026-12-11，VS1–VS39＋TB10–TB11；`release`＝PR Hugo-eternal/ArchFlow#21 合併 4d5e676）。上一版 V2.18.2（PR Hugo-eternal/ArchFlow#20 合併 6671b8a）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：HX2 之後的**完整驗證**（unit＋golden 428/428、E2E 240/240，151 s＋231 s），已推送 `v2-fix`。V2.18.3 版本 commit 另跑完整驗證（見封存檔）。
+- **最後通過的驗證**：HX3 之後的**完整驗證**（unit＋golden 428/428、E2E 243/243，143 s＋223 s），已推送 `v2-fix`。V2.18.3 版本 commit 另跑完整驗證（見封存檔）。
 
-**下一步**：Hex/Bin 編輯比對升級（清單「Hex/Bin 編輯比對升級」，使用者 2026-12-11 同意依編號做，不做 S-record）：HX0–HX2 完成，下一項 **HX3**（有未匯出的修改時關閉前提醒）；Hex 工具的 E2E 放 `tests/legacy/e2e/hex-tool.spec.js`（`openHex` 小工具）。工具頁原始檔 `legacy/tools/hex.html`（改完 `npm run patches`），補丁 `55b-hex-tool.js`；HX17 等使用者。
+**下一步**：Hex/Bin 編輯比對升級（清單「Hex/Bin 編輯比對升級」，使用者 2026-12-11 同意依編號做，不做 S-record）：HX0–HX3 完成，下一項 **HX4**（「全部還原」可以復原）；Hex 工具的 E2E 放 `tests/legacy/e2e/hex-tool.spec.js`（`openHex` 小工具）。工具頁原始檔 `legacy/tools/hex.html`（改完 `npm run patches`），補丁 `55b-hex-tool.js`；HX17 等使用者。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -339,7 +339,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] HX0 工具頁搬到 `legacy/tools/hex.html`（補丁 `@embed`，工具 iframe 插入時換成這份），行為不變；引擎的 `vg` 先保留（避免兩份引擎行號移動），之後確認沒有作用再刪
 - [x] HX1 修改後 SHA-256 跟著更新（目前只在開檔時算一次，改了位元組仍顯示原檔的值）
 - [x] HX2 大檔不卡：左側欄每次移動游標都重算整檔 CRC-32／Sum8（32 MB 每按一次方向鍵約 115 ms）→ 整檔校驗只在內容改變時重算
-- [ ] HX3 有未匯出的修改時，按 Esc／× 關閉前提醒（App 內沒有 beforeunload 保護）
+- [x] HX3 有未匯出的修改時，按 Esc／× 關閉前提醒（App 內沒有 beforeunload 保護）
 - [ ] HX4 「全部還原」可以復原
 - [ ] HX5 Intel HEX：03 記錄匯出不再變成 05；02 與 04 記錄互相取代而不是相加；匯出可選每筆 16／32 bytes
 - [ ] HX6 捲動時斑馬紋不再閃（依列號而非 `nth-child`）；位址欄與欄標題 `#8193A6`（3.2:1）改為 muted-ink

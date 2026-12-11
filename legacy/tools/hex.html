@@ -334,6 +334,25 @@ function segInfo(img) {
   return st.segs;
 }
 const busy = () => T('計算中…', 'computing…');
+/* HX3: a file is "dirty" while it has changes made since it was opened or last exported (export marks the version).
+   Closing the window keeps the edits (the frame stays), but a reload or closing ArchFlow loses them: closing with
+   unexported changes asks once per round of edits, and the App's beforeunload asks too (55b-hex-tool.js). */
+const dirty = img => !!(img && img.st && img.st.mods.size && img.st.savedVer !== img.st.ver);
+const dirtyFiles = () => [['A', S.a], ['B', S.b]].filter(([, img]) => dirty(img));
+async function requestClose() {
+  if (!HOST || $('dlg').open) return;
+  const list = dirtyFiles(), ask1 = list.filter(([, img]) => img.st.ackVer !== img.st.ver);
+  if (ask1.length) {
+    const names = list.map(([k, img]) => T(`${k}：${img.name}（${nB(img.st.mods.size)}）`, `${k}: ${img.name} (${nB(img.st.mods.size)})`)).join(T('、', ', '));
+    try { window.focus(); } catch { /* ignore */ }   // asked from the App (backdrop, Esc there): bring the keys here
+    const ok = await ask(T('有修改尚未匯出', 'Changes not exported'),
+      T(`${names}的修改尚未匯出。關閉視窗後修改仍保留，再次開啟可以繼續；重新整理或關閉 ArchFlow 就會遺失。`, `${names} ${list.length > 1 ? 'have' : 'has'} changes that are not exported. Closing the window keeps them and you can carry on when you reopen it; reloading or closing ArchFlow loses them.`),
+      T('關閉視窗', 'Close window'), T('繼續編輯', 'Keep editing'));
+    if (!ok) return;
+    for (const [, img] of list) img.st.ackVer = img.st.ver;
+  }
+  try { HOST.close(); } catch { /* ignore */ }
+}
 function setA(img) { S.A = initSt(img); S.cur = 0; S.anchor = null; S.pend = false; S.hit = null; S.diff = null; }
 function setB(img) { S.B = initSt(img); S.diff = null; }
 
@@ -381,7 +400,7 @@ function renderSide() {
   h += `<h3>${T('選取', 'Selection')}</h3><dl class="kv"><dt>${T('範圍', 'Range')}</dt><dd class="mono">${hx(A.base + s0, addrW(A))}${selN > 1 ? '–' + hx(A.base + s1, addrW(A)) : ''}</dd><dt>${T('長度', 'Length')}</dt><dd class="mono">${fmtN(selN)} B</dd>
     <dt>Sum8</dt><dd class="mono" id="vSelSum8">${ss ? '0x' + h2(ss.s8) : busy()}</dd><dt>CRC-32</dt><dd class="mono" id="vSelCrc">${ss ? hx(ss.crc) : busy()}</dd>
     ${selN <= 4 ? `<dt>${T('數值 (LE)', 'Value (LE)')}</dt><dd class="mono">${fmtN([...A.data.slice(s0, s1 + 1)].reverse().reduce((s, x) => s * 256 + x, 0))}</dd>` : ''}</dl>`;
-  h += `<h3>${T('修改', 'Changes')}</h3><p class="note" id="vMods">${S.mods.size ? T(`已修改 ${nB(S.mods.size)}（黃色標示），記得匯出。`, `${nB(S.mods.size)} changed (yellow); export to keep them.`) : T('尚未修改。', 'No changes yet.')}</p>
+  h += `<h3>${T('修改', 'Changes')}</h3><p class="note" id="vMods">${S.mods.size ? (dirty(S.A) ? T(`已修改 ${nB(S.mods.size)}（黃色標示），記得匯出。`, `${nB(S.mods.size)} changed (yellow); export to keep them.`) : T(`已修改 ${nB(S.mods.size)}（黃色標示），已匯出。`, `${nB(S.mods.size)} changed (yellow), exported.`)) : T('尚未修改。', 'No changes yet.')}</p>
     ${S.mods.size ? `<button class="btn sm" id="bRevert" style="margin-top:6px">${T('全部還原', 'Revert all')}</button>` : ''}`;
   if (A.errors.length) h += `<h3>${T('警告', 'Warnings')}</h3><ul class="errs">${A.errors.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   el.innerHTML = h;
@@ -663,7 +682,7 @@ function fileChips() {
   return ['A', 'B'].map(k => {
     const img = k === 'A' ? S.a : S.b;
     if (!img) return S.mode === 'view' && k === 'B' && S.a ? '<button class="btn sm" data-addb="1">＋ ' + T('加入 B 檔比對', 'Add file B to compare') + '</button>' : '';
-    const on = S.mode === 'view' && S.ed === k, mod = img.st && img.st.mods.size;
+    const on = S.mode === 'view' && S.ed === k, mod = dirty(img);
     return '<span class="chip' + (on ? ' on' : '') + '"><button class="chip-n" data-ed="' + k + '" title="' + esc(img.name) + (S.mode === 'view' ? '' : ' · ' + T('到「解析／編輯」', 'open in Inspect / edit')) + '"><b>' + k + '</b>' + esc(img.name) + (mod ? '<i class="dot" title="' + T('有未匯出的修改', 'has unexported changes') + '"></i>' : '') + '</button>'
       + '<button class="chip-x" data-rm="' + k + '" title="' + T('移除 ', 'Remove ') + k + '" aria-label="' + T('移除 ', 'Remove ') + k + ' · ' + esc(img.name) + '">✕</button></span>';
   }).join('');
@@ -680,7 +699,7 @@ function syncChips() {
 }
 async function removeSlot(k) {
   const img = k === 'A' ? S.a : S.b; if (!img) return;
-  if (img.st && img.st.mods.size && !await ask(T('移除 ' + k + ' 檔？', 'Remove file ' + k + '?'), T(img.name + ' 有 ' + img.st.mods.size + ' bytes 修改尚未匯出，移除後會失去這些修改。', img.name + ' has ' + img.st.mods.size + ' changed bytes that are not exported; removing it loses them.'), T('移除', 'Remove'), T('取消', 'Cancel'))) return;
+  if (dirty(img) && !await ask(T('移除 ' + k + ' 檔？', 'Remove file ' + k + '?'), T(img.name + ' 有 ' + img.st.mods.size + ' bytes 修改尚未匯出，移除後會失去這些修改。', img.name + ' has ' + img.st.mods.size + ' changed bytes that are not exported; removing it loses them.'), T('移除', 'Remove'), T('取消', 'Cancel'))) return;
   if (k === 'A') S.a = null; else S.b = null;
   if (S.ed === k) S.ed = S.a ? 'A' : S.b ? 'B' : 'A';
   S.diff = null; S.di = -1; S.cur = 0; S.anchor = null; S.pend = false; S.hit = null;
@@ -694,7 +713,7 @@ async function openFiles(files, slot) {
   for (const [k, f] of files.map((f, i) => [i === 0 ? slot : 'B', f])) {
     try {
       const cur = k === 'A' ? S.A : S.B, kk = cur === S.a ? 'A' : 'B';
-      if (cur && cur.st && cur.st.mods.size && !await ask(T('取代目前的 ' + kk + ' 檔？', 'Replace file ' + kk + '?'), T(`${cur.name} 有 ${cur.st.mods.size} bytes 修改尚未匯出，開啟新檔會失去這些修改。`, `${cur.name} has ${cur.st.mods.size} changed bytes that are not exported; opening another file loses them.`), T('開啟新檔', 'Open the new file'), T('取消', 'Cancel'))) return;
+      if (dirty(cur) && !await ask(T('取代目前的 ' + kk + ' 檔？', 'Replace file ' + kk + '?'), T(`${cur.name} 有 ${cur.st.mods.size} bytes 修改尚未匯出，開啟新檔會失去這些修改。`, `${cur.name} has ${cur.st.mods.size} changed bytes that are not exported; opening another file loses them.`), T('開啟新檔', 'Open the new file'), T('取消', 'Cancel'))) return;
       const img = await readFile(f);
       if (k === 'A') setA(img); else setB(img);
       toast(img.errors.length ? T(`已開啟 ${f.name}，有 ${img.errors.length} 個警告（見左側）`, `Opened ${f.name} with ${img.errors.length} warnings (see the left panel)`) : T(`已開啟 ${f.name}`, `Opened ${f.name}`));
@@ -711,7 +730,7 @@ const EXPORTS = {
   xIhex: () => download(stem() + '.hex', toIntelHex(S.A), 'text/plain'),
   xText: () => download(stem() + '.txt', toText(S.A), 'text/plain')
 };
-for (const [id, run] of Object.entries(EXPORTS)) $(id).onclick = () => { closeMenu(); if (!S.A) { toast(T('請先開啟檔案。', 'Open a file first.')); return; } run(); toast(T(`已匯出 ${stem()}`, `Exported ${stem()}`)); };
+for (const [id, run] of Object.entries(EXPORTS)) $(id).onclick = () => { closeMenu(); if (!S.A) { toast(T('請先開啟檔案。', 'Open a file first.')); return; } run(); S.A.st.savedVer = S.A.st.ver; syncChips(); renderSideSoon(); toast(T(`已匯出 ${stem()}`, `Exported ${stem()}`)); };
 function closeMenu() { $('mExport').hidden = true; $('bExportBtn').setAttribute('aria-expanded', 'false'); }
 $('bExportBtn').onclick = e => {
   e.stopPropagation(); const open = $('mExport').hidden; closeMenu(); if (!open) return;
@@ -732,7 +751,9 @@ document.addEventListener('keydown', e => {
   if (mod && (e.key === 'f' || e.key === 'F') && $('iFind')) { e.preventDefault(); $('iFind').focus(); $('iFind').select(); return; }
   if (mod && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); $('bOpen').click(); return; }
   if (e.key === 'F3' && S.mode === 'cmp' && S.diff) { e.preventDefault(); goDiff(S.di + (e.shiftKey ? -1 : 1)); return; }
-  if (HOST && e.key === 'Escape' && !e.defaultPrevented && !$('dlg').open && !(e.target.closest && e.target.closest('input,select')) && S.anchor == null && !S.pend) { try { HOST.close(); } catch { /* ignore */ } }
+  // Esc while the dialog is open answers it (as its Cancel button) and must not reach the App's Esc, which closes the tool
+  if (e.key === 'Escape' && $('dlg').open) { e.preventDefault(); $('dlgNo').click(); return; }
+  if (HOST && e.key === 'Escape' && !e.defaultPrevented && !(e.target.closest && e.target.closest('input,select')) && S.anchor == null && !S.pend) { e.preventDefault(); requestClose(); }
 });
 let dragDepth = 0;
 document.addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragDepth++; $('dropAll').hidden = false; } });
@@ -752,10 +773,13 @@ function applyLang() {
   refresh();
 }
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => { LANG = b.dataset.l; try { localStorage.setItem('hexbin-lang', LANG); } catch { /* ignore */ } applyLang(); });
-window.addEventListener('beforeunload', e => { if (S.mods.size && !HOST) { e.preventDefault(); e.returnValue = ''; } });
-if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 Hex/Bin Editor & Compare', 'Close Hex/Bin Editor & Compare')); $('bClose').onclick = () => { try { HOST.close(); } catch { /* ignore */ } }; $('lang').hidden = true; document.querySelector('.brand .tag').hidden = true; }
+window.addEventListener('beforeunload', e => { if (dirtyFiles().length && !HOST) { e.preventDefault(); e.returnValue = ''; } });
+if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）', 'Close (Esc)'); $('bClose').setAttribute('aria-label', T('關閉 Hex/Bin Editor & Compare', 'Close Hex/Bin Editor & Compare')); $('bClose').onclick = () => requestClose(); $('lang').hidden = true; document.querySelector('.brand .tag').hidden = true; }
 applyLang();
-window.__hex = { S, parseIntelHex, parseTextHex, toIntelHex, toText, crc32, sum8, computeDiff };
+window.__hex = { S, parseIntelHex, parseTextHex, toIntelHex, toText, crc32, sum8, computeDiff,
+  // HX3, for 55b-hex-tool.js: changed bytes not exported yet, whether closing should ask first, and the close request
+  unsaved: () => dirtyFiles().reduce((n, [, img]) => n + img.st.mods.size, 0),
+  mustAsk: () => dirtyFiles().some(([, img]) => img.st.ackVer !== img.st.ver), requestClose };
 </script>
 </body>
 </html>

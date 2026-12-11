@@ -92,3 +92,83 @@ test('HX2 moving the cursor in a 32 MB file does not re-check the whole file', a
   await expect(hex.locator('#st')).toContainText('0x0000000A');
   expect(errors).toEqual([]);
 });
+
+// HX3: closing the window keeps the tool's edits (the frame stays), but a reload or closing ArchFlow lost them silently.
+// Closing with unexported changes now asks once per round of edits (×, Esc in the tool, Esc in the App, the backdrop),
+// exporting counts as saved, and the App's beforeunload asks while changes are not exported.
+async function editFirstByte(page, hex) {
+  await hex.locator('#view [data-a="0"]').first().click();
+  await expect(hex.locator('#view')).toBeFocused();
+  await page.keyboard.type('12');
+  await expect(hex.locator('#vMods')).toContainText('記得匯出');
+}
+const toolFrame = app => app.locator(`iframe.af2-tool-frame[title="${TITLE}"]`);
+
+test('HX3 closing with unexported changes asks first; the edits are kept', async ({ page }) => {
+  const { app, hex, errors } = await openHex(page, Buffer.from([1, 2, 3, 4]));
+  await editFirstByte(page, hex);
+
+  // ×: Keep editing leaves the window open
+  await hex.locator('#bClose').click();
+  await expect(hex.locator('#dlg')).toBeVisible();
+  await expect(hex.locator('#dlgP')).toContainText('sample.bin');
+  await expect(hex.locator('#dlgNo')).toBeFocused();
+  await hex.locator('#dlgNo').click();
+  await expect(toolFrame(app)).toBeVisible();
+
+  // Esc in the tool: Esc again answers the dialog (keep editing), it does not close the tool behind it
+  await hex.locator('#view').focus();
+  await page.keyboard.press('Escape');
+  await expect(hex.locator('#dlg')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(hex.locator('#dlg')).toBeHidden();
+  await expect(toolFrame(app)).toBeVisible();
+
+  // the dimmed backdrop: Close window closes, and the edit is still there when the tool opens again
+  await app.locator('.af2-tool-scrim:not([hidden])').click({ position: { x: 4, y: 4 } });
+  await expect(hex.locator('#dlg')).toBeVisible();
+  await hex.locator('#dlgYes').click();
+  await expect(toolFrame(app)).toBeHidden();
+  await app.getByRole('button', { name: /^Hex\/Bin Editor & Compare/ }).first().click();
+  await expect(toolFrame(app)).toBeVisible();
+  await expect(hex.locator('#view [data-a="0"]').first()).toHaveText('12');
+
+  // already answered for this round of edits: closing again does not ask
+  await hex.locator('#bClose').click();
+  await expect(toolFrame(app)).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('HX3 Esc in the App asks too; after export closing does not ask', async ({ page }) => {
+  const { app, hex, errors } = await openHex(page, Buffer.from([1, 2, 3, 4]));
+  await editFirstByte(page, hex);
+  // focus in the App (outside the tool's frame): the shell's own Esc would close the tool at once
+  await page.frame({ name: 'app' }).evaluate(() => { document.activeElement?.blur(); window.focus(); });
+  await page.keyboard.press('Escape');
+  await expect(hex.locator('#dlg')).toBeVisible();
+  await expect(hex.locator('#dlgNo')).toBeFocused();
+  await hex.locator('#dlgNo').click();
+  await expect(toolFrame(app)).toBeVisible();
+
+  await hex.locator('#bExportBtn').click();
+  const dl = page.waitForEvent('download');
+  await hex.locator('#xBin').click();
+  await dl;
+  await expect(hex.locator('#vMods')).toContainText('已匯出');
+  await hex.locator('#bClose').click();
+  await expect(toolFrame(app)).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('HX3 reloading or closing ArchFlow with unexported tool changes asks', async ({ page }) => {
+  const { app, hex } = await openHex(page, Buffer.from([1, 2, 3, 4]));
+  expect(await page.frame({ name: 'app' }).evaluate(() => window.afHexTool.unsaved())).toBe(0);
+  await editFirstByte(page, hex);
+  expect(await page.frame({ name: 'app' }).evaluate(() => window.afHexTool.unsaved())).toBe(1);
+  const dialog = page.waitForEvent('dialog');
+  await page.close({ runBeforeUnload: true });
+  const d = await dialog;
+  expect(d.type()).toBe('beforeunload');
+  await d.dismiss();
+  expect(page.isClosed()).toBe(false);
+});
