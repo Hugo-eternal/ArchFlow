@@ -260,6 +260,7 @@ footer a{color:#2B5C8A}
         <div class="row"><label for="max_h_image_size" data-t="影像尺寸|Image size"></label><div class="pair"><input id="max_h_image_size" inputmode="numeric" data-a="影像寬度（mm）|Image width (mm)"><span>×</span><input id="max_v_image_size" inputmode="numeric" data-a="影像高度（mm）|Image height (mm)"></div><span class="unit">mm</span></div>
         <p class="hint3" id="diag"></p>
         <div class="row"><label for="interlaced" data-t="掃描方式|Scan"></label><select id="interlaced"><option value="0" data-t="逐行 Progressive|Progressive"></option><option value="1" data-t="交錯 Interlaced|Interlaced"></option></select></div>
+        <p class="hint3" id="ilHint" hidden data-t="交錯：詳細時序的垂直值（有效、前廊、同步、後廊）以一個圖場計，例如 1080i 的有效填 540；更新率填圖場率（例如 60）。|Interlaced: the vertical values of the detailed timing (active, porches, sync) count one field, e.g. 540 active lines for 1080i; the frame rate is the field rate (e.g. 60)."></p>
         <div class="row"><label for="sound" data-t="立體顯示 Stereo|Stereo mode"></label><select id="sound"><option value="0" data-t="無（一般顯示）|None (normal display)"></option><option value="1" data-t="場序列，立體同步 = 1 時為右眼|Field sequential, right when stereo sync = 1"></option><option value="2" data-t="場序列，立體同步 = 1 時為左眼|Field sequential, left when stereo sync = 1"></option><option value="3" data-t="雙向交錯，偶數行為右眼|2-way interleaved, right on even lines"></option></select></div>
         <div class="row"><label for="output_type" data-t="同步類型 Sync|Sync type"></label><select id="output_type"><option value="0" data-t="類比複合|Analog composite"></option><option value="1" data-t="雙極類比複合|Bipolar analog composite"></option><option value="2" data-t="數位複合|Digital composite"></option><option value="3" data-t="數位分離（面板常用）|Digital separate (panels)"></option></select></div>
         <div class="row"><label for="vsync_polarity" data-t="V 同步極性|VSync polarity"></label><select id="vsync_polarity"><option value="0" data-t="負 Negative|Negative"></option><option value="1" data-t="正 Positive|Positive"></option></select></div>
@@ -525,6 +526,7 @@ function updateLive() {
     ct.textContent = T(`寫入 EDID：${pcE.toFixed(2)} MHz（以 10 kHz 為單位）· 實際更新率 ${real.toFixed(3)} Hz`, `Written to the EDID: ${pcE.toFixed(2)} MHz (10 kHz steps) · actual refresh ${real.toFixed(3)} Hz`);
     if (d.frame_rate > 0 && Math.abs(real - d.frame_rate) / d.frame_rate > 0.001) { ct.className = 'warn'; ct.textContent += T(`，與更新率欄 ${d.frame_rate} Hz 不同`, `, not the ${d.frame_rate} Hz in Frame Rate`); }
   }
+  $('ilHint').hidden = d.interlaced !== 1;   // EG19
   const hs = d.max_h_image_size, vs = d.max_v_image_size;
   $('diag').textContent = hs > 0 && vs > 0 ? T(`對角線 ${(Math.hypot(hs, vs) / 25.4).toFixed(1)} 吋 · 基本區塊以公分存：${sizeCm(hs)} × ${sizeCm(vs)} cm${hs >= 2560 || vs >= 2560 ? '（上限 255 cm）' : ''}`, `Diagonal ${(Math.hypot(hs, vs) / 25.4).toFixed(1)}″ · the base block stores centimetres: ${sizeCm(hs)} × ${sizeCm(vs)} cm${hs >= 2560 || vs >= 2560 ? ' (255 cm at most)' : ''}`) : '';
   bar('h', [d.horizontal_active, d.horizontal_front_porch, d.horizontal_sync_width, d.horizontal_back_porch], 'px', pcE && ht ? `${(pcE * 1000 / ht).toFixed(2)} kHz` : '');

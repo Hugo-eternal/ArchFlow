@@ -659,3 +659,21 @@ test('EG18: the copy buttons wait for an EDID; the tool description sits with th
   await expect(page.locator('#bCopyEdid')).toBeDisabled();
   expect(errors).toEqual([]);
 });
+
+test('EG19: choosing interlaced explains that the vertical values count one field', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('#adv').evaluate(d => { d.open = true; });
+  await expect(page.locator('#ilHint')).toBeHidden();
+  await page.locator('#interlaced').selectOption('1');
+  await expect(page.locator('#ilHint')).toBeVisible();
+  await expect(page.locator('#ilHint')).toContainText('1080i 的有效填 540');
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(page.locator('#ilHint')).toContainText('the frame rate is the field rate');
+  await page.locator('#interlaced').selectOption('0');
+  await expect(page.locator('#ilHint')).toBeHidden();
+  // an imported .ini with interlaced = 1 shows it too
+  await loadCase(page, CASES.uhd);
+  await expect(page.locator('#ilHint')).toBeVisible();
+  expect(errors).toEqual([]);
+});
