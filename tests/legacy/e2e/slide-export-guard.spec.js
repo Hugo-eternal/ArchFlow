@@ -2,7 +2,7 @@
 // without a word. Now 「匯出檔案」 first asks in the dialog: export the whole drawing, the frame only, or cancel.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 test('blocks outside an actual-size slide frame: export asks first', async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -34,7 +34,7 @@ test('blocks outside an actual-size slide frame: export asks first', async ({ pa
   // cancel: nothing is written
   await guard.getByRole('button', { name: '取消' }).click();
   await expect(guard).toHaveCount(0);
-  await page.waitForTimeout(400);
+  await settle(page);
   expect(downloads).toBe(0);
   // frame only: written, without the block outside
   await app.locator('#doExport').click();

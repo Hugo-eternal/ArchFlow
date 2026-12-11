@@ -75,7 +75,7 @@ document.addEventListener('click', e => {
   const k = kdFind(KDE.sel), act = e.target.closest('[data-act]')?.dataset.act;
   if (!k) return;
   if (act === 'close') kdSelect(null);
-  else if (act === 'delete') { const t = k.title; kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + t + '」；可復原。', 'Deleted the key date “' + t + '”; you can undo.')); }
+  else if (act === 'delete') { const t = k.title; kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + t + '」；可復原。', 'Deleted the key date "' + t + '"; you can undo.')); }
   else if (act === 'prev' || act === 'next') kdUpdate(k.id, { date: kdIso(gtDay(k.date) + (act === 'prev' ? -1 : 1)) });
   else if (e.target.closest('[data-cat]')) kdUpdate(k.id, { cat: e.target.closest('[data-cat]').dataset.cat });
   else if (e.target.closest('.v2f-kd-seg [data-v]')) kdSetStatus(k, e.target.closest('[data-v]').dataset.v);
@@ -116,7 +116,7 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'k' || e.key === 'K') && window.afScheduleView?.() !== 'timeline') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
   if (!KDE.sel) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdSelect(null); }
-  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + k.title + '」；可復原。', 'Deleted the key date “' + k.title + '”; you can undo.')); } }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + k.title + '」；可復原。', 'Deleted the key date "' + k.title + '"; you can undo.')); } }
 }, true);
 // a double-click on the Gantt date header, counted from two presses: the chart may redraw between them (a click
 // elsewhere ends a key-date selection), and the browser does not send dblclick when the element under it changed
@@ -172,7 +172,7 @@ function kdDragEnd(keep) {
   if (!keep) { k.date = d.from; gtDraw(); notify(tr('已取消拖曳。', 'Drag cancelled.')); return; }
   if (k.date === d.from) return;
   render(); commit(); kdPanel(); kdMarkSel();
-  notify(tr('「' + k.title + '」改到 ' + k.date.replace(/-/g, '/') + '。', '“' + k.title + '” moved to ' + k.date.replace(/-/g, '/') + '.'));
+  notify(tr('「' + k.title + '」改到 ' + k.date.replace(/-/g, '/') + '。', '"' + k.title + '" moved to ' + k.date.replace(/-/g, '/') + '.'));
 }
 window.addEventListener('pointerup', () => kdDragEnd(true), true);
 window.addEventListener('pointercancel', () => kdDragEnd(false), true);

@@ -3,7 +3,7 @@
 // go; on the chart a double-click on a row adds a date there, a ◆ drags along the days and to another row, arrows
 // nudge; the list is edited in place, Enter goes down and adds a row.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 async function events(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -13,7 +13,7 @@ async function events(page) {
   await app.getByRole('button', { name: '建立專案' }).click();
   await expect(app.locator('#af2-layer .af2-start')).toHaveCount(0);
   const f = engine(page);
-  await expect.poll(() => f.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)).not.toBe('專案名稱');
+  await settle(page);   // the shell keeps rebuilding the panel for about 0.5 s after creating
   return { app, errors, f, box: app.locator('#view > .v2f-events'), insp: app.locator('#inspector') };
 }
 const kds = f => f.evaluate(() => (model.keyDates || []).map(k => ({ ...k })));

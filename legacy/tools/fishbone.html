@@ -30,6 +30,8 @@ main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .bar select{font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:#fff}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
 .canvas{overflow:auto;background-color:var(--bg);background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:16px 16px;outline:none}
+/* VS16: the canvas takes keyboard focus (arrow keys, Delete…); `outline:none` above hid the page's focus ring, so it is drawn inside the scroll area */
+.canvas:focus-visible{outline:2px solid var(--pri);outline-offset:-2px}
 .canvas svg{display:block}
 .canvas .hit{fill:transparent;cursor:pointer}
 .canvas .hit:hover{fill:rgba(30,74,115,.08)}
@@ -37,7 +39,7 @@ main{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 aside{background:#fff;border-left:1px solid var(--line);padding:16px;overflow:auto}
 aside h3{font-size:13px;color:var(--muted);font-weight:500;margin:18px 0 8px}
 aside h3:first-child{margin-top:0}
-.big{font-size:26px;font-weight:700;line-height:1.1}
+.big{font-size:24px;font-weight:700;line-height:1.1}
 .stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);margin:10px 0 6px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
@@ -106,7 +108,7 @@ kbd{font-family:inherit;font-size:12px;border:1px solid var(--line);border-botto
     <label id="presetLabel"><span></span><select id="preset"><option value="ad"></option><option value="m6"></option></select></label>
   </div>
   <div class="work">
-    <div class="canvas" id="canvas" tabindex="0"></div>
+    <div class="canvas" id="canvas" tabindex="0" role="group"></div>
     <aside id="side"></aside>
   </div>
 </main>
@@ -206,7 +208,7 @@ function fishSvg(doc, W, ui = null) {
     let s = `<line x1="${ox}" y1="${oy}" x2="${b.ax}" y2="${spineY}" stroke="#14202C" stroke-width="2"/>`;
     const name = c.name || T('（未命名）', '(untitled)'), py = up ? oy - 34 : oy + 6, lw = Math.min(b.maxW, tw(name, 13, true) + 24), catSel = sel.type === 'cat' && sel.id === c.id;
     s += `<g class="cat" data-cat="${esc(c.id)}"><rect x="${ox - lw / 2}" y="${py}" width="${lw}" height="28" rx="6" fill="#1E4A73"${catSel ? ' stroke="#C7832F" stroke-width="3"' : ''}/><text x="${ox}" y="${py + 19}" text-anchor="middle" fill="#fff" font-weight="700">${esc(clipW(name, lw - 16, 13, true))}</text></g>`;
-    if (ui) s += `<g class="add" data-addcat="${esc(c.id)}" role="button" aria-label="${esc(T('在「' + name + '」新增原因', 'Add a cause to “' + name + '”'))}"><circle cx="${ox + lw / 2 + 16}" cy="${py + 14}" r="12" fill="#fff" stroke="#1E4A73"/><text x="${ox + lw / 2 + 16}" y="${py + 19}" text-anchor="middle" fill="#1E4A73" font-weight="700" font-size="16">+</text></g>`;
+    if (ui) s += `<g class="add" data-addcat="${esc(c.id)}" role="button" aria-label="${esc(T('在「' + name + '」新增原因', 'Add a cause to "' + name + '"'))}"><circle cx="${ox + lw / 2 + 16}" cy="${py + 14}" r="12" fill="#fff" stroke="#1E4A73"/><text x="${ox + lw / 2 + 16}" y="${py + 19}" text-anchor="middle" fill="#1E4A73" font-weight="700" font-size="16">+</text></g>`;
     for (const r of b.rows) {
       // lines run top to bottom; on a lower bone the block sits above its distance from the outer end
       const y0 = up ? oy + r.d : oy - r.d - r.h, base = y0 + (r.sub ? 16 : 23), ys = r.lines.map((l, i) => base + i * r.lh);
@@ -293,6 +295,7 @@ function say(t) { const el = $('#status'); if (!el) return; el.textContent = t; 
 /* ---------- panels ---------- */
 function renderBar() {
   $('#bar').setAttribute('aria-label', T('魚骨圖工具列', 'Fishbone toolbar'));
+  $('#canvas').setAttribute('aria-label', T('魚骨圖畫布', 'Fishbone canvas'));   // VS30: focusable, so it needs a name
   $('#add').textContent = T('＋ 新增原因', '+ Add cause');
   $('#add').title = T('新增原因（Enter）：加在選取的分類，或選取原因的同一分類', 'Add a cause (Enter): to the selected category, or next to the selected cause');
   $('#undo').setAttribute('aria-label', T('復原', 'Undo')); $('#undo').title = T('復原（Ctrl+Z）', 'Undo (Ctrl+Z)'); $('#undo').disabled = !S.past.length;
@@ -347,7 +350,7 @@ function renderSide() {
   }
   if (sel.type === 'head') {
     el.innerHTML = `<h3>${T('問題（魚頭）', 'Problem (head)')}</h3><label class="fld">${T('要分析的問題', 'The problem to analyse')}<textarea id="hText" rows="3" maxlength="200">${esc(S.doc.problem)}</textarea></label>
-      <div style="font-size:13px;color:var(--muted)">${T('寫成看得到的現象：條件＋症狀，例如「低溫冷啟動時畫面閃爍」。', 'Write what is seen: condition and symptom, for example “screen flickers at a cold start”.')}</div>
+      <div style="font-size:13px;color:var(--muted)">${T('寫成看得到的現象：條件＋症狀，例如「低溫冷啟動時畫面閃爍」。', 'Write what is seen: condition and symptom, for example "screen flickers at a cold start".')}</div>
       <div class="row"><button class="btn line" id="hDone" type="button">${T('完成', 'Done')}</button></div>`;
     on('hText', 'input', e => { typed(); S.doc.problem = e.target.value; changed(false); });
     on('hDone', 'click', () => { S.sel = null; changed(); $('#canvas').focus(); });

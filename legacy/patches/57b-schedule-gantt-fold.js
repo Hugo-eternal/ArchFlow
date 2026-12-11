@@ -66,7 +66,7 @@ function gtFoldMarks(folds, X, H, HH) {
       continue;
     }
     const zig = x0 => { let p = `M${x0} 0`; for (let y = 0; y + 12 <= H; y += 12) p += `L${x0 + 3} ${y + 6}L${x0} ${y + 12}`; return p; };
-    body += `<g class="v2f-gt-fold" data-fold="${f.s}" style="cursor:pointer"><rect x="${x}" y="0" width="${GT_FOLD_W}" height="${H}" fill="#F1F4F8"/><path d="${zig(x + 2)}" fill="none" stroke="#C3CDD8"/><path d="${zig(x + GT_FOLD_W - 5)}" fill="none" stroke="#C3CDD8"/><title>${tr('已收折 ', 'Folded ')}${fmt(f.s)} → ${fmt(f.e)}（${len}）${tr('；點一下展開', '; click to open')}</title></g>`;
+    body += `<g class="v2f-gt-fold" data-fold="${f.s}" style="cursor:pointer"><rect x="${x}" y="0" width="${GT_FOLD_W}" height="${H}" fill="#F1F4F8"/><path d="${zig(x + 2)}" fill="none" stroke="#C3CDD8"/><path d="${zig(x + GT_FOLD_W - 5)}" fill="none" stroke="#C3CDD8"/><title>${tr('已收折 ', 'Folded ')}${fmt(f.s)} → ${fmt(f.e)}${tr('（' + len + '）', ' (' + len + ')')}${tr('；點一下展開', '; click to open')}</title></g>`;
     head += `<g class="v2f-gt-fold" data-fold="${f.s}" style="cursor:pointer"><rect x="${x}" y="0" width="${GT_FOLD_W}" height="${HH}" fill="#F1F4F8"/><text x="${x + GT_FOLD_W / 2}" y="17" text-anchor="middle" font-size="12" font-weight="600" fill="#607386">⋯</text><text x="${x + GT_FOLD_W / 2}" y="37" text-anchor="middle" font-size="11" fill="#607386">${len}</text><title>${tr('已收折 ', 'Folded ')}${fmt(f.s)} → ${fmt(f.e)}${tr('；點一下展開', '; click to open')}</title></g>`;
   }
   return { head, body };

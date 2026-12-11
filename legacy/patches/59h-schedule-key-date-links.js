@@ -28,7 +28,7 @@ function kdHits(k) {
 window.afKeyDateIssues = n => {
   const out = [], sp = n.timeType === 'range' ? gtSpan(n) : null;
   if (!sp) return out;
-  for (const k of kdList()) if (kdHits(k).some(h => h.n === n)) out.push({ kind: 'gate', text: tr('跨過關鍵日期「' + k.title + '」（' + k.date.slice(5).replace('-', '/') + '），結束日晚 ' + (sp[1] - gtDay(k.date)) + ' 天', 'Runs across the key date “' + k.title + '” (' + k.date.slice(5).replace('-', '/') + '), ending ' + (sp[1] - gtDay(k.date)) + ' days later') });
+  for (const k of kdList()) if (kdHits(k).some(h => h.n === n)) out.push({ kind: 'gate', text: tr('跨過關鍵日期「' + k.title + '」（' + k.date.slice(5).replace('-', '/') + '），結束日晚 ' + (sp[1] - gtDay(k.date)) + ' 天', 'Runs across the key date "' + k.title + '" (' + k.date.slice(5).replace('-', '/') + '), ending ' + (sp[1] - gtDay(k.date)) + ' days later') });
   return out;
 };
 // the key-date panel (59g): the tasks that run across it
@@ -94,7 +94,10 @@ function kdNav() {
   const run = () => { q = 0; kdOverview(); kdNav(); };
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-ov') || n.classList?.contains('v2f-kd-navpart')));
   new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
-  run();
+  // VS17: the first run waits until every patch has run. When the app starts with a schedule already open (a language
+  // switch reloads it with the project), run() drew the task list at once and kdNav's `typeof evActive` threw: evActive
+  // and EV are consts of 59i, still uninitialised at this point (typeof does not guard a const before its line runs).
+  queueMicrotask(run);
   const css = document.createElement('style');
   css.textContent = `#inspector .af16-issue-gate{background:#FDF2E3;color:#7A4B12}
 .v2f-kd-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.v2f-kd-chips button{display:inline-flex!important;align-items:center;gap:6px;width:auto!important;min-height:26px!important;margin:0!important;padding:0 9px!important;border:1px solid #DCE3EC!important;border-radius:999px!important;background:#fff!important;font:500 12px var(--af-ui)!important;color:#14202C!important}

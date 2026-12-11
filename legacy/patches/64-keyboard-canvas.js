@@ -47,7 +47,7 @@ function renderWireNav() {
     const dot = document.createElement('i'); dot.className = 'nav-dot'; dot.setAttribute('aria-hidden', 'true'); dot.style.background = e.color || '#5F6C77';
     const small = document.createElement('small'); small.textContent = path;
     b.append(dot, document.createTextNode(name), small);
-    b.setAttribute('aria-label', T('線路 ', 'Wire ') + name + '，' + path);
+    b.setAttribute('aria-label', T('線路 ', 'Wire ') + name + T('，', ', ') + path);
     b.hidden = !!term && !(name + ' ' + path).toLowerCase().includes(term);
     b.onclick = () => { select({ type: 'edge', id: e.id }); const r = typeof routes !== 'undefined' && routes.get(e.id); const ps = r?.ps; if (ps?.length && typeof focusPoint === 'function') focusPoint(ps[Math.floor(ps.length / 2)]); };
     s.list.append(b);
@@ -82,8 +82,8 @@ function liveRegion() {
 function announce(text) { const el = liveRegion(); if (el.textContent === text) el.textContent = ''; el.textContent = text; }
 function selectionText() {
   const s = selection; if (!s) return '';
-  if (s.type === 'node') { const n = model.nodes.find(n => n.id === s.id); return n ? T('已選取方塊 ', 'Selected block ') + (n.partNumber || n.title || '') + (n.ports.length ? T('，' + n.ports.length + ' 個接腳', ', ' + n.ports.length + ' pins') : '') : ''; }
-  if (s.type === 'edge') { const e = model.edges.find(e => e.id === s.id); if (!e) return ''; const { name, path } = wireNavLabel(e); return T('已選取線路 ', 'Selected wire ') + name + '，' + path; }
+  if (s.type === 'node') { const n = model.nodes.find(n => n.id === s.id); return n ? T('已選取方塊 ', 'Selected block ') + (n.partNumber || n.title || '') + (n.ports.length ? T('，' + n.ports.length + ' 個接腳', ', ' + n.ports.length + (n.ports.length === 1 ? ' pin' : ' pins')) : '') : ''; }
+  if (s.type === 'edge') { const e = model.edges.find(e => e.id === s.id); if (!e) return ''; const { name, path } = wireNavLabel(e); return T('已選取線路 ', 'Selected wire ') + name + T('，', ', ') + path; }
   if (s.type === 'junction') return T('已選取分支接點', 'Selected junction');
   if (s.type === 'text') return T('已選取文字框', 'Selected text box');
   return '';

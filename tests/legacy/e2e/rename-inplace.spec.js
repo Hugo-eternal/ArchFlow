@@ -12,7 +12,8 @@ async function open(page) {
   const f = engine(page);
   await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
   const tip = app.getByRole('button', { name: '知道了' });
-  if (await tip.isVisible().catch(() => false)) await tip.click();
+  // The card can close by itself once tips-seen is set, between the check and the click.
+  if (await tip.isVisible().catch(() => false)) await tip.click({ timeout: 2000 }).catch(() => {});
   const fr = await page.locator('#app').boundingBox();
   return { app, errors, f, fr };
 }

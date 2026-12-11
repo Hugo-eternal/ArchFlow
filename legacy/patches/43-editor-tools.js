@@ -46,7 +46,9 @@ function openToolsMenu() {
   document.body.append(m);
   const r = toolsBtn.getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
   toolsMenu = m; toolsBtn.setAttribute('aria-expanded', 'true');
-  m.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; closeToolsMenu(); EDITOR_TOOLS.find(t => t.id === b.dataset.tool)?.run(); });
+  // VS29: the focus goes back to 小工具 before the tool opens, so the window takes the button as its opener and returns
+  // the focus there when it closes (it took the menu item, removed with the menu, and the focus fell to the page)
+  m.addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; closeToolsMenu(true); EDITOR_TOOLS.find(t => t.id === b.dataset.tool)?.run(); });
   m.addEventListener('keydown', e => {
     const items = [...m.querySelectorAll('[role=menuitem]')], i = items.indexOf(document.activeElement);
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus(); }
@@ -96,7 +98,7 @@ document.addEventListener('input', e => { if (e.target.closest?.('.af2-palette')
 
 {
   const css = document.createElement('style');
-  css.textContent = '.v2f-tools-menu{min-width:220px}.v2f-tools-sec{padding:8px 10px 4px;font-size:11.5px;font-weight:600;color:#5B6B7C}' +
+  css.textContent = '.v2f-tools-menu{min-width:220px}.v2f-tools-sec{padding:8px 10px 4px;font-size:12px;font-weight:600;color:#5B6B7C}' +
     '.v2f-pal-tools{padding:0 8px 8px}.v2f-pal-tool:hover,.v2f-pal-tool.is-active{background:#EEF2F6}';
   document.head.append(css);
 }

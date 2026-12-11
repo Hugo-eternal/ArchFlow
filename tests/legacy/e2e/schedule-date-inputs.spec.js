@@ -2,7 +2,7 @@
 // this year; typed dates are saved once, on Enter or on leaving the field (Esc puts the old date back); a date outside
 // the range is not saved and the field says why.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 async function plan(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -12,12 +12,13 @@ async function plan(page) {
   await app.getByRole('button', { name: '建立專案' }).click();
   await expect(app.locator('#af2-layer .af2-start')).toHaveCount(0);
   const f = engine(page);
-  await expect.poll(() => f.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)).not.toBe('專案名稱');
+  await settle(page);   // the shell keeps rebuilding the panel for about 0.5 s after creating
   return { app, errors, f, insp: app.locator('#inspector') };
 }
 // type a whole date into a browser date field, part by part (the test browser shows mm/dd/yyyy)
 async function typeDate(page, field, iso) {
   await field.click({ position: { x: 14, y: 10 } });                        // the month part
+  await expect(field).toBeFocused();                                         // under load keys sent too early went elsewhere (a partial date was saved once in a full run)
   const [y, m, d] = iso.split('-');
   await page.keyboard.type(m + d + y, { delay: 20 });
 }

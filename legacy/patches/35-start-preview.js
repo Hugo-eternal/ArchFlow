@@ -8,6 +8,8 @@
 // The shell draws a fixed preview per design type in .af2-board-stage (React, remounted when the type
 // changes). For the merged architecture design (projectType=function) its picture is hidden with a class
 // and this SVG is shown instead; other types keep the shell's own preview.
+// VS38: the two views alternate twice (14 s) and the preview rests on the function view, and the pointer over the
+// preview holds it: decorative motion does not loop for ever beside the form (WCAG 2.2.2; reduced motion: no animation).
 function dualPreviewSvg(){const NS='http://www.w3.org/2000/svg',fn=tr('功能檢視','Function view'),pw=tr('電源檢視','Power view');
  // A small everyday system: a power tree (input -> 3.3 V regulator -> three loads) and a signal path
  // (sensor -> MCU -> radio) on the same blocks. The function view emphasises the signal wires, the power
@@ -34,7 +36,8 @@ svg.v2f-pv{font-family:var(--af-ui,inherit)}
 .v2f-pv-label{font-size:10px;font-weight:600;fill:#2B5C8A;paint-order:stroke;stroke:#F6F8FA;stroke-width:4}.v2f-pv-label.is-power{fill:#7A531B}
 .v2f-pv-track{fill:#EEF2F6}.v2f-pv-thumb{fill:#fff;stroke:#D5DEE7;stroke-width:.8}.v2f-pv-pill{font-size:11.5px;font-weight:600;fill:#5F6C77}
 .v2f-pv-note{font-size:10.5px;fill:#74859d}
-.v2f-pv-fn{animation:v2f-pv-a 7s ease-in-out infinite}.v2f-pv-pw{animation:v2f-pv-b 7s ease-in-out infinite}.v2f-pv-thumb{animation:v2f-pv-t 7s ease-in-out infinite}.v2f-pv-pill-fn{animation:v2f-pv-pa 7s ease-in-out infinite}.v2f-pv-pill-pw{animation:v2f-pv-pb 7s ease-in-out infinite}
+.v2f-pv-fn{animation:v2f-pv-a 7s ease-in-out 2 both}.v2f-pv-pw{animation:v2f-pv-b 7s ease-in-out 2 both}.v2f-pv-thumb{animation:v2f-pv-t 7s ease-in-out 2 both}.v2f-pv-pill-fn{animation:v2f-pv-pa 7s ease-in-out 2 both}.v2f-pv-pill-pw{animation:v2f-pv-pb 7s ease-in-out 2 both}
+.af2-board:hover :is(.v2f-pv-fn,.v2f-pv-pw,.v2f-pv-thumb,.v2f-pv-pill-fn,.v2f-pv-pill-pw){animation-play-state:paused}
 @keyframes v2f-pv-a{0%,42%{opacity:1}50%,92%{opacity:0}100%{opacity:1}}@keyframes v2f-pv-b{0%,42%{opacity:0}50%,92%{opacity:1}100%{opacity:0}}
 @keyframes v2f-pv-t{0%,42%{transform:translateX(0)}50%,92%{transform:translateX(108px)}100%{transform:translateX(0)}}
 @keyframes v2f-pv-pa{0%,42%{fill:#14202C}50%,92%{fill:#8A99A8}100%{fill:#14202C}}@keyframes v2f-pv-pb{0%,42%{fill:#8A99A8}50%,92%{fill:#7A531B}100%{fill:#8A99A8}}

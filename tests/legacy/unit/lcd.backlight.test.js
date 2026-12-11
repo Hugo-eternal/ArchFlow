@@ -33,10 +33,14 @@ const panel = (app, src) => app.eval(async src => {
   const P = document.getElementById('inspector'); await (0, eval)('(' + src + ')')(P, n, wait); await wait(200);
 }, src.toString());
 
+// One page for the default-locale describes of this file (each sets up its own project): 3 app loads → 1 (VS2).
+let shared = null;
+const sharedApp = () => (shared ??= openApp());
+afterAll(async () => { await (await shared)?.close(); });
+
 describe('LCD module backlight (LM4)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); await setup(app); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function', { examples: false }); await setup(app); });
 
   it('none by default: no BLU layer or connector', async () => {
     const s = await blu(app);
@@ -97,7 +101,7 @@ describe('LCD module backlight (LM4)', () => {
   it('is saved and reopened with the backlight; none removes the connector and its wires', async () => {
     const before = await blu(app);
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));   // the page is shared by the file's describes (VS2): an earlier handler may have accepted it
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     const s = await blu(app); expect(s.bl).toEqual(before.bl); expect(s.pins).toEqual(before.pins);
@@ -110,8 +114,7 @@ describe('LCD module backlight (LM4)', () => {
 
 describe('LCD module backlight: output edge and name (LM8b, LM8g)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); await setup(app); await set(app, { type: 'direct' }); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function', { examples: false }); await setup(app); await set(app, { type: 'direct' }); });
 
   it('the BLU leaves from any edge but the IC edge; R keeps the choice', async () => {
     expect(new Set((await blu(app)).pins.map(p => p[3]))).toEqual(new Set(['b']));
@@ -134,8 +137,7 @@ describe('LCD module backlight: output edge and name (LM8b, LM8g)', () => {
 
 describe('LCD module: two backlights (LM8a)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); await setup(app); await set(app, { type: 'direct' }); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function', { examples: false }); await setup(app); await set(app, { type: 'direct' }); });
   const two = () => app.eval(() => {
     const n = model.nodes.find(x => x.afSym === 'lcd'), g = document.getElementById(n.id).querySelector('.af24-glyph'), q = c => [...g.querySelectorAll(c)].map(t => t.textContent), z = window.afLcd.geom(n);
     return { halves: [...g.querySelectorAll('.lcd-blu')].map(r => [+r.getAttribute('x'), +r.getAttribute('width')]), pw: z.pw, a: [n.afLcd.blN, n.afLcd.bl.type, n.afLcd.bl2.type, n.afLcd.bl2.rel], ports: [9, 10].map(cn => [...new Set(n.ports.filter(p => p.afCn === cn).map(p => p.side))]), layers: g.querySelectorAll('.lcd-blu').length, labels: q('.lcd-blu-label'), titles: q('.lcd-cn-title').slice(-2), spans: z.blus.map(b => [b.side, b.top, b.top + b.H]) };
@@ -156,7 +158,7 @@ describe('LCD module: two backlights (LM8a)', () => {
     let s = await two(); expect(s.a.slice(1, 3)).toEqual(['direct', 'edge']);
     s = await two(); expect(s.ports).toEqual([['b'], ['b']]); expect(s.spans[1][1]).toBeGreaterThanOrEqual(s.spans[0][2]);
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));   // the page is shared by the file's describes (VS2): an earlier handler may have accepted it
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     expect((await two()).ports).toEqual([['b'], ['b']]);

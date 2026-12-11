@@ -1,7 +1,7 @@
 // GT4 (user 2026-12-09: 最重要的是使用者可以選擇用甘特圖／時間軸來起始時程規劃，自由切換顯示): a new schedule starts in the
 // view chosen on the start screen (起始檢視, next to 範本｜空白設計) or in the new-design dialog; each design keeps its own.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 test('start screen: 起始檢視 appears for a schedule, 甘特 changes the preview and opens the new schedule in the Gantt chart', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -43,7 +43,7 @@ test('new-design dialog: 起始檢視 for a schedule; each design keeps its own 
   const { app, errors } = await openIndex(page);
   await app.getByRole('radio', { name: /^架構圖設計/ }).click();
   await app.getByRole('button', { name: '建立專案' }).click();
-  await page.waitForTimeout(600);
+  await settle(page);
   const addDesign = async (name, view) => {
     await app.locator('.af2-crumbs button').last().click();
     await expect(app.locator('#designManagerDialog')).toBeVisible();
@@ -56,7 +56,7 @@ test('new-design dialog: 起始檢視 for a schedule; each design keeps its own 
     await app.locator('#managedDesignName').fill(name);
     if (view) await app.locator('#managedDesignView').selectOption(view);
     await app.getByRole('button', { name: '儲存設計' }).click();
-    await page.waitForTimeout(500);
+    await settle(page);
   };
   await addDesign('時程 G', 'gantt');
   expect(await engine(page).evaluate(() => [currentDesign().name, window.afScheduleView()])).toEqual(['時程 G', 'gantt']);
@@ -73,7 +73,7 @@ test('new-design dialog: 起始檢視 for a schedule; each design keeps its own 
   await engine(page).evaluate(() => openDesignManager('duplicate'));
   await expect(app.locator('#managedViewRow')).toBeHidden();
   await app.getByRole('button', { name: '儲存設計' }).click();
-  await page.waitForTimeout(400);
+  await settle(page);
   expect(await engine(page).evaluate(() => [currentDesign().name, window.afScheduleView()])).toEqual(['時程 G 副本', 'gantt']);
   expect(errors).toEqual([]);
 });

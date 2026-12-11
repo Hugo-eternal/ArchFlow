@@ -39,6 +39,11 @@
 | UX11 | 殼層 | 上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱 | `legacy/patches/48-seq-rail-names.js` | editor: `.layout` |
 | UX12 | 殼層 | 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示 | `legacy/patches/49-seq-table.js` | editor: `.layout` |
 | AC2 | 殼層 | 上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px） | `legacy/patches/49b-seq-hint-contrast.js` | editor: `.layout` |
+| VS7d | 殼層 | 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1） | `legacy/patches/49c-frame-type-scale.js` | editor: `.layout` |
+| VS11 | 殼層 | 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／118／232／68 px；表格本來就會橫向捲動） | `legacy/patches/49d-seq-table-cols.js` | editor: `.layout` |
+| VS23 | 殼層 | 上電時序匯出對話框：尺寸選項說明 11.5 → 12 px、預覽下方說明改用 muted-ink（4.25:1 → 約 5:1） | `legacy/patches/49e-seq-export-type.js` | editor: `.layout` |
+| VS26 | 殼層 | 上電時序工具列選單：「範本」按 Esc 會關閉；從選單項目按 Esc 時焦點回到開啟它的按鈕 | `legacy/patches/49f-seq-menu-esc.js` | editor: `.layout` |
+| VS31 | 殼層 | 流程圖與上電時序的空白畫面：標題 18 px（流程圖 17 px 不在字級表；上電時序 15 px 標題比下面 16 px 的說明還小），說明 13 px | `legacy/patches/49g-empty-state-type.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
@@ -93,12 +98,22 @@
 | U2 | 殼層 | 首次提示卡在第一次操作畫布後收成左下角「操作提示」小按鈕，不再蓋住圖面；按小按鈕展開，× 仍為永久關閉 | `legacy/patches/81-tips-compact.js` | tips: `.af2-tips`<br>tips: `.af2-tips-head` |
 | CQ4 | 殼層 | 首次提示卡不蓋住方塊：放在畫布左下、右上或右下（縮放控制上方）中沒有遮到圖的位置；三處都會遮到時直接收成「操作提示」小按鈕 | `legacy/patches/81b-tips-place.js` | tips: `.af2-tips` |
 | U9 | 殼層 | 殼層文字尺寸對齊字級表（11／12／13／15 px）：版本、快速鍵、屬性面板標題 | `legacy/patches/82-type-scale.js` | editor: `.af2-ver`<br>editor: `.af2-insp-kind`<br>editor: `.af2-insp-hint`<br>selected: `.af2-insp-name`<br>selected: `.af2-sb-btn.has-label` |
+| VS7a | 殼層 | 起始畫面文字尺寸對齊字級表（12／14／15／24 px）：標題、品牌字、步驟、設計類型、範本、小工具 | `legacy/patches/82b-start-type-scale.js` | start: `.af2-start-form h1`<br>start: `.af2-start-top .af2-wordmark`<br>start: `.af2-step h2`<br>start: `.af2-type-text strong`<br>start: `.af2-choice-text strong`<br>start: `.af2-tools-home h2`<br>start: `.af2-tool-tile-text strong` |
+| VS12 | 殼層 | 選單、指令面板、快速鍵表、元件庫的文字尺寸對齊字級表（11.5／13.5／16／12.5 px → 12／13／15／13 px） | `legacy/patches/82c-overlay-type-scale.js` | menu: `.af2-menu-head`<br>keys: `.af2-sheet-head h2`<br>editor: `.af2-appbar .af2-search`<br>editor: `[data-cmd=parts]` |
+| VS13 | 殼層 | 元件庫方塊說明與底部提示改用 muted-ink（#6B7C8F 4.1–4.3:1 → #5F6C77 約 4.8:1） | `legacy/patches/82d-overlay-contrast.js` | editor: `[data-cmd=parts]` |
+| VS15 | 殼層 | Pattern Generator 分組標題的數量改用 muted-ink（#8193A6 3.2:1 → #5F6C77 約 5.6:1） | `legacy/patches/82e-tool-contrast.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | U6 | 殼層 | 浮動選取列的方塊配色點看得出差別：以外框色為主的粗環、對深色列有清楚外圈、點擊範圍 24 px（AU12：以置中的 ::after 計，不受外框粗細影響） | `legacy/patches/83-selbar-swatches.js` | selected: `.af2-sb-swatches`<br>selected: `.af2-sb-sw` |
 | CQ1 | 殼層 | 線路的浮動選取列拿掉讀錯欄位的「線型」與「箭頭」按鈕（粗細、樣式、箭頭只在右側面板設定） | `legacy/patches/83b-selbar-wire-trim.js` | selected: `.af2-selbar` |
 | CQ2 | 殼層 | 線路的浮動選取列：9 個顏色點收成一顆「線路顏色」按鈕，點開才顯示色盤 | `legacy/patches/83c-selbar-wire-colour.js` | selected: `.af2-selbar`<br>selected: `.af2-sb-swatches` |
 | AU8 | 殼層 | 窄視窗：支援 1024 px 以上；更窄時狀態列提示「建議至少 1024 px」，720 px 以下應用列縮減，儲存／開啟／匯出不被擠出畫面 | `legacy/patches/84-narrow-window.js` | editor: `.af2-appbar .af2-actions`<br>editor: `.af2-appbar .af2-crumbs`<br>editor: `.af2-status` |
+| VS10 | 殼層 | 應用列太擠時先縮搜尋框、再縮專案名稱與設計名稱；英文版按鈕文字較長，存檔狀態文字 1440 px、按鈕文字 1340 px 起收起（中文都是 1100 px） | `legacy/patches/84b-appbar-crumbs.js` | editor: `.af2-appbar .af2-crumbs`<br>editor: `.af2-appbar .af2-search` |
 | SF1 | 引擎 | 投影片框：畫布上顯示實際簡報頁面的範圍（16:9、4:3、A4、自訂），實際大小（1 px＝1 pt）或隨內容貼合；匯出可直接選「投影片框」 | `legacy/patches/85-slide-frame.js` | — |
 | SF9 | 引擎 | 緊湊排列：方塊的上下左右順序與連線不變，把方塊之間的空白縮到線名與接腳名稱需要的最小值（一個復原步驟） | `legacy/patches/86-compact-arrange.js` | — |
+| VS24 | 殼層 | 關閉匯出對話框後焦點回到「匯出」按鈕（流程圖、上電時序、魚骨圖的對話框在各自的編輯器框架內；專案時程在引擎 L706 修正） | `legacy/patches/86-export-focus-return.js` | editor: `.af2-appbar .af2-actions` |
+| VS25 | 殼層 | 用鍵盤開啟「切換設計」選單時，焦點進入第一個項目（方向鍵、Esc 才有作用） | `legacy/patches/86b-menu-focus.js` | editor: `.af2-crumbs .af2-design-trigger[aria-haspopup=menu]` |
+| VS27 | 殼層 | 流程圖、上電時序、魚骨圖編輯器框架內的對話框：Tab／Shift+Tab 在對話框內循環，不再跑到背後的殼層按鈕 | `legacy/patches/86c-frame-modal-tab.js` | editor: `.af2-appbar` |
+| VS28 | 殼層 | 殼層的說明、指令面板與小工具視窗：Tab／Shift+Tab 留在視窗內，不再走到背後的應用列（Esc 因此仍能關閉它們） | `legacy/patches/86d-shell-modal-tab.js` | editor: `.af2-appbar .af2-actions` |
+| VS36 | 引擎 | 啟動時狀態列「目前設計：…」用設計的現名（上電時序範本在英文介面會改成英文名） | `legacy/patches/86e-design-notice-name.js` | — |
 | BD3 | 引擎 | 方塊依內容重排接腳：接腳以固定間距置中排列，方塊高度＝文字所需與接腳列數的較大值（一個復原步驟） | `legacy/patches/87-block-pins.js` | — |
 | FB2 | 引擎 | 實際大小的投影片框外有方塊時，按「匯出檔案」先提醒：只匯出框內／改匯出整張圖／取消（原本靜默裁掉）；整張圖用同尺寸頁面或原始大小（CR14） | `legacy/patches/88-slide-export-guard.js` | — |
 | TB1 | 殼層 | Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13） | `legacy/patches/89-toolbox.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |

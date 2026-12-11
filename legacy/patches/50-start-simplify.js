@@ -18,9 +18,28 @@
 {
   const css = document.createElement('style');
   css.textContent = '.af2-start-top .af2-tool-entry span{display:none!important}' +
-    '.af2-start-top .af2-tool-entry{padding:0!important;width:36px;min-width:36px;justify-content:center;flex-shrink:0}';
+    '.af2-start-top .af2-tool-entry{padding:0!important;width:36px;min-width:36px;justify-content:center;flex-shrink:0}' +
+    '.af2-start-top .af2-tool-entry+.af2-tool-entry{margin-left:-6px}' +
+    '.v2f-start-sep{flex:0 0 1px;align-self:center;height:20px;background:var(--af2-line,#D9E1E8)}' +
+    // the tool tips hang below the bar: clip only sideways (41-start-top-fit.js keeps the content from overflowing)
+    '.af2-start-top{overflow-x:clip!important;overflow-y:visible!important;position:relative;z-index:3}';
   document.head.append(css);
 }
+/* VS39: the bar read as one row of eleven equal things: language, six coloured tool icons, then 開啟 JSON 專案 and
+ * 返回編輯. Thin separators make three groups (language | tools | project), as a toolbar groups its actions; the tool
+ * icons sit closer to each other than to their neighbours. The separators are decoration (aria-hidden). */
+function startTopSeparators() {
+  for (const bar of document.querySelectorAll('.af2-start-top')) {
+    const tools = bar.querySelectorAll(':scope > .af2-tool-entry'); if (!tools.length) continue;
+    const first = tools[0], last = tools[tools.length - 1];
+    const sep = which => { let el = bar.querySelector(`:scope > .v2f-start-sep.is-${which}`); if (!el) { el = document.createElement('span'); el.className = 'v2f-start-sep is-' + which; el.setAttribute('aria-hidden', 'true'); } return el; };
+    const a = sep('before'), b = sep('after');
+    if (first.previousElementSibling !== a) first.before(a);
+    if (last.nextElementSibling !== b) last.after(b);
+  }
+}
+new MutationObserver(startTopSeparators).observe(document.body, { childList: true, subtree: true });
+startTopSeparators();
 const starterPicked = new Set();   // types whose example the user chose by hand
 function starterTemplate() {
   const type = document.querySelector('.af2-type[aria-checked="true"]')?.dataset.kind; if (!type || starterPicked.has(type)) return;

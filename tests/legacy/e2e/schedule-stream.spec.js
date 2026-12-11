@@ -1,7 +1,7 @@
 // SD3 (時程設計評審 P1): a work stream is a property of the task — its name (kept on the stream's first task, through
 // save and open) and, for a branch, its colour; the name is used by the Gantt chart, its legend and the timeline.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 test('SD3: name and colour a work stream from any of its tasks; Gantt, timeline and export use the name; saving keeps it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -10,9 +10,8 @@ test('SD3: name and colour a work stream from any of its tasks; Gantt, timeline 
   await app.getByRole('radio', { name: /產品開發流程/ }).click();
   await app.getByRole('button', { name: '建立專案' }).click();
   const f = engine(page), insp = app.locator('#inspector');
-  // the shell focuses the project name just after creating; let that happen before typing anywhere
   await expect(insp.locator('.af16-overview')).toBeVisible();
-  await expect.poll(() => f.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)).not.toBe('專案名稱');
+  await settle(page);   // the shell keeps rebuilding the panel for about 0.5 s after creating
   const rows = () => f.evaluate(() => window.afGantt.rows().map(r => [r.name, r.color]));
   // a selection rebuilds the panel a few times within ~40 ms: pick a task and wait until the panel is quiet
   const pick = id => f.evaluate(id => new Promise(done => {

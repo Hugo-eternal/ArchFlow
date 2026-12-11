@@ -20,7 +20,7 @@ for (const width of [1440, 1536, 1680, 1920]) {
     for (const t of await tools.all()) {
       await expect(t).toBeInViewport({ ratio: 1 });
       await expect(t.locator('span')).toBeHidden();
-      const [label, title] = await t.evaluate(e => [e.getAttribute('aria-label'), e.title]);
+      const [label, title] = await t.evaluate(e => [e.getAttribute('aria-label'), e.dataset.tip || '']);   // VS39: the app's tooltip
       expect(label).toBeTruthy(); expect(title.startsWith(label)).toBe(true);
     }
     expect(errors).toEqual([]);

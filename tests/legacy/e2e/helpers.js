@@ -19,6 +19,17 @@ import { expect } from '@playwright/test';
 // attribute to read). A language switch puts in a new iframe element (a fresh window, as a new srcdoc gives; a frame
 // navigated to about:blank would get an opaque origin under file:// and could not be written). The wrapper looks the
 // frame up by id every time; the app never looks at its own URL (no about:srcdoc checks).
+// Speed 3 (2026-12-10): expect.poll() checks again after 100, 250, 500, then every 1000 ms by default, so a condition
+// that turns true 120 ms in is seen 350 ms in, and one at 900 ms only at 1850 ms (openIndex alone, and 208 polls in the
+// specs). Locator assertions already retry after 20, 50, 100, 100, 500 ms; polls now use the same short steps.
+// Every spec imports this file, so the default applies to all of them; a call that passes its own intervals keeps them.
+const POLL_INTERVALS = [20, 50, 100, 100, 250];
+if (!expect.poll.afFast) {
+  const basePoll = expect.poll;
+  expect.poll = (fn, opts) => basePoll(fn, typeof opts === 'string' ? { message: opts, intervals: POLL_INTERVALS } : { intervals: POLL_INTERVALS, ...opts });
+  expect.poll.afFast = true;
+}
+
 const E2E_COPY = 'write-3';   // bump when the copy is built differently
 let e2eIndexFile = null;
 function e2eIndex() {
@@ -72,7 +83,26 @@ export async function createProject(page, app, { name = 'E2E 專案', type = '�
   await app.getByRole('radio', { name: new RegExp('^' + type) }).click();
   if (start) await app.getByRole('radio', { name: start }).first().click();
   await app.getByRole('button', { name: '建立專案' }).click();
-  await page.waitForTimeout(800);
+  // Done when the start screen closes, or when the 加入目前專案 / 取代 dialog asks first (a project is already open;
+  // the caller answers it).
+  const heading = app.getByRole('heading', { level: 1, name: '建立新專案' });
+  const choice = app.getByRole('button', { name: /^加入目前專案/ });
+  await expect.poll(async () => !(await heading.isVisible()) || await choice.isVisible()).toBe(true);
+  await settle(page);
+}
+
+/** Wait until the app document has had no DOM change for `quiet` ms (at most `max` ms). Replaces fixed waits after a
+ *  step that sets off a burst of patch work (creating a project: about 0.5 s of changes, then only the 500 ms status
+ *  sync). Measured 2026-12-10; under load the burst takes longer and this waits longer, where a fixed wait would not. */
+export async function settle(page, { quiet = 200, max = 1500 } = {}) {
+  await engine(page).evaluate(([quiet, max]) => new Promise(done => {
+    let t = 0;
+    const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(finish, quiet); });
+    const end = setTimeout(finish, max);
+    function finish() { clearTimeout(t); clearTimeout(end); mo.disconnect(); done(); }
+    mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+    t = setTimeout(finish, quiet);
+  }), [quiet, max]);
 }
 
 /** Centre of an element inside the app iframe, in page coordinates (boundingBox is page-relative). */

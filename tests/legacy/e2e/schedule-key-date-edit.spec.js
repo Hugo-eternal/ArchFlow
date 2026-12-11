@@ -1,7 +1,7 @@
 // KD2: key dates are added and edited on screen — 新增關鍵日期 on the toolbar, K, a double-click on the Gantt date
 // header; pressing a marker opens its own properties; dragging ◆ moves the date (Esc puts it back, one undo step).
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 async function plan(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -12,7 +12,7 @@ async function plan(page) {
   const f = engine(page);
   await expect(app.locator('#inspector .af16-overview')).toBeVisible();
   await expect(app.locator('#af2-layer .af2-start')).toHaveCount(0);   // the overview is drawn behind the start screen first
-  await expect.poll(() => f.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)).not.toBe('專案名稱');
+  await settle(page);   // the shell keeps rebuilding the panel for about 0.5 s after creating
   return { app, errors, f, insp: app.locator('#inspector') };
 }
 const kds = f => f.evaluate(() => (model.keyDates || []).map(k => ({ ...k })));

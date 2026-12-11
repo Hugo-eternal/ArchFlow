@@ -1,7 +1,7 @@
 // GT8 (user 2026-12-09: 分支收折): a branch folds into one summary row; arrows end on it; selecting one of its tasks opens
 // it; kept with the design; export shows the same rows.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 test('fold a branch into a summary row; arrows, selection, saving and export', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -9,7 +9,7 @@ test('fold a branch into a summary row; arrows, selection, saving and export', a
   await app.getByRole('radio', { name: /^專案時程設計/ }).click();
   await app.getByRole('radio', { name: /產品開發流程/ }).click();          // three work streams
   await app.getByRole('button', { name: '建立專案' }).click();
-  await page.waitForTimeout(800);
+  await settle(page);
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="gantt"]').click();
   const gantt = app.locator('#view > .v2f-gantt');
   const lanes = await engine(page).evaluate(() => window.afGantt.rows().map(g => [g.lane, g.tasks.length]));

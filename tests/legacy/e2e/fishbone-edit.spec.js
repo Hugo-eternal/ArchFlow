@@ -107,3 +107,20 @@ test('autosave while typing in the editor keeps the focus and every keystroke (p
   expect((await engine(page).evaluate(() => window.afAutosave.read())).project.designs[0].diagram.fishbone.cats[0].causes[0].text).toMatch(/^ABC/);
   expect(errors).toEqual([]);
 });
+
+test('VS16, VS30: the canvas shows a focus ring when reached with the keyboard, and has a name', async ({ page }) => {
+  const { errors, fish } = await fishProject(page);
+  // Done on a cause's panel gives the canvas focus back (programmatic focus after a click is not :focus-visible);
+  // reach it with Tab from the toolbar instead
+  const canvas = fish.locator('#canvas');
+  await fish.locator('body').evaluate(() => document.activeElement?.blur());
+  for (let i = 0; i < 30 && !(await canvas.evaluate(e => e === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(canvas).toBeFocused();
+  const o = await canvas.evaluate(e => { const cs = getComputedStyle(e); return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), fv: e.matches(':focus-visible') }; });
+  expect(o.fv).toBe(true);
+  expect(o.style).toBe('solid');
+  expect(o.width).toBeGreaterThanOrEqual(2);
+  // VS30: a focusable element needs a name for screen readers
+  await expect(fish.getByRole('group', { name: '魚骨圖畫布' })).toBeFocused();
+  expect(errors).toEqual([]);
+});

@@ -1,7 +1,7 @@
 // module: shell — v2-fix U11 (UI review): the properties panel drew a second line and about 30 px of empty space
 // right under its header (every state), and the wire panel had about 50 px of space under the wire name.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 test('panel starts right under its header; no gap under the wire name', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -10,7 +10,7 @@ test('panel starts right under its header; no gap under the wire name', async ({
   const f = engine(page);
   for (const sel of [null, 'edge', 'node']) {
     await f.evaluate(s => { select(s === 'node' ? { type: 'node', id: model.nodes[1].id } : s === 'edge' ? { type: 'edge', id: model.edges[0].id } : null); render(); }, sel);
-    await page.waitForTimeout(400);
+    await settle(page);
     const r = await f.evaluate(() => {
       const head = document.querySelector('.af2-insp-head').getBoundingClientRect().bottom;
       const first = [...document.getElementById('inspector').children].find(c => c.getClientRects().length && c.getBoundingClientRect().height > 0);

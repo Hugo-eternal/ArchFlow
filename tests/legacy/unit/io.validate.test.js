@@ -3,6 +3,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
+// One page for the default-locale describes of this file (each sets up its own project): 3 app loads → 1 (VS2).
+let shared = null;
+const sharedApp = () => (shared ??= openApp());
+afterAll(async () => { await (await shared)?.close(); });
+
 describe('validateDiagram', () => {
   let app;
   // run a mutation against a fresh copy of the function example and validate it
@@ -12,8 +17,7 @@ describe('validateDiagram', () => {
     catch (e) { return { ok: false, message: String(e && e.message) }; }
   }, mutate.toString());
 
-  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function'); });
 
   it('accepts the saved example unchanged', async () => {
     const r = await check(() => {});
@@ -81,8 +85,7 @@ describe('validateDiagram', () => {
 
 describe('project file size guard', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function'); });
 
   it('refuses files larger than 8 MB and keeps the open project', async () => {
     const before = await app.eval(() => JSON.stringify(projectData().designs.map(d => d.diagram)));
@@ -130,8 +133,7 @@ describe('project file size guard', () => {
 // v2-fix D5: the legacy copper ('amber') schedule theme is no longer turned into a custom style on load
 describe('schedule theme (D5)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('schedule'); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('schedule'); });
 
   it("a schedule with theme 'amber' keeps it and is not converted to a custom style", async () => {
     const r = await app.eval(() => {
@@ -154,7 +156,7 @@ describe('load-failure message (B9)', () => {
   };
   for (const [locale, reason, generic] of [
     ['zh-Hant', /設計數量/, '檔案格式或內容不正確'],
-    ['en', /design/i, 'The file format or content is not valid'],
+    ['en', /design/i, 'the file format or content is not valid'],   // VS33: lower case after 「Load failed:」, as the other messages
   ]) {
     it(`${locale}: shows the reason for our own message and the generic text for an internal code`, async () => {
       const app = await openApp({ locale });
@@ -169,6 +171,7 @@ describe('load-failure message (B9)', () => {
         expect(a).toMatch(reason);
         expect(a).not.toContain(generic);
         expect(b).toContain(generic);
+        expect(b).toMatch(/(原專案已保留。|The current project was preserved\.)$/);   // VS33: every failure says the project is kept
       } finally { await app.close(); }
     });
   }

@@ -1,7 +1,7 @@
 // IS1 (user 2026-12-09: 做魚骨圖，新增魚骨圖這種設計類型): the fishbone design on the start screen, in the editor (an
 // iframe over the editing area, like the flowchart), next to other designs, and through save → open.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 test('start screen: the fishbone card, its preview and what 範本 / 空白設計 gives; creating opens the editor', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -47,7 +47,7 @@ test('a fishbone next to other designs: switching shows the right editor; save a
   const { app, errors } = await openIndex(page);
   await app.getByRole('radio', { name: /^架構圖設計/ }).click();
   await app.getByRole('button', { name: '建立專案' }).click();
-  await page.waitForTimeout(600);
+  await settle(page);
   // add a blank fishbone through the new-design dialog
   await app.locator('.af2-crumbs button').last().click();
   await app.locator('#managedDesignType').selectOption('fishbone');

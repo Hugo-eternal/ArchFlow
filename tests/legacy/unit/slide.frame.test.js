@@ -179,10 +179,14 @@ for (const locale of ['zh-Hant', 'en']) {
   });
 }
 
+// One page for the default-locale describes of this file (each sets up its own project): 2 app loads → 1 (VS2).
+let shared = null;
+const sharedApp = () => (shared ??= openApp());
+afterAll(async () => { await (await shared)?.close(); });
+
 describe('a frame placed by drawing is kept in the undo history (CR4)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function'); });
 
   it('an old file with the frame on and no position: placed once, in the newest undo state, and an undo keeps it', async () => {
     const r = await app.eval(async () => {
@@ -203,8 +207,7 @@ describe('a frame placed by drawing is kept in the undo history (CR4)', () => {
 
 describe('the frame is measured again only when the drawing changed (CR5)', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
-  afterAll(async () => { await app?.close(); });
+  beforeAll(async () => { app = await sharedApp(); await app.createProject('function'); });
 
   it('renders that change nothing do not export again; an edit or an undo does', async () => {
     const r = await app.eval(async () => {

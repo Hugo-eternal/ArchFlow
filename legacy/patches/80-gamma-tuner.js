@@ -43,8 +43,14 @@ function gammaTiles() {
     b.querySelector('svg')?.replaceWith(Object.assign(document.createElement('span'), { innerHTML: GAMMA_ICON }).firstChild); const sp = b.querySelector('span'); if (sp) sp.textContent = GAMMA.name;
     b.addEventListener('click', openGamma); src.after(b);
   }
-  // tool buttons can show their icon only: keep their name for screen readers and the tooltip
-  for (const e of document.querySelectorAll('.af2-start-top .af2-tool-entry')) { const n = e.querySelector('span')?.textContent.trim(); if (n && e.getAttribute('aria-label') !== n) { e.setAttribute('aria-label', n); e.title = n + (e.title && e.title !== n && !e.title.startsWith(n) ? ' — ' + e.title : ''); } }
+  // tool buttons show their icon only: keep their name for screen readers, and name — description in the app's own
+  // tooltip (data-tip, as the editor's icon buttons; VS39), not the browser's title, which shows late and never on focus
+  for (const e of document.querySelectorAll('.af2-start-top .af2-tool-entry')) {
+    const n = e.querySelector('span')?.textContent.trim(); if (!n) continue;
+    if (e.getAttribute('aria-label') !== n) e.setAttribute('aria-label', n);
+    const t = e.getAttribute('title');
+    if (t) { e.dataset.tip = t === n || t.startsWith(n + ' ') ? t : n + ' — ' + t; e.removeAttribute('title'); }
+  }
 }
 /* AU13: the five-card panel is taller (about 210 px at 1440 × 900) than the 200 px the start board kept free below the
    preview, so it covered the preview's caption. Its real height goes into --v2f-tools-h; the board keeps that much

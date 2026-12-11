@@ -10,8 +10,8 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
 
 ## Session 開始時
 1. 切到 `v2-fix` 分支並 `git pull`。
-2. 讀 `docs/v2-fix-plan.md` 底部的「## 進度與交接」。
-3. 從第一個未勾選（`- [ ]`）的項目繼續。若上一項只做了一半（有未提交的變更或測試失敗），先判斷要修完還是還原，並在交接中說明。
+2. 只讀 `docs/v2-fix-plan.md`「## 進度與交接」的「★ 接手指南」（約 3 KB）。舊的逐日紀錄在 `docs/archive/`，需要時用 `grep` 查，不要整份讀（約 10 萬字元）。
+3. 從接手指南寫的下一項繼續（或 `grep -n "^- \[ \]" docs/v2-fix-plan.md` 找未勾選項；標「等使用者」的不要自行開始）。若上一項只做了一半（有未提交的變更或測試失敗），先判斷要修完還是還原，並在交接中說明。
 
 ## 每完成一項（分層驗證）
 驗證分三層，依時機選擇，不必每次都跑完整 `v2:check`。
@@ -24,8 +24,8 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
    - `npm run check:locales`
    - `node tools/pack.mjs`
    - 與本次改動相關的單元測試與 E2E；在 commit 訊息或交接中列出跑了哪些。
-   - 可用 `npm run v2:check -- --changed` 一次跑完上面幾項：依自上次 commit 改動的檔案（補丁檔名或 `@patch` 編號、工具頁名稱、測試檔本身）自動挑出相關的單元／golden／E2E。改到引擎（`legacy/app.*.html`）時它會提示，相關測試要自己補跑。
-3. **完整驗證 `npm run v2:check`**（含全部單元、golden 與 E2E；約 5 分鐘：單元＋golden 約 2.8 分鐘（6 個 worker）、E2E 約 2.5 分鐘（4 個 worker，同檔測試可分開跑）；`V2_E2E_WORKERS=1` 可改回逐一；`-- --e2e-only` 只跑 E2E。E2E 在 App iframe 裡動作很快（一次點擊約 0.1 秒），按鍵前要先等焦點到位，例如 `toBeFocused()`，不要假設畫面已經就緒）只在以下時機執行：
+   - 可用 `npm run v2:check -- --changed` 一次跑完上面幾項：依自上次 commit 改動的檔案（補丁檔名或 `@patch` 編號、工具頁名稱、測試檔本身）自動挑出相關的單元／golden／E2E。改到引擎（`legacy/app.*.html`）時，依改動處所在的函式、名稱、class 與訊息文字自動挑測試（印出用了哪些名稱；都沒有測試提到時會提示自己補跑）。`-- --changed --dry` 只列出會跑哪些。輸出預設精簡（每項一點、失敗才印完整報告），`-- --verbose` 逐項列出。
+3. **完整驗證 `npm run v2:check`**（含全部單元、golden 與 E2E；約 5 分鐘：單元＋golden 約 2.4 分鐘（6 個 worker）、E2E 約 2.7 分鐘（4 個 worker，同檔測試可分開跑）；兩段 CPU 都接近滿載，減少等待不會變快，所以不要為了趕時間而多跑完整驗證；`V2_E2E_WORKERS=1` 可改回逐一；`-- --e2e-only` 只跑 E2E。E2E 在 App iframe 裡動作很快（一次點擊約 0.1 秒），按鍵前要先等焦點到位，例如 `toBeFocused()`，不要假設畫面已經就緒；建立專案或大量重畫後用 helpers 的 `settle(page)` 等 DOM 穩定，不要加固定 `waitForTimeout`）只在以下時機執行：
    - 一批修改準備推送前（累積數項後一起跑一次）；
    - 發佈新版本前（必跑）；
    - 改到共用核心時：`render`、匯出管線（`exportSvgDocument`／`baseSvgExport`／`afExportSteps`）、
@@ -35,6 +35,8 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
    - 有新行為就補 `tests/legacy` 的測試；刪死碼前先用測試確認它真的沒有作用。
    - 在 `docs/v2-fix-plan.md` 勾選該項，更新「進度與交接」：下一項、已知問題、最後通過的驗證
      （**註明是快速檢查或完整驗證**，並列出相關測試）。
+   - 接手指南只改寫現況、下一步、待決定與最後通過的驗證，維持約 3 KB；每項的驗證細節與稽核紀錄
+     **追加在 `docs/archive/` 當期封存檔的檔尾**（檔名寫在接手指南「交接寫法」），不要累加在接手指南裡。
    - 行為改變記在 `CHANGELOG-V2.md`（V2 修正專用的變更紀錄）。
    - 每項一個 commit。快速檢查通過即可 commit；推送依第 3 點（一批推送前跑完整驗證）。
      額度或時間快用完時，可只以快速檢查推送，並在交接中註明「完整驗證未跑」。
@@ -58,6 +60,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
 - 一個清單項目一個檔案，檔頭必填：`@patch 編號`、`@title 一行說明`、`@layer shell|engine`；**殼層補丁必須用 `@anchor 狀態 選擇器` 列出依賴的殼層元素**（狀態：start／editor／selected／menu／keys／tool）。產生器會檢查編號不重複、殼層補丁有 anchor，並產生 `docs/patches.md` 與執行期的 `window.afPatches.list()`／`missing(狀態)`。
 - E2E `tests/legacy/e2e/patch-anchors.spec.js` 會進入每個狀態檢查所有 anchor 都存在：殼層若被更新或替換，會直接指出哪個補丁失效。新增狀態時要同時更新產生器的 `STATES` 與這個測試。
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。
+- 補丁啟動時（檔案頂層）不要同步呼叫會用到**後面檔案** `const`／`let` 的函式：全部補丁在同一個 IIFE，還沒執行到的 const 連 `typeof` 也會拋錯，之後的補丁全部不會安裝（VS17）。第一次繪製用 `queueMicrotask`／`requestAnimationFrame`；`window.afPatches.loaded` 為 true 表示全部跑完（`patch-anchors.spec.js` 檢查）。
 
 ## V2.10.1 程式注意事項
 - `index.html` 是發佈檔，第 2 行為兩份原始碼（gzip＋base64，en 只存與 zh-Hant 不同的行；格式見 `tools/sources.mjs`），不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。

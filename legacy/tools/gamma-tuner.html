@@ -517,7 +517,7 @@ tr.hl td{background:var(--pri-soft)}
     <div class="sec">
       <h3><span class="ttl"><i class="step">3</i><span data-t="色座標轉顏色|xy to colour"></span></span><button class="btn ghost sm" id="tXyClear" type="button" data-t="清除|Clear"></button></h3>
       <div class="paste"><textarea id="tXyIn" spellcheck="false" wrap="off"></textarea></div>
-      <p class="hint" data-t="每行一組 x、y，前面可加名稱，例如「紅 0.645 0.329」。換算成 sRGB 顏色顯示在下方色條，並標在色度圖上。|One x, y per line, optionally with a name first, e.g. “Red 0.645 0.329”. Shown as sRGB colours in the bar below and marked on the chart."></p>
+      <p class="hint" data-t="每行一組 x、y，前面可加名稱，例如「紅 0.645 0.329」。換算成 sRGB 顏色顯示在下方色條，並標在色度圖上。|One x, y per line, optionally with a name first, e.g. &quot;Red 0.645 0.329&quot;. Shown as sRGB colours in the bar below and marked on the chart."></p>
     </div>
     <details class="adv">
       <summary data-t="進階設定|Advanced"></summary>
@@ -973,7 +973,7 @@ function renderV() {
 }
 function drawV() {
   if (!res || $('vVlc').hidden) return; const o = opts();
-  $('vSub').textContent = T(`目標 γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · 調整後為預估值 · 下緣刻度為 ${tpGrays().length} 個綁點`, `Target γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · “after” is predicted · ${tpGrays().length} tie points marked on the axis`);
+  $('vSub').textContent = T(`目標 γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · 調整後為預估值 · 下緣刻度為 ${tpGrays().length} 個綁點`, `Target γ ${o.gamma.toFixed(2)}${o.tgt === 'pow' ? '' : ' · BT.1886'} · "after" is predicted · ${tpGrays().length} tie points marked on the axis`);
   $('vTitle').textContent = st.vv === 'norm' ? T('歸一化亮度', 'Normalised luminance') : st.vv === 'diff' ? T('與目標的亮度差 ΔTr', 'Luminance vs target, ΔTr') : T('Gamma 曲線', 'Gamma curve');
   if (st.vv === 'diff') {
     const gs = []; for (let g = 1; g < 255; g++) gs.push(g);
@@ -1467,6 +1467,8 @@ function applyLang() {
   document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-Hant';
   document.querySelectorAll('[data-t]').forEach(e => { const [zh, en] = e.dataset.t.split('|'); e.textContent = T(zh, en); });
   document.querySelectorAll('[data-tt]').forEach(e => { const [zh, en] = e.dataset.tt.split('|'); e.title = T(zh, en); e.setAttribute('aria-label', T(zh, en)); });
+  // the copy button is labelled by renderOut, which waits for data; before that it was an empty button (VS15)
+  if (!$('bCopy').classList.contains('done')) $('bCopy').textContent = FMT[st.fmt].label();
   document.querySelectorAll('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === LANG));
   $('cIn').placeholder = T('點這裡按 Ctrl+V 貼上一欄 L0–L255\n也可以一次貼多欄（第一欄可為灰階）', 'Click here and press Ctrl+V to paste L0–L255\nSeveral columns at once also work (first may be gray)');
   $('cMsg').hidden = true; expandGrid($('dg').classList.contains('tall')); $('tIn').placeholder = T('點這裡按 Ctrl+V 貼上 x、y、Lv', 'Click here and press Ctrl+V to paste x, y, Lv'); $('tXyIn').placeholder = T('紅 0.645 0.329\n綠 0.310 0.615\n0.3127 0.3290', 'Red 0.645 0.329\nGreen 0.310 0.615\n0.3127 0.3290'); renderV(); renderC(); renderT();

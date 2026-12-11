@@ -9,7 +9,7 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   const { app, errors } = await openIndex(page);
   const tile = app.locator('.af2-tools-home.is-board .af2-tool-tile.is-toolbox');
   await expect(tile).toBeVisible();
-  await expect(app.locator('.af2-start-top .af2-tool-entry.is-toolbox')).toHaveAttribute('title', /^Tool Box — /);   // UX20: icon in the top bar, named in its hint
+  await expect(app.locator('.af2-start-top .af2-tool-entry.is-toolbox')).toHaveAttribute('data-tip', /^Tool Box — /);   // UX20: icon in the top bar, named in its hint (VS39: the app's tooltip)
   await tile.click();
   await expect(tile.locator('strong')).toHaveText('Tool Box');
   const dlg = app.getByRole('dialog', { name: 'Tool Box' });
@@ -106,6 +106,43 @@ test('toolbox opens the PCB trace width app; numbers, language and closing', asy
   await engine(page).evaluate(() => { document.documentElement.lang = 'zh-Hant'; });
   await app.locator('.v2f-tb-close').click();
   await expect(app.locator('#v2fToolboxScrim')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+// TB11: the IPC-2221 card puts the internal / external minimum widths (DigiKey's formula) next to the suggestion,
+// for a temperature rise the user sets (10 °C by default); the suggestion itself still follows IPC-2152.
+test('PCB trace width: IPC-2221 check card (internal / external minimum)', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await engine(page).evaluate(() => window.afToolbox.open('pcb-trace'));
+  const pcb = app.frameLocator('#v2fToolboxScrim iframe[data-app="pcb-trace"]');
+  await expect(pcb.locator('#w')).toHaveText('2.00mm');
+  await expect(pcb.locator('#iRise')).toHaveValue('10');
+  await expect(pcb.locator('#iInt')).toHaveText('2.03 mm · 80.0 mil');     // 2 A, 1 oz, 10 °C (same as DigiKey)
+  await expect(pcb.locator('#iExt')).toHaveText('0.78 mm · 30.8 mil');
+  await expect(pcb.locator('#iBy')).toHaveText('只夠外層（內層要 2.03 mm）');
+  await expect(pcb.locator('#iBy')).toHaveClass(/bad/);
+  await expect(pcb.locator('#iNote')).not.toHaveClass(/warn/);
+  await pcb.locator('#cur').fill('1');                                   // 1.00 mm against an internal minimum of 0.78 mm
+  await expect(pcb.locator('#iBy')).toHaveText('兩層都夠（內層的 1.3 倍）');
+  await expect(pcb.locator('#iBy')).toHaveClass(/ok/);
+  await pcb.locator('#amb').fill('85');                                  // the ambient changes the suggestion, not IPC-2221
+  await expect(pcb.locator('#iInt')).toHaveText('0.78 mm · 30.8 mil');
+  await pcb.locator('#amb').fill('25');
+  await pcb.locator('#iRise').fill('5');                                 // below the charts: extrapolated, flagged
+  await expect(pcb.locator('#iNote')).toHaveClass(/warn/);
+  await expect(pcb.locator('#iNote')).toContainText('超出 IPC-2221 曲線範圍');
+  const k = await pcb.locator('body').evaluate(() => [window.afPcbTrace.w2221(1, 1, 5, 0.024), window.afPcbTrace.w2221(1, 1, 5, 0.048)]);
+  expect(k[0] / 1.190113261).toBeCloseTo(1, 4);                          // DigiKey's 1 A, 1 oz, 5 °C example
+  expect(k[1] / 0.0254 / 18.01112293).toBeCloseTo(1, 4);
+  await pcb.locator('#iRise').fill('0');
+  await expect(pcb.locator('#iRise')).toHaveAttribute('aria-invalid', 'true');
+  await expect(pcb.locator('#iInt')).toHaveText('—');
+  await expect(pcb.locator('#iNote')).toHaveText('溫升要大於 0 °C。');
+  await pcb.locator('#iRise').fill('10');
+  await engine(page).evaluate(() => { document.documentElement.lang = 'en'; });
+  await expect(pcb.locator('#i21 h2')).toHaveText('IPC-2221 check (internal / external minimum)');
+  await expect(pcb.locator('#iBy')).toHaveText('Enough for both (1.3× internal)');
+  await engine(page).evaluate(() => { document.documentElement.lang = 'zh-Hant'; });
   expect(errors).toEqual([]);
 });
 

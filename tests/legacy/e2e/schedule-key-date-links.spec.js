@@ -62,3 +62,25 @@ test('KD3: a gate crossed by a task warns (no blocking); overview section and ca
   await expect(insp.locator('.af16-overview .v2f-kd-ov')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('VS17: switching language with a schedule open draws the key-date list without errors (Gantt and event views)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { app, errors } = await openIndex(page);
+  await app.getByRole('radio', { name: /^專案時程設計/ }).click();
+  await app.getByRole('radio', { name: /產品開發流程/ }).click();
+  await app.getByRole('button', { name: '建立專案' }).click();
+  await expect(app.locator('#inspector .af16-overview')).toBeVisible();
+  await engine(page).evaluate(() => { window.afKeyDates.add({ title: '樣品寄出', date: '2027-12-01', cat: 'ship' }); window.afScheduleView('gantt'); });
+  await expect(app.locator('#nodeList .v2f-kd-nav')).toHaveCount(1);
+  // the app restarts with the project open: the patches draw the list as they start
+  await app.getByRole('radio', { name: 'EN' }).first().click();
+  await expect(app.getByRole('button', { name: 'Save', exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(app.locator('#nodeList .v2f-kd-nav')).toHaveText(/樣品寄出/);
+  await expect(app.locator('#nodeList .schedule-navgroup.v2f-kd-navpart')).toHaveText('Key dates');
+  await engine(page).evaluate(() => window.afScheduleView('events'));
+  await expect(app.locator('#nodeList .v2f-kd-nav')).toHaveCount(1);
+  await app.getByRole('radio', { name: '中' }).first().click();
+  await expect(app.getByRole('button', { name: '儲存', exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(app.locator('#nodeList .v2f-kd-nav')).toHaveText(/樣品寄出/);
+  expect(errors).toEqual([]);
+});

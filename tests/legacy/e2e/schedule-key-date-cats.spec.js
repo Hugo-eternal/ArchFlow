@@ -1,7 +1,7 @@
 // KD6 (使用者 2026-12-10): the key-date categories default to 客戶、生產、出貨、正式驗證 and can be added to, renamed,
 // recoloured and deleted (when unused) in the 「關鍵日期類別」 dialog; each change is one undo step.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine } from './helpers.js';
+import { openIndex, engine, settle } from './helpers.js';
 
 async function plan(page) {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -12,7 +12,7 @@ async function plan(page) {
   const f = engine(page);
   await expect(app.locator('#inspector .af16-overview')).toBeVisible();
   await expect(app.locator('#af2-layer .af2-start')).toHaveCount(0);
-  await expect.poll(() => f.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)).not.toBe('專案名稱');
+  await settle(page);   // the shell keeps rebuilding the panel for about 0.5 s after creating
   return { app, errors, f, insp: app.locator('#inspector') };
 }
 const cats = f => f.evaluate(() => window.afKeyDates.cats().map(c => [c.name, c.color.toLowerCase()]));
