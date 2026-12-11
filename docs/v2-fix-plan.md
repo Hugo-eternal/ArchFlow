@@ -317,11 +317,11 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR 見封存檔「V2.20.0」，合併後 `release` 更新）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
+- 最新發佈 **V2.20.0**（2026-12-11，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1；發版 PR Hugo-eternal/ArchFlow#23，等使用者合併）。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
 - **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
 - **最後通過的驗證**：RB 系列做完後的 **完整驗證** `npm run v2:check`（2026-12-11，RBC 之後；單元／golden 94 檔 430 項、E2E 321 項，全部通過，無不穩定）。
 
-**下一步**：RSI BOM Converter 重做（清單「RSI BOM Converter 重做（RB 系列）」，使用者 2026-12-11：先做 A；要支援 .xls；規則各自調整；不做 E）：順序 RB0–RB3（重做、結果與舊版一致）→ RBA → RBB → RBD → RBC；每項只跑快速檢查，整批做完跑一次完整驗證。RB0–RB3 完成（App 已改用新頁面 `legacy/tools/rsi-bom.html`，舊 React bundle 已從引擎刪除；標準答案 `tests/legacy/fixtures/rsi-bom/golden/`，兩個 spec 都要過）；RBA 拆成 RBA1–RBA4，RBA（RBA1–RBA4：規則檔資訊、基準規則檔、規則測試、「轉換資訊」工作表）、RBB（BOM 檢查）、RBD（輸出格式範本）與 RBC（版本比對）完成，RB 系列全部做完，已發版 V2.20.0（使用者 2026-12-11 要求）；下一步等使用者指示（使用者要 EDID Generator 的佈局建議，見封存檔）。前一批：TL 系列（小工具整理）與 LS1 已完成、未發版；工具頁約定見 `legacy/tools/README.md`。
+**下一步**：RSI BOM Converter 重做（清單「RSI BOM Converter 重做（RB 系列）」，使用者 2026-12-11：先做 A；要支援 .xls；規則各自調整；不做 E）：順序 RB0–RB3（重做、結果與舊版一致）→ RBA → RBB → RBD → RBC；每項只跑快速檢查，整批做完跑一次完整驗證。RB0–RB3 完成（App 已改用新頁面 `legacy/tools/rsi-bom.html`，舊 React bundle 已從引擎刪除；標準答案 `tests/legacy/fixtures/rsi-bom/golden/`，兩個 spec 都要過）；RBA 拆成 RBA1–RBA4，RBA（RBA1–RBA4：規則檔資訊、基準規則檔、規則測試、「轉換資訊」工作表）、RBB（BOM 檢查）、RBD（輸出格式範本）與 RBC（版本比對）完成，RB 系列全部做完，已發版 V2.20.0（PR Hugo-eternal/ArchFlow#23）；下一步 **EG 系列**（EDID Generator 佈局改版，清單「EDID Generator 佈局改版」，從 EG0 開始，每項只跑快速檢查，全部做完再跑完整驗證）。前一批：TL 系列（小工具整理）與 LS1 已完成、未發版；工具頁約定見 `legacy/tools/README.md`。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
@@ -333,6 +333,21 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
 - 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### EDID Generator 佈局改版（EG 系列；使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生；每項只跑快速檢查，全部做完再跑完整驗證）
+頁面 `legacy/tools/edid.html`（TL1 起為原始檔，`55a-tool-pages.js` 載入）；`vendor/tools/` 的原版只作參考。產生的位元組與 .ini／Python 輸出在沒有用到新欄位時必須和改版前相同（EG0 的標準答案）。
+- [ ] EG0 鎖定現有輸出：範例與幾組時序的 EDID 位元組、.ini 匯出、Python（main.py／output.txt，去掉時間）、解析結果存成標準答案；新 spec 直接開頁面
+- [ ] EG1 時序改成一張 H／V 對照表（Active → Front porch → Sync → Back porch，與時序圖同序；Total、Blanking、頻率在表尾），左欄輸入、右欄結果固定不跟著捲
+- [ ] EG2 像素時脈與更新率連動：選擇「由更新率推算時脈」或「固定時脈推算更新率」，取代「計算 Pixel Clock」按鈕；顯示存入 EDID 後的實際更新率與輸入值的差異
+- [ ] EG3 自動產生：輸入改了就重新產生（不跳通知）；EDID 來自匯入或手動修改時不自動覆蓋，改顯示「改用輸入產生」；移除「產生 EDID」按鈕
+- [ ] EG4 狀態列與就地檢查：結果區上方顯示檢查碼、大小、實際更新率與警告數；錯誤寫在欄位下方；超出範圍限制描述元（V 30–75 Hz、H 10–195 kHz、600 MHz）等列為警告
+- [ ] EG5 廠商 PNP ID、產品代碼、序號：可設定（空白＝維持原本的位元組），寫入／讀取 .ini（有設定才寫），解析頁提示尚未設定廠商代碼
+- [ ] EG6 進階欄位改用正確控制項：交錯、立體顯示（原標「立體聲」是誤譯）、同步類型、極性改為下拉選單；週／年、尺寸 H×V 各一列，自動算出對角線吋數
+- [ ] EG7 常用時序預設與「從 datasheet 填入」（min／typ／max，套用 typ 並標出超出範圍的值）
+- [ ] EG8 匯出只留一處：結果區只留「複製」，下載都在「匯出」選單；Python 範本與程式碼移到結果區的「Python」分頁，自動更新
+- [ ] EG9 位元組檢視：點選位元組固定顯示位址、值（hex／dec／二進位）、區域與欄位意義
+- [ ] EG10 時序圖每段標出數值與總長
+- [ ] EG11 標題列與頁尾：拿掉「Web Demo」，頁尾只留作者與 EDID Decoder 連結，縮小
 
 ### Hex/Bin 編輯比對升級（使用者 2026-12-11：照建議開始修改，從 HX0 開始；**不做 Motorola S-record**；依編號逐項，每項一個 commit）
 目標：從通用 Hex 檢視器升級成「韌體與燒錄檔工作台」。工具頁原本以跳脫過的字串 `vg` 嵌在引擎（L6763–7486，兩份相同），HX0 起改由 `legacy/tools/hex.html` 提供；`vendor/tools/hex.html` 保留為 V2.10.1 原版參考，不修改。
