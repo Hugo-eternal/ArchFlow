@@ -167,10 +167,12 @@ function gtChart(opts = {}) {
     const st = GT_COL[n.afStatus] ? n.afStatus : 'none', light = st === 'todo' || st === 'none', x = X(sp[0]), w = (sp[1] - sp[0] + 1) * dw, days = sp[1] - sp[0] + 1;
     // SD7: a milestone reads as its date (◆ at the end of the bar), not as a duration
     const label = n.afMilestone ? gtMD(sp[1]) : tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46 && !n.afMilestone;
+    // DV3: an outside label starts after the dependency arrow's turn (xe + 7, above), which ran through its first character
+    const lx = inside ? x + 8 : x + w + (n.afMilestone ? 14 : model.edges.some(e => e.a?.node === n.id) ? 13 : 6);
     used.status.add(st); if (n.afMilestone) used.mile = true;
     g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x}" y="${cy - 10}" width="${w}" height="20" rx="4" fill="${GT_COL[st]}" fill-opacity="${light ? 0.32 : 1}" stroke="${isSel ? GT_COL.sel : out || 'none'}" stroke-width="${isSel || out ? 2.5 : 0}"/>`
       + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${gtEsc(colorOf.get(n.graphLane) || GT_LANE)}"/>` : '')
-      + `<text x="${inside ? x + 8 : x + w + (n.afMilestone ? 14 : 6)}" y="${cy + 4}" ${inside && !light ? GT_TXT.in : GT_TXT.lab}>${label}</text>`
+      + `<text x="${lx}" y="${cy + 4}" ${inside && !light ? GT_TXT.in : GT_TXT.lab}>${label}</text>`
       + (n.afMilestone ? `<path d="M${x + w} ${cy - 8}L${x + w + 8} ${cy}L${x + w} ${cy + 8}L${x + w - 8} ${cy}Z" fill="${GT_COL.mile}" stroke="#fff" stroke-width="1.5"/>` : '')
       + `<title>${tip}</title></g>`;
   }
