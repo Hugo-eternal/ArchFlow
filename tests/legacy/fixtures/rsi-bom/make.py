@@ -9,9 +9,14 @@ the first row, column-name variants (aliases), several worksheets, formula cells
 RSI_BOM sheet, and a hand-made reference sheet (Sheet2) the tool checks against.
 The same BOMs also come as an HTML table and as Excel 2003 XML saved with .xls,
 which some systems export and the tool reads too.
+checks.xlsx (v2-fix RBB) holds what the BOM checks look for: a quantity that does not
+match its reference designators, a part number with two different specifications,
+units written several ways and without a unit, columns the rules need but the BOM
+lacks, and an empty maker.
 
 Run from the repository root (needs openpyxl and xlwt):
-    python3 tests/legacy/fixtures/rsi-bom/make.py
+    python3 tests/legacy/fixtures/rsi-bom/make.py [file ...]
+With file names, only those files are written (the others would change in their zip timestamps only).
 The .xlsx/.xls files are committed; rerun only to change them, then refresh the
 golden outputs (see tests/legacy/e2e/rsi-bom.spec.js).
 """
@@ -71,6 +76,26 @@ ROWS = [
     # no quantity → skipped (reported as missing)
     dict(Quantity='', Part_Number='33.00000.000', **{'Part Reference': 'R99'}, Part_Type='Resistor',
          Value='0', Package='0402'),
+]
+
+# RBB: BOM checks. No Tolerance / Maximum_Rate_Current column (rules 18 and 33 use them).
+CHECK_HEADER = ['ItemNumber', 'Quantity', 'Part_Number', 'Part Reference', 'Part_Type', 'Value', 'Maker',
+                'Maker_Part_Number', 'Temperature_Characteristics', 'Package', 'Rate_Voltage', 'Power_Raing_Unit_W']
+CHECK_ROWS = [
+    [1, 4, '28.10404.0K1', 'C1-C4', 'Capacitor', '0.1uF', 'Murata', 'GRM155R71C104KA88D', 'X7R', '0402', '16V', ''],
+    # 3 parts but C5-C8 is four; the same part number written another way (UF, "16 V")
+    [2, 3, '28.10404.0K1', 'C5-C8', 'Capacitor', '0.1UF', 'Murata', 'GRM155R71C104KA88D', 'X7R', '0402', '16 V', ''],
+    # µF, and a voltage without its unit
+    [3, 2, '28.22606.0M1', 'C20, C21', 'Capacitor', '22µF', 'Samsung', 'CL21A226MAQNNNE', 'X5R', '0805', '25', ''],
+    # the same part twice with the same specification: not a conflict
+    [4, 2, '33.10002.0F1', 'R1 R2', 'Resistor', '10K', 'Yageo', 'RC0402FR-0710KL', '', '0402', '', '1/16'],
+    [5, 1, '33.10002.0F1', 'R3', 'Resistor', '10K', 'Yageo', 'RC0402FR-0710KL', '', '0402', '', '1/16'],
+    # no maker
+    [6, 1, '40.DIO00001.001', 'D1', 'Schottky Diode', 'BAT54', '', 'BAT54,215', '', 'SOT-23', '30V', ''],
+    # a range written with ~
+    [7, 2, '18.IND00100.0A1', 'L1~L2', 'Inductor', '10uH', 'Coilcraft', 'XAL4030-103', '', '', '', ''],
+    # no part number: not checked
+    [8, 1, '', 'TP1, TP2', 'Test Point', 'TP', '', '', '', 'PAD', '', ''],
 ]
 
 
@@ -192,19 +217,21 @@ def write_xml2003(path, sheets):
         f.write('\n'.join(out))
 
 
-def main():
+def main(only=None):
     basic = [('Sheet1', TITLE + [STD_HEADER] + table(STD_HEADER))]
     variants = [('Notes', [['This sheet is not the BOM'], ['Qty', 'note']]),
                 ('工作表1', VAR_TITLE + [VAR_HEADER] + table(VAR_HEADER, VAR_MAP)),
                 ('RSI_BOM', OLD_RSI),
                 ('Sheet2', REF)]
-    write_xlsx(os.path.join(HERE, 'basic.xlsx'), basic)
-    write_xls(os.path.join(HERE, 'basic.xls'), basic)
-    write_xlsx(os.path.join(HERE, 'variants.xlsx'), variants)
-    write_xls(os.path.join(HERE, 'variants.xls'), variants)
-    write_html(os.path.join(HERE, 'html-table.xls'), basic)
-    write_xml2003(os.path.join(HERE, 'xml2003.xls'), variants)
+    checks = [('Sheet1', [CHECK_HEADER] + CHECK_ROWS)]
+    for name, write, sheets in [('basic.xlsx', write_xlsx, basic), ('basic.xls', write_xls, basic),
+                                ('variants.xlsx', write_xlsx, variants), ('variants.xls', write_xls, variants),
+                                ('html-table.xls', write_html, basic), ('xml2003.xls', write_xml2003, variants),
+                                ('checks.xlsx', write_xlsx, checks)]:
+        if not only or name in only:
+            write(os.path.join(HERE, name), sheets)
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    main(sys.argv[1:])

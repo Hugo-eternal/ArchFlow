@@ -328,13 +328,14 @@ test('RBA4: the download adds 轉換資訊 after RSI_BOM: the source, the rules 
     10: ['轉換列數', '16（有料號 14，沒有料號 2）'],
     11: ['規則', '未命名的規則'],
     12: ['基準規則', '（沒有）'],
-    13: ['規則測試', '（沒有範例）'],
-    15: ['未分類的料號：2 列（沒有符合的料號開頭，使用「Other」）'],
-    16: ['part_number', 'Component_Type', 'Specifications', '# of parts', '來源列'],
-    17: ['ab.lower.case', 'Other', '?', '1', '18'],
-    18: ['99.MISC0001.000', 'Other', 'TH/Al 10x10', '1', '20'],
+    13: ['BOM 檢查', '單位寫法不一 1、缺少資料 4'], // RBB
+    14: ['規則測試', '（沒有範例）'],
+    16: ['未分類的料號：2 列（沒有符合的料號開頭，使用「Other」）'],
+    17: ['part_number', 'Component_Type', 'Specifications', '# of parts', '來源列'],
+    18: ['ab.lower.case', 'Other', '?', '1', '18'],
+    19: ['99.MISC0001.000', 'Other', 'TH/Al 10x10', '1', '20'],
   });
-  expect(info.merges).toEqual(['A1:E1', ...Array.from({ length: 11 }, (_, i) => `B${i + 3}:E${i + 3}`), 'A15:E15']);
+  expect(info.merges).toEqual(['A1:E1', ...Array.from({ length: 12 }, (_, i) => `B${i + 3}:E${i + 3}`), 'A16:E16']);
   // the comparison with the original leaves this sheet out (RSI_BOM cell by cell: rsi-bom-page.spec.js)
   expect(workbook(out.buf).sheets).toEqual(readGolden('basic.xls').sheets);
   expect(errors).toEqual([]);

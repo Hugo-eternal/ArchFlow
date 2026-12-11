@@ -306,6 +306,28 @@ svg{flex:0 0 auto}
 .add-sample{height:28px;border:1px dashed #B9C6D3;border-radius:7px;background:#fff;font-size:12px;color:var(--trace);max-width:100%}
 .tp-sample{display:flex;align-items:baseline;gap:8px;font-size:12px}
 .tp-sample .muted{font-size:11.5px}
+/* RBB: BOM checks */
+.badge.warn{background:#B7791F}
+.checks{display:flex;flex-direction:column;gap:12px}
+.chk-group{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.chk-group h3{margin:0;display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:13.5px;background:var(--soft);border-bottom:1px solid var(--line)}
+.chk-group h3 .cnt{min-width:22px;height:20px;border-radius:10px;background:#FFF1D6;color:#7A4E00;font-size:11.5px;display:inline-grid;place-items:center;padding:0 6px}
+.chk-group ul{list-style:none;margin:0;padding:0}
+.chk-group li{display:flex;align-items:flex-start;gap:10px;padding:8px 14px;border-top:1px solid var(--line2);font-size:13px}
+.chk-group li:first-child{border-top:0}
+.chk-rows{display:flex;flex-wrap:wrap;gap:4px;flex:none;max-width:180px}
+.rowchip{height:24px;padding:0 8px;border:1px solid #C9D5E1;border-radius:12px;background:#F6F9FC;font-size:12px;color:var(--trace);cursor:pointer;white-space:nowrap}
+.rowchip:hover{border-color:var(--trace);background:#fff}
+.chk-text{flex:1;min-width:0;color:var(--text2);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.chk-text b{font:600 12.5px var(--mono);color:var(--text);margin-right:8px}
+.chk-group li .btn{flex:none;height:28px;border-color:var(--line);background:#fff}
+.chk-group li .btn:hover{background:var(--soft)}
+.checks-ok{display:flex;align-items:center;gap:8px;padding:14px;border:1px solid #CFE6D9;border-radius:10px;background:#EEF7F2;color:#1E6B45;font-size:13px}
+.checks-ok svg{width:16px;height:16px;flex:none}
+.tbl tbody tr.flash td{animation:flash 1.6s ease-out}
+@keyframes flash{0%,40%{background:#FFF1C2}}
+@media (prefers-reduced-motion:reduce){.tbl tbody tr.flash td{animation:none;background:#FFF1C2}}
+.fmt .repl code{font-size:11.5px;color:var(--text2);overflow-wrap:anywhere}
 .tbadge{min-width:18px;height:18px;margin-left:2px;padding:0 5px;border-radius:9px;background:#B7791F;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
 </style>
 </head>
@@ -924,10 +946,15 @@ function matchRule(cfg, pn) {
   for (const r of [...cfg.rules].filter(r => r.prefix).sort((a, b) => b.prefix.length - a.prefix.length)) if (p.startsWith(r.prefix.trim().toUpperCase())) return r;
   return null;
 }
+/** A cell as it goes into Specifications: a unified spelling (RBB, `replacements`), then the unit rules. */
+function shownValue(cfg, field, raw) {
+  const rep = raw && cfg.replacements?.find(x => x.field === field && x.from === raw);
+  return withUnit(cfg, field, rep ? rep.to : raw);
+}
 /** Specifications as segments [{ text, mpn }], separators included. */
 function segments(cfg, r, row) {
   const sep = r.separator ?? '/', parts = [];
-  for (const f of r.spec_fields) { const v = withUnit(cfg, f, text(row[f])); if (r.skip_empty === false || v) parts.push([f, v]); }
+  for (const f of r.spec_fields) { const v = shownValue(cfg, f, text(row[f])); if (r.skip_empty === false || v) parts.push([f, v]); }
   const out = [];
   parts.forEach(([f, v], i) => { if (i > 0) out.push({ text: sep, mpn: false }); out.push({ text: v, mpn: f === 'Maker_Part_Number' }); });
   return out;
@@ -1048,11 +1075,12 @@ const same = (a, b) => canon(a) === canon(b);
 /** A key per rule: its prefix, with #2, #3… for a prefix that appears again. */
 const ruleKeys = list => { const seen = new Map(); return list.map(r => { const n = (seen.get(r.prefix) || 0) + 1; seen.set(r.prefix, n); return n > 1 ? `${r.prefix}#${n}` : r.prefix; }); };
 const ruleMap = list => { const k = ruleKeys(list); return new Map(list.map((r, i) => [k[i], r])); };
-const SETTING_KEYS = ['fallback', 'noPart', 'transforms', 'mpnColor', 'typeFallback', 'headerRow', 'sheetCandidates', 'keyCandidates', 'aliases'];
+const SETTING_KEYS = ['fallback', 'noPart', 'transforms', 'mpnColor', 'typeFallback', 'headerRow', 'sheetCandidates', 'keyCandidates', 'aliases', 'replacements'];
 const settingLabel = k => ({
   fallback: T('其他（沒有符合的料號）', 'Other (no prefix matches)'), noPart: T('沒有料號的列', 'Rows without a part number'),
   transforms: T('自動補單位', 'Units added'), mpnColor: T('MPN 顏色', 'MPN colour'), typeFallback: T('「類型取自」空白時用規則的類型', 'Rule type when “Type from” is empty'),
   headerRow: T('預設標題列', 'Default header row'), sheetCandidates: T('預設工作表', 'Default sheets'), keyCandidates: T('料號欄位名稱', 'Part-number column names'), aliases: T('欄位別名', 'Column aliases'),
+  replacements: T('統一寫法', 'Unified spellings'),
 })[k];
 const PROPS = ['type', 'spec_fields', 'separator', 'vendor_field', 'use_field_as_type', 'skip_empty'];
 const propLabel = k => ({ type: T('類型', 'Type'), spec_fields: 'Specifications', separator: T('分隔', 'Separator'), vendor_field: 'vendor', use_field_as_type: T('類型取自', 'Type from'), skip_empty: T('略過空白欄位', 'Skip empty fields') })[k];
@@ -1061,6 +1089,7 @@ function showValue(v, key) {
   if (typeof v === 'boolean') return v ? T('是', 'yes') : T('否', 'no');
   if (key === 'spec_fields') return v.map(fieldLabel).join(' / ');
   if (key === 'transforms') return v.map(t => `${t.field} + ${t.suffix}`).join('、') || '—';
+  if (key === 'replacements') return v.map(t => `${t.field}「${t.from}」→「${t.to}」`).join('、') || '—';
   if (Array.isArray(v)) return v.join('、');
   if (typeof v === 'object') { const s = JSON.stringify(v); return s.length > 60 ? `${s.slice(0, 57)}…` : s; }
   return key === 'separator' ? `“${v}”` : String(v);
@@ -1371,6 +1400,9 @@ function rulesPanel() {
           h('input', { class: 'sep-in', 'data-k': `ts:${i}`, value: t.suffix, 'aria-label': T('單位', 'Unit'), onInput: e => setCfg(c => { c.transforms[i].suffix = e.target.value; }) }),
           h('button', { type: 'button', class: 'ib', 'aria-label': T('移除', 'Remove'), onClick: () => setCfg(c => { c.transforms.splice(i, 1); }) }, icon('x')))),
         h('button', { type: 'button', class: 'link', onClick: () => setCfg(c => { c.transforms.push({ field: 'Rate_Voltage', suffix: 'V' }); }) }, T('＋ 自動補單位', '+ Add a unit rule')),
+        (cfg.replacements || []).map((x, i) => h('div', { class: 'row-l repl' }, h('span', null, i ? '' : T('統一寫法', 'Unified spellings')),
+          h('code', null, `${x.field}「${x.from}」→「${x.to}」`),
+          h('button', { type: 'button', class: 'ib', 'aria-label': T(`移除統一寫法 ${x.field} ${x.from}`, `Remove ${x.field} ${x.from}`), onClick: () => setCfg(c => { c.replacements.splice(i, 1); if (!c.replacements.length) delete c.replacements; }) }, icon('x')))),
         h('label', { class: 'row-l chk' }, h('input', { type: 'checkbox', 'data-k': 'typeFallback', checked: !!cfg.typeFallback, onChange: e => setCfg(c => { c.typeFallback = e.target.checked; }) }),
           T('「類型取自」的欄位空白時，改用規則的類型（原程式會留空）', 'When the "Type from" field is empty, use the rule\'s type (the script leaves it blank)'))),
       h('h4', null, T('規則測試', 'Rule tests')),
@@ -1430,6 +1462,118 @@ function openPop(x, btn) {
   const toast = root.querySelector('.app > .toast');
   toast ? toast.before(pop) : root.querySelector('.app').append(pop);
   typeIn.focus(); typeIn.select();
+}
+
+// ── RBB: BOM checks ─────────────────────────────────────────────────────────────────────────────
+/* Rows with a part number that are converted are checked for: a quantity that differs from the number of reference
+ * designators, a part number with different results, a unit written several ways (or, in the rating columns, left
+ * out), and columns or cells the rules need that are missing or empty. Each finding names its rows; a click goes to
+ * the row in the result. Spellings can be unified: a rule (`replacements`) changes the value as it goes into
+ * Specifications, never the BOM. */
+/** The number of reference designators: "C1-C4" is four, "L1~L2" two, "R1, R2 R3" three. */
+function countRefs(v) {
+  const parts = String(v ?? '').replace(/\s*[-~～]\s*/g, '-').split(/[\s,;，、]+/).filter(Boolean);
+  let n = 0;
+  for (const p of parts) {
+    const m = /^([A-Za-z_]+)(\d+)-([A-Za-z_]+)?(\d+)$/.exec(p);
+    n += m && (!m[3] || m[3].toUpperCase() === m[1].toUpperCase()) && +m[4] >= +m[2] ? +m[4] - +m[2] + 1 : 1;
+  }
+  return n;
+}
+const UNIT_FIELDS = ['Value', 'Rate_Voltage', 'Tolerance', 'Power_Raing_Unit_W', 'Maximum_Rate_Current', 'Inductor_Value_Unit_Uh'];
+const NEEDS_UNIT = new Set(UNIT_FIELDS.slice(1)); // rating columns: a number there needs its unit (Value: "47" ohms is fine)
+const parseUnit = v => { const m = /^([+-]?\d+(?:\.\d+)?(?:\/\d+)?)(\s*)([A-Za-zµμΩ%]+)?$/.exec(v); return m ? { num: m[1], spell: m[3] ? m[2] + m[3] : '', key: m[3] ? m[3].toLowerCase().replace(/[µμ]/g, 'u') : '' } : null; };
+function bomChecks(items) {
+  const t = S.table, cfg = S.cfg;
+  if (!t) return [];
+  const names = new Set(t.headers.map(x => x.name)), rowOf = new Map(t.rows.map(r => [r.__row, r]));
+  const withPn = items.filter(x => x.pn), out = [];
+  const add = (kind, entry) => out.push({ kind, ...entry });
+  // quantity vs reference designators
+  if (names.has('Part Reference')) for (const x of withPn) {
+    const refs = text(rowOf.get(x.src)?.['Part Reference']), qty = Number(String(x.qty).replace(/,/g, ''));
+    if (!refs || !Number.isFinite(qty)) continue;
+    const n = countRefs(refs);
+    if (n !== qty) add('qty', { rows: [x.src], pn: x.pn, text: T(`數量 ${x.qty}，零件位置「${refs}」共 ${n} 個`, `Quantity ${x.qty}, but “${refs}” is ${n} part${n === 1 ? '' : 's'}`) });
+  }
+  // one part number, different results
+  const byPn = new Map();
+  for (const x of withPn) { const k = x.pn.trim().toUpperCase(); if (!byPn.has(k)) byPn.set(k, []); byPn.get(k).push(x); }
+  for (const list of byPn.values()) {
+    if (list.length < 2 || new Set(list.map(x => canon(resultOf(x)))).size < 2) continue;
+    add('dup', { rows: list.map(x => x.src), pn: list[0].pn, text: list.map(x => T(`列 ${x.src}：${x.type || '—'} · ${x.spec || '—'}`, `row ${x.src}: ${x.type || '—'} · ${x.spec || '—'}`)).join('\n') });
+  }
+  // units written several ways
+  for (const f of UNIT_FIELDS) {
+    if (!names.has(f)) continue;
+    const seen = [];
+    for (const x of withPn) { const raw = text(rowOf.get(x.src)?.[f]), shown = shownValue(cfg, f, raw), u = shown && parseUnit(shown); if (u) seen.push({ x, raw, shown, u }); }
+    const keys = [...new Set(seen.filter(v => v.u.key).map(v => v.u.key))];
+    for (const key of keys) {
+      const group = seen.filter(v => v.u.key === key || (!v.u.key && NEEDS_UNIT.has(f) && keys.length === 1));
+      const spells = new Map();
+      for (const v of group) { if (!spells.has(v.u.spell)) spells.set(v.u.spell, []); spells.get(v.u.spell).push(v); }
+      if (spells.size < 2) continue;
+      const best = [...spells.entries()].filter(([sp]) => sp).sort((a, b) => b[1].length - a[1].length)[0][0];
+      const label = sp => sp === '' ? T('沒有單位', 'no unit') : sp.startsWith(' ') ? T(`「${sp.trim()}」前有空格`, `“${sp.trim()}” after a space`) : `「${sp}」`;
+      const fixes = group.filter(v => v.u.spell !== best).map(v => ({ field: f, from: v.raw, to: v.u.num + best }));
+      add('unit', {
+        rows: group.map(v => v.x.src), field: f, unit: best.trim(), fixes,
+        text: `${f}：` + [...spells.entries()].map(([sp, vs]) => T(`${label(sp)}（列 ${vs.map(v => v.x.src).join('、')}）`, `${label(sp)} (row ${vs.map(v => v.x.src).join(', ')})`)).join(T('、', ', ')),
+      });
+    }
+  }
+  // columns the rules need, and empty cells
+  const missingCols = new Map();
+  for (const x of withPn) {
+    const r = matchRule(cfg, x.pn) || cfg.fallback, row = rowOf.get(x.src) || {}, empty = [];
+    for (const f of [...new Set([...r.spec_fields, r.vendor_field || 'Maker'])]) {
+      if (!names.has(f)) { if (!missingCols.has(f)) missingCols.set(f, new Set()); missingCols.get(f).add(`${r.prefix ? r.prefix + ' ' : ''}${r.type}`); }
+      else if (!text(row[f])) empty.push(f);
+    }
+    const said = empty.length ? [T(`${empty.join('、')} 空白`, `${empty.join(', ')} empty`)] : [];
+    if (r.use_field_as_type && names.has(r.use_field_as_type) && !x.type) said.push(T(`${r.use_field_as_type} 空白，Component_Type 會是空白`, `${r.use_field_as_type} is empty, so Component_Type is blank`));
+    if (said.length) add('empty', { rows: [x.src], pn: x.pn, text: said.join(T('；', '; ')) });
+  }
+  for (const [f, rules] of missingCols) add('column', { rows: [], field: f, text: T(`BOM 沒有 ${f} 欄；${[...rules].join('、')} 的規則會用到`, `The BOM has no ${f} column; used by ${[...rules].join(', ')}`) });
+  return out;
+}
+const CHECK_KINDS = () => [
+  ['qty', T('數量與零件位置數不符', 'Quantity and reference designators differ')],
+  ['dup', T('同料號不同規格', 'One part number, different results')],
+  ['unit', T('單位寫法不一', 'Units written differently')],
+  ['column', T('缺少欄位', 'Missing columns')],
+  ['empty', T('缺少資料', 'Empty cells')],
+];
+/** Unifies a unit: the other spellings become the most common one in Specifications. */
+function unifyUnit(issue) {
+  setCfg(c => {
+    const list = (c.replacements || []).filter(x => !issue.fixes.some(f => f.field === x.field && f.from === x.from));
+    c.replacements = [...list, ...issue.fixes];
+  });
+  say(T(`已統一 ${issue.field} 的寫法為「${issue.unit}」（只改 Specifications，不改原檔）。`, `${issue.field} now uses “${issue.unit}” (in Specifications only; the BOM is unchanged).`));
+}
+/** Shows row `src` in the result and highlights it. */
+function jumpTo(src) {
+  S.tab = 'result'; renderResults({ check: false });
+  const tr = [...root.querySelectorAll('.tbl tbody tr')].find(r => r.querySelector('td.c-src')?.textContent === String(src));
+  if (!tr) return;
+  tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  tr.classList.remove('flash'); void tr.offsetWidth; tr.classList.add('flash');
+  tr.querySelector('.type-btn')?.focus({ preventScroll: true });
+}
+function checksView(issues) {
+  if (!issues.length) return h('div', { class: 'checks-ok' }, icon('ok'), T('沒有發現問題：數量與零件位置相符、沒有同料號不同規格、單位寫法一致、規則用到的欄位都有資料。', 'No problems found: quantities match their designators, no part number has different results, units are written one way and every column the rules use has data.'));
+  return h('div', { class: 'checks' }, CHECK_KINDS().map(([kind, title]) => {
+    const list = issues.filter(x => x.kind === kind);
+    if (!list.length) return null;
+    return h('section', { class: `chk-group ${kind}`, 'data-kind': kind },
+      h('h3', null, title, h('span', { class: 'cnt' }, list.length)),
+      h('ul', null, list.map(x => h('li', null,
+        h('span', { class: 'chk-rows' }, x.rows.map(r => h('button', { type: 'button', class: 'rowchip', title: T('在轉換結果中顯示這一列', 'Show this row in the result'), onClick: () => jumpTo(r) }, T(`列 ${r}`, `Row ${r}`)))),
+        h('span', { class: 'chk-text' }, x.pn ? h('b', null, x.pn) : null, x.text),
+        x.fixes?.length ? h('button', { type: 'button', class: 'btn ghost-l', onClick: () => unifyUnit(x) }, T(`統一為「${x.unit}」`, `Use “${x.unit}”`)) : null))));
+  }));
 }
 
 // ── writing .xlsx: zip with CompressionStream, RSI_BOM added to the original workbook ───────────
@@ -1665,6 +1809,7 @@ function conversionReport(items, time) {
       [T('規則', 'Rules'), named(m)],
       ...(m.notes ? [[T('規則說明', 'Rule notes'), m.notes]] : []),
       [T('基準規則', 'Base rules'), S.base ? named({ ...S.base.meta, name: S.base.meta.name || S.base.file }) + (diffs ? T(`；與基準不同 ${diffs} 處`, `; ${diffs} difference${diffs === 1 ? '' : 's'}`) : T('；與基準相同', '; same as the base')) : T('（沒有）', '(none)')],
+      [T('BOM 檢查', 'BOM checks'), (() => { const found = bomChecks(items); return found.length ? CHECK_KINDS().map(([k, title]) => [title, found.filter(x => x.kind === k).length]).filter(([, n]) => n).map(([title, n]) => `${title} ${n}`).join(T('、', ', ')) : T('沒有發現問題', 'no problems found'); })()],
       [T('規則測試', 'Rule tests'), !checks.length ? T('（沒有範例）', '(none)') : bad.length ? T(`${bad.length} 個範例的結果變了：${bad.map(c => c.smp.pn).join('、')}`, `${bad.length} result${bad.length === 1 ? '' : 's'} changed: ${bad.map(c => c.smp.pn).join(', ')}`) : T(`${checks.length} 個範例都符合`, `all ${checks.length} pass`)],
     ],
     table: {
@@ -1926,7 +2071,7 @@ function renderResults({ check = true } = {}) {
   ];
   const card = (n, label) => h('div', { class: 'card' }, h('strong', null, n), h('span', null, label));
   const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === id), onClick: () => { S.tab = id; renderResults({ check: false }); } }, label);
-  const q = S.check, bad = q ? q.rows.length - q.ok : 0;
+  const q = S.check, bad = q ? q.rows.length - q.ok : 0, issues = bomChecks(items);
   box.replaceChildren(...[...notes,
     h('section', { class: 'cards', 'aria-label': T('摘要', 'Summary') },
       card(items.length, T('元件列', 'Part rows')), card(withPn.length, T('有料號', 'With part number')),
@@ -1934,12 +2079,15 @@ function renderResults({ check = true } = {}) {
       q ? h('button', { type: 'button', class: `card check ${bad ? 'bad' : 'good'}`, onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
         h('strong', null, bad ? icon('alert') : icon('ok'), q.ok, '/', q.rows.length), h('span', null, T(`與${q.sheet}相符`, `Match ${q.sheet}`))) : null),
     h('div', { class: 'tabs', role: 'tablist' }, tab('result', T('轉換結果', 'Result')), tab('group', T('分類統計', 'By category')),
+      t ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'checks'), onClick: () => { S.tab = 'checks'; renderResults({ check: false }); } },
+        T('BOM 檢查', 'BOM checks'), issues.length ? h('span', { class: 'badge warn' }, issues.length) : null) : null,
       q ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'check'), onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
         T(`與${q.sheet}比對`, `Check against ${q.sheet}`), bad ? h('span', { class: 'badge' }, bad) : null) : null,
       h('span', { class: 'spacer' }),
       S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel', 'Click a type to change it; Function goes into the Excel file')) : null),
     S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
     S.tab === 'group' ? groupTable(withPn, noPn, st) : null,
+    S.tab === 'checks' ? checksView(issues) : null,
     S.tab === 'check' && q ? checkTable(q) : null].filter(Boolean));
   renderActions();
   if (check) updateCheck(items);
@@ -1991,7 +2139,7 @@ saveCfg(); // rules fixed on load are kept (as the original did)
 render();
 
 // test hook
-window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, buildRsi, zip, unzip };
+window.__rsi = { state: S, readWorkbook, detect, readTable, convert, cellValue, sniff, DEFAULTS, LAYOUT, openBuffer, loadCfg, STORE_KEY, INFO_KEY, BASE_KEY, diffRules, mergeBase, runSample, sampleChecks, countRefs, bomChecks, buildRsi, zip, unzip };
 </script>
 </body>
 </html>
