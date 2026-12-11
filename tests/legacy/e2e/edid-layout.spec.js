@@ -575,3 +575,23 @@ test('EG13: the timing comes first, then frame rate and clock; the general setti
   expect(tabOrder).toEqual(['preset', 'h_active', 'h_fp', 'h_sync', 'h_bp', 'v_active', 'v_fp', 'v_sync', 'v_bp', 'frame_rate', 'pixel_clock', 'model_name', 'display_name']);
   expect(errors).toEqual([]);
 });
+
+test('EG14: on a phone the page does not scroll sideways; the title shares its row with the language switch', async ({ page }) => {
+  for (const [width, lang] of [[360, 'en'], [390, 'zh']]) {
+    await page.setViewportSize({ width, height: 800 });
+    const { errors } = await openEdidPage(page, lang);
+    await loadCase(page, CASES.example);
+    await page.locator('#adv summary').click();
+    // nothing sticks out on the right (the page used to be 427 px wide at 390)
+    const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1; }).map(e => `${e.tagName}#${e.id}.${e.className}`).slice(0, 5));
+    expect(wide, `${width}`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    // the V column of the timing table is fully visible
+    const v = await page.locator('#v_bp').boundingBox();
+    expect(v.x + v.width).toBeLessThanOrEqual(width);
+    const brand = await page.locator('.brand').boundingBox(), langBox = await page.locator('.lang').boundingBox(), open = await page.locator('#mOpenBtn').boundingBox();
+    expect(Math.abs((langBox.y + langBox.height / 2) - (brand.y + brand.height / 2))).toBeLessThan(6);
+    expect(open.y).toBeGreaterThan(brand.y + brand.height - 2);
+    expect(errors).toEqual([]);
+  }
+});
