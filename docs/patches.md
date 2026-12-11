@@ -42,6 +42,7 @@
 | VS7d | 殼層 | 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1） | `legacy/patches/49c-frame-type-scale.js` | editor: `.layout` |
 | VS11 | 殼層 | 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／118／232／68 px；表格本來就會橫向捲動） | `legacy/patches/49d-seq-table-cols.js` | editor: `.layout` |
 | VS23 | 殼層 | 上電時序匯出對話框：尺寸選項說明 11.5 → 12 px、預覽下方說明改用 muted-ink（4.25:1 → 約 5:1） | `legacy/patches/49e-seq-export-type.js` | editor: `.layout` |
+| VS26 | 殼層 | 上電時序工具列選單：「範本」按 Esc 會關閉；從選單項目按 Esc 時焦點回到開啟它的按鈕 | `legacy/patches/49f-seq-menu-esc.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
