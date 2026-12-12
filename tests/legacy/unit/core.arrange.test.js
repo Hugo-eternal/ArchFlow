@@ -80,6 +80,31 @@ describe('organize preview (RC4) on block designs', () => {
     expect((await snapshot(app)).wires).toEqual(before.wires);
   });
 
+  // RT5: with grid wiring off, applying 整理線路 was always cancelled (「路徑與預覽不同，已取消」): render routed the
+  // wires before its later layers had sized the blocks, so a block still had its stored height, the recorded route's
+  // end did not match and the wire was routed afresh. The apply step now redraws the wires before comparing.
+  it('grid off: 整理線路 applies, and the canvas still shows the preview once it settles (RT5)', async () => {
+    await scrambledProject(app);
+    await app.eval(() => { model.afGrid.enabled = false; render(); commit(); });
+    const historyBefore = await app.eval(() => past.length);
+    await app.eval(() => autoArrange());
+    await waitDone(app);
+    await app.eval(() => { const b = [...document.querySelectorAll('#v4Choices button')].find(b => b.textContent.includes('整理線路')); b.click(); });
+    await app.page.waitForTimeout(300);
+    await app.eval(() => document.getElementById('v4Apply').click());
+    await app.page.waitForTimeout(500);
+    const r = await app.eval(() => ({ open: document.getElementById('v4Dialog').open, msg: document.getElementById('v4Message').textContent, steps: past.length,
+      recorded: model.edges.filter(e => e.afRouteOnly).length,
+      // every recorded wire is drawn exactly as recorded (the preview), after the canvas has settled
+      same: model.edges.filter(e => e.afRouteOnly).every(e => JSON.stringify(simplify(routes.get(e.id).ps)) === JSON.stringify(e.afRouteOnly.points)) }));
+    expect(r.msg).not.toContain('路徑與預覽不同');
+    expect(r).toMatchObject({ open: false, steps: historyBefore + 1, same: true });
+    expect(r.recorded).toBeGreaterThan(0);
+    assertValidDiagram(await snapshot(app));
+    await app.eval(() => undo());
+    expect(await app.eval(() => model.edges.filter(e => e.afRouteOnly).length)).toBe(0);
+  });
+
   async function layeredLayout() {
     await scrambledProject(app);
     await app.eval(() => autoArrange());
