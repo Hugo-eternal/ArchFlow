@@ -357,6 +357,17 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] DC6 `afExtraFontFields`：L5793 的本體被 L5879 換成空函式，L436 的呼叫因此什麼都不做；三處一起刪。完成：刪 7 行與 L433 的呼叫。測試：`resize.text`、`inspector.*`、`text.style`、E2E inspector-top、text-box
 - [x] DC7 沒有測試、補丁或工具使用的除錯介面：`window.ArchFlowConnectionAudit`（L1131）、`window.ArchFlowLayoutAudit`（L1301）、`window.ArchFlowRC`（L1676）、`window.ArchFlowShared`（L1780），與未使用的 `roQ`（L1579）、`ssQ`（L1748）。保留測試使用的 `ArchFlowGrid`、`ArchFlowRC4`。刪除前確認這些物件裡的函式沒有被引擎其他地方用到。完成：刪 4 行；`roQ`、`ssQ` 與只被 `ArchFlowRC` 讀的 `rcPortReport` 從宣告中移除。物件裡呼叫的 `ssClassify`、`roCurrentPaths`、`ssCommonPrefix` 引擎仍在用。測試：`core.arrange`、`frames`、`router.*`、`conn.grid`、golden、E2E arrange-apply、patch-anchors
 
+### 架構圖設計優化（AX 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向」；**等使用者**，未經同意不做）
+細節、截圖證據與做法：`docs/arch-design-directions.md`。建議順序 AX1 → AX3 → AX2 → AX5 → AX4／AX6；AX7、AX8 需要先討論範圍。
+- [ ] AX1（最優先）同源線共用主幹的分岔處畫實心圓（畫面與匯出）：目前只有 `model.junctions` 有圓，RT4b 後同一接腳的線共用主幹，分岔看起來像交叉，或像接在旁邊的接腳上（入門電源樹的 5V0、車用範本的 VBAT）
+- [ ] AX2 同一組同名的線只在主幹上標一次名稱（VBAT、5V0 目前都標兩次）
+- [ ] AX3 自動放置的線路名稱避開方塊與其他標籤（入門電源樹的第二個 5V0 被 LDO 方塊蓋住一半）；圖面檢查加「線路名稱被遮住」
+- [ ] AX4 選項「交叉處畫跳線」（預設關；畫面與匯出）
+- [ ] AX5 滑過或選取線路、接腳時強調整個網路，其他線淡化（只是顯示，不進復原、不影響匯出）
+- [ ] AX6 同一對方塊之間有 3 條以上平行線時，提示合併成一條並設定線數（車用範本 PMIC → LCD 4 條）；呈現方式待決定
+- [ ] AX7 匯出可編輯的 .pptx（原生圖形與接點；工作量大）
+- [ ] AX8 大圖的小地圖導覽
+
 ### 程式審查修正（RV 系列；使用者 2026-12-11：`/code-review` 待發佈的變更（`release...v2-fix`），自動修正並留下紀錄；依編號逐項，每項一個 commit）
 - [x] RV1 EDID Generator：固定的位元組超出新 EDID 長度時（在 CEA 區塊固定後匯入 128 bytes 的 .bin）解除固定；原本整張位元組圖沒有 Tab 停點、滑過也不更新檢視器。測試：`edid-layout.spec.js` RV1
 - [x] RV2 RSI BOM Converter：下載時取代舊的輸出／轉換資訊工作表不分大小寫（原本已有 `Rsi_Bom` 會再加一張 `RSI_BOM`，Excel 視為同名而要求修復）；找 BOM 工作表時略過輸出工作表也不分大小寫。測試：`rsi-bom-format.spec.js` RV2
