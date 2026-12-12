@@ -244,7 +244,7 @@ footer a{color:#2B5C8A}
     <div class="card">
       <h2><span data-t="基本資訊|General"></span><small data-t="都有預設值，通常不用改|All have defaults; usually left as they are"></small></h2>
       <div class="row"><label for="model_name" data-t="型號 Model Name|Model name"></label><input type="text" id="model_name" data-p="選填，例如 Demo|Optional"><span></span></div>
-      <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝使用型號|Same as model"><span class="count" id="dnCount">0/12</span></div>
+      <div class="row"><label for="display_name" data-t="顯示器名稱（EDID）|Display name (EDID)"></label><input type="text" id="display_name" maxlength="13" spellcheck="false" data-p="空白＝Display|Empty = Display"><span class="count" id="dnCount">0/12</span></div>
       <div class="row"><label for="vendor_id" data-t="廠商 PNP ID|Vendor PNP ID"></label><input type="text" id="vendor_id" maxlength="3" spellcheck="false" autocapitalize="characters" class="mono" data-p="空白＝UKN|Empty = UKN"><span></span></div>
       <div class="row"><label for="product_code" data-t="產品代碼|Product code"></label><input type="text" id="product_code" spellcheck="false" class="mono" data-p="空白＝0x0000|Empty = 0x0000"><span></span></div>
       <div class="row"><label for="serial_number" data-t="序號|Serial number"></label><input type="text" id="serial_number" spellcheck="false" class="mono" data-p="空白＝9437184|Empty = 9437184"><span></span></div>
@@ -336,7 +336,7 @@ function applyLang() {
   for (const el of document.querySelectorAll('[data-p]')) { const [zh, en] = el.dataset.p.split('|'); el.placeholder = T(zh, en); }
   for (const el of document.querySelectorAll('[data-a]')) { const [zh, en] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(zh, en)); }
   for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
-  setLink(state.link, false); if (typeof showFieldErrors === 'function') showFieldErrors(state.fieldErrs); setStale(state.stale); edidLen(); updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
+  setLink(state.link, false); dnCount(); if (typeof showFieldErrors === 'function') showFieldErrors(state.fieldErrs); setStale(state.stale); edidLen(); updateLive(); renderMap(); renderDecoded(); if (typeof showTpl === 'function' && $('tpl')) showTpl();
 }
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LANG = b.dataset.lang; try { localStorage.setItem('edid-web-lang', LANG); } catch { /* private mode */ } applyLang(); });
 
@@ -553,7 +553,9 @@ document.querySelectorAll('.seg:not(#sLink) button').forEach(b => b.addEventList
 $('model_name').addEventListener('input', () => { if (state.edid && !state.fromInputs) syncCode(); });   // the code's header line; a kept EDID is not regenerated
 $('bRegen').onclick = () => generate(false);
 const calcClock = () => { const v = id => $(id).value.trim(), ints = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync']; if (ints.some(id => !/^[+-]?\d+$/.test(v(id))) || !(parseFloat(v('frame_rate')) > 0)) return null; const n = id => parseInt(v(id), 10); return ((n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')) * parseFloat(v('frame_rate')) / 1e6).toFixed(2); };
-const dnCount = () => { const d = inputData(), n = nameOf(d); $('dnCount').textContent = `${n.length}/12`; $('dnCount').classList.toggle('over', n.length > 12 || !/^[\x20-\x7E]*$/.test(n)); $('dnCount').title = T(`寫入 EDID 的名稱：${n}`, `Name written to the EDID: ${n}`); };
+const dnCount = () => { const d = inputData(), n = nameOf(d), m = d.model_name.trim() || 'Display';
+  // EG21: an empty name field writes the model name, or "Display" when there is none: the placeholder says which
+  $('display_name').placeholder = T(`空白＝${m}`, `Empty = ${m}`); $('dnCount').textContent = `${n.length}/12`; $('dnCount').classList.toggle('over', n.length > 12 || !/^[\x20-\x7E]*$/.test(n)); $('dnCount').title = T(`寫入 EDID 的名稱：${n}`, `Name written to the EDID: ${n}`); };
 ['display_name', 'model_name'].forEach(id => $(id).addEventListener('input', dnCount));
 
 /* ---------- pixel clock <-> frame rate (EG2) ---------- */

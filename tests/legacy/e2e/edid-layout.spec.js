@@ -749,3 +749,21 @@ test('EG19: choosing interlaced explains that the vertical values count one fiel
   await expect(page.locator('#ilHint')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// EG21 (user 2026-12-12): the display-name placeholder said "empty = model name", but with no model name the EDID gets
+// "Display". The placeholder now shows the name that an empty field writes, in both languages.
+test('EG21: the empty display-name placeholder shows the name that will be written', async ({ page }) => {
+  await openEdidPage(page);
+  const dn = page.locator('#display_name'), model = page.locator('#model_name');
+  await expect(dn).toHaveAttribute('placeholder', '空白＝Display');
+  await model.fill('Demo 15');
+  await expect(dn).toHaveAttribute('placeholder', '空白＝Demo 15');
+  await expect(page.locator('#dnCount')).toHaveText('7/12');
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(dn).toHaveAttribute('placeholder', 'Empty = Demo 15');
+  await model.fill('  ');
+  await expect(dn).toHaveAttribute('placeholder', 'Empty = Display');
+  // a name typed in the field is written instead
+  await dn.fill('PNL');
+  await expect(page.locator('#dnCount')).toHaveAttribute('title', 'Name written to the EDID: PNL');
+});
