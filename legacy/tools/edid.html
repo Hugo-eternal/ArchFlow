@@ -561,6 +561,9 @@ const dnCount = () => { const d = inputData(), n = nameOf(d), m = d.model_name.t
 /* ---------- pixel clock <-> frame rate (EG2) ---------- */
 // 'rate': the frame rate is kept and the pixel clock follows the timing; 'clock': the reverse. Typing in one of the
 // two keeps that one. Imports keep both values as written (the .ini may hold a clock that is not the exact rate).
+// EG22: most panels run at 60 Hz, so the frame rate starts there (and after Reset all); with the frame rate kept
+// (link 'rate'), the pixel clock fills itself in once the timing is complete
+const DEFAULT_RATE = '60';
 const TIMING = ['h_active', 'h_fp', 'h_bp', 'h_sync', 'v_active', 'v_fp', 'v_bp', 'v_sync'], LINKED = [...TIMING, 'frame_rate', 'pixel_clock'];
 const calcRate = () => { const v = id => $(id).value.trim(); if (TIMING.some(id => !/^[+-]?\d+$/.test(v(id))) || !(floatOr0(v('pixel_clock')) > 0)) return null; const n = id => parseInt(v(id), 10), tot = (n('h_active') + n('h_fp') + n('h_bp') + n('h_sync')) * (n('v_active') + n('v_fp') + n('v_bp') + n('v_sync')); return tot > 0 ? String(+(floatOr0(v('pixel_clock')) * 1e6 / tot).toFixed(3)) : null; };
 const paintLink = seg('sLink', 'link');
@@ -1104,6 +1107,7 @@ if (HOST) { $('bClose').hidden = false; $('bClose').title = T('關閉（Esc）',
 $('bReset').onclick = async () => {
   if (!await confirmBox(T('全部重設？', 'Reset all fields?'), T('所有欄位、EDID 資料與產生的程式碼都會清除。', 'Every field, the EDID data and the generated code will be cleared.'), T('全部重設', 'Reset all'), T('取消', 'Cancel'))) return;
   for (const id of FIELDS) $(id).value = '';
+  $('frame_rate').value = DEFAULT_RATE;   // EG22
   for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
   state.format = 'OLDI'; state.ports = '1_port'; state.swap = 'Ports A and B not Swapped'; paintFormat(); paintPorts(); paintSwap(); setLink('rate', false);
   $('preset').value = ''; state.pin = null; state.edid = null; state.code = null; state.touched = new Set(); state.warns = []; state.notes = []; showFieldErrors([]); setStale(''); $('textWarn').hidden = true; $('edidText').value = ''; dnCount(); showCode(); edidLen();
@@ -1112,6 +1116,7 @@ $('bReset').onclick = async () => {
 };
 
 for (const [k, v] of Object.entries(ADV)) setAdv(k, v);
+$('frame_rate').value = DEFAULT_RATE;   // EG22
 setLink('rate', false); applyLang(); dnCount(); edidLen();
 $('h_active').focus();
 window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex, cArray, iniText, generateCode };

@@ -767,3 +767,22 @@ test('EG21: the empty display-name placeholder shows the name that will be writt
   await dn.fill('PNL');
   await expect(page.locator('#dnCount')).toHaveAttribute('title', 'Name written to the EDID: PNL');
 });
+
+// EG22 (user 2026-12-12): most panels run at 60 Hz, so the frame rate starts at 60 (and goes back to it on Reset all);
+// with the frame rate kept, the pixel clock fills itself in once the timing is complete.
+test('EG22: the frame rate starts at 60 Hz and the pixel clock follows the timing', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await expect(page.locator('#frame_rate')).toHaveValue('60');
+  await expect(page.locator('#pixel_clock')).toHaveValue('');
+  // CEA 1080p60 timing: 2200 × 1125 × 60 = 148.50 MHz
+  for (const [id, v] of [['h_active', '1920'], ['h_fp', '88'], ['h_sync', '44'], ['h_bp', '148'], ['v_active', '1080'], ['v_fp', '4'], ['v_sync', '5'], ['v_bp', '36']]) await page.locator('#' + id).fill(v);
+  await expect(page.locator('#pixel_clock')).toHaveValue('148.50');
+  await page.locator('#frame_rate').fill('50');
+  await expect(page.locator('#pixel_clock')).toHaveValue('123.75');
+  await page.locator('#bReset').click();
+  await page.locator('#mYes').click();
+  await expect(page.locator('#frame_rate')).toHaveValue('60');
+  await expect(page.locator('#h_active')).toHaveValue('');
+  await expect(page.locator('#pixel_clock')).toHaveValue('');
+  expect(errors).toEqual([]);
+});
