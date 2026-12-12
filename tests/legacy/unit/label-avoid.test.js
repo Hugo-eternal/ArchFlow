@@ -68,4 +68,26 @@ describe('wire names avoid blocks (AX3)', () => {
     expect(r.moved).toBeGreaterThan(0);
     expect(r).toMatchObject({ over: 1, outside: 0 });
   });
+
+  it('VA4: after 整理線路 a name the organizer left on a block moves onto its wire; its leader line goes; hand-placed names stay', async () => {
+    const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const choices = [...document.querySelectorAll('#startScreen .af-template-choice')].filter(b => !b.classList.contains('af16-simple'));
+      choices[1].click(); createWorkspaceProject('function', 'T', true); await wait(500); select(null);
+      autoArrange(); await wait(800); const can = !document.getElementById('v4Apply').disabled;
+      document.getElementById('v4Apply').click(); await wait(800);
+      const unified = model.edges.filter(e => e.afUnifiedLabel).length;
+      const moved = [...document.querySelectorAll('#edges text.netlabel[data-af-moved]')].filter(t => model.edges.find(e => e.id === t.dataset.edgeId)?.afUnifiedLabel);
+      // a hand-placed name on a block stays where it was put
+      const e = model.edges.find(e => e.name === 'VBAT'), n = model.nodes.find(n => n.id === e.a.node);
+      e.afLabelMark = { x: n.x + 20, y: n.y + 30 }; render(); await wait(300);
+      const t = document.querySelector(`#edges text.netlabel[data-edge-id="${e.id}"]`);
+      return { can, unified, covered: window.afLabelAvoid.covered().filter(id => id !== e.id), movedWithLeader: moved.filter(t => t.previousElementSibling?.classList.contains('ui-leader')).length, manualMoved: t?.dataset.afMoved === '1' };
+    });
+    expect(r.can).toBe(true);
+    expect(r.unified).toBeGreaterThan(0);
+    expect(r.covered).toEqual([]);
+    expect(r.movedWithLeader).toBe(0);
+    expect(r.manualMoved).toBe(false);
+  });
 });

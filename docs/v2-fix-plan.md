@@ -366,6 +366,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] VA2 圖面檢查跟著畫線更新：面板只在右側面板內容換掉與載入後算一次，線名被 AX3 移開後仍列「被遮住」。改成每次畫線後（200 ms 安靜後）重算，內容沒變不重畫。補丁 `50-diagram-check.js`。測試：`net-label-dedupe.test.js` VA2（隨 VA1 提交，VA1 之前看不到）、`parallel-merge.test.js`
 - [x] VA1 線名去重只看顯示中的接腳名稱：AF15 `dedupeLabels`（引擎 L3053）把「旁邊有同名接腳名稱」的線名藏起來，但接腳名稱隱藏時（車用範本）也算，畫布上少了 I2C、PWM、AVDD、AVEE、VGH、VGL、LED+ 7 個線名（V2.21.1 已有）。測試：`net-label-dedupe.test.js`
 - [x] VA3 .pptx 不放圖上隱藏的元素（例如與接腳同名而藏起來的線名）。補丁 `79c-pptx-export.js`。測試：`pptx-export.test.js` VA3
+- [x] VA4 整理線路後，整理引擎放在方塊上的線名（`afUnifiedLabel`）由 AX3 移到自己的線上，移動後拿掉不再適用的引線；手動標註仍不動。原因：VA1 之後車用範本整理（格線開：VBAT；關：AVEE）留下被方塊遮住的線名。格線關閉時 LED+ 所在兩方塊只隔 26 px，線上放不下，圖面檢查照實列出。補丁 `78c-label-avoid.js`。測試：`label-avoid.test.js` VA4
 
 ### 架構圖設計優化（AX 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向」，同日「按照你給的建議開始實作」）
 細節、截圖證據與做法：`docs/arch-design-directions.md`。依建議順序 AX1 → AX3 → AX2 → AX5 → AX4；AX6 呈現方式、AX7、AX8 範圍**等使用者**。

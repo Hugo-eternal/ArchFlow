@@ -11617,7 +11617,8 @@ window.afNetLabels = { hidden: () => [...netLabelDups] };
 // position afUnifiedLabel) that overlaps a block or another name moves to the nearest free spot on its own wire:
 // the middle, a third or two thirds of each segment long enough to hold it, on either side. When no spot is free
 // it takes the one that overlaps least; a spot outside the drawing (blocks and wires) counts as overlap, so a name
-// does not make the picture bigger when it can stay inside. Names placed by hand or by the organizer stay put and count as taken.
+// does not make the picture bigger when it can stay inside. Names placed by hand stay put and count as taken; names placed by
+// the organizer too, unless they lie on a block (VA4).
 // Display only (nothing saved); the exported image copies #edges, so it shows the same positions.
 /** Hidden by the pin-name dedupe (visibility) or by AX2 (one name per net) — not drawn, so not in the way. */
 function labelShown(el) { return el.getAttribute('visibility') !== 'hidden' && el.style.display !== 'none'; }
@@ -11652,10 +11653,13 @@ function avoidLabels() {
   const byId = new Map(model.edges.map((e) => [e.id, e])), blocks = labelBlockBoxes(), bounds = labelBounds(blocks);
   const boxes = new Map(els.map((el) => [el, labelBox(el)]));
   for (const el of els) {
-    const e = byId.get(el.dataset.edgeId); if (!e || labelFixed(e)) continue;
+    const e = byId.get(el.dataset.edgeId); if (!e || e.afLabelMark) continue;
     const own = boxes.get(el); if (!own) continue;
     const others = els.filter((x) => x !== el).map((x) => boxes.get(x)).filter(Boolean);
     if (!labelCost(own, blocks, others)) continue;
+    // VA4: a name the organizer placed stays unless it lies on a block (its spot was chosen against the organizer's own
+    // estimate of the name; on the car template AVEE ended on PMIC's edge). Moved, its leader line no longer applies.
+    const unified = labelFixed(e); if (unified && !labelCost(own, blocks, [])) continue;
     const ps = simplify(routes.get(e.id)?.ps || []); if (ps.length < 2) continue;
     const size = e.afLabelSize || 14, w = own.r - own.l, ox = (own.l + own.r) / 2, oy = (own.t + own.b) / 2;
     const keep = { x: el.getAttribute('x'), y: el.getAttribute('y'), anchor: el.getAttribute('text-anchor') };
@@ -11679,6 +11683,7 @@ function avoidLabels() {
     if (best && best.cost < labelCost(own, blocks, others, bounds)) {
       el.setAttribute('x', best.x); el.setAttribute('y', best.y); el.setAttribute('text-anchor', best.anchor); boxes.set(el, best.box);
       el.dataset.afMoved = '1';
+      if (unified && el.previousElementSibling?.classList.contains('ui-leader')) el.previousElementSibling.remove();
     } else { el.setAttribute('x', keep.x); el.setAttribute('y', keep.y); if (keep.anchor) el.setAttribute('text-anchor', keep.anchor); }
   }
 }
