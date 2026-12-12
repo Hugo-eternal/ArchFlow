@@ -99,6 +99,7 @@
 | AX1 | 引擎 | 同一接腳出去的線共用主幹時，在分岔處畫實心圓（畫面與匯出圖片都有）；交叉處不畫 | `legacy/patches/78b-net-split-dots.js` | — |
 | AX2 | 引擎 | 同一網路（共用接腳或接點）裡同名的線只標一次名稱，放在共用主幹上 | `legacy/patches/78b2-net-label-once.js` | — |
 | AX3 | 引擎 | 自動放置的線路名稱避開方塊與其他線路名稱（在自己的線上找空位）；圖面檢查列出仍被遮住的名稱 | `legacy/patches/78c-label-avoid.js` | — |
+| AX5 | 引擎 | 滑過線路或接腳、或選取線路時，強調整個網路（同一接腳或接點相連的線、分岔點與名稱），其他線淡化；只是顯示 | `legacy/patches/78d-net-highlight.js` | — |
 | AU5 | 引擎 | SVG 匯出內嵌字型（匯出視窗「SVG 內嵌字型」，預設開啟並記住）：只放圖上用到的字重，其他電腦字寬相同；AU14：下載的 SVG 有 <title>（專案 - 設計） | `legacy/patches/79-svg-fonts.js` | — |
 | TL5 | 殼層 | 補丁加的工具視窗（Gamma Tuner、Tool Box）共用一個視窗小工具：遮罩、點背景與 Esc 關閉、焦點回原處、底下畫面 inert、iframe 剪貼簿權限 | `legacy/patches/79b-tool-window.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | T1 | 殼層 | 小工具 Gamma Tuner：VLC 調整、Gamma 曲線比較、灰階追蹤（CIE 1931、NTSC） | `legacy/patches/80-gamma-tuner.js` | start: `.af2-tools-home .af2-tool-tile`<br>start: `.af2-start-top .af2-tool-entry` |

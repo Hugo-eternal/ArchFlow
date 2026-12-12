@@ -40,7 +40,9 @@ describe('split dots on shared trunks (AX1)', () => {
       const steps = past.length; render(); const noUndo = past.length === steps;
       const svg = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml');
       const exported = svg.querySelectorAll('circle.v2f-split').length;
-      window.afView.switchTo('function'); await wait(100);
+      window.afView.switchTo('function');
+      for (let i = 0; i < 40 && designMode() !== 'function'; i++) await wait(50);   // (slow machines: the switch may finish later)
+      await wait(100);
       const faded = [...document.querySelectorAll('#edges circle.v2f-split')].map(c => c.style.opacity);
       return { dots, oneNet, crossings: crossings.length, dotAtCrossing, noUndo, exported, faded, saved: JSON.stringify(projectData()).includes('v2f-split') };
     });

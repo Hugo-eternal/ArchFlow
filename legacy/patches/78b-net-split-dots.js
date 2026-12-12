@@ -63,7 +63,7 @@ function drawNetSplits() {
     const paths = s.edges.map((id) => byId.get(id)).filter(Boolean), dim = (p) => p.style.opacity !== '' && +p.style.opacity < 1, lead = paths.find((p) => !dim(p)) || paths[0];
     const colour = (lead && (getComputedStyle(lead).stroke || lead.getAttribute('stroke'))) || '#334f69';
     const dot = document.createElementNS(NS, 'circle');
-    for (const [k, v] of Object.entries({ cx: s.x, cy: s.y, r: 4, class: 'v2f-split', fill: colour, stroke: '#ffffff', 'stroke-width': 1.2, 'pointer-events': 'none' })) dot.setAttribute(k, v);
+    for (const [k, v] of Object.entries({ cx: s.x, cy: s.y, r: 4, class: 'v2f-split', 'data-edges': s.edges.join(' '), fill: colour, stroke: '#ffffff', 'stroke-width': 1.2, 'pointer-events': 'none' })) dot.setAttribute(k, v);
     if (paths.length && paths.every(dim)) dot.style.opacity = '.3';  // the view fades this whole net
     group.append(dot);
   }
