@@ -12169,6 +12169,11 @@ function pptxWriter(P, fonts) {
     },
     /** text box (no fill, no line, no wrap) */
     text(name, box, lines, algn) { return `<p:sp>${nv(name, ' txBox="1"')}<p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>${body(lines, algn, { l: 0, t: 0, r: 0, b: 0, wrap: 'none' })}</p:sp>`; },
+    /** picture: PNG (every reader) with the SVG for PowerPoint 2016+ (asvg:svgBlip), from the slide's media rIds */
+    pic(name, box, png, svgId, descr) {
+      const ext = svgId ? `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgId}"/></a:ext></a:extLst>` : '';
+      return `<p:pic><p:nvPicPr><p:cNvPr id="${id++}" name="${esc(name).slice(0, 120)}"${descr ? ` descr="${esc(descr).slice(0, 250)}"` : ''}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${png}">${ext}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+    },
     group(name, parts, box) {
       if (parts.length < 2) return parts.join('');
       const x = P.X(box.x), y = P.Y(box.y), w = Math.max(1, P.L(box.w)), h = Math.max(1, P.L(box.h));
@@ -12210,7 +12215,7 @@ function pptxLines(runs) {
   return lines;
 }
 const pptxInside = (p, b, m = 0.5) => p[0] >= b.x - m && p[0] <= b.x + b.w + m && p[1] >= b.y - m && p[1] <= b.y + b.h + m;
-function pptxConvert(svg, W, R) {
+function pptxConvert(svg, W, R, pics = new Map()) {
   const out = [], blockGroups = [];
   const main = [...svg.children].find((c) => c.tagName === 'g' && !c.classList.length) || svg;
   const conv = (el, name) => {   // one element (not a block group) → shape XML
@@ -12232,21 +12237,28 @@ function pptxConvert(svg, W, R) {
   };
   // a block: a plain <g> whose first drawn child is its body rectangle
   const isBlock = (g) => g.tagName === 'g' && !g.id && !g.classList.length && g.firstElementChild?.tagName === 'rect';
+  const edgeName = (c) => c.classList.contains('netlabel') ? 'Wire name' : c.classList.contains('v2f-multi') ? 'Line count' : c.tagName === 'circle' ? 'Dot' : 'Wire';
   for (const el of main.children) {
-    if (el.id === 'edges') { for (const c of el.children) out.push(conv(c, c.classList.contains('netlabel') ? 'Wire name' : c.tagName === 'circle' ? 'Dot' : 'Wire')); continue; }
-    if (isBlock(el)) { blockGroups.push(el); out.push(null); continue; }
+    if (el.id === 'edges') { for (const c of el.children) out.push(conv(c, edgeName(c))); continue; }
+    if (isBlock(el) || pics.has(el)) { blockGroups.push(el); out.push(null); continue; }
+    if (el.classList.contains('af40-export')) { out.push(pptxFrame(el, W, R, conv)); continue; }
     out.push(conv(el, el.tagName === 'text' ? 'Text' : 'Shape'));
+  }
+  // the wire legend sits beside the drawing, outside its group
+  for (const lg of svg.querySelectorAll(':scope > .v2f-export-legend')) {
+    const parts = [...lg.children].map((c) => conv(c, c.tagName === 'text' ? 'Legend' : 'Legend key')).filter(Boolean);
+    out.push(W.group('Legend', parts, R.box(lg)));
   }
   // pin names (export overlay) go with the nearest block
   const pins = [...svg.querySelectorAll('.port-label-overlay text')].map((t) => R.textRun(t)).filter((r) => r.text.trim() && r.w);
-  const blocks = blockGroups.map((g) => ({ g, rect: g.firstElementChild, box: R.box(g.firstElementChild), pins: [] }));
+  const blocks = blockGroups.map((g) => pics.has(g) ? { g, pic: pics.get(g), box: pics.get(g).box, pins: [] } : { g, rect: g.firstElementChild, box: R.box(g.firstElementChild), pins: [] });
   for (const p of pins) {
     let best = null, bd = Infinity; const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
     for (const b of blocks) { const dx = Math.max(b.box.x - cx, 0, cx - b.box.x - b.box.w), dy = Math.max(b.box.y - cy, 0, cy - b.box.y - b.box.h), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = b; } }
     if (best && bd < 80) best.pins.push(p); else out.push(W.text('Pin ' + p.text, p, pptxLines([p]), p.anchor === 'middle' ? 'ctr' : p.anchor === 'end' ? 'r' : 'l'));
   }
   let k = 0;
-  for (let i = 0; i < out.length; i++) if (out[i] === null) out[i] = pptxBlock(blocks[k++], W, R);
+  for (let i = 0; i < out.length; i++) if (out[i] === null) { const b = blocks[k++]; out[i] = b.pic ? pptxSymbol(b, W) : pptxBlock(b, W, R); }
   return out.filter(Boolean);
 }
 /** One block's <g> → one PowerPoint group: shapes with their texts as paragraphs. */
@@ -12276,9 +12288,93 @@ function pptxBlock(b, W, R) {
   const gb = { x: gx, y: gy, w: Math.max(...all.map((x) => x.x + x.w)) - gx, h: Math.max(...all.map((x) => x.y + x.h)) - gy };
   return W.group('Block ' + title, parts.filter(Boolean), gb);
 }
+/* ── AX7c: area frames, parts-library symbols and LCD modules ──
+ * A frame (af40-export: outline, tab, title) is one group with its title inside the tab. A library symbol or LCD
+ * module (af24-export) is a picture, cut out of the export with the export's markers: the PNG every program shows,
+ * plus the SVG that PowerPoint 2016 and later draws sharp (user 2026-12-12: 「元件庫符號與 LCD 模組嵌入圖片」); its pin
+ * names, if any, join it in a group. The texts inside the picture use the computer's fonts, as in the PNG export. */
+function pptxFrame(el, W, R, conv) {
+  const rects = [...el.children].filter((c) => c.tagName === 'rect').map((c) => ({ c, box: R.box(c) })).sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h);
+  const texts = [...el.children].filter((c) => c.tagName === 'text').map((t) => R.textRun(t)).filter((r) => r.text.trim() && r.w);
+  const title = texts.map((t) => t.text).join(' ') || 'Area', parts = [];
+  for (const [i, { c, box }] of rects.entries()) {
+    const inside = texts.filter((t) => i > 0 && pptxInside([t.x + t.w / 2, t.y + t.h / 2], box)), f = R.paint(c, 'fill'), l = R.stroke(c);
+    const rx = (parseFloat(c.getAttribute('rx')) || 0) * Math.hypot(R.toWorld(c).a, R.toWorld(c).b);
+    if (inside.length) for (const t of inside) texts.splice(texts.indexOf(t), 1);
+    parts.push(W.shape(i ? 'Tab' : 'Frame', rx > 0.5 ? { prst: 'roundRect', adj: rx / Math.min(box.w, box.h) * 100000 } : { prst: 'rect' }, box, f, l, inside.length ? pptxLines(inside) : null, 'ctr', { l: 0, r: 0, t: 0, b: 0, wrap: 'none' }));
+  }
+  for (const t of texts) parts.push(W.text('Text ' + t.text, t, pptxLines([t]), 'l'));
+  for (const c of el.children) if (c.tagName !== 'rect' && c.tagName !== 'text') parts.push(conv(c, 'Shape'));
+  return W.group('Area ' + title, parts.filter(Boolean), R.box(el));
+}
+/** The model node drawn by a symbol group: the library part whose box overlaps it most. */
+function pptxSymbolNode(box) {
+  let best = null, ba = 0;
+  for (const n of (typeof model === 'object' && model?.nodes) || []) {
+    if (!n.afSym) continue;
+    const ox = Math.min(n.x + n.w, box.x + box.w) - Math.max(n.x, box.x), oy = Math.min(n.y + n.h, box.y + box.h) - Math.max(n.y, box.y);
+    if (ox > 0 && oy > 0 && ox * oy > ba) { ba = ox * oy; best = n; }
+  }
+  return best;
+}
+function pptxSymbolName(n) {
+  if (!n) return 'Symbol';
+  try { if (n.afSym === 'lcd' && window.afLcd) return window.afLcd.name(n) || 'LCD'; } catch (e) { /* keep the title */ }
+  return (n.partNumber || n.title || n.afSym || 'Symbol').trim();
+}
+/** Each symbol group → { box (world, padded), svg (standalone document), png (bytes) }. */
+async function pptxSymbolPictures(svg, R) {
+  const main = [...svg.children].find((c) => c.tagName === 'g' && !c.classList.length) || svg, defs = svg.querySelector('defs');
+  const out = new Map();
+  for (const g of main.querySelectorAll(':scope > g.af24-export')) {
+    const b = R.box(g); if (!(b.w > 0 && b.h > 0)) continue;
+    const pad = 2, box = { x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad };
+    const src = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${defs ? new XMLSerializer().serializeToString(defs) : ''}${new XMLSerializer().serializeToString(pptxInlineStyles(g))}</svg>`;
+    const k = Math.max(1, Math.min(4, 2000 / Math.max(box.w, box.h)));
+    let png = null;
+    try { png = await pptxRaster(src, Math.ceil(box.w * k), Math.ceil(box.h * k)); } catch (e) { png = null; }
+    if (!png) continue;   // a symbol that cannot be drawn stays as shapes
+    const node = pptxSymbolNode(b);
+    out.set(g, { box, svg: new TextEncoder().encode(src), png, name: pptxSymbolName(node) });
+  }
+  return out;
+}
+// a copy of the group with the page's computed styles written on each element (class rules do not reach a lone picture)
+// (not visibility: the off-screen host hides everything). A text drawn stroke-first (paint-order: a halo that keeps it
+// readable over lines) becomes two texts, the halo under the fill: LibreOffice and older readers ignore paint-order.
+const PPTX_STYLE = ['fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline', 'display'];
+function pptxInlineStyles(g) {
+  const copy = g.cloneNode(true), src = [g, ...g.querySelectorAll('*')], dst = [copy, ...copy.querySelectorAll('*')];
+  src.forEach((el, i) => {
+    const cs = getComputedStyle(el), d = dst[i];
+    d.setAttribute('style', PPTX_STYLE.map((k) => `${k}:${cs.getPropertyValue(k)}`).filter((x) => !/:\s*$/.test(x)).join(';')); d.removeAttribute('class');
+    if (el.tagName === 'text' && /^stroke/.test(cs.paintOrder || '') && cs.stroke !== 'none') {
+      d.removeAttribute('paint-order'); const halo = d.cloneNode(true);
+      d.setAttribute('style', d.getAttribute('style') + ';stroke:none'); d.removeAttribute('stroke'); d.before(halo);
+    }
+  });
+  return copy;
+}
+async function pptxRaster(src, w, h) {
+  const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const img = new Image();
+    await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error('svg')); img.src = url; });
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+  } finally { URL.revokeObjectURL(url); }
+}
+function pptxSymbol(b, W) {
+  const s = b.pic, parts = [W.pic(b.pins.length ? 'Picture' : 'Symbol ' + s.name, s.box, s.png_id, s.svg_id, s.name)];
+  for (const p of b.pins) parts.push(W.text('Pin ' + p.text, p, pptxLines([p]), p.anchor === 'middle' ? 'ctr' : p.anchor === 'end' ? 'r' : 'l'));
+  const all = [s.box, ...b.pins], gx = Math.min(...all.map((x) => x.x)), gy = Math.min(...all.map((x) => x.y));
+  return W.group('Symbol ' + s.name, parts, { x: gx, y: gy, w: Math.max(...all.map((x) => x.x + x.w)) - gx, h: Math.max(...all.map((x) => x.y + x.h)) - gy });
+}
 let pptxConvertOne = () => '';   // set by pptxConvert's element converter for block parts (paths: top bar, band line)
 /** The slide: its size and shapes, from the image export. */
-function pptxContent(fonts) {
+async function pptxContent(fonts) {
   const doc = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement;
   const vb = (doc.getAttribute('viewBox') || '0 0 0 0').split(/\s+/).map(Number), pad = 48;
   const P = pptxPlacement({ x: vb[0] + pad, y: vb[1] + pad, w: Math.max(1, vb[2] - 2 * pad), h: Math.max(1, vb[3] - 2 * pad) });
@@ -12287,12 +12383,18 @@ function pptxContent(fonts) {
   try {
     const W = pptxWriter(P, fonts), R = pptxReader(svg);
     pptxConvertOne = (el, w, r, name) => { const t = el.tagName.toLowerCase(); if (t !== 'path' && t !== 'line') return ''; const m = r.toWorld(el), segs = pptxPath(el.getAttribute('d') || `M${el.getAttribute('x1')},${el.getAttribute('y1')}L${el.getAttribute('x2')},${el.getAttribute('y2')}`).map((s) => s.p ? { t: s.t, p: s.p.flatMap((v, i, a) => i % 2 ? [] : r.pt(m, v, a[i + 1])) } : s); const f = r.paint(el, 'fill'), l = r.stroke(el); return f || l ? w.path(name, segs, f, l) : ''; };
-    return { cx: P.cx, cy: P.cy, shapes: pptxConvert(svg, W, R), media: [], title: pptxTitle() };
+    const pics = await pptxSymbolPictures(svg, R), media = [];
+    for (const p of pics.values()) {
+      const i = media.length / 2 + 1;
+      media.push(['image' + i + '.png', p.png, 'image/png'], ['image' + i + '.svg', p.svg, 'image/svg+xml']);
+      p.png_id = 'rIdM' + (media.length - 1); p.svg_id = 'rIdM' + media.length;
+    }
+    return { cx: P.cx, cy: P.cy, shapes: pptxConvert(svg, W, R, pics), media, title: pptxTitle() };
   } finally { host.remove(); }
 }
 function pptxTitle() { try { const d = designs.find((x) => x.id === activeDesignId); return (d?.name || '').trim() || 'ArchFlow'; } catch (e) { return 'ArchFlow'; } }
 async function buildPptx() {
-  const fonts = pptxFonts(), content = pptxContent(fonts);
+  const fonts = pptxFonts(), content = await pptxContent(fonts);
   return pptxZip(pptxPackage(content, fonts), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 }
 window.afPptx = { build: buildPptx, content: () => pptxContent(pptxFonts()) };
