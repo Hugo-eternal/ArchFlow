@@ -335,6 +335,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **工具備註**
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
 - 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
+- 找死碼：`AF_COVERAGE=<目錄> npm run v2:check` 記錄每個頁面跑過哪些函式（`tests/helpers/coverage.js`，平常不啟用），再 `node tools/coverage-report.mjs <目錄> --out 報告.md` 列出全部測試都沒跑過的引擎函式（行號、大小、名稱在檔內其他出現次數；`--layers` 列重複定義而有一層沒跑過的名稱）。沒跑過不等於死碼（可能只是沒測到的介面路徑），刪前要讀呼叫端。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
 
 ### 繞線優化（RT 系列；使用者 2026-12-12：問「自動配線讓線離方塊剛好一格，這是對的嗎」，分析後決定先做 RT1＋RT2）
