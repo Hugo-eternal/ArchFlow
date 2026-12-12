@@ -1,7 +1,7 @@
 // GT3 (user 2026-12-09: 拖曳不要自動推後後續任務): the Gantt chart edits dates by dragging bars, their ends and ◆,
 // by pressing on a row without dates, and with the arrow keys; each edit is one undo step; later tasks never move.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject, settle } from './helpers.js';
+import { openIndex, engine, createProject, settle, pinScheduleTemplate } from './helpers.js';
 
 const dates = page => engine(page).evaluate(() => model.nodes.map(n => [n.title, n.timeType === 'deadline' ? n.deadline : n.startDate + '..' + n.endDate]));
 
@@ -9,6 +9,7 @@ async function openGantt(page, start = '範本') {
   await page.setViewportSize({ width: 1440, height: 900 });
   const { app, errors } = await openIndex(page);
   await createProject(page, app, { type: '專案時程設計', start });
+  if (start === '範本') await pinScheduleTemplate(page);   // its dates below were written for the week of 2026-11-30
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="gantt"]').click();
   const gantt = app.locator('#view > .v2f-gantt');
   await gantt.locator('[data-zoom="day"]').click();                 // 22 px a day
