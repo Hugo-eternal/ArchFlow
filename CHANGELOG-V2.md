@@ -24,6 +24,9 @@
 - **DC6（`afExtraFontFields`）**：V2.7 的「此方塊字級」欄位在載入時就被換成空函式（字級欄位已移到「文字」區段），方塊外觀面板仍在 try/catch 裡呼叫它而什麼都不做。三處一起刪。測試：`resize.text`、`inspector.*`、`text.style`、`inspector-top`／`text-box.spec.js`
 - **DC7（沒人用的除錯介面）**：`window.ArchFlowConnectionAudit`、`ArchFlowLayoutAudit`、`ArchFlowRC`、`ArchFlowShared`（RC 實驗時期的檢查入口）與未使用的 `roQ`、`ssQ`、`rcPortReport`，測試、補丁與工具頁都沒用，刪除。測試使用的 `ArchFlowGrid`、`ArchFlowRC4` 保留。測試：`core.arrange`、`frames`、`router.*`、`conn.grid`、golden、`arrange-apply`／`patch-anchors.spec.js`
 
+### 架構圖設計優化（AX 系列，使用者 2026-12-12：「按照你給的建議開始實作」）
+- **AX1（共用主幹的分岔圓點）**：同一個接腳出去的線共用主幹時，分岔處原本沒有任何記號：看起來像交叉，或像接到旁邊的接腳上（入門電源樹的 5V0 分岔就在 LDO 的 VIN 旁、車用範本的 VBAT 三路）。使用說明寫「實心圓才是共用接點」，但只有手動建立的接點有圓。現在分岔處畫線色的實心圓（畫面與匯出 SVG／PNG），不同網路的交叉不畫；接腳與手動接點不重複畫；功能／電源檢視淡化整個網路時圓點也淡化。只是顯示，不存進專案、不進復原。golden `power` 匯出多一個分岔圓點（有意的改變）。測試：`net-split.test.js`、golden、`wire-multi`、`export.selfcontained`
+
 ## V2.21.1（2026-12-12）
 程式審查修正（RV 系列：EDID Generator、RSI BOM Converter 的錯誤）、對比修正（CT 系列：小工具頁、架構圖、上電時序）、設計審查修正（DV 系列：開啟專案與切換語言時的縮放、甘特標籤），以及 EDID Generator 的兩項小調整（EG21 顯示器名稱提示、EG22 更新率預設 60 Hz）。
 

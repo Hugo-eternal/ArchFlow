@@ -148,6 +148,16 @@
       "text-anchor": "middle"
     },
     {
+      "depth": 3,
+      "tag": "circle",
+      "cx": "680",
+      "cy": "260",
+      "r": "4",
+      "fill": "rgb(51, 78, 112)",
+      "stroke": "#ffffff",
+      "stroke-width": "1"
+    },
+    {
       "depth": 2,
       "tag": "g"
     },

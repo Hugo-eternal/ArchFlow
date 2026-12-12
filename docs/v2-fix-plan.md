@@ -360,9 +360,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] DC6 `afExtraFontFields`：L5793 的本體被 L5879 換成空函式，L436 的呼叫因此什麼都不做；三處一起刪。完成：刪 7 行與 L433 的呼叫。測試：`resize.text`、`inspector.*`、`text.style`、E2E inspector-top、text-box
 - [x] DC7 沒有測試、補丁或工具使用的除錯介面：`window.ArchFlowConnectionAudit`（L1131）、`window.ArchFlowLayoutAudit`（L1301）、`window.ArchFlowRC`（L1676）、`window.ArchFlowShared`（L1780），與未使用的 `roQ`（L1579）、`ssQ`（L1748）。保留測試使用的 `ArchFlowGrid`、`ArchFlowRC4`。刪除前確認這些物件裡的函式沒有被引擎其他地方用到。完成：刪 4 行；`roQ`、`ssQ` 與只被 `ArchFlowRC` 讀的 `rcPortReport` 從宣告中移除。物件裡呼叫的 `ssClassify`、`roCurrentPaths`、`ssCommonPrefix` 引擎仍在用。測試：`core.arrange`、`frames`、`router.*`、`conn.grid`、golden、E2E arrange-apply、patch-anchors
 
-### 架構圖設計優化（AX 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向」；**等使用者**，未經同意不做）
-細節、截圖證據與做法：`docs/arch-design-directions.md`。建議順序 AX1 → AX3 → AX2 → AX5 → AX4／AX6；AX7、AX8 需要先討論範圍。
-- [ ] AX1（最優先）同源線共用主幹的分岔處畫實心圓（畫面與匯出）：目前只有 `model.junctions` 有圓，RT4b 後同一接腳的線共用主幹，分岔看起來像交叉，或像接在旁邊的接腳上（入門電源樹的 5V0、車用範本的 VBAT）
+### 架構圖設計優化（AX 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向」，同日「按照你給的建議開始實作」）
+細節、截圖證據與做法：`docs/arch-design-directions.md`。依建議順序 AX1 → AX3 → AX2 → AX5 → AX4；AX6 呈現方式、AX7、AX8 範圍**等使用者**。
+- [x] AX1（最優先）同源線共用主幹的分岔處畫實心圓（畫面與匯出）：目前只有 `model.junctions` 有圓，RT4b 後同一接腳的線共用主幹，分岔看起來像交叉，或像接在旁邊的接腳上（入門電源樹的 5V0、車用範本的 VBAT）。完成：補丁 `78b-net-split-dots.js`（afDrawPost 步驟）：共用端點的線為一個網路，網路線段在自己的轉角切開後，三段以上相接處（非接腳、非使用者接點）畫線色實心圓；視圖淡化整個網路時圓點也淡化；不存檔、不進復原。golden `power` 多一個圓點。測試：`net-split.test.js`
 - [ ] AX2 同一組同名的線只在主幹上標一次名稱（VBAT、5V0 目前都標兩次）
 - [ ] AX3 自動放置的線路名稱避開方塊與其他標籤（入門電源樹的第二個 5V0 被 LDO 方塊蓋住一半）；圖面檢查加「線路名稱被遮住」
 - [ ] AX4 選項「交叉處畫跳線」（預設關；畫面與匯出）
