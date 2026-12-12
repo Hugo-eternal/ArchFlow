@@ -3,6 +3,8 @@
 // three cells out, in the middle of the aisle between two facing blocks and one cell either side of the wires already
 // drawn, so parallel wires line up next to each other instead of going round the other side of a block or round
 // the frame, and wires no longer run on top of each other.
+// RT2: crossing another wire costs 6 cells and running on top of one 20 (was 2), so a route that need not cross
+// does not, and does not trade the crossing for an overlap.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -15,6 +17,12 @@ const overlap = (a, b, c, d) => {
   return 0;
 };
 const totalOverlap = paths => paths.reduce((n, ps, i) => n + paths.slice(i + 1).reduce((m, qs) => m + pairs(ps).reduce((k, [a, b]) => k + pairs(qs).reduce((s, [c, d]) => s + overlap(a, b, c, d), 0), 0), 0), 0);
+const crosses = (a, b, c, d) => {
+  const h1 = a.y === b.y, h2 = c.y === d.y; if (h1 === h2) return false;
+  const [H, V] = h1 ? [[a, b], [c, d]] : [[c, d], [a, b]], x = V[0].x, y = H[0].y;
+  return x > Math.min(H[0].x, H[1].x) && x < Math.max(H[0].x, H[1].x) && y > Math.min(V[0].y, V[1].y) && y < Math.max(V[0].y, V[1].y);
+};
+const totalCrossings = paths => paths.reduce((n, ps, i) => n + paths.slice(i + 1).reduce((m, qs) => m + pairs(ps).reduce((k, [a, b]) => k + pairs(qs).filter(([c, d]) => crosses(a, b, c, d)).length, 0), 0), 0);
 const cutsRect = (a, b, r) => (a.y === b.y
   ? a.y > r.t && a.y < r.b && Math.max(a.x, b.x) > r.l && Math.min(a.x, b.x) < r.r
   : a.x > r.l && a.x < r.r && Math.max(a.y, b.y) > r.t && Math.min(a.y, b.y) < r.b);
@@ -90,6 +98,49 @@ describe('grid wiring tracks (RT1)', () => {
     }
     const { routes } = await routeAll(app, { nodes, edges });
     expect(routes.every(r => r.valid), JSON.stringify(routes)).toBe(true);
+    expect(totalOverlap(routes.map(r => r.ps))).toBe(0);
+  });
+});
+
+describe('grid wiring crossings (RT2)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+
+  it('a second wire between the same two blocks goes round instead of crossing the first', async () => {
+    // both wires leave the left side of B and enter the left side of A; with RT1 alone the second crossed the first
+    const left = (id, h) => Array.from({ length: h / 20 - 1 }, (_, k) => [`${id}l${(k + 1) * 20}`, 'l', (k + 1) * 20]);
+    const { routes } = await routeAll(app, {
+      nodes: [
+        { id: 'A', x: 240, y: 120, w: 120, h: 140, ports: left('A', 140) },
+        { id: 'X', x: 520, y: 440, w: 120, h: 120, ports: [] },
+        { id: 'B', x: 440, y: 0, w: 120, h: 160, ports: left('B', 160) },
+      ],
+      edges: [['w0', 'B', 'Bl60', 'A', 'Al20'], ['w1', 'B', 'Bl140', 'A', 'Al100']],
+    });
+    expect(routes.every(r => r.valid), JSON.stringify(routes)).toBe(true);
+    expect(totalCrossings(routes.map(r => r.ps)), JSON.stringify(routes)).toBe(0);
+    expect(totalOverlap(routes.map(r => r.ps))).toBe(0);
+  });
+
+  it('the random 3 × 3 diagram keeps no overlap with the crossing cost', async () => {
+    // guard against trading crossings for overlaps (with a crossing cost of 8–12 cells and the old overlap cost
+    // of 2 cells, the 5 × 6 test diagrams overlapped for 100–210 units)
+    let s = 3; const rnd = n => { s = (s * 1103515245 + 12345) % 2147483648; return s % n; };
+    const nodes = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const id = `N${r}${c}`;
+      nodes.push({ id, x: c * 320 + rnd(4) * 10, y: r * 240 + rnd(4) * 10, w: 200, h: 120, ports: ['l', 'r'].flatMap(sd => [20, 40, 60, 80, 100].map(o => [`${id}${sd}${o}`, sd, o])) });
+    }
+    const used = new Set(), edges = [];
+    while (edges.length < 10) {
+      const a = nodes[rnd(9)], b = nodes[rnd(9)]; if (a === b) continue;
+      const pa = a.ports[rnd(a.ports.length)][0], pb = b.ports[rnd(b.ports.length)][0];
+      if (used.has(pa) || used.has(pb)) continue; used.add(pa); used.add(pb);
+      edges.push([`e${edges.length}`, a.id, pa, b.id, pb]);
+    }
+    const { routes } = await routeAll(app, { nodes, edges });
+    expect(routes.every(r => r.valid)).toBe(true);
     expect(totalOverlap(routes.map(r => r.ps))).toBe(0);
   });
 });
