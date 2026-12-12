@@ -173,3 +173,53 @@ describe('grid wiring repair rounds (RT4)', () => {
     expect(again).toEqual(first);
   });
 });
+
+describe('shared trunks and the organize preview (RT4b)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+  // common prefix length of two routes that start at the same point
+  const prefix = (a, b) => {
+    let n = 0;
+    for (let i = 1; i < Math.min(a.length, b.length); i++) {
+      const [p, q, r] = [a[i - 1], a[i], b[i]];
+      if (p.x !== b[i - 1].x || p.y !== b[i - 1].y) break;
+      const da = { x: Math.sign(q.x - p.x), y: Math.sign(q.y - p.y) }, db = { x: Math.sign(r.x - p.x), y: Math.sign(r.y - p.y) };
+      if (da.x !== db.x || da.y !== db.y) break;
+      n += Math.min(Math.abs(q.x - p.x) + Math.abs(q.y - p.y), Math.abs(r.x - p.x) + Math.abs(r.y - p.y));
+      if (q.x !== r.x || q.y !== r.y) break;
+    }
+    return n;
+  };
+
+  it('two wires from one pin to blocks far away share a trunk', async () => {
+    const { routes } = await routeAll(app, {
+      nodes: [
+        { id: 'S', x: 0, y: 0, w: 120, h: 100, ports: [['Sr40', 'r', 40]] },
+        { id: 'U', x: 600, y: -260, w: 120, h: 100, ports: [['Ul40', 'l', 40]] },
+        { id: 'D', x: 600, y: 260, w: 120, h: 100, ports: [['Dl40', 'l', 40]] },
+      ],
+      edges: [['up', 'S', 'Sr40', 'U', 'Ul40'], ['down', 'S', 'Sr40', 'D', 'Dl40']],
+    });
+    expect(routes.every(r => r.valid), JSON.stringify(routes)).toBe(true);
+    const [a, b] = routes.map(r => r.ps.filter((p, i, ps) => i === 0 || p.x !== ps[i - 1].x || p.y !== ps[i - 1].y));
+    expect(prefix(a, b), JSON.stringify([a, b])).toBeGreaterThanOrEqual(300);
+  });
+
+  it('with grid wiring on, the organize preview of the whole diagram routes like the canvas', async () => {
+    const side = (id, s) => [20, 40, 60, 80].map(o => [`${id}${s}${o}`, s, o]);
+    const { routes } = await routeAll(app, {
+      nodes: [
+        { id: 'A', x: 0, y: 0, w: 120, h: 100, ports: side('A', 'r') },
+        { id: 'C', x: 180, y: -60, w: 120, h: 220, ports: [] },
+        { id: 'B', x: 360, y: -20, w: 120, h: 100, ports: side('B', 'l') },
+      ],
+      edges: [20, 40, 60, 80].map((o, i) => [`w${i}`, 'A', `Ar${o}`, 'B', `Bl${o}`]),
+    });
+    await app.eval(() => autoArrange());
+    await app.page.waitForFunction(() => /完成/.test(document.getElementById('v4Status').textContent), null, { timeout: 30000 });
+    const plan = await app.eval(() => { const p = window.ArchFlowRC4.plan(), c = p.candidates.find(x => x.kind === 'preserved'); const out = { routeChanges: c.changes.routes.length, paths: ['w0', 'w1', 'w2', 'w3'].map(id => c.paths[id]) }; document.getElementById('v4Dialog').close(); return out; });
+    expect(plan.paths).toEqual(routes.map(r => r.ps.filter((p, i, ps) => i === 0 || p.x !== ps[i - 1].x || p.y !== ps[i - 1].y)));
+    expect(plan.routeChanges).toBe(0); // the canvas already has these routes (labels may still be re-placed)
+  });
+});
