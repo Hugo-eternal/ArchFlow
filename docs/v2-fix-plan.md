@@ -374,7 +374,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
   - [x] AX7b 方塊（整組）、線、線路名稱、接腳名稱、圓點、文字框；投影片框或 16:9。完成：`79c` 的 `pptxContent`（讀圖片匯出的 SVG，依螢幕座標轉成形狀；`pptxBlock` 把方塊本體、頂線、數值列、接腳名稱組成「Block 名稱」群組；線是自訂路徑，保留顏色、粗細、虛線、箭頭、另一視圖的淡化）；`pptxPlacement`：投影片框開著（非縮放模式）時投影片＝框、1 px＝1 pt，否則縮放到 16:9（或框的比例）且不放大。測試：`pptx-export.test.js` 3 項
   - [x] AX7c 區域框、線數符號、跳線、線路圖例、元件庫符號與 LCD 模組（圖片）。完成：`pptxFrame`（外框＋標籤，標題在標籤裡，一個群組）、圖例群組、線數符號（Line count）、跳線弧（三次貝茲）；`pptxSymbolPictures`：元件庫符號與 LCD 模組從匯出 SVG 切出（`pptxInlineStyles` 寫入計算後樣式，描邊在下的文字拆成兩份），PNG＋SVG（`asvg:svgBlip`），接腳名稱與圖片成群組。測試：`pptx-export.test.js` 1 項
   - [x] AX7d 字型、檔名、語系、非架構圖時停用。完成：`pptxFonts` 讀 `model.theme`（英文→latin、中文→ea，附 pitchFamily／charset 讓缺字型時換成相近的無襯線字）；每段文字依內容標 zh-TW 或 en-US；檔名改走引擎 L562 的「專案 - 設計」（加 pptx）；`syncPptxOption`：非功能／電源設計隱藏並停用選項，記住的 pptx 改回 PNG。測試：`pptx-export.test.js` 2 項
-  - [ ] AX7e 測試工具：python-pptx 讀檔與 LibreOffice 轉圖的比對腳本（`tools/`，不放進 v2:check）
+  - [x] AX7e 測試工具：python-pptx 讀檔與 LibreOffice 轉圖的比對腳本（`tools/`，不放進 v2:check）。完成：`node tools/pptx-check.mjs`（三個範本＋壓力案例；`--frame` 開投影片框、`--json 檔` 讀存檔、`--only`、`--locale en`、`--out`）→ `test-results/pptx-check/report.html`：App 的 PNG 與 LibreOffice 轉圖並排、python-pptx 讀到的形狀種類、群組、文字、超出投影片的形狀（有就結束碼 1）。工具找到兩處並修正：畫面外的複本吃到頁面 CSS（改放 shadow root）、虛線改用 SVG 的實際樣式（custDash）
 - ~~AX8~~ 不做（使用者 2026-12-12：「AX8 不用做」）：~~大圖的小地圖導覽~~
 
 ### 程式審查修正（RV 系列；使用者 2026-12-11：`/code-review` 待發佈的變更（`release...v2-fix`），自動修正並留下紀錄；依編號逐項，每項一個 commit）

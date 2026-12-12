@@ -69,7 +69,7 @@ describe('PowerPoint export (AX7)', () => {
     const text = e => [...e.getElementsByTagNameNS(A, 'p')].map(p => [...p.getElementsByTagNameNS(A, 't')].map(t => t.textContent).join('')).filter(Boolean);
     const off = e => { const x = e.getElementsByTagNameNS(A, 'off')[0], ex = e.getElementsByTagNameNS(A, 'ext')[0]; return [+x.getAttribute('x'), +x.getAttribute('y'), +ex.getAttribute('cx'), +ex.getAttribute('cy')]; };
     const groups = top.filter(e => e.localName === 'grpSp').map(g => ({ name: name(g), parts: [...g.children].filter(e => e.localName === 'sp').map(s => ({ name: name(s), text: text(s) })), box: off(g) }));
-    const free = top.filter(e => e.localName === 'sp' && e.getElementsByTagNameNS(A, 'custGeom').length).map(s => { const ln = s.getElementsByTagNameNS(A, 'ln')[0]; return { color: ln?.getElementsByTagNameNS(A, 'srgbClr')[0]?.getAttribute('val'), alpha: !!ln?.getElementsByTagNameNS(A, 'alpha').length, dash: ln?.getElementsByTagNameNS(A, 'prstDash')[0]?.getAttribute('val') || null }; });
+    const free = top.filter(e => e.localName === 'sp' && e.getElementsByTagNameNS(A, 'custGeom').length).map(s => { const ln = s.getElementsByTagNameNS(A, 'ln')[0]; return { color: ln?.getElementsByTagNameNS(A, 'srgbClr')[0]?.getAttribute('val'), alpha: !!ln?.getElementsByTagNameNS(A, 'alpha').length, dash: [...(ln?.getElementsByTagNameNS(A, 'ds') || [])].map(d => [+d.getAttribute('d'), +d.getAttribute('sp')]) }; });
     const boxes = top.filter(e => e.localName === 'sp' && e.getElementsByTagNameNS(Pn, 'cNvSpPr')[0]?.getAttribute('txBox') === '1').map(s => text(s).join(' '));
     const dots = top.filter(e => e.localName === 'sp' && e.getElementsByTagNameNS(A, 'prstGeom')[0]?.getAttribute('prst') === 'ellipse').length;
     const all = [...d.getElementsByTagNameNS(A, 'off')].map((o, i) => [+o.getAttribute('x'), +o.getAttribute('y')]);
@@ -95,7 +95,8 @@ describe('PowerPoint export (AX7)', () => {
     expect(r.groups.flatMap(g => g.parts).some(p => p.name.startsWith('Pin'))).toBe(false);
     expect(r.free.length).toBe(live.wires.length);
     expect(r.free.filter(f => f.alpha).length).toBe(live.wires.filter(w => w.faded).length);   // the view's faded wires
-    expect(r.free.some(f => f.dash === 'dash')).toBe(true);
+    // dashed wires keep their pattern in line widths (6 4 at width 3.6 → 167 % / 111 %)
+    expect(r.free.filter(f => f.dash.length).map(f => f.dash[0])).toContainEqual([166667, 111111]);
     for (const n of live.names) expect(r.boxes).toContain(n);
     expect(r.boxes).toContain('車用顯示器架構');
     expect(r.dots).toBe(live.dots);

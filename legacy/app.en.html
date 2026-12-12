@@ -12157,7 +12157,7 @@ function pptxWriter(P, fonts) {
   const xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${E(x)}" y="${E(y)}"/><a:ext cx="${Math.max(1, E(w))}" cy="${Math.max(1, E(h))}"/></a:xfrm>`;
   const color = (hex, alpha) => `<a:srgbClr val="${hex}">${alpha < 0.999 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : ''}</a:srgbClr>`;
   const fill = (f) => f ? `<a:solidFill>${color(f.hex, f.alpha)}</a:solidFill>` : '<a:noFill/>';
-  const line = (l) => !l ? '<a:ln><a:noFill/></a:ln>' : `<a:ln w="${Math.max(3175, P.L(l.w))}"${l.cap ? ` cap="${l.cap}"` : ''}><a:solidFill>${color(l.hex, l.alpha)}</a:solidFill>${l.dash ? `<a:prstDash val="${l.dash}"/>` : ''}${l.join === 'round' ? '<a:round/>' : '<a:miter lim="800000"/>'}${l.head ? '<a:headEnd type="triangle" w="med" len="med"/>' : ''}${l.tail ? '<a:tailEnd type="triangle" w="med" len="med"/>' : ''}</a:ln>`;
+  const line = (l) => !l ? '<a:ln><a:noFill/></a:ln>' : `<a:ln w="${Math.max(3175, P.L(l.w))}"${l.cap ? ` cap="${l.cap}"` : ''}><a:solidFill>${color(l.hex, l.alpha)}</a:solidFill>${l.dash ? `<a:custDash>${l.dash.map((v, i, a) => i % 2 ? '' : `<a:ds d="${Math.max(1, Math.round(v / l.w * 100000))}" sp="${Math.max(1, Math.round(a[i + 1] / l.w * 100000))}"/>`).join('')}</a:custDash>` : ''}${l.join === 'round' ? '<a:round/>' : '<a:miter lim="800000"/>'}${l.head ? '<a:headEnd type="triangle" w="med" len="med"/>' : ''}${l.tail ? '<a:tailEnd type="triangle" w="med" len="med"/>' : ''}</a:ln>`;
   const font = pptxFontXml(fonts);
   const run = (r) => `<a:r><a:rPr ${pptxLang(r.text)} sz="${P.pt(r.size)}"${r.bold ? ' b="1"' : ''} dirty="0"><a:solidFill>${color(r.hex, r.alpha)}</a:solidFill>${font}</a:rPr><a:t>${esc(r.text)}</a:t></a:r>`;
   const paras = (lines, algn) => lines.map((l) => `<a:p><a:pPr algn="${l.algn || algn}"/>${l.runs.map(run).join('')}<a:endParaRPr ${pptxLang(l.runs.map((r) => r.text).join(''))} sz="${P.pt(l.runs[0]?.size || 12)}" dirty="0"/></a:p>`).join('');
@@ -12203,7 +12203,8 @@ function pptxReader(svg) {
     const s = paint(el, 'stroke'); if (!s) return null; const cs = getComputedStyle(el), m = toWorld(el), w = (parseFloat(cs.strokeWidth) || 1) * Math.hypot(m.a, m.b);
     if (!(w > 0)) return null;
     const da = cs.strokeDasharray && cs.strokeDasharray !== 'none' ? cs.strokeDasharray.split(/[ ,]+/).map(parseFloat).filter((n) => n > 0) : [];
-    return { ...s, w, dash: da.length ? (da[0] <= w * 1.5 ? 'sysDot' : 'dash') : null, cap: cs.strokeLinecap === 'round' ? 'rnd' : cs.strokeLinecap === 'square' ? 'sq' : null, join: cs.strokeLinejoin, head: /url\(/.test(el.getAttribute('marker-start') || ''), tail: /url\(/.test(el.getAttribute('marker-end') || '') };
+    // the dash pattern itself (custDash, in line widths) with the same caps: square caps nearly close a 6-4 dash, as in the picture
+    return { ...s, w, dash: da.length ? (da.length % 2 ? [...da, ...da] : da) : null, cap: cs.strokeLinecap === 'round' ? 'rnd' : cs.strokeLinecap === 'square' ? 'sq' : null, join: cs.strokeLinejoin, head: /url\(/.test(el.getAttribute('marker-start') || ''), tail: /url\(/.test(el.getAttribute('marker-end') || '') };
   };
   const textRun = (el) => { const cs = getComputedStyle(el), b = box(el), m = toWorld(el), f = paint(el, 'fill') || { hex: '2A3542', alpha: 1 };
     return { el, text: el.textContent, x: b.x, y: b.y, w: b.w, h: b.h, size: (parseFloat(cs.fontSize) || 14) * Math.hypot(m.a, m.b), bold: (parseInt(cs.fontWeight, 10) || 400) >= 600, hex: f.hex, alpha: f.alpha, anchor: cs.textAnchor }; };
@@ -12388,8 +12389,8 @@ async function pptxContent(fonts) {
   const doc = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement;
   const vb = (doc.getAttribute('viewBox') || '0 0 0 0').split(/\s+/).map(Number), pad = 48;
   const P = pptxPlacement({ x: vb[0] + pad, y: vb[1] + pad, w: Math.max(1, vb[2] - 2 * pad), h: Math.max(1, vb[3] - 2 * pad) });
-  const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'position:fixed;left:-100000px;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
-  const svg = document.importNode(doc, true); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); host.append(svg); document.body.append(host);
+  const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'all:initial;position:fixed;left:-100000px;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
+  const svg = document.importNode(doc, true); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); host.attachShadow({ mode: 'open' }).append(svg); document.body.append(host);   // a shadow root: the page's CSS (canvas styles) must not reach the export, which carries its own attributes (B17)
   try {
     const W = pptxWriter(P, fonts), R = pptxReader(svg);
     pptxConvertOne = (el, w, r, name) => { const t = el.tagName.toLowerCase(); if (t !== 'path' && t !== 'line') return ''; const m = r.toWorld(el), segs = pptxPath(el.getAttribute('d') || `M${el.getAttribute('x1')},${el.getAttribute('y1')}L${el.getAttribute('x2')},${el.getAttribute('y2')}`).map((s) => s.p ? { t: s.t, p: s.p.flatMap((v, i, a) => i % 2 ? [] : r.pt(m, v, a[i + 1])) } : s); const f = r.paint(el, 'fill'), l = r.stroke(el); return f || l ? w.path(name, segs, f, l) : ''; };
