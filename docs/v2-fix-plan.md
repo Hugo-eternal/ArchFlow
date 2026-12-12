@@ -323,7 +323,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **RT 系列（2026-12-12，自動配線離方塊一格）**：RT1–RT4b 完成（`ggFind`／`ggRoute`／`ggCompute`、整理預覽 `uiRoutes`；同源線共用主幹）。golden `layout`、`power` 有更新（見封存檔）。
 - **DC 系列（2026-12-12，使用者「程式死碼修復」）**：用 `AF_COVERAGE` 覆蓋率（`tools/coverage-report.mjs`）找出從未執行的函式，再逐一確認到不了才刪：DC1（`#add` 處理鏈 5 層 → 1 層）、DC2（RC2 繞線殘留，`uiRoutes` 只剩一個定義）、DC3（V1 目前工作區）、DC4（舊時程小工具）、DC5（停用的時程外觀面板）、DC6（`afExtraFontFields`）、DC7（沒人用的除錯介面）；引擎兩份各少 26 行。行為不變。剩下約 550 個未執行函式多半是到得了但沒測到（清單 DC 段落）。
 - **AX 系列（架構圖設計優化，使用者 2026-12-12）**：AX1–AX6 完成（補丁 `78b`～`78f`）；**AX7 可編輯 .pptx 完成**（AX7a–e，補丁 `79c-pptx-export.js`，`window.afPptx`；每個方塊連同接腳名稱是一個群組、線是折線、符號與 LCD 是 SVG＋PNG 圖片、投影片框或 16:9、字型照版面與字體、只限架構圖；比對工具 `node tools/pptx-check.mjs`）。AX8（小地圖）不做。RT5 已修。
-- **最後通過的驗證**：V2.22.0 版本 commit 的完整驗證（見封存檔「V2.22.0 發版」）。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
+- **最後通過的驗證**：V2.22.0 版本 commit e1ba156 **完整驗證**：unit＋golden 103 檔 472 個、E2E 371 個全部通過。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
 
 **下一步**：V2.22.0 發版 PR（`v2-fix` → `release`）等使用者合併（未打 git 標籤）。目前沒有進行中的項目。AX7 尚未用真正的 PowerPoint 開過（只用 python-pptx 與 LibreOffice 檢查），等使用者試開回饋。
 
@@ -1170,7 +1170,7 @@ FB1、FB3、FB4、FB5、FB7 的具體修法（根因、行號、測試）已寫�
 - **B6 完成**。
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
-- **最後通過的驗證**：V2.22.0 版本 commit 的完整驗證（見封存檔「V2.22.0 發版」）。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
+- **最後通過的驗證**：V2.22.0 版本 commit e1ba156 **完整驗證**：unit＋golden 103 檔 472 個、E2E 371 個全部通過。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
   - 完整驗證（V2.16.2 發佈前）：見下一行（CR1–CR7 後；發版只改版本號，另跑快速檢查與 smoke）。
   - 完整驗證（CR1–CR7 後，85e988f）：patches、locales、pack；單元＋golden 78 個檔案 371 項（132 s）、E2E 71 項（262 s）全部通過。
   - 完整驗證（V2.16.1 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（116 s）、E2E 71 項（232 s）全部通過。
