@@ -52,4 +52,20 @@ describe('wire names avoid blocks (AX3)', () => {
     expect(r.check).toContain('線路名稱被方塊遮住');
     expect(app.errors).toEqual([]);
   });
+
+  it('names moved off blocks stay inside the drawing: the car template with distinct names still fits a 16:9 slide at 1:1', async () => {
+    const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const choices = [...document.querySelectorAll('#startScreen .af-template-choice')].filter(b => !b.classList.contains('af16-simple'));
+      choices[1].click(); createWorkspaceProject('function', 'T', true); await wait(400);
+      // distinct names, so AX2 (one name per net) does not hide any and AX3 has to place them all
+      const seen = new Map(); for (const e of model.edges) { const t = edgeLabel(e); if (!t) continue; const n = (seen.get(t) || 0) + 1; seen.set(t, n); if (n > 1) e.name = t + '·' + n; }
+      render(); await wait(100);
+      const moved = document.querySelectorAll('#edges .netlabel[data-af-moved]').length;
+      window.afSlide.set({ on: true, ratio: '16:9' }); const d = window.afSlide.draw(); window.afSlide.set({ on: false });
+      return { moved, over: d.over, outside: d.outside };
+    });
+    expect(r.moved).toBeGreaterThan(0);
+    expect(r).toMatchObject({ over: 1, outside: 0 });
+  });
 });

@@ -7,7 +7,7 @@
 // drew its own name, so the car template showed VBAT twice and 3V3 twice, side by side on the same line.
 // Wires of one net (netMembers, patch AX1) whose automatic names read the same are labelled once: the first
 // wire's name stays, moved to the middle of the longest straight run all of them draw (the trunk) when the run
-// is long enough for it, and the others are hidden. Different names, names placed by hand (afLabelMark) or by
+// is long enough for it, and the others are not drawn. Different names, names placed by hand (afLabelMark) or by
 // the organizer (afUnifiedLabel, labelFixed in AX3) are left alone. Runs before AX3 (78c), which then keeps the
 // remaining name off blocks. Display only; exports copy #edges.
 function trunkRun(per) {
@@ -28,7 +28,9 @@ function trunkRun(per) {
   }
   return runs.sort((m, n) => (n.b - n.a) - (m.b - m.a) || (n.h - m.h))[0] || null;
 }
+let netLabelDups = [];   // wires whose repeated name was not drawn (last drawing)
 function labelNetsOnce() {
+  netLabelDups = [];
   if (isSchedule()) return;
   const group = document.getElementById('edges'); if (!group) return;
   const els = new Map([...group.querySelectorAll('text.netlabel[data-edge-id]')].map((el) => [el.dataset.edgeId, el]));
@@ -42,7 +44,9 @@ function labelNetsOnce() {
     for (const same of byText.values()) {
       if (same.length < 2) continue;
       const keep = els.get(same[0].e.id);
-      for (const m of same.slice(1)) { const el = els.get(m.e.id); el.style.display = 'none'; el.classList.add('v2f-net-dup'); }
+      // removed, not hidden: the export measures the labels on screen, and a display:none label measures as the
+      // screen's corner, which stretched the exported image (templates.slide)
+      for (const m of same.slice(1)) { els.get(m.e.id).remove(); netLabelDups.push(m.e.id); }
       const run = trunkRun(netPieces(same).per), size = same[0].e.afLabelSize || 14, w = keep.getBBox().width;
       if (!run || run.b - run.a < (run.h ? w + 16 : size + 16)) continue;
       const mid = (run.a + run.b) / 2;
@@ -53,4 +57,4 @@ function labelNetsOnce() {
   }
 }
 afDrawPost.push(function netLabelOnceStep(r) { labelNetsOnce(); return r; });
-window.afNetLabels = { hidden: () => [...document.querySelectorAll('#edges text.netlabel.v2f-net-dup')].map((l) => l.dataset.edgeId) };
+window.afNetLabels = { hidden: () => [...netLabelDups] };

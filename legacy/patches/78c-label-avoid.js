@@ -8,7 +8,8 @@
 // the LDO block. After the labels are drawn, an automatic name (no manual position afLabelMark, no organize
 // position afUnifiedLabel) that overlaps a block or another name moves to the nearest free spot on its own wire:
 // the middle, a third or two thirds of each segment long enough to hold it, on either side. When no spot is free
-// it takes the one that overlaps least. Names placed by hand or by the organizer stay put and count as taken.
+// it takes the one that overlaps least; a spot outside the drawing (blocks and wires) counts as overlap, so a name
+// does not make the picture bigger when it can stay inside. Names placed by hand or by the organizer stay put and count as taken.
 // Display only (nothing saved); the exported image copies #edges, so it shows the same positions.
 /** Hidden by the pin-name dedupe (visibility) or by AX2 (one name per net) — not drawn, so not in the way. */
 function labelShown(el) { return el.getAttribute('visibility') !== 'hidden' && el.style.display !== 'none'; }
@@ -22,15 +23,25 @@ function labelFixed(e) {
 function labelBlockBoxes() {
   return model.nodes.map((n) => { const s = size(n); return { l: n.x - 2, t: n.y - 2, r: n.x + s.w + 2, b: n.y + s.h + 2 }; });
 }
-function labelCost(box, blocks, others) {
-  let c = 0; for (const b of blocks) c += boxOverlap(box, b) * 4; for (const o of others) c += boxOverlap(box, o); return c;
+function labelCost(box, blocks, others, bounds) {
+  let c = 0; for (const b of blocks) c += boxOverlap(box, b) * 4; for (const o of others) c += boxOverlap(box, o);
+  // outside the drawing (blocks and wires) the name would make the picture bigger: on a slide at 1:1 that can push the
+  // drawing past the frame (templates.slide), so it counts like overlapping another name
+  if (bounds) c += (box.r - box.l) * (box.b - box.t) - boxOverlap(box, bounds);
+  return c;
+}
+function labelBounds(blocks) {
+  const xs = [], ys = [];
+  for (const b of blocks) { xs.push(b.l, b.r); ys.push(b.t, b.b); }
+  for (const r of routes.values()) for (const p of r.ps || []) { xs.push(p.x); ys.push(p.y); }
+  return xs.length ? { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) } : null;
 }
 function avoidLabels() {
   if (isSchedule()) return;
   const group = document.getElementById('edges'); if (!group) return;
   const els = [...group.querySelectorAll('text.netlabel[data-edge-id]')].filter(labelShown);
   if (!els.length) return;
-  const byId = new Map(model.edges.map((e) => [e.id, e])), blocks = labelBlockBoxes();
+  const byId = new Map(model.edges.map((e) => [e.id, e])), blocks = labelBlockBoxes(), bounds = labelBounds(blocks);
   const boxes = new Map(els.map((el) => [el, labelBox(el)]));
   for (const el of els) {
     const e = byId.get(el.dataset.edgeId); if (!e || labelFixed(e)) continue;
@@ -54,10 +65,10 @@ function avoidLabels() {
     for (const c of cands) {
       el.setAttribute('x', c.x); el.setAttribute('y', c.y); el.setAttribute('text-anchor', c.anchor);
       const box = labelBox(el); if (!box) continue;
-      const cost = labelCost(box, blocks, others), dist = Math.hypot((box.l + box.r) / 2 - ox, (box.t + box.b) / 2 - oy);
+      const cost = labelCost(box, blocks, others, bounds), dist = Math.hypot((box.l + box.r) / 2 - ox, (box.t + box.b) / 2 - oy);
       if (!best || cost < best.cost || (cost === best.cost && dist < best.dist)) best = { ...c, box, cost, dist };
     }
-    if (best && best.cost < labelCost(own, blocks, others)) {
+    if (best && best.cost < labelCost(own, blocks, others, bounds)) {
       el.setAttribute('x', best.x); el.setAttribute('y', best.y); el.setAttribute('text-anchor', best.anchor); boxes.set(el, best.box);
       el.dataset.afMoved = '1';
     } else { el.setAttribute('x', keep.x); el.setAttribute('y', keep.y); if (keep.anchor) el.setAttribute('text-anchor', keep.anchor); }

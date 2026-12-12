@@ -11548,7 +11548,7 @@ window.afNetSplits = { points: () => netSplitPoints(model.edges, (e) => routes.g
 // drew its own name, so the car template showed VBAT twice and 3V3 twice, side by side on the same line.
 // Wires of one net (netMembers, patch AX1) whose automatic names read the same are labelled once: the first
 // wire's name stays, moved to the middle of the longest straight run all of them draw (the trunk) when the run
-// is long enough for it, and the others are hidden. Different names, names placed by hand (afLabelMark) or by
+// is long enough for it, and the others are not drawn. Different names, names placed by hand (afLabelMark) or by
 // the organizer (afUnifiedLabel, labelFixed in AX3) are left alone. Runs before AX3 (78c), which then keeps the
 // remaining name off blocks. Display only; exports copy #edges.
 function trunkRun(per) {
@@ -11569,7 +11569,9 @@ function trunkRun(per) {
   }
   return runs.sort((m, n) => (n.b - n.a) - (m.b - m.a) || (n.h - m.h))[0] || null;
 }
+let netLabelDups = [];   // wires whose repeated name was not drawn (last drawing)
 function labelNetsOnce() {
+  netLabelDups = [];
   if (isSchedule()) return;
   const group = document.getElementById('edges'); if (!group) return;
   const els = new Map([...group.querySelectorAll('text.netlabel[data-edge-id]')].map((el) => [el.dataset.edgeId, el]));
@@ -11583,7 +11585,9 @@ function labelNetsOnce() {
     for (const same of byText.values()) {
       if (same.length < 2) continue;
       const keep = els.get(same[0].e.id);
-      for (const m of same.slice(1)) { const el = els.get(m.e.id); el.style.display = 'none'; el.classList.add('v2f-net-dup'); }
+      // removed, not hidden: the export measures the labels on screen, and a display:none label measures as the
+      // screen's corner, which stretched the exported image (templates.slide)
+      for (const m of same.slice(1)) { els.get(m.e.id).remove(); netLabelDups.push(m.e.id); }
       const run = trunkRun(netPieces(same).per), size = same[0].e.afLabelSize || 14, w = keep.getBBox().width;
       if (!run || run.b - run.a < (run.h ? w + 16 : size + 16)) continue;
       const mid = (run.a + run.b) / 2;
@@ -11594,7 +11598,7 @@ function labelNetsOnce() {
   }
 }
 afDrawPost.push(function netLabelOnceStep(r) { labelNetsOnce(); return r; });
-window.afNetLabels = { hidden: () => [...document.querySelectorAll('#edges text.netlabel.v2f-net-dup')].map((l) => l.dataset.edgeId) };
+window.afNetLabels = { hidden: () => [...netLabelDups] };
 // ── 78c-label-avoid.js ──
 /**
  * @patch AX3
@@ -11606,7 +11610,8 @@ window.afNetLabels = { hidden: () => [...document.querySelectorAll('#edges text.
 // the LDO block. After the labels are drawn, an automatic name (no manual position afLabelMark, no organize
 // position afUnifiedLabel) that overlaps a block or another name moves to the nearest free spot on its own wire:
 // the middle, a third or two thirds of each segment long enough to hold it, on either side. When no spot is free
-// it takes the one that overlaps least. Names placed by hand or by the organizer stay put and count as taken.
+// it takes the one that overlaps least; a spot outside the drawing (blocks and wires) counts as overlap, so a name
+// does not make the picture bigger when it can stay inside. Names placed by hand or by the organizer stay put and count as taken.
 // Display only (nothing saved); the exported image copies #edges, so it shows the same positions.
 /** Hidden by the pin-name dedupe (visibility) or by AX2 (one name per net) — not drawn, so not in the way. */
 function labelShown(el) { return el.getAttribute('visibility') !== 'hidden' && el.style.display !== 'none'; }
@@ -11620,15 +11625,25 @@ function labelFixed(e) {
 function labelBlockBoxes() {
   return model.nodes.map((n) => { const s = size(n); return { l: n.x - 2, t: n.y - 2, r: n.x + s.w + 2, b: n.y + s.h + 2 }; });
 }
-function labelCost(box, blocks, others) {
-  let c = 0; for (const b of blocks) c += boxOverlap(box, b) * 4; for (const o of others) c += boxOverlap(box, o); return c;
+function labelCost(box, blocks, others, bounds) {
+  let c = 0; for (const b of blocks) c += boxOverlap(box, b) * 4; for (const o of others) c += boxOverlap(box, o);
+  // outside the drawing (blocks and wires) the name would make the picture bigger: on a slide at 1:1 that can push the
+  // drawing past the frame (templates.slide), so it counts like overlapping another name
+  if (bounds) c += (box.r - box.l) * (box.b - box.t) - boxOverlap(box, bounds);
+  return c;
+}
+function labelBounds(blocks) {
+  const xs = [], ys = [];
+  for (const b of blocks) { xs.push(b.l, b.r); ys.push(b.t, b.b); }
+  for (const r of routes.values()) for (const p of r.ps || []) { xs.push(p.x); ys.push(p.y); }
+  return xs.length ? { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) } : null;
 }
 function avoidLabels() {
   if (isSchedule()) return;
   const group = document.getElementById('edges'); if (!group) return;
   const els = [...group.querySelectorAll('text.netlabel[data-edge-id]')].filter(labelShown);
   if (!els.length) return;
-  const byId = new Map(model.edges.map((e) => [e.id, e])), blocks = labelBlockBoxes();
+  const byId = new Map(model.edges.map((e) => [e.id, e])), blocks = labelBlockBoxes(), bounds = labelBounds(blocks);
   const boxes = new Map(els.map((el) => [el, labelBox(el)]));
   for (const el of els) {
     const e = byId.get(el.dataset.edgeId); if (!e || labelFixed(e)) continue;
@@ -11652,10 +11667,10 @@ function avoidLabels() {
     for (const c of cands) {
       el.setAttribute('x', c.x); el.setAttribute('y', c.y); el.setAttribute('text-anchor', c.anchor);
       const box = labelBox(el); if (!box) continue;
-      const cost = labelCost(box, blocks, others), dist = Math.hypot((box.l + box.r) / 2 - ox, (box.t + box.b) / 2 - oy);
+      const cost = labelCost(box, blocks, others, bounds), dist = Math.hypot((box.l + box.r) / 2 - ox, (box.t + box.b) / 2 - oy);
       if (!best || cost < best.cost || (cost === best.cost && dist < best.dist)) best = { ...c, box, cost, dist };
     }
-    if (best && best.cost < labelCost(own, blocks, others)) {
+    if (best && best.cost < labelCost(own, blocks, others, bounds)) {
       el.setAttribute('x', best.x); el.setAttribute('y', best.y); el.setAttribute('text-anchor', best.anchor); boxes.set(el, best.box);
       el.dataset.afMoved = '1';
     } else { el.setAttribute('x', keep.x); el.setAttribute('y', keep.y); if (keep.anchor) el.setAttribute('text-anchor', keep.anchor); }
