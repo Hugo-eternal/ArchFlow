@@ -21,6 +21,7 @@
 - **DC3（V1 目前工作區殘留）**：`makeCurrentDiagram`、`currentNodeFields` 是 V1 雙工作區的電流圖用的，沒有任何呼叫，刪除。測試：`inspector.check／electrical／layout`、`power.pins`、`core.add`
 - **DC4（舊時程小工具）**：`scheduleLabel` 的第一個定義（依舊規則算天數）在載入時就被 `intervalState` 版本取代；`scheduleDateText`、`intervalEditor`（舊的連線時間面板，已由行內編輯器取代）沒有呼叫。刪除，實際版本改成唯一的函式宣告。測試：`schedule.*`、`text.schedule`、`text.export-schedule`、`schedule-events-edit`／`schedule-inspector`／`schedule-dates.spec.js`
 - **DC5（停用的時程外觀面板）**：`disabledReplacementAppearanceUI`（和只有它用的 `field`）是被取代的時程外觀面板，名稱就標明停用，沒有呼叫；`window.__validateNativeAppearance` 是只回傳計數的除錯函式，測試與補丁都沒用。刪除。測試：`text.schedule`、`text.style`、`schedule.ui`、`schedule-events-edit`／`schedule-inspector`／`patch-anchors.spec.js`
+- **DC6（`afExtraFontFields`）**：V2.7 的「此方塊字級」欄位在載入時就被換成空函式（字級欄位已移到「文字」區段），方塊外觀面板仍在 try/catch 裡呼叫它而什麼都不做。三處一起刪。測試：`resize.text`、`inspector.*`、`text.style`、`inspector-top`／`text-box.spec.js`
 
 ## V2.21.1（2026-12-12）
 程式審查修正（RV 系列：EDID Generator、RSI BOM Converter 的錯誤）、對比修正（CT 系列：小工具頁、架構圖、上電時序）、設計審查修正（DV 系列：開啟專案與切換語言時的縮放、甘特標籤），以及 EDID Generator 的兩項小調整（EG21 顯示器名稱提示、EG22 更新率預設 60 Hz）。
