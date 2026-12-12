@@ -352,7 +352,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] DC1 「新增方塊」（`#add`）處理鏈攤平：最後生效的是 L1906 的處理函式（非時程自己建立方塊、時程呼叫前一層）；時程設計實際只走到 L664 的 `graphAppend()`。L327（V1 的新增）、L600（時程新增任務）、L664、L1344–L1355（`afFreeAdd`）都是死層或只是轉呼叫，改成 L1906 直接呼叫 `graphAppend()`，刪除其餘。完成：刪 15 行。測試：`schedule-append.spec.js`、`add-block-place.spec.js`、`core.add.test.js`
 - [x] DC2 RC2 繞線殘留：`uiRouteCost`／`uiRouteOne`／`function uiRoutes`（L1705–L1708）被 L1758 的 `uiRoutes=function` 取代，從未執行；把 L1758 的本體移回 L1708 當唯一定義。`uiOrderPorts`（L1703–L1704）只在 `permissions.ports` 為真時用，而兩個呼叫處（L1824、L1847）都傳 `ports:false`；刪函式與 `uiCandidate` 中的分支。保留 `uiPortFrozen`（`uiVerify` 使用）。完成：刪 6 行。測試：`core.arrange`、`frames`、`router.*`、golden、`arrange-apply.spec.js`
 - [x] DC3 V1「目前工作區」殘留：`makeCurrentDiagram`（L341）、`currentNodeFields`（L350）沒有任何呼叫。完成：刪 2 行（`currentEdgeFields` 仍由 L314 使用，保留）。測試：`inspector.*`、`power.pins`
-- [ ] DC4 舊時程小工具：`scheduleLabel` 的第一個定義（L576，被 L624 取代）、`scheduleDateText`（L577）、`intervalEditor`（L630）沒有呼叫。
+- [x] DC4 舊時程小工具：`scheduleLabel` 的第一個定義（L576，被 L624 取代）、`scheduleDateText`（L577）、`intervalEditor`（L630）沒有呼叫。完成：L624 的實際版本改成唯一的 `scheduleLabel` 宣告；刪 3 行。測試：`schedule.*`、`text.schedule`、`text.export-schedule`、E2E schedule-events-edit、schedule-inspector、schedule-dates
 - [ ] DC5 停用的外觀面板：`disabledReplacementAppearanceUI`（L2251，約 3 KB，沒有呼叫）與除錯用的 `window.__validateNativeAppearance`（L2313）。
 - [ ] DC6 `afExtraFontFields`：L5793 的本體被 L5879 換成空函式，L436 的呼叫因此什麼都不做；三處一起刪。
 - [ ] DC7 沒有測試、補丁或工具使用的除錯介面：`window.ArchFlowConnectionAudit`（L1131）、`window.ArchFlowLayoutAudit`（L1301）、`window.ArchFlowRC`（L1676）、`window.ArchFlowShared`（L1780），與未使用的 `roQ`（L1579）、`ssQ`（L1748）。保留測試使用的 `ArchFlowGrid`、`ArchFlowRC4`。刪除前確認這些物件裡的函式沒有被引擎其他地方用到。
