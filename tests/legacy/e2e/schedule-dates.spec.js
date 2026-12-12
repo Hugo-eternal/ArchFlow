@@ -14,7 +14,9 @@ test('SD8: an end before the start (or a start after the end) keeps the duration
   await app.getByRole('button', { name: '建立專案' }).click();
   const f = engine(page), insp = app.locator('#inspector'), notice = app.locator('#notice');
   await expect(insp.locator('.af16-overview')).toBeVisible();
-  expect(await span(f, '電路設計')).toEqual(['2026-11-16', '2026-12-11']);   // 26 days
+  // the template's dates start from the current week (2026-11-16..12-11 when this was written): only its 26 days matter here
+  const [s0, e0] = await span(f, '電路設計');
+  expect((Date.parse(e0) - Date.parse(s0)) / 864e5 + 1).toBe(26);
   await f.evaluate(() => select({ type: 'node', id: model.nodes.find(n => n.title === '電路設計').id }));
   // panel: an end date before the start
   await insp.getByLabel('結束日期').fill('2026-11-01');
