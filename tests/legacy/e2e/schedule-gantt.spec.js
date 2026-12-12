@@ -73,3 +73,25 @@ test('Gantt view: an architecture design has no view switch', async ({ page }) =
   await expect(app.locator('#view > .v2f-gantt')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+// DV3 (design review 2026-12-11): a bar too short for its label (規劃, 5 days at 9 px) puts the label after the bar,
+// where the dependency arrow turns down 7 px past the bar's end: the line ran through "5". The label now starts after it.
+test('DV3: an outside bar label is clear of its dependency arrow', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { type: '專案時程設計', start: '範本' });
+  await engine(page).evaluate(() => window.afScheduleView('gantt'));
+  const gantt = app.locator('#view > .v2f-gantt');
+  await expect(gantt.locator('.v2f-gt-body g.v2f-gt-task')).toHaveCount(5);
+  const r = await engine(page).evaluate(() => {
+    const g = document.querySelector('#view > .v2f-gantt .v2f-gt-body g.v2f-gt-task'), t = g.querySelector('text'), bar = g.querySelector('rect').getBBox();
+    // the arrow that leaves this bar: its path starts at the bar's end, on the bar's centre line
+    const end = bar.x + bar.width, cy = bar.y + bar.height / 2;
+    const arrow = [...document.querySelectorAll('#view > .v2f-gantt .v2f-gt-body path[marker-end]')].find(p => { const m = p.getAttribute('d').match(/^M([\d.]+) ([\d.]+)H([\d.]+)V/); return m && Math.abs(+m[1] - end) < 1.5 && Math.abs(+m[2] - cy) < 1.5; });
+    const turn = +arrow.getAttribute('d').match(/H([\d.]+)V/)[1];
+    return { label: t.textContent, left: t.getBBox().x, turn, inside: t.getBBox().x < end };
+  });
+  expect(r.label).toBe('5 天');
+  expect(r.inside).toBe(false);
+  expect(r.left).toBeGreaterThan(r.turn + 3);
+  expect(errors).toEqual([]);
+});

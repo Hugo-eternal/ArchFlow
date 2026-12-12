@@ -2,11 +2,12 @@
 // 設計 turned red (日期衝突) at once. Now the following tasks move later by the new task's length (durations kept), the
 // toast says so, one undo restores everything, and the new task is in view.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, pinScheduleTemplate } from './helpers.js';
 
 test('continue task: inserts after the selected task and moves the following tasks, no date conflict', async ({ page }) => {
   const { app, errors } = await openIndex(page);
   await createProject(page, app, { type: '專案時程設計', start: '範本' });
+  await pinScheduleTemplate(page);   // the dates below were written for the week of 2026-11-30
   const tasks = () => engine(page).evaluate(() => model.nodes.map(n => ({ id: n.id, title: n.title, s: n.startDate, e: n.endDate })));
   const before = await tasks();
   expect(before.map(t => t.title)).toEqual(['規劃', '設計', '開發', '測試', '發行']);

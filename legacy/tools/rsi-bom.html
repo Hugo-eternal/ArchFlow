@@ -233,6 +233,13 @@ svg{flex:0 0 auto}
 .ib.close svg{width:18px;height:18px}
 /* rebuilt page (RB1): the box that is redrawn after each change takes no part in the layout */
 .results{display:contents}
+/* CT2: the source row numbers are text the checks point at ("row 5"): darker than the faint grey (2.3–2.9:1; 4.5:1 on the grey rows too); the
+   separator row of the result table is darker than the Excel fill it mirrors (white on #6C8EBF is 3.4:1) */
+.tbl td.c-src{color:#4F5B66}
+.tbl thead th.c-src{color:#DCE4F0}
+.tbl tr.sep td{background:#4A6A9A!important}
+/* RV8: why the type popover did not create a rule */
+.tp-err{margin:-4px 0 0;font-size:12px;color:var(--danger);line-height:1.4}
 /* RBA1: the rules file's name, version, date and notes */
 .rinfo{border:1px solid var(--line);border-radius:9px;background:#FAFBFC}
 .rinfo.open{background:#fff}
@@ -307,7 +314,7 @@ svg{flex:0 0 auto}
 .tp-sample{display:flex;align-items:baseline;gap:8px;font-size:12px}
 .tp-sample .muted{font-size:11.5px}
 /* RBB: BOM checks */
-.badge.warn{background:#B7791F}
+.badge.warn{background:#8A5A16}
 .checks{display:flex;flex-direction:column;gap:12px}
 .chk-group{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
 .chk-group h3{margin:0;display:flex;align-items:center;gap:8px;padding:9px 14px;font-size:13.5px;background:var(--soft);border-bottom:1px solid var(--line)}
@@ -398,7 +405,7 @@ svg{flex:0 0 auto}
 @keyframes flash{0%,40%{background:#FFF1C2}}
 @media (prefers-reduced-motion:reduce){.tbl tbody tr.flash td{animation:none;background:#FFF1C2}}
 .fmt .repl code{font-size:11.5px;color:var(--text2);overflow-wrap:anywhere}
-.tbadge{min-width:18px;height:18px;margin-left:2px;padding:0 5px;border-radius:9px;background:#B7791F;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+.tbadge{min-width:18px;height:18px;margin-left:2px;padding:0 5px;border-radius:9px;background:#8A5A16;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
 </style>
 </head>
 <body>
@@ -798,8 +805,9 @@ function readXml2003(text) {
 
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 function sheetName(name, used) {
-  let n = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
-  for (let k = 2; used.has(n.toLowerCase()); k++) n = `${n.slice(0, 28)}_${k}`;
+  const base = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Sheet';
+  let n = base;
+  for (let k = 2; used.has(n.toLowerCase()); k++) n = `${base.slice(0, 28)}_${k}`;   // RV7: from the name, not the last try (was Sheet_2_3)
   used.add(n.toLowerCase());
   return n;
 }
@@ -916,7 +924,8 @@ async function detect(book, cfg) {
     return s;
   };
   const named = book.sheets.filter(s => (cfg.sheetCandidates || []).includes(s.name));
-  let pool = named.length ? named : book.sheets.filter(s => s.name !== LAYOUT.sheet && s.name !== activeFormat().sheet);
+  const skip = [LAYOUT.sheet, activeFormat().sheet].map(x => x.toLowerCase());   // RV2: sheet names ignore case
+  let pool = named.length ? named : book.sheets.filter(s => !skip.includes(String(s.name).toLowerCase()));
   if (!pool.length) pool = book.sheets;
   let best = null;
   for (const sheet of pool) {
@@ -1498,15 +1507,21 @@ function openPop(x, btn) {
   closePop();
   const cfg = S.cfg, rect = btn.getBoundingClientRect(), r = x.pn ? matchRule(cfg, x.pn) : null;
   const kind = x.pn ? (r ? 'prefix' : 'fallback') : 'nopart';
-  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 12 });
+  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 12, onInput: () => { prefixErr.hidden = true; prefixIn.removeAttribute('aria-invalid'); } });
   const typeIn = h('input', { list: 'rsi-types-pop', value: kind === 'nopart' ? cfg.noPart.type : kind === 'fallback' ? '' : r.type, placeholder: T('例如 Capacitor', 'e.g. Capacitor'), onInput: () => { ok.disabled = !typeIn.value.trim(); } });
   const allIn = h('input', { type: 'checkbox' });
+  // RV8: the prefix a new rule gets (empty: the first two characters); it has to start this part number
+  const prefixErr = h('p', { class: 'tp-err', role: 'alert', hidden: true });
   const apply = () => {
-    const type = typeIn.value.trim(), prefix = prefixIn.value;
+    const type = typeIn.value.trim(), prefix = prefixIn.value.trim() || x.pn.slice(0, 2);
     if (!type) return;
+    if (kind === 'fallback' && !x.pn.trim().toUpperCase().startsWith(prefix.toUpperCase())) {
+      prefixErr.textContent = T(`料號 ${x.pn} 不是以「${prefix}」開頭，這條規則不會用在這一列。`, `${x.pn} does not start with “${prefix}”, so the rule would not apply to this row.`);
+      prefixErr.hidden = false; prefixIn.setAttribute('aria-invalid', 'true'); prefixIn.focus(); return;
+    }
     setCfg(c => {
       if (kind === 'nopart') c.noPart.type = type;
-      else if (kind === 'fallback') c.rules.unshift({ prefix: prefix.trim() || x.pn.slice(0, 2), type, spec_fields: [...c.fallback.spec_fields], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+      else if (kind === 'fallback') c.rules.unshift({ prefix, type, spec_fields: [...c.fallback.spec_fields], separator: '/', skip_empty: true, vendor_field: 'Maker' });
       else { const rr = c.rules.find(q => q.prefix === r.prefix); rr.type = type; if (allIn.checked) delete rr.use_field_as_type; }
     });
     say(kind === 'fallback' ? T(`已為 ${prefix} 開頭建立「${type}」規則。`, `Created a “${type}” rule for ${prefix}.`) : T(`已改為「${type}」。`, `Changed to “${type}”.`));
@@ -1523,6 +1538,7 @@ function openPop(x, btn) {
   typeList('rsi-types-pop'),
   h('p', { class: 'tp-head' }, kind === 'prefix' ? T(`料號 ${r.prefix} 開頭的這一類`, `Every part starting with ${r.prefix}`) : kind === 'fallback' ? T('這個料號還沒有規則', 'No rule matches this part number') : T('沒有料號的列', 'Rows without a part number')),
   kind === 'fallback' ? h('label', { class: 'tp-row' }, h('span', null, T('料號開頭', 'Prefix')), prefixIn) : null,
+  kind === 'fallback' ? prefixErr : null,
   h('label', { class: 'tp-row' }, h('span', null, 'Component_Type'), typeIn),
   x.pn ? h('div', { class: 'tp-sample' }, h('button', { type: 'button', class: 'link', onClick: () => { closePop(); toggleSample(x); } }, isSample(x.pn) ? T('從規則測試移除這一列', 'Remove this row from the rule tests') : T('加為規則範例', 'Add as a rule test')),
     h('span', { class: 'muted' }, T('改規則時檢查這一列的結果', 'checked when the rules change'))) : null,
@@ -1711,16 +1727,25 @@ function addStyles(doc, wanted) {
 const EMPTY_STYLES = `<styleSheet xmlns="${NS_MAIN}"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/></cellXfs></styleSheet>`;
 
 /**
- * The original workbook with RSI_BOM added (an earlier RSI_BOM and an "Info" sheet are replaced):
+ * The original workbook with RSI_BOM added (an earlier RSI_BOM, conversion info and "Info" sheet written by a conversion are replaced):
  * the conversion info, the header, rows with a part number, then rows without one, and the total.
  */
 async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
   const files = new Map(book.files), text = n => utf8.decode(files.get(n));
   const wb = parseXml(text('xl/workbook.xml')), rels = parseXml(text('xl/_rels/workbook.xml.rels')), types = parseXml(text('[Content_Types].xml'));
   const sheetsEl = all(wb, 'sheets')[0], target = layout.sheet, report = info.report;
+  // RV2: Excel sheet names ignore case, so "Rsi_Bom" is replaced too (kept, a second "RSI_BOM" made a file Excel repairs)
+  // RV4: an "Info" sheet is replaced only when an earlier conversion wrote it (as the original did); one of the user's
+  // own (a cover sheet, a revision list, even the BOM itself) used to disappear from the download without a word
+  const infoSheet = book.sheets.find(s => String(s.name).toLowerCase() === 'info');
+  const oldInfo = infoSheet && await (async () => {
+    try { const g = await book.grid(infoSheet.name); for (let r = 1; r <= Math.min(g.maxR, 10); r++) for (const c of g.rows.get(r)?.values() || []) if (/Conversion (Info|Time)|RSI BOM Converter/i.test(String(c.v))) return true; } catch {}
+    return false;
+  })();
+  const replaced = new Set([target, oldInfo ? 'Info' : '', report?.sheet].filter(Boolean).map(x => x.toLowerCase()));
   for (const s of all(wb, 'sheet')) {
     const name = s.getAttribute('name');
-    if (name !== target && name !== 'Info' && name !== report?.sheet) continue;
+    if (!replaced.has(String(name).toLowerCase())) continue;
     const index = all(wb, 'sheet').indexOf(s), id = s.getAttributeNS(NS_REL, 'id') || s.getAttribute('r:id');
     const rel = all(rels, 'Relationship').find(r => r.getAttribute('Id') === id);
     if (rel) {
@@ -1936,7 +1961,8 @@ async function download() {
 /** Copies the result as a table (HTML for Excel/Word, tab-separated text for the rest). */
 async function copyTable() {
   const fmt = activeFormat(), items = rowsNow(), rows = fmt.noPnSection ? [...items.filter(x => x.pn), ...items.filter(x => !x.pn)] : items, heads = fmt.cols.map(c => c.header);
-  const plain = [heads, ...rows.map(x => fmt.cols.map(c => c.key === 'spec' ? x.spec : outCell(c.key, x)))].map(r => r.join('\t')).join('\n');
+  const flat = v => String(v).replace(/[\t\r\n]+/g, ' ');   // RV9: a tab or line break inside a cell would start a new column or row
+  const plain = [heads, ...rows.map(x => fmt.cols.map(c => c.key === 'spec' ? x.spec : outCell(c.key, x)))].map(r => r.map(flat).join('\t')).join('\n');
   const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const cell = 'border:1px solid #A6A6A6;padding:3px 8px;font:11pt Calibri,sans-serif;text-align:center';
   const td = (c, x) => `<td style="${cell}${c.bold ? ';font-weight:bold' : ''}">${c.key === 'spec' ? x.segs.map(s => s.mpn ? `<b style="color:#${S.cfg.mpnColor}">${esc(s.text)}</b>` : esc(s.text)).join('') : esc(outCell(c.key, x))}</td>`;

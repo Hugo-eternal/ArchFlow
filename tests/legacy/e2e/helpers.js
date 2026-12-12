@@ -91,6 +91,17 @@ export async function createProject(page, app, { name = 'E2E 專案', type = '�
   await settle(page);
 }
 
+/** The schedule template's dates start from the current week. Tests that expect its dates were written for the week of
+ *  `monday`: this moves the template back to that week (whole weeks, the weekdays stay, one undo step), so they do not
+ *  break when the calendar moves on. */
+export async function pinScheduleTemplate(page, monday = '2026-11-30') {
+  await engine(page).evaluate(monday => {
+    const at = d => Date.parse(d + 'T00:00:00Z'), off = at(model.nodes[0].startDate) - at(monday), sh = d => new Date(at(d) - off).toISOString().slice(0, 10);
+    for (const n of model.nodes) for (const k of ['startDate', 'endDate', 'deadline']) if (n[k]) n[k] = sh(n[k]);
+    render(); commit();
+  }, monday);
+}
+
 /** Wait until the app document has had no DOM change for `quiet` ms (at most `max` ms). Replaces fixed waits after a
  *  step that sets off a burst of patch work (creating a project: about 0.5 s of changes, then only the 500 ms status
  *  sync). Measured 2026-12-10; under load the burst takes longer and this waits longer, where a fixed wait would not. */

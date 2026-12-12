@@ -33,6 +33,19 @@ test('VS15: Pattern Generator group counts are readable (≥ 4.5:1)', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('CT3: Pattern Generator script line numbers are readable (≥ 4.5:1)', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await app.locator('.af2-tools-home:visible .af2-tool-tile.is-pg').first().click();
+  const tool = app.frameLocator('iframe.af2-tool-frame[title="Pattern Generator"]');
+  await expect(tool.locator('.gut').first()).toBeAttached({ timeout: 15000 });
+  const ratio = await tool.locator('.gut').first().evaluate(e => {
+    const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const cs = getComputedStyle(e), a = lum(cs.color), b = lum(cs.backgroundColor); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+  expect(errors).toEqual([]);
+});
+
 // TL1: the EDID Generator's page is legacy/tools/edid.html; its frame now allows the clipboard (the shell's allow without an
 // origin never matched a srcdoc frame from file://, so "copy" only worked through the old execCommand fallback)
 test.describe('TL1 tool pages', () => {

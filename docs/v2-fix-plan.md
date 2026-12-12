@@ -317,14 +317,16 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.21.0**（2026-12-11，EG 系列 EDID Generator 佈局改版）與 **V2.20.0**（同日，RB 系列 RSI BOM Converter 重做、TL 系列小工具整理、LS1）：兩版都在發版 PR Hugo-eternal/ArchFlow#23 裡（V2.20.0 尚未合併，同一組分支只能有一個 PR），等使用者合併。上一版 V2.19.0（PR Hugo-eternal/ArchFlow#22 合併 973e7f7）。
-- **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。逐項的驗證紀錄與已做過、無問題的稽核在 `docs/archive/v2-fix-handoff-2026-12-10_2026-12-11.md`（例：`grep -n "VS37" docs/archive/*.md`）；稽核範圍（字級對比、窄視窗與英文截字、鍵盤焦點與 modal、名稱與 ARIA、空白畫面、錯誤處理、小工具輸入、動態、設計名稱與語系）列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **最後通過的驗證**：EG19 **快速檢查** `--changed`（見封存檔 EG19）；EG13 之後的完整驗證通過（2026-12-11）
+- 最新發佈 **V2.21.1**（2026-12-12：RV、CT、DV 系列與 EG21–EG22；PR Hugo-eternal/ArchFlow#24）。前一版 V2.21.0 與 V2.20.0 已由 PR Hugo-eternal/ArchFlow#23 合併到 `release`（1143a72）。
+- **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。驗證紀錄在封存檔（`grep -n "VS37" docs/archive/*.md`）；稽核範圍列在清單 VS7 底下，新稽核先看那裡避免重做。
+- **RV／CT 系列（2026-12-11，使用者 `/code-review`：自動修正並留紀錄；整體設計（流程圖、時序圖、架構圖）也要審查，顏色統一先放著、對比可修）**：RV1–RV9（EDID／RSI 工具頁錯誤）、CT1–CT6（對比）、DV1–DV3（開啟與切換語言的縮放、甘特標籤）完成，推到使用者指定的 **`v2-fix-review`** 分支（本機 `v2-fix` 追蹤它；未進 `v2-fix`／PR #23）。流程圖 SVG 文字量過，全部 ≥ 6.3:1，不用改。
+- **最後通過的驗證**：EG22 之後 **完整驗證**通過（2026-12-12：unit＋golden 431、E2E 371；兩個時程測試因日期寫死而修正，見封存檔最末）
 
-**下一步**：EG 系列（EDID Generator 佈局改版）EG0–EG19 完成；EG12（範圍限制自動放寬）、EG13（時序放最上面）是使用者 2026-12-11 追加，EG14–EG20 是使用者要求「再次優化並確認問題」的稽核結果（EG14 手機版撤回、EG20 帶入欄位不做，皆使用者決定）；全部通過完整驗證並已推送。這些 commit 也在 PR Hugo-eternal/ArchFlow#23（V2.20.0 發版，未合併）裡，EG 記在 `CHANGELOG-V2.md`「V2.21.0」。頁面 `legacy/tools/edid.html`；測試共用 `tests/legacy/e2e/edid-shared.js`，輸出標準答案 `edid-page.spec.js`，佈局 `edid-layout.spec.js`。RSI BOM 起始畫面改版等使用者回覆。
+**下一步**：V2.21.1 發版 PR Hugo-eternal/ArchFlow#24（`v2-fix` → `release`）等使用者合併；是否打 git 標籤也等使用者決定。`v2-fix-review` 與 `v2-fix` 內容相同（使用者 2026-12-12 決定推回 `v2-fix`）。待決定見下方 DR1–DR5。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
+- DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
 - （2026-12-11 複查）「外部稽核建議」、「功能方塊優化」FB9–FB11、「編輯區程式方向」已在 2026-12-07 由使用者全部決定（做完、不做或刪除），沒有待決定的項目。
 
 **交接寫法**：本節只放現況、下一步、待決定、最後通過的驗證與工具備註，維持約 3 KB；每項的驗證細節與稽核紀錄追加在 `docs/archive/` 當期封存檔的檔尾（目前 `v2-fix-handoff-2026-12-10_2026-12-11.md`），不要累加在本節。
@@ -333,6 +335,35 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
 - 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### 程式審查修正（RV 系列；使用者 2026-12-11：`/code-review` 待發佈的變更（`release...v2-fix`），自動修正並留下紀錄；依編號逐項，每項一個 commit）
+- [x] RV1 EDID Generator：固定的位元組超出新 EDID 長度時（在 CEA 區塊固定後匯入 128 bytes 的 .bin）解除固定；原本整張位元組圖沒有 Tab 停點、滑過也不更新檢視器。測試：`edid-layout.spec.js` RV1
+- [x] RV2 RSI BOM Converter：下載時取代舊的輸出／轉換資訊工作表不分大小寫（原本已有 `Rsi_Bom` 會再加一張 `RSI_BOM`，Excel 視為同名而要求修復）；找 BOM 工作表時略過輸出工作表也不分大小寫。測試：`rsi-bom-format.spec.js` RV2
+- [x] RV3 EDID Generator：Python 程式碼依解析後的位元組產生（原本讀文字分頁原文，`ff` 這種沒有 0x 的寫法會產生無效的 Python）；文字分頁說明改寫（不再說「用的是這裡的文字」）。標準答案不變。測試：`edid-layout.spec.js` RV3、`edid-page.spec.js`
+- [x] RV4 RSI BOM Converter：下載不再刪除使用者名為 `Info` 的工作表（只刪舊版轉換產生的 Info：前 10 列有 Conversion Info／Conversion Time／RSI BOM Converter）。原版 bundle 也一律刪 Info，屬有意的行為修正。測試：`rsi-bom-format.spec.js` RV4
+- [x] RV5 EDID Generator：生產週允許 53、54（EDID 1.3 為 1–54；ISO 年有第 53 週），訊息與欄位名稱跟著改。測試：`edid-layout.spec.js` RV5
+- [x] RV6 EDID Generator：datasheet 貼上忽略沒有數字的字（`Min.` 不再填成「.」），`1,920` 這種千分位不拆開。測試：`edid-layout.spec.js` RV6、EG7
+- [x] RV7 RSI BOM Converter：.xls 轉換時重複的工作表名稱編號不累加（`Sheet_2_3` → `Sheet_3`）。測試：`rsi-bom-page.spec.js` RV7
+- [x] RV8 RSI BOM Converter：類型小視窗建立規則時，提示用實際的料號開頭；開頭與這個料號不符時不建立，欄位下顯示原因（`.tp-err`，`aria-invalid`）。測試：`rsi-bom-format.spec.js` RV8、`rsi-bom.spec.js` rules
+- [x] RV9 RSI BOM Converter：「複製表格」的純文字版把儲存格內的 Tab／換行改成空格（HTML 版不變）。測試：`rsi-bom-format.spec.js` RV9、RBD Copy table
+
+### 整體設計審查（CT／DR 系列；使用者 2026-12-11：「整體設計」也要審查，包括流程圖、時序圖、架構圖；**顏色統一先放著（太花 token），對比問題可以修**；推到 `v2-fix-review`）
+量測（2026-12-11，1440×900）：架構圖、流程圖、上電時序、專案時程四個編輯畫面的 HTML 文字對比全部 ≥ 4.5:1（只有裝飾用的「/」與縮放三角）；SVG 圖面文字與小工具頁另有下列不足。
+- [x] CT1 EDID Generator：頁尾 #687685（灰底 4.26:1）→ muted-ink #5F6C77；CEA 填充位元組 #B4BEC9（1.88:1）→ hint-ink #607386。測試：`edid-layout.spec.js` CT1
+- [x] CT2 RSI BOM Converter：來源列號與「列」欄標題 `--faint` #97A2AD（2.3–2.9:1）、「BOM 檢查」數量徽章白字（3.64:1）、「沒有料號」分隔列白字 #6C8EBF（3.36:1，只改畫面，Excel 輸出不變）。完成：列號 #4F5B66（灰底列也 ≥ 4.5）、表頭「列」#DCE4F0、徽章與規則測試徽章底 #8A5A16（深銅）、分隔列 #4A6A9A；都寫在重做頁的樣式區（原版樣式表不動）。測試：`rsi-bom-format.spec.js` CT2
+- [x] CT3 Pattern Generator：腳本編輯器行號 #9AA8B6（2.22:1）→ muted-ink #5F6C77（行號欄底 #F3F5F8 上約 4.9:1）。測試：`tool-windows.spec.js` CT3
+- [x] CT4 架構圖（功能檢視）：電源線名稱（例「3V3」）跟著線 35% 透明（約 1.9:1）；線保持淡，名稱改成可讀。完成：`71-view-emphasis.js` 名稱不再降透明度，淡化時改 hint-ink #607386（inline `!important`，因引擎 `.netlabel` 的 fill 是 `!important`），回到強調檢視時還原線色。測試：`view-emphasis.test.js` CT4
+- [x] CT5 上電時序：軌名下方的電壓／上升時間 #7A8694（3.57:1）、壓縮區段說明（3.57:1）、「可能回落」80% 透明（約 3.7:1）。完成：補丁 `49h-seq-svg-contrast.js`（frameSrcFix，同 AC2）：三處文字（另含「運作中」）改 muted-ink #5F6C77，「可能回落」去掉 fillOpacity；箭頭、圓點等非文字維持 #7A8694；匯出同一個 SVG。測試：`contrast-fixes.spec.js` CT5
+- [x] CT6 上電時序表：「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（約 2:1，控制元件需 3:1），只有滑鼠移到該列才完整；鍵盤與觸控看不清。完成：補丁 `49i-seq-eye-contrast.js`（frameSrcFix）平時 80%（約 3.4:1，灰底列 3.2:1），該列有鍵盤焦點時同懸停完整顯示；「已隱藏」紅色不變。測試：`contrast-fixes.spec.js` CT6
+- [x] DV1 開啟儲存的專案（JSON）時用「適合畫面」的一般縮放，和從範本建立的同一張圖不同：專案時程 1280×720 開成 49%（卡片 11–12 px 字約 6 px，UX5 說的不可讀），架構圖 70%（AD6 下限 75%）。完成：引擎開啟專案處（L562）`closeStart()` → `closeStart(true)`，與範本一樣用 `fitReadable`。golden `layout`（存檔裡的 camera .7066→.75）與 `power` 匯出（文字座標的次像素差異、外框高 620→619）因開啟縮放改變而更新。測試：`open-zoom.spec.js` DV1
+- [x] DV2 切換語言時縮放與位置被重設：引擎本來就把 camera 帶到新語言（`reviewCamera`，L1033 還原），但開機程式十處 `requestAnimationFrame(fit)`（L613–L900）在下一格把它蓋掉（時程 125% → 49%），而且還原當下畫布比殼層建好後高，L317 的縮放保持中心會再移 61 px。完成：session 多存畫布大小 `reviewView`；還原處用 ResizeObserver 在畫布第一次有尺寸時（在那些 fit 之後、L317 的觀察者之後）放回 camera，依尺寸差的一半校正（與 L317 一致）。測試：`open-zoom.spec.js` DV2
+- [x] DV3 專案時程甘特：太短放不下文字的色條（例：範本「規劃」5 天，週刻度 45 px）把「5 天」放在色條後 6 px，而往下一個任務的箭頭在色條後 7 px 轉彎，線穿過「5」。完成：`57-schedule-gantt.js` 有後續箭頭時外側標籤從 13 px 開始（里程碑不變）。測試：`schedule-gantt.spec.js` DV3
+- 設計審查其他發現（**等使用者**，未經同意不做）：
+  - DR1 小工具頁字級：EDID／RSI／Hex／Pattern／Gamma 都有半像素字級（11.5、12.5、13.5、10.83 px）與 17／22 px。VS7（2026-12-10）列為「不處理」的理由是頁面原始碼在殼層 bundle 內；TL1 起都已是 `legacy/tools/` 的原始檔，理由不再成立，可逐頁改回字級表（11／12／13／14／15／18／24）。
+  - DR2 小工具頁共用小工具：toast、複製（含後備）、下載、時間戳記、確認框在 EDID、RSI、Hex、Gamma 各寫一份（行為略有不同，例如複製失敗的提示）；可抽成 `legacy/tools/_kit.js` 由產生器嵌入各頁。
+  - DR3 RSI BOM Converter 的「Project Name」標籤在中文介面沒有翻譯（它是寫進 Excel 的欄名，可改成「專案名稱（Project Name）」）。
+  - DR4 匯出座標隨縮放：匯出 SVG 的座標是從畫面量的（文字與方塊位置 ÷ 縮放），所以同一張圖在不同縮放下匯出，數字有次像素差異，40% 以下外框可差 1 px（power golden：0.4 → 620，0.5 以上 → 619）。要改得動匯出管線（`exportSvgDocument`），屬共用核心
+  - DR5 四種匯出對話框各是一種設計（2026-12-11 截圖比較）：架構圖＝下拉選單＋可讀性估算＋右下「取消／下載」；上電時序＝「要放在哪裡」卡片＋分段按鈕，下載與複製在左欄、沒有取消；專案時程＝下拉選單、沒有可讀性估算、尺寸寫在左欄；流程圖＝單選卡片＋1×/2×/3× 分段，遮罩只蓋編輯器框架（上方列沒變暗）。統一要改版面與互動，屬設計決定
 
 ### EDID Generator 佈局改版（EG 系列；使用者 2026-12-11：照建議做 P1＋P2＋P3，自動產生；每項只跑快速檢查，全部做完再跑完整驗證）
 頁面 `legacy/tools/edid.html`（TL1 起為原始檔，`55a-tool-pages.js` 載入）；`vendor/tools/` 的原版只作參考。產生的位元組與 .ini／Python 輸出在沒有用到新欄位時必須和改版前相同（EG0 的標準答案）。
@@ -357,6 +388,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] EG18 尚無 EDID 時「複製 EDID 文字」停用；工具說明從「基本資訊」卡移到「EDID 資料」標題下。完成：`edidLen()` 同時設定「複製 EDID 文字」與「複製目前分頁」的停用狀態（啟動、匯入、修改、重設都會呼叫）；工具說明（產生 EDID 基本區塊…）從「基本資訊」卡移到結果欄「EDID 資料」標題下；英文「EDID Data」改「EDID data」。測試：`edid-layout.spec.js` EG18（啟動時兩個複製鈕停用、產生後可用、重設後再停用；說明在結果欄）
 - [x] EG19 選「交錯」時說明 DTD 的垂直值以圖場（field）計、更新率是圖場率。完成：進階欄位「掃描方式」下加 `#ilHint`：選交錯（或匯入 interlaced = 1）時說明詳細時序的垂直值以一個圖場計（1080i 有效填 540）、更新率填圖場率；`updateLive` 依 `interlaced` 顯示／隱藏。位元組不變。測試：`edid-layout.spec.js` EG19（切換顯示／隱藏、中英文、匯入 4K 交錯案例時顯示）
 - [x] EG20 ~~匯入的 EDID「帶入欄位」~~——**不做**（使用者 2026-12-11）
+- [x] EG21（使用者 2026-12-12）顯示器名稱欄的提示「空白＝使用型號」不完整：型號也沒填時寫入的是「Display」。完成：提示改成顯示空白時實際寫入的名稱（「空白＝Display」、填了型號就是「空白＝型號」），切換語言時也更新。測試：`edid-layout.spec.js` EG21
+- [x] EG22（使用者 2026-12-12）更新率多數是 60 Hz，先自動填入。完成：開啟頁面與「全部重設」後更新率為 60；因為預設保留更新率，時序填完時 Pixel Clock 自動算出。匯入 .ini 照檔案的值，匯入 .bin 不動表單。測試：`edid-layout.spec.js` EG22
 
 ### Hex/Bin 編輯比對升級（使用者 2026-12-11：照建議開始修改，從 HX0 開始；**不做 Motorola S-record**；依編號逐項，每項一個 commit）
 目標：從通用 Hex 檢視器升級成「韌體與燒錄檔工作台」。工具頁原本以跳脫過的字串 `vg` 嵌在引擎（L6763–7486，兩份相同），HX0 起改由 `legacy/tools/hex.html` 提供；`vendor/tools/hex.html` 保留為 V2.10.1 原版參考，不修改。

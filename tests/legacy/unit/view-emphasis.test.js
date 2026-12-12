@@ -35,6 +35,23 @@ describe('view emphasis (AD2)', () => {
     expect(fn.exportFaded).toBe(4);
   });
 
+  it('CT4: a faded wire keeps a readable name (hint-ink, no opacity); the stressed view gets its colour back', async () => {
+    await app.createProject('function');
+    const label = () => app.eval(() => {
+      const e = model.edges.find(x => x.kind === 'power'), l = document.querySelector(`#edges .netlabel[data-edge-id="${e.id}"]`);
+      return { opacity: getComputedStyle(l).opacity, fill: getComputedStyle(l).fill };
+    });
+    const fn = await label();
+    expect(fn).toMatchObject({ opacity: '1', fill: 'rgb(96, 115, 134)' });
+    await app.eval(() => window.afView.switchTo('power'));
+    const pw = await label();
+    expect(pw.opacity).toBe('1');
+    expect(pw.fill).not.toBe('rgb(96, 115, 134)');
+    await app.eval(() => window.afView.switchTo('function'));
+    expect(await label()).toMatchObject({ fill: 'rgb(96, 115, 134)' });
+    expect(app.errors).toEqual([]);
+  });
+
   it('nothing is faded when the diagram has only one kind of wire', async () => {
     await app.createProject('power');
     expect(await app.eval(state)).toMatchObject({ power: ['1'], other: [] });

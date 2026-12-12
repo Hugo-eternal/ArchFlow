@@ -145,3 +145,12 @@ test('Copy table puts the rows on the clipboard as text and as a table', async (
   expect(clip.html).toContain('color:#');
   expect(errors).toEqual([]);
 });
+
+test('RV7: sheets with the same name in an Excel 2003 XML file are numbered from the name', async ({ page }) => {
+  const { errors } = await openPage(page);
+  const ws = '<Worksheet ss:Name="BOM"><Table><Row><Cell><Data ss:Type="String">Quantity</Data></Cell></Row></Table></Worksheet>';
+  const xml = `<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${ws}${ws}${ws}</Workbook>`;
+  const names = await page.evaluate(async x => (await window.__rsi.readWorkbook(new TextEncoder().encode(x).buffer)).book.sheets.map(s => s.name), xml);
+  expect(names).toEqual(['BOM', 'BOM_2', 'BOM_3']);
+  expect(errors).toEqual([]);
+});

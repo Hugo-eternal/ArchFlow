@@ -195,3 +195,100 @@ test('RBD: formats are kept, shared as files and deleted', async ({ page }) => {
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('archflow-rsi-formats-v1')))).toEqual({ active: 'rsi', list: [] });
   expect(errors).toEqual([]);
 });
+
+test('RV2: an earlier output sheet is replaced whatever the case of its name (Excel ignores it)', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const first = await download(page, rsi);
+  // the same workbook with the output sheet renamed in another case, opened again
+  await page.evaluate(async b64 => {
+    const R = window.__rsi, bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), files = await R.unzip(bytes.buffer);
+    const wb = new TextDecoder().decode(files.get('xl/workbook.xml'));
+    files.set('xl/workbook.xml', new TextEncoder().encode(wb.replace('name="RSI_BOM"', 'name="Rsi_Bom"')));
+    await R.openBuffer(await (await R.zip(files)).arrayBuffer(), 'again.xlsx');
+  }, first.buf.toString('base64'));
+  await expect(rsi.locator('.bar [data-act=download]')).toBeEnabled();
+  expect(await page.evaluate(() => window.__rsi.state.sheet)).toBe('Sheet1');
+  const again = await download(page, rsi);
+  const names = readXlsx(again.buf).sheets;
+  expect(names.filter(n => n.toLowerCase() === 'rsi_bom')).toEqual(['RSI_BOM']);
+  expect(names).toEqual(readXlsx(first.buf).sheets);
+  expect(errors).toEqual([]);
+});
+
+test('RV4: a sheet of one\'s own named Info is kept; an Info sheet an earlier conversion wrote is replaced', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const first = await download(page, rsi);
+  // reopen a copy with one sheet renamed to Info, and download again
+  const reopen = (from, name) => page.evaluate(async ([b64, from, name]) => {
+    const R = window.__rsi, bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), files = await R.unzip(bytes.buffer);
+    const wb = new TextDecoder().decode(files.get('xl/workbook.xml'));
+    files.set('xl/workbook.xml', new TextEncoder().encode(wb.replace(`name="${from}"`, 'name="Info"')));
+    await R.openBuffer(await (await R.zip(files)).arrayBuffer(), name);
+  }, [first.buf.toString('base64'), from, name]);
+  // the BOM itself on a sheet called Info: it stays in the download
+  await reopen('Sheet1', 'own.xlsx');
+  await expect(rsi.locator('.bar [data-act=download]')).toBeEnabled();
+  expect(await page.evaluate(() => window.__rsi.state.sheet)).toBe('Info');
+  expect(readXlsx((await download(page, rsi)).buf).sheets).toEqual(['Info', 'RSI_BOM', '轉換資訊']);
+  // the RSI_BOM an earlier conversion wrote, renamed Info: it is replaced, as before
+  await reopen('RSI_BOM', 'old.xlsx');
+  await expect(rsi.locator('.bar [data-act=download]')).toBeEnabled();
+  expect(readXlsx((await download(page, rsi)).buf).sheets).toEqual(['Sheet1', 'RSI_BOM', '轉換資訊']);
+  expect(errors).toEqual([]);
+});
+
+test('RV8: the type popover only creates a rule whose prefix starts the part number, and names the prefix it used', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const row = rsi.locator('.tbl tbody tr').filter({ has: rsi.locator('td.c-src', { hasText: /^20$/ }) });
+  const pn = (await row.locator('td').nth(5).textContent()).trim(), rules = () => page.evaluate(() => window.__rsi.state.cfg.rules.length);
+  const before = await rules();
+  await row.locator('.type-btn').click();
+  const pop = rsi.locator('.typepop'), prefix = pop.locator('.tp-row', { hasText: '料號開頭' }).locator('input');
+  await prefix.fill('ZZ');
+  await pop.getByLabel('Component_Type').fill('Heatsink');
+  await pop.locator('.tp-acts .btn.primary').click();
+  await expect(pop.locator('.tp-err')).toHaveText(`料號 ${pn} 不是以「ZZ」開頭，這條規則不會用在這一列。`);
+  await expect(prefix).toBeFocused();
+  await expect(prefix).toHaveAttribute('aria-invalid', 'true');
+  expect(await rules()).toBe(before);
+  // empty: the first two characters, named in the message
+  await prefix.fill('');
+  await expect(pop.locator('.tp-err')).toBeHidden();
+  await pop.locator('.tp-acts .btn.primary').click();
+  await expect(pop).toHaveCount(0);
+  await expect(rsi.locator('.toast')).toContainText(`已為 ${pn.slice(0, 2)} 開頭建立「Heatsink」規則。`);
+  expect(await rules()).toBe(before + 1);
+  expect(errors).toEqual([]);
+});
+
+test('RV9: Copy table\'s plain text keeps one line per row when a cell holds a tab or line break', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'checks.xlsx');
+  await page.evaluate(() => { window.__rsi.state.fns[2] = 'Bulk\tcap\non 5V'; });
+  await rsi.getByRole('button', { name: '複製表格' }).click();
+  await expect(rsi.locator('.toast')).toContainText('已複製 8 列');
+  const text = await page.evaluate(async () => { const [item] = await navigator.clipboard.read(); return (await item.getType('text/plain')).text(); });
+  const lines = text.split('\n');
+  expect(lines).toHaveLength(9);
+  expect(lines[1].split('\t')[0]).toBe('Bulk cap on 5V');
+  expect(lines.every(l => l.split('\t').length === lines[0].split('\t').length)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('CT2: row numbers, the check count and the separator row reach 4.5:1', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'checks.xlsx');
+  const r = await page.evaluate(() => {
+    const lum = c => { const [R, G, B] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * R + 0.7152 * G + 0.0722 * B; };
+    const bg = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
+    const ratio = el => { const a = lum(getComputedStyle(el).color), b = lum(bg(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const q = s => document.querySelector(s);
+    return { head: ratio(q('.tbl thead th.c-src')), rows: Math.min(...[...document.querySelectorAll('.tbl tbody td.c-src')].map(ratio)), badge: ratio(q('.badge.warn')), sep: ratio(q('.tbl tr.sep td')) };
+  });
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBeGreaterThanOrEqual(4.5);
+  expect(errors).toEqual([]);
+});

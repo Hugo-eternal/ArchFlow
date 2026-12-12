@@ -618,6 +618,78 @@ test('EG16: an image size of 2560 mm or more is written as 255 cm in the base bl
   expect(errors).toEqual([]);
 });
 
+test('RV1: a pinned byte past the end of a shorter EDID is let go; the map keeps its tab stop and hover', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('.byte[data-at="200"]').click();
+  await expect(page.locator('.byte[data-at="200"]')).toHaveAttribute('aria-pressed', 'true');
+  const base = await page.evaluate(() => window.__edid.state.edid.slice(0, 128).map(x => parseInt(x, 16)));
+  await page.locator('#fBin').setInputFiles({ name: 'base.bin', mimeType: 'application/octet-stream', buffer: Buffer.from(base) });
+  await expect(page.locator('#edidLen')).toHaveText('128 bytes · base.bin');
+  expect(await page.evaluate(() => window.__edid.state.pin)).toBeNull();
+  await expect(page.locator('.byte[tabindex="0"]')).toHaveCount(1);
+  await page.locator('.byte[data-at="8"]').hover();
+  await expect(page.locator('#inspect .ins-m')).toHaveText('廠商代碼 UKN');
+  expect(errors).toEqual([]);
+});
+
+test('RV3: bytes typed without 0x in the text tab give valid Python', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const made = await page.evaluate(() => window.__edid.state.edid.slice());
+  await page.locator('#tText').click();
+  await page.locator('#edidText').fill(made.map(x => x.slice(2).toLowerCase()).join(' '));
+  await expect(page.locator('#edidLen')).toHaveText('256 bytes · 手動修改');
+  const out = await page.evaluate(() => window.__edid.state.code.out);
+  const lines = out.split('\n').filter(l => l.includes('0x80>>1'));
+  expect(lines).toHaveLength(256);
+  for (const [i, l] of lines.entries()) expect(l).toMatch(new RegExp(`bytearray\\(\\[0x${i.toString(16).toUpperCase().padStart(2, '0')}, ${made[i]}\\]\\)`));
+  expect(errors).toEqual([]);
+});
+
+test('RV5: weeks 53 and 54 are accepted (EDID 1.3 allows 1–54); 55 is not', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  await page.locator('#adv').evaluate(d => { d.open = true; });
+  for (const w of [53, 54]) {
+    await page.locator('#week_number').fill(String(w));
+    await expect.poll(() => page.evaluate(() => window.__edid.state.edid[16])).toBe(`0x${w.toString(16).toUpperCase()}`);
+    await expect(page.locator('#err_week_number')).toHaveCount(0);
+  }
+  await page.locator('#week_number').fill('55');
+  await expect(page.locator('#err_week_number')).toHaveText('Week Number 必須在 0～54 之間（0＝不指定；EDID 1.3 允許 1–54，ISO 年有第 53 週）');
+  expect(errors).toEqual([]);
+});
+
+test('RV6: a datasheet paste skips words without digits and keeps thousands separators', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await page.locator('#bSheet').click();
+  await expect(page.locator('#sh_pixel_clock_min')).toBeFocused();
+  await page.locator('#sh_h_active_min').evaluate(el => {
+    const dt = new DataTransfer(); dt.setData('text/plain', 'Min. 1,900  Typ. 1,920  Max. 2,000 px');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(page.locator('#sh_h_active_min')).toHaveValue('1900');
+  await expect(page.locator('#sh_h_active_typ')).toHaveValue('1920');
+  await expect(page.locator('#sh_h_active_max')).toHaveValue('2000');
+  await expect(page.locator('.shgrid input.bad')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('CT1: the footer and the padding bytes reach 4.5:1', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await loadCase(page, CASES.example);
+  const ratio = await page.evaluate(() => {
+    const lum = c => { const [R, G, B] = c.match(/[\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * R + 0.7152 * G + 0.0722 * B; };
+    const bg = el => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
+    const r = el => { const a = lum(getComputedStyle(el).color), b = lum(bg(el)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    return { footer: r(document.querySelector('footer')), pad: r(document.querySelector('.byte.r-pad')) };
+  });
+  expect(ratio.footer).toBeGreaterThanOrEqual(4.5);
+  expect(ratio.pad).toBeGreaterThanOrEqual(4.5);
+  expect(errors).toEqual([]);
+});
+
 test('EG17: a text .hex with upper-case 0X imports; Ctrl+Enter does nothing behind an open dialog', async ({ page }) => {
   const { errors } = await openEdidPage(page);
   await loadCase(page, CASES.example);
@@ -675,5 +747,42 @@ test('EG19: choosing interlaced explains that the vertical values count one fiel
   // an imported .ini with interlaced = 1 shows it too
   await loadCase(page, CASES.uhd);
   await expect(page.locator('#ilHint')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// EG21 (user 2026-12-12): the display-name placeholder said "empty = model name", but with no model name the EDID gets
+// "Display". The placeholder now shows the name that an empty field writes, in both languages.
+test('EG21: the empty display-name placeholder shows the name that will be written', async ({ page }) => {
+  await openEdidPage(page);
+  const dn = page.locator('#display_name'), model = page.locator('#model_name');
+  await expect(dn).toHaveAttribute('placeholder', '空白＝Display');
+  await model.fill('Demo 15');
+  await expect(dn).toHaveAttribute('placeholder', '空白＝Demo 15');
+  await expect(page.locator('#dnCount')).toHaveText('7/12');
+  await page.locator('.lang button[data-lang=en]').click();
+  await expect(dn).toHaveAttribute('placeholder', 'Empty = Demo 15');
+  await model.fill('  ');
+  await expect(dn).toHaveAttribute('placeholder', 'Empty = Display');
+  // a name typed in the field is written instead
+  await dn.fill('PNL');
+  await expect(page.locator('#dnCount')).toHaveAttribute('title', 'Name written to the EDID: PNL');
+});
+
+// EG22 (user 2026-12-12): most panels run at 60 Hz, so the frame rate starts at 60 (and goes back to it on Reset all);
+// with the frame rate kept, the pixel clock fills itself in once the timing is complete.
+test('EG22: the frame rate starts at 60 Hz and the pixel clock follows the timing', async ({ page }) => {
+  const { errors } = await openEdidPage(page);
+  await expect(page.locator('#frame_rate')).toHaveValue('60');
+  await expect(page.locator('#pixel_clock')).toHaveValue('');
+  // CEA 1080p60 timing: 2200 × 1125 × 60 = 148.50 MHz
+  for (const [id, v] of [['h_active', '1920'], ['h_fp', '88'], ['h_sync', '44'], ['h_bp', '148'], ['v_active', '1080'], ['v_fp', '4'], ['v_sync', '5'], ['v_bp', '36']]) await page.locator('#' + id).fill(v);
+  await expect(page.locator('#pixel_clock')).toHaveValue('148.50');
+  await page.locator('#frame_rate').fill('50');
+  await expect(page.locator('#pixel_clock')).toHaveValue('123.75');
+  await page.locator('#bReset').click();
+  await page.locator('#mYes').click();
+  await expect(page.locator('#frame_rate')).toHaveValue('60');
+  await expect(page.locator('#h_active')).toHaveValue('');
+  await expect(page.locator('#pixel_clock')).toHaveValue('');
   expect(errors).toEqual([]);
 });
