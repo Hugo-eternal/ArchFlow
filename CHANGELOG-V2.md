@@ -17,6 +17,7 @@
 ### 引擎死碼清理（DC 系列，使用者 2026-12-12：「程式死碼修復」；行為不變）
 以 `AF_COVERAGE` 記錄完整驗證時每個函式是否執行（`tools/coverage-report.mjs`），再逐一確認到不了才刪。
 - **DC1（「新增方塊」處理鏈）**：`#add` 被包了 5 層，最後一層（UX15）自己建立一般方塊、時程才交給前一層，而前一層又一路轉呼叫到 `graphAppend()`；V1 的新增、舊時程「新增任務」與 `afFreeAdd` 的方塊樣式版本都到不了。改成最後一層在時程時直接呼叫 `graphAppend()`，刪除其餘 4 層。測試：`schedule-append.spec.js`、`add-block-place.spec.js`、`core.add.test.js`
+- **DC2（RC2 繞線殘留）**：整理預覽的 `uiRoutes` 有兩個定義，第一個（連同它用的 `uiRouteOne`、`uiRouteCost`）被 RC4 的版本整個取代、從未執行；`uiOrderPorts` 只在允許調整接點時用，而唯一的呼叫處固定不允許。刪除這些，把實際生效的 `uiRoutes` 改成唯一的函式宣告。測試：`core.arrange`、`frames`、`router.*`、`pins.arrange`、`arrange.compact`、golden、`arrange-apply.spec.js`
 
 ## V2.21.1（2026-12-12）
 程式審查修正（RV 系列：EDID Generator、RSI BOM Converter 的錯誤）、對比修正（CT 系列：小工具頁、架構圖、上電時序）、設計審查修正（DV 系列：開啟專案與切換語言時的縮放、甘特標籤），以及 EDID Generator 的兩項小調整（EG21 顯示器名稱提示、EG22 更新率預設 60 Hz）。
