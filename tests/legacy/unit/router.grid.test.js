@@ -1,0 +1,95 @@
+// module: router — grid wiring (ggRoute / ggFind, engine L1516–L1528), v2-fix RT series (user 2026-12-12).
+// RT1: besides the obstacle edges (one cell from a block, the minimum clearance) the router also has tracks two and
+// three cells out, in the middle of the aisle between two facing blocks and one cell either side of the wires already
+// drawn, so parallel wires line up next to each other instead of going round the other side of a block or round
+// the frame, and wires no longer run on top of each other.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { openApp } from '../../helpers/load-app.js';
+
+const G = 10;
+const pairs = ps => ps.slice(1).map((p, i) => [ps[i], p]);
+// Independent geometry (does not reuse the engine's cuts()/clear()).
+const overlap = (a, b, c, d) => {
+  if (a.y === b.y && c.y === d.y && a.y === c.y) return Math.max(0, Math.min(Math.max(a.x, b.x), Math.max(c.x, d.x)) - Math.max(Math.min(a.x, b.x), Math.min(c.x, d.x)));
+  if (a.x === b.x && c.x === d.x && a.x === c.x) return Math.max(0, Math.min(Math.max(a.y, b.y), Math.max(c.y, d.y)) - Math.max(Math.min(a.y, b.y), Math.min(c.y, d.y)));
+  return 0;
+};
+const totalOverlap = paths => paths.reduce((n, ps, i) => n + paths.slice(i + 1).reduce((m, qs) => m + pairs(ps).reduce((k, [a, b]) => k + pairs(qs).reduce((s, [c, d]) => s + overlap(a, b, c, d), 0), 0), 0), 0);
+const cutsRect = (a, b, r) => (a.y === b.y
+  ? a.y > r.t && a.y < r.b && Math.max(a.x, b.x) > r.l && Math.min(a.x, b.x) < r.r
+  : a.x > r.l && a.x < r.r && Math.max(a.y, b.y) > r.t && Math.min(a.y, b.y) < r.b);
+
+// Route a diagram through the real fullPath (grid mode) and return each edge's simplified points.
+async function routeAll(app, diagram) {
+  return app.eval(d => {
+    const proto = model.nodes[0];
+    const node = n => ({ ...JSON.parse(JSON.stringify(proto)), id: n.id, x: n.x, y: n.y, w: n.w, h: n.h, title: n.id, ref: n.id,
+      ports: n.ports.map(([id, side, off]) => ({ id, name: id, side, t: off / (side === 'l' || side === 'r' ? n.h : n.w), type: 'signal', afGridOffset: off })) });
+    model = { ...model, nodes: d.nodes.map(node), edges: d.edges.map(([id, an, ap, bn, bp]) => ({ id, a: { node: an, port: ap }, b: { node: bn, port: bp } })), junctions: [], texts: [], afFrames: [], afGrid: { version: 1, size: 10, show: true, enabled: true } };
+    render();
+    const snap = window.ArchFlowGrid.snapshot();
+    return { routes: d.edges.map(([id]) => snap.routes[id]), checks: window.ArchFlowGrid.check(), boxes: model.nodes.map(n => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h })) };
+  }, diagram);
+}
+
+describe('grid wiring tracks (RT1)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+
+  it('four wires around the same block stack next to it instead of going round the frame', async () => {
+    // A → B with a tall block C in between; four ports on each facing side
+    const side = (id, s) => [20, 40, 60, 80].map(o => [`${id}${s}${o}`, s, o]);
+    const { routes, checks } = await routeAll(app, {
+      nodes: [
+        { id: 'A', x: 0, y: 0, w: 120, h: 100, ports: side('A', 'r') },
+        { id: 'C', x: 180, y: -60, w: 120, h: 220, ports: [] },
+        { id: 'B', x: 360, y: -20, w: 120, h: 100, ports: side('B', 'l') },
+      ],
+      edges: [20, 40, 60, 80].map((o, i) => [`w${i}`, 'A', `Ar${o}`, 'B', `Bl${o}`]),
+    });
+    expect(routes.every(r => r.valid), JSON.stringify(routes)).toBe(true);
+    expect(checks.every(c => c.pass), JSON.stringify(checks)).toBe(true);
+    const ys = routes.flatMap(r => r.ps.map(p => p.y));
+    // C spans y −60…160: before RT1 the third and fourth wires went 6 cells out (y −120 and 220)
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(-60 - 3 * G);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(160 + 3 * G);
+    expect(totalOverlap(routes.map(r => r.ps)), JSON.stringify(routes)).toBe(0);
+  });
+
+  it('keeps one cell of clearance from every block (except the stub leaving a port)', async () => {
+    const side = (id, s) => [20, 40, 60, 80].map(o => [`${id}${s}${o}`, s, o]);
+    const nodes = [
+      { id: 'A', x: 0, y: 0, w: 120, h: 100, ports: side('A', 'r') },
+      { id: 'C', x: 180, y: -60, w: 120, h: 220, ports: [] },
+      { id: 'B', x: 360, y: -20, w: 120, h: 100, ports: side('B', 'l') },
+    ];
+    const { routes, boxes } = await routeAll(app, { nodes, edges: [20, 40, 60, 80].map((o, i) => [`w${i}`, 'A', `Ar${o}`, 'B', `Bl${o}`]) });
+    const near = boxes.map(n => ({ l: n.x - G + 0.01, r: n.x + n.w + G - 0.01, t: n.y - G + 0.01, b: n.y + n.h + G - 0.01 }));
+    for (const r of routes) {
+      const inner = pairs(r.ps).slice(1, -1); // first and last segments are the stubs out of the ports
+      for (const [a, b] of inner) for (const box of near) expect(cutsRect(a, b, box), JSON.stringify(r.ps)).toBe(false);
+    }
+  });
+
+  it('wires sharing a corridor do not run on top of each other', async () => {
+    // 3 × 3 blocks, 8 wires between random ports (fixed seed). Before RT1 the wires overlapped for 300 units.
+    let s = 3; const rnd = n => { s = (s * 1103515245 + 12345) % 2147483648; return s % n; };
+    const nodes = [];
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const id = `N${r}${c}`, w = 200, h = 120;
+      nodes.push({ id, x: c * 320 + rnd(4) * 10, y: r * 240 + rnd(4) * 10, w, h,
+        ports: ['l', 'r'].flatMap(sd => [20, 40, 60, 80, 100].map(o => [`${id}${sd}${o}`, sd, o])) });
+    }
+    const used = new Set(), edges = [];
+    while (edges.length < 8) {
+      const a = nodes[rnd(9)], b = nodes[rnd(9)]; if (a === b) continue;
+      const pa = a.ports[rnd(a.ports.length)][0], pb = b.ports[rnd(b.ports.length)][0];
+      if (used.has(pa) || used.has(pb)) continue; used.add(pa); used.add(pb);
+      edges.push([`e${edges.length}`, a.id, pa, b.id, pb]);
+    }
+    const { routes } = await routeAll(app, { nodes, edges });
+    expect(routes.every(r => r.valid), JSON.stringify(routes)).toBe(true);
+    expect(totalOverlap(routes.map(r => r.ps))).toBe(0);
+  });
+});

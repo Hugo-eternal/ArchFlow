@@ -31,7 +31,15 @@ function assertValidDiagram(g) {
 
 async function scrambledProject(app) {
   await app.createProject('function');
-  await app.eval(pos => { model.nodes.forEach((n, i) => { n.x = pos[i][0]; n.y = pos[i][1]; }); for (const e of model.edges) e.manual = null; render(); commit(); }, SCRAMBLED);
+  await app.eval(pos => {
+    // RT1: fixed ids. The organize engine breaks ties by node, port and wire id (uiRoutes / ssSource), and a new
+    // project gets random ids, so the same scrambled diagram gave a different layered candidate from one project to
+    // the next (40 units of overlap or none). The old routes were worse than either, so it went unnoticed.
+    const ids = new Map(), rename = (id, p) => { if (!ids.has(id)) ids.set(id, p + ids.size); return ids.get(id); };
+    model.nodes.forEach((n, i) => { n.id = rename(n.id, 'n'); n.ports.forEach(p => { p.id = rename(p.id, 'p'); }); n.x = pos[i][0]; n.y = pos[i][1]; });
+    for (const e of model.edges) { e.id = rename(e.id, 'e'); for (const end of [e.a, e.b]) { if (end.node) end.node = ids.get(end.node); if (end.port) end.port = ids.get(end.port); } e.manual = null; }
+    render(); commit();
+  }, SCRAMBLED);
 }
 const waitDone = app => app.page.waitForFunction(() => /完成/.test(document.getElementById('v4Status').textContent), null, { timeout: 30000 });
 const closeDialog = app => app.eval(() => { const d = document.getElementById('v4Dialog'); if (d.open) d.close(); });
