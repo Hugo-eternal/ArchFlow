@@ -144,3 +144,32 @@ describe('grid wiring crossings (RT2)', () => {
     expect(totalOverlap(routes.map(r => r.ps))).toBe(0);
   });
 });
+
+describe('grid wiring repair rounds (RT4)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+  const side = (id, s) => [20, 40, 60, 80].map(o => [`${id}${s}${o}`, s, o]);
+  const fourWires = {
+    nodes: [
+      { id: 'A', x: 0, y: 0, w: 120, h: 100, ports: side('A', 'r') },
+      { id: 'C', x: 180, y: -60, w: 120, h: 220, ports: [] },
+      { id: 'B', x: 360, y: -20, w: 120, h: 100, ports: side('B', 'l') },
+    ],
+    edges: [20, 40, 60, 80].map((o, i) => [`w${i}`, 'A', `Ar${o}`, 'B', `Bl${o}`]),
+  };
+
+  it('four wires round one block end up without crossings (RT2 alone: the second crossed the third and fourth)', async () => {
+    const { routes, checks } = await routeAll(app, fourWires);
+    expect(routes.every(r => r.valid), JSON.stringify(routes)).toBe(true);
+    expect(checks.every(c => c.pass), JSON.stringify(checks)).toBe(true);
+    expect(totalCrossings(routes.map(r => r.ps)), JSON.stringify(routes)).toBe(0);
+    expect(totalOverlap(routes.map(r => r.ps))).toBe(0);
+  });
+
+  it('a redraw that moves nothing gives the same routes', async () => {
+    const first = (await routeAll(app, fourWires)).routes;
+    const again = await app.eval(() => { render(); const s = window.ArchFlowGrid.snapshot(); return ['w0', 'w1', 'w2', 'w3'].map(id => s.routes[id]); });
+    expect(again).toEqual(first);
+  });
+});

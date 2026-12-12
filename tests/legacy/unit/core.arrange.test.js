@@ -3,8 +3,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
-// EX1 (templates re-laid out, smaller blocks): scrambled so that every wire has to go round a block (sensor and radio swapped, supply above the MCU): re-layering clearly helps
-const SCRAMBLED = [[640, 300], [300, 300], [0, 300], [300, 0]];
+// EX1 (templates re-laid out, smaller blocks): scrambled so that the wires have to go round blocks and re-layering clearly helps.
+// RT4a: the old arrangement ([640,300],[300,300],[0,300],[300,0]) is now wired without crossings by the grid router itself
+// (the layered candidate had 1), so organize rightly offered nothing; this one still gains (crossings 2 → 0, bends 8 → 2).
+const SCRAMBLED = [[640, 0], [0, 300], [640, 300], [300, 0]];
 
 // geometry snapshot taken inside the app: block boxes and routed wire points
 const snapshot = app => app.eval(() => {
