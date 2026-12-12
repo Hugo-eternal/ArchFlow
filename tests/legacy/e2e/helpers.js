@@ -6,6 +6,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import url from 'node:url';
 import { expect } from '@playwright/test';
+import { startCoverage } from '../../helpers/coverage.js';
 
 // Speed: index.html puts the 5.7 MB embedded font (line 3, AF_FONT_CSS) into the app iframe's srcdoc, and the shell
 // copies it into the flowchart / power-sequence editors' srcdoc as well. Every Playwright action on an element inside
@@ -65,6 +66,7 @@ function e2eIndex() {
 export async function openIndex(page, { realFonts = !!process.env.V2_E2E_REAL_FONTS } = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await startCoverage(page); // AF_COVERAGE only (tools/coverage-report.mjs)
   await page.goto(url.pathToFileURL(realFonts ? path.resolve('index.html') : e2eIndex()).href);
   const app = page.frameLocator('#app');
   // Wait for the whole app document: the start heading can show while the 3 MB source is still being parsed (the

@@ -3,8 +3,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
-// EX1 (templates re-laid out, smaller blocks): scrambled so that every wire has to go round a block (sensor and radio swapped, supply above the MCU): re-layering clearly helps
-const SCRAMBLED = [[640, 300], [300, 300], [0, 300], [300, 0]];
+// EX1 (templates re-laid out, smaller blocks): scrambled so that the wires have to go round blocks and re-layering clearly helps.
+// RT4a: the old arrangement ([640,300],[300,300],[0,300],[300,0]) is now wired without crossings by the grid router itself
+// (the layered candidate had 1), so organize rightly offered nothing; this one still gains (crossings 2 → 0, bends 8 → 2).
+const SCRAMBLED = [[640, 0], [0, 300], [640, 300], [300, 0]];
 
 // geometry snapshot taken inside the app: block boxes and routed wire points
 const snapshot = app => app.eval(() => {
@@ -31,7 +33,15 @@ function assertValidDiagram(g) {
 
 async function scrambledProject(app) {
   await app.createProject('function');
-  await app.eval(pos => { model.nodes.forEach((n, i) => { n.x = pos[i][0]; n.y = pos[i][1]; }); for (const e of model.edges) e.manual = null; render(); commit(); }, SCRAMBLED);
+  await app.eval(pos => {
+    // RT1: fixed ids. The organize engine breaks ties by node, port and wire id (uiRoutes / ssSource), and a new
+    // project gets random ids, so the same scrambled diagram gave a different layered candidate from one project to
+    // the next (40 units of overlap or none). The old routes were worse than either, so it went unnoticed.
+    const ids = new Map(), rename = (id, p) => { if (!ids.has(id)) ids.set(id, p + ids.size); return ids.get(id); };
+    model.nodes.forEach((n, i) => { n.id = rename(n.id, 'n'); n.ports.forEach(p => { p.id = rename(p.id, 'p'); }); n.x = pos[i][0]; n.y = pos[i][1]; });
+    for (const e of model.edges) { e.id = rename(e.id, 'e'); for (const end of [e.a, e.b]) { if (end.node) end.node = ids.get(end.node); if (end.port) end.port = ids.get(end.port); } e.manual = null; }
+    render(); commit();
+  }, SCRAMBLED);
 }
 const waitDone = app => app.page.waitForFunction(() => /完成/.test(document.getElementById('v4Status').textContent), null, { timeout: 30000 });
 const closeDialog = app => app.eval(() => { const d = document.getElementById('v4Dialog'); if (d.open) d.close(); });
@@ -51,6 +61,10 @@ describe('organize preview (RC4) on block designs', () => {
 
   it('routes mode keeps blocks in place, produces valid wires, and can be undone', async () => {
     await scrambledProject(app);
+    // AX3: with grid wiring on, the canvas already draws the organizer's routes (RT4b) and now also moves wire names
+    // off blocks, so this diagram has nothing left for routes mode. With grid wiring off the canvas uses the plain
+    // router and routes mode still improves it.
+    await app.eval(() => { model.afGrid.enabled = false; render(); commit(); });
     const before = await snapshot(app);
     const historyBefore = await app.eval(() => past.length);
     await app.eval(() => autoArrange());
@@ -64,6 +78,31 @@ describe('organize preview (RC4) on block designs', () => {
     expect(await app.eval(() => past.length)).toBe(historyBefore + 1);
     await app.eval(() => undo());
     expect((await snapshot(app)).wires).toEqual(before.wires);
+  });
+
+  // RT5: with grid wiring off, applying 整理線路 was always cancelled (「路徑與預覽不同，已取消」): render routed the
+  // wires before its later layers had sized the blocks, so a block still had its stored height, the recorded route's
+  // end did not match and the wire was routed afresh. The apply step now redraws the wires before comparing.
+  it('grid off: 整理線路 applies, and the canvas still shows the preview once it settles (RT5)', async () => {
+    await scrambledProject(app);
+    await app.eval(() => { model.afGrid.enabled = false; render(); commit(); });
+    const historyBefore = await app.eval(() => past.length);
+    await app.eval(() => autoArrange());
+    await waitDone(app);
+    await app.eval(() => { const b = [...document.querySelectorAll('#v4Choices button')].find(b => b.textContent.includes('整理線路')); b.click(); });
+    await app.page.waitForTimeout(300);
+    await app.eval(() => document.getElementById('v4Apply').click());
+    await app.page.waitForTimeout(500);
+    const r = await app.eval(() => ({ open: document.getElementById('v4Dialog').open, msg: document.getElementById('v4Message').textContent, steps: past.length,
+      recorded: model.edges.filter(e => e.afRouteOnly).length,
+      // every recorded wire is drawn exactly as recorded (the preview), after the canvas has settled
+      same: model.edges.filter(e => e.afRouteOnly).every(e => JSON.stringify(simplify(routes.get(e.id).ps)) === JSON.stringify(e.afRouteOnly.points)) }));
+    expect(r.msg).not.toContain('路徑與預覽不同');
+    expect(r).toMatchObject({ open: false, steps: historyBefore + 1, same: true });
+    expect(r.recorded).toBeGreaterThan(0);
+    assertValidDiagram(await snapshot(app));
+    await app.eval(() => undo());
+    expect(await app.eval(() => model.edges.filter(e => e.afRouteOnly).length)).toBe(0);
   });
 
   async function layeredLayout() {

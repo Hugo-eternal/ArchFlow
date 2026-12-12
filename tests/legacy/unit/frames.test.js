@@ -322,7 +322,7 @@ describe('organize preview and frames (F7)', () => {
   async function apply(choice) {
     await app.eval(() => autoArrange()); await done();
     if (choice === 'layered') { await app.page.selectOption('#v4Mode', 'layout'); await app.page.waitForTimeout(300); await done(); }
-    await app.eval(re => { const b = [...document.querySelectorAll('#v4Choices input,#v4Choices button')].find(e => new RegExp(re).test(e.value || e.textContent)); b.click(); }, choice === 'layered' ? '依連接關係分層' : '逐條改善');
+    await app.eval(re => { const b = [...document.querySelectorAll('#v4Choices input,#v4Choices button')].find(e => new RegExp(re).test(e.value || e.textContent)); b.click(); }, choice === 'layered' ? '依連接關係分層' : '整理線路');
     await app.page.waitForTimeout(300);
     await app.eval(() => document.getElementById('v4Apply').click());
     await app.page.waitForTimeout(400);
@@ -351,8 +351,13 @@ describe('organize preview and frames (F7)', () => {
 
   it('a routes-only proposal (blocks unchanged) leaves the frame as drawn', async () => {
     const { ids, frame } = await openScrambledWithFrame();
+    // RT3 → 整理線路; AX3 left nothing for routes mode with grid wiring on, so grid wiring is off here (applying a
+    // routes-only proposal there works again since RT5)
+    await app.eval(() => { model.afGrid.enabled = false; render(); commit(); });
+    const steps = (await state(ids)).steps;
     await apply('routes');
     const r = await state(ids);
+    expect(r.steps).toBe(steps + 1); // it was applied
     expect(r.f).toEqual({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
     expect(await notice(app)).not.toContain('區域框已重新貼合');
   });

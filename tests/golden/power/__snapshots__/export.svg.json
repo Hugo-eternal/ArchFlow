@@ -87,7 +87,7 @@
     {
       "depth": 3,
       "tag": "path",
-      "d": "M600,260 L600,260 L610,260 L610,120 L700,120 L700,120",
+      "d": "M600,260 L600,260 L680,260 L680,120 L700,120 L700,120",
       "fill": "none",
       "stroke": "#3.34e+72",
       "stroke-width": "2",
@@ -97,8 +97,8 @@
       "depth": 3,
       "tag": "text",
       "text": "5V0 · 5 V · 0.9 A",
-      "x": "618",
-      "y": "183",
+      "x": "688",
+      "y": "218",
       "fill": "#3d5574",
       "stroke": "white",
       "stroke-width": "5",
@@ -108,7 +108,7 @@
     {
       "depth": 3,
       "tag": "path",
-      "d": "M600,260 L600,260 L610,260 L610,400 L700,400 L700,400",
+      "d": "M600,260 L600,260 L680,260 L680,400 L700,400 L700,400",
       "fill": "none",
       "stroke": "#3.34e+72",
       "stroke-width": "2",
@@ -118,7 +118,7 @@
       "depth": 3,
       "tag": "text",
       "text": "5V0",
-      "x": "618",
+      "x": "688",
       "y": "323",
       "fill": "#3d5574",
       "stroke": "white",
@@ -146,6 +146,16 @@
       "stroke-width": "5",
       "font-size": "13",
       "text-anchor": "middle"
+    },
+    {
+      "depth": 3,
+      "tag": "circle",
+      "cx": "680",
+      "cy": "260",
+      "r": "4",
+      "fill": "rgb(51, 78, 112)",
+      "stroke": "#ffffff",
+      "stroke-width": "1"
     },
     {
       "depth": 2,

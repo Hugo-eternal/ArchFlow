@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import url from 'node:url';
+import { startCoverage } from './coverage.js';
 
 // Same font injection as index.html's afWithFont(): the embedded Source Han Sans TC
 // (AF_FONT_CSS on index.html line 3) is added before </head>, so text metrics — and
@@ -58,6 +59,7 @@ export async function openApp({ locale = 'zh-Hant', viewport = { width: 1500, he
   // file:// page first so the document has a file:// origin (localStorage works, as in the
   // shipped iframe); about:blank would deny localStorage to the embedded editors.
   await page.goto('file://' + path.resolve('tests/helpers/blank.html'));
+  const stopCoverage = await startCoverage(page); // AF_COVERAGE only (tools/coverage-report.mjs)
   await page.setContent(withFont(fs.readFileSync(`legacy/app.${locale}.html`, 'utf8')), { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => typeof window.findPath === 'function' && typeof window.projectData === 'function');
@@ -77,6 +79,7 @@ export async function openApp({ locale = 'zh-Hant', viewport = { width: 1500, he
       await page.waitForTimeout(600);
     },
     async close() {
+      await stopCoverage();
       await page.close();
       if (--users === 0) { await browser.close(); browser = null; }
     },

@@ -317,14 +317,18 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.21.1**（2026-12-12：RV、CT、DV 系列與 EG21–EG22；PR Hugo-eternal/ArchFlow#24）。前一版 V2.21.0 與 V2.20.0 已由 PR Hugo-eternal/ArchFlow#23 合併到 `release`（1143a72）。
-- **VS 系列（2026-12-10 – 12-11，使用者要求自動找問題並修正）**：VS1–VS39 完成（VS3 評估後不做；VS7 是稽核總項，持續開著）。驗證紀錄在封存檔（`grep -n "VS37" docs/archive/*.md`）；稽核範圍列在清單 VS7 底下，新稽核先看那裡避免重做。
-- **RV／CT 系列（2026-12-11，使用者 `/code-review`：自動修正並留紀錄；整體設計（流程圖、時序圖、架構圖）也要審查，顏色統一先放著、對比可修）**：RV1–RV9（EDID／RSI 工具頁錯誤）、CT1–CT6（對比）、DV1–DV3（開啟與切換語言的縮放、甘特標籤）完成，推到使用者指定的 **`v2-fix-review`** 分支（本機 `v2-fix` 追蹤它；未進 `v2-fix`／PR #23）。流程圖 SVG 文字量過，全部 ≥ 6.3:1，不用改。
-- **最後通過的驗證**：EG22 之後 **完整驗證**通過（2026-12-12：unit＋golden 431、E2E 371；兩個時程測試因日期寫死而修正，見封存檔最末）
+- 最新發佈 **V2.22.0**（2026-12-12：AX7 可編輯 PowerPoint、RT 繞線、AX1–AX6、RT5、DC 死碼清理、VA 發版前驗證修正；發版 PR Hugo-eternal/ArchFlow#25）。前一版 V2.21.1 已由 PR Hugo-eternal/ArchFlow#24 合併到 `release`（ff70b52）。
+- **VS 系列**：VS1–VS39 完成（VS7 稽核總項持續開著；稽核範圍列在 VS7 底下，新稽核先看那裡）。
+- **RV／CT／DV 系列（2026-12-11，`/code-review`）**：完成，推到使用者指定的 **`v2-fix-review`** 分支（已隨 V2.21.1 發佈）。
+- **RT 系列（2026-12-12，自動配線離方塊一格）**：RT1–RT4b 完成（`ggFind`／`ggRoute`／`ggCompute`、整理預覽 `uiRoutes`；同源線共用主幹）。golden `layout`、`power` 有更新（見封存檔）。
+- **DC 系列（2026-12-12，使用者「程式死碼修復」）**：用 `AF_COVERAGE` 覆蓋率（`tools/coverage-report.mjs`）找出從未執行的函式，再逐一確認到不了才刪：DC1（`#add` 處理鏈 5 層 → 1 層）、DC2（RC2 繞線殘留，`uiRoutes` 只剩一個定義）、DC3（V1 目前工作區）、DC4（舊時程小工具）、DC5（停用的時程外觀面板）、DC6（`afExtraFontFields`）、DC7（沒人用的除錯介面）；引擎兩份各少 26 行。行為不變。剩下約 550 個未執行函式多半是到得了但沒測到（清單 DC 段落）。
+- **AX 系列（架構圖設計優化，使用者 2026-12-12）**：AX1–AX6 完成（補丁 `78b`～`78f`）；**AX7 可編輯 .pptx 完成**（AX7a–e，補丁 `79c-pptx-export.js`，`window.afPptx`；每個方塊連同接腳名稱是一個群組、線是折線、符號與 LCD 是 SVG＋PNG 圖片、投影片框或 16:9、字型照版面與字體、只限架構圖；比對工具 `node tools/pptx-check.mjs`）。AX8（小地圖）不做。RT5 已修。
+- **最後通過的驗證**：V2.22.0 版本 commit e1ba156 **完整驗證**：unit＋golden 103 檔 472 個、E2E 371 個全部通過。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
 
-**下一步**：V2.21.1 發版 PR Hugo-eternal/ArchFlow#24（`v2-fix` → `release`）等使用者合併；是否打 git 標籤也等使用者決定。`v2-fix-review` 與 `v2-fix` 內容相同（使用者 2026-12-12 決定推回 `v2-fix`）。待決定見下方 DR1–DR5。
+**下一步**：V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併（未打 git 標籤）。目前沒有進行中的項目。AX7 尚未用真正的 PowerPoint 開過（只用 python-pptx 與 LibreOffice 檢查），等使用者試開回饋。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
+- AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
 - DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
 - （2026-12-11 複查）「外部稽核建議」、「功能方塊優化」FB9–FB11、「編輯區程式方向」已在 2026-12-07 由使用者全部決定（做完、不做或刪除），沒有待決定的項目。
@@ -334,7 +338,52 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **工具備註**
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
 - 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
+- 找死碼：`AF_COVERAGE=<目錄> npm run v2:check` 記錄每個頁面跑過哪些函式（`tests/helpers/coverage.js`，平常不啟用），再 `node tools/coverage-report.mjs <目錄> --out 報告.md` 列出全部測試都沒跑過的引擎函式（行號、大小、名稱在檔內其他出現次數；`--layers` 列重複定義而有一層沒跑過的名稱）。沒跑過不等於死碼（可能只是沒測到的介面路徑），刪前要讀呼叫端。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+
+### 繞線優化（RT 系列；使用者 2026-12-12：問「自動配線讓線離方塊剛好一格，這是對的嗎」，分析後決定先做 RT1＋RT2）
+分析：格線模式的自動繞線 `ggRoute`／`ggFind`（引擎 L1516–L1528）把方塊外擴一格當障礙，**只在障礙邊緣、兩端點與外圍 ±5 格上找路**，所以線一定貼著「離方塊一格」走（一格是刻意的最小間距，不是錯）；但空間寬時也貼邊、平行線沒有第二、三條軌道可排（第二條繞到另一側、第三條繞到外圍），而且交叉不計成本（只罰同線重疊）。改變的是格線模式的自動路徑；手動、鎖定與「整理預覽」套用的路徑不變。
+- [x] RT1 增加可走的軌道：障礙邊緣外再加兩格、三格的位置、相對兩方塊之間走道的中線、已畫好的線兩側各一格；平行線可依序排開。只改 `ggFind`（線段改依所在的線查，不再每一步掃全部線段）。完成：隨機測試圖（3×3～5×6 方塊、8–40 條線）疊線 220–8000 → 0–10 單位、線長 −4～−18%、轉折在大圖 −16～−23%（小圖持平）、時間相同；交叉變多（RT2）。golden `layout` 基準路徑更新。測試：`router.grid.test.js` RT1、`core.arrange.test.js`（固定 id）
+- [x] RT2 交叉成本：`ggFind` 經過其他線時加成本（6 格），有不交叉的走法時優先選；同時把重疊的固定成本從 2 格提高到 20 格，避免為了躲交叉改成兩線疊在一起（疊線看起來像相連，比交叉更糟）。平行線間距在格線上本來就只有 0（重疊）或至少一格，不另加規則。完成：其他線的所在線也加為軌道（交叉一定落在一步的終點，依線查）；隨機測試圖交叉比 RT1 少 14–25%、疊線 0、線長 +0～3%；golden `layout` 交叉 3 → 1。測試：`router.grid.test.js` RT2
+- [x] RT3 空間夠時離方塊遠一點（走在一格處多一點成本，空間寬時走兩格或走道中間）（使用者 2026-12-12：「請做 RT3」）。完成：`ggFind` 沿障礙邊（一格處）每單位 +0.5，最外圈方塊的外側不加；`ggCompute` 修正一輪加「兩條一起重繞」（每次最多 8 對）。貼一格的長度 −70%；golden power、layout 更新。測試：`router.grid.test.js` RT3、`frames.test.js` F7
+- RT4（使用者 2026-12-12：「接著做 RT4」；分兩項）
+  - [x] RT4a 繞完再修正一輪：還有交叉或疊線的線，對其他所有線重繞，成本較低才換（最多兩輪）；不在拖曳中時整張圖一次算完（`ggCompute`），依幾何記住結果，沒移動的重畫不重算；拖曳中與檢查新連線時照舊一條一條算。完成：`ggCompute` 修正兩輪（第三輪在測試圖幾乎沒有變化）、`fullPath`（L1529）整批與幾何記憶；隨機圖交叉再少 0–42%；一般的圖放開時 2–11 ms，30 條線約 0.3 s。測試：`router.grid.test.js` RT4、`core.arrange.test.js`（亂排位置換一組）
+  - [x] RT4b 「整理預覽」在格線模式下與平常自動繞線用同一套（目前用 `uiRoutes`／`ssRouteOne`）。使用者決定：同源線共用主幹（自動繞線也改）、格線模式「整理線路」等於自動繞線。完成：`ggFind` 同源線段不罰交叉、重疊每單位 −¼；`ggCompute` 支援 fixed（不繞、當障礙）、同源線不算衝突且會重繞以併入主幹；`uiRoutes`（L1758）格線＋整張圖改用 `ggCompute`；套用（L1851）此時記錄全部整理的線；畫面整批把有整理紀錄的線當障礙。測試：`router.grid.test.js` RT4b、golden `layout` 更新
+- [x] RT5（2026-12-12 AX3 時發現；V2.21.1 已有）格線關閉時，整理預覽的「整理線路」與「逐條改善」套用後被取消（「路徑與預覽不同，已取消」）：套用時只有改到的線記錄 `afRouteOnly`，而格線關閉時畫面的路線與預覽不同（L1821 套用後逐條比對）。重現：`tests/golden/layout/scrambled.project.json` 關閉格線 → 整理預覽 → 整理線路 → 套用。完成：L1821 套用時 `render()` 後再 `drawEdges()` 才比對（render 的基底層在後面的層補完方塊內容前就畫線，格線關閉時方塊高度還是存的 160 而不是量到的 168.188，紀錄的路線終點對不上而被捨棄）。測試：`core.arrange` RT5、`frames` F7 改回真的套用
+
+### 引擎死碼清理（DC 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向, 程式死碼修復」）
+依據：`AF_COVERAGE=<目錄> npm run v2:check`（2026-12-12，442 單元＋golden、371 E2E 全過）記錄兩份語系引擎每個函式是否執行過，`node tools/coverage-report.mjs` 列出 575 個從未執行的函式；再用 grep 與執行期檢查（例：印出 `#add.onclick` 實際的原始碼）確認它們確實到不了。只刪「被後面的定義整個取代」或「沒有任何呼叫」的；到得了但測試沒跑到的（非格線模式的線段拖曳、`junctionInspector`、`openInlineTime`、`addPort`、`insertModule`、`afScaleText` 等）保留。行為不變。
+- [x] DC1 「新增方塊」（`#add`）處理鏈攤平：最後生效的是 L1906 的處理函式（非時程自己建立方塊、時程呼叫前一層）；時程設計實際只走到 L664 的 `graphAppend()`。L327（V1 的新增）、L600（時程新增任務）、L664、L1344–L1355（`afFreeAdd`）都是死層或只是轉呼叫，改成 L1906 直接呼叫 `graphAppend()`，刪除其餘。完成：刪 15 行。測試：`schedule-append.spec.js`、`add-block-place.spec.js`、`core.add.test.js`
+- [x] DC2 RC2 繞線殘留：`uiRouteCost`／`uiRouteOne`／`function uiRoutes`（L1705–L1708）被 L1758 的 `uiRoutes=function` 取代，從未執行；把 L1758 的本體移回 L1708 當唯一定義。`uiOrderPorts`（L1703–L1704）只在 `permissions.ports` 為真時用，而兩個呼叫處（L1824、L1847）都傳 `ports:false`；刪函式與 `uiCandidate` 中的分支。保留 `uiPortFrozen`（`uiVerify` 使用）。完成：刪 6 行。測試：`core.arrange`、`frames`、`router.*`、golden、`arrange-apply.spec.js`
+- [x] DC3 V1「目前工作區」殘留：`makeCurrentDiagram`（L341）、`currentNodeFields`（L350）沒有任何呼叫。完成：刪 2 行（`currentEdgeFields` 仍由 L314 使用，保留）。測試：`inspector.*`、`power.pins`
+- [x] DC4 舊時程小工具：`scheduleLabel` 的第一個定義（L576，被 L624 取代）、`scheduleDateText`（L577）、`intervalEditor`（L630）沒有呼叫。完成：L624 的實際版本改成唯一的 `scheduleLabel` 宣告；刪 3 行。測試：`schedule.*`、`text.schedule`、`text.export-schedule`、E2E schedule-events-edit、schedule-inspector、schedule-dates
+- [x] DC5 停用的外觀面板：`disabledReplacementAppearanceUI`（L2251，約 3 KB，沒有呼叫）與除錯用的 `window.__validateNativeAppearance`（L2313）。完成：連同只有它用的 `field`（L2250）一起刪，共 4 行，另移除 `native-appearance-restore-rc4263-js` 整個 `<script>`。測試：`text.schedule`、`text.style`、`schedule.ui`、E2E schedule-events-edit、schedule-inspector、patch-anchors
+- [x] DC6 `afExtraFontFields`：L5793 的本體被 L5879 換成空函式，L436 的呼叫因此什麼都不做；三處一起刪。完成：刪 7 行與 L433 的呼叫。測試：`resize.text`、`inspector.*`、`text.style`、E2E inspector-top、text-box
+- [x] DC7 沒有測試、補丁或工具使用的除錯介面：`window.ArchFlowConnectionAudit`（L1131）、`window.ArchFlowLayoutAudit`（L1301）、`window.ArchFlowRC`（L1676）、`window.ArchFlowShared`（L1780），與未使用的 `roQ`（L1579）、`ssQ`（L1748）。保留測試使用的 `ArchFlowGrid`、`ArchFlowRC4`。刪除前確認這些物件裡的函式沒有被引擎其他地方用到。完成：刪 4 行；`roQ`、`ssQ` 與只被 `ArchFlowRC` 讀的 `rcPortReport` 從宣告中移除。物件裡呼叫的 `ssClassify`、`roCurrentPaths`、`ssCommonPrefix` 引擎仍在用。測試：`core.arrange`、`frames`、`router.*`、`conn.grid`、golden、E2E arrange-apply、patch-anchors
+
+### 架構圖發版前驗證（VA 系列；使用者 2026-12-12：「請驗證架構圖所有，並修正發現的問題，若無問題發版 V2.22.0」）
+做法：除了完整驗證，另跑探索腳本（scratchpad，不提交）：兩種語系 × 三個範本 × 功能／電源檢視，檢查方塊重疊、線穿過方塊、圖面檢查、被遮住與看不到的線名、匯出四種格式、復原／重做、存檔重開（圖是否相同、第二次存檔是否穩定）、跳線、平行線合併、16:9 投影片框；再看截圖。
+- [x] VA2 圖面檢查跟著畫線更新：面板只在右側面板內容換掉與載入後算一次，線名被 AX3 移開後仍列「被遮住」。改成每次畫線後（200 ms 安靜後）重算，內容沒變不重畫。補丁 `50-diagram-check.js`。測試：`net-label-dedupe.test.js` VA2（隨 VA1 提交，VA1 之前看不到）、`parallel-merge.test.js`
+- [x] VA1 線名去重只看顯示中的接腳名稱：AF15 `dedupeLabels`（引擎 L3053）把「旁邊有同名接腳名稱」的線名藏起來，但接腳名稱隱藏時（車用範本）也算，畫布上少了 I2C、PWM、AVDD、AVEE、VGH、VGL、LED+ 7 個線名（V2.21.1 已有）。測試：`net-label-dedupe.test.js`
+- [x] VA3 .pptx 不放圖上隱藏的元素（例如與接腳同名而藏起來的線名）。補丁 `79c-pptx-export.js`。測試：`pptx-export.test.js` VA3
+- [x] VA4 整理線路後，整理引擎放在方塊上的線名（`afUnifiedLabel`）由 AX3 移到自己的線上，移動後拿掉不再適用的引線；手動標註仍不動。原因：VA1 之後車用範本整理（格線開：VBAT；關：AVEE）留下被方塊遮住的線名。格線關閉時 LED+ 所在兩方塊只隔 26 px，線上放不下，圖面檢查照實列出。補丁 `78c-label-avoid.js`。測試：`label-avoid.test.js` VA4
+- [x] 發佈 V2.22.0（2026-12-12，使用者要求驗證後發版）
+
+### 架構圖設計優化（AX 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向」，同日「按照你給的建議開始實作」）
+細節、截圖證據與做法：`docs/arch-design-directions.md`。依建議順序 AX1 → AX3 → AX2 → AX5 → AX4；AX6 呈現方式、AX7、AX8 範圍**等使用者**。
+- [x] AX1（最優先）同源線共用主幹的分岔處畫實心圓（畫面與匯出）：目前只有 `model.junctions` 有圓，RT4b 後同一接腳的線共用主幹，分岔看起來像交叉，或像接在旁邊的接腳上（入門電源樹的 5V0、車用範本的 VBAT）。完成：補丁 `78b-net-split-dots.js`（afDrawPost 步驟）：共用端點的線為一個網路，網路線段在自己的轉角切開後，三段以上相接處（非接腳、非使用者接點）畫線色實心圓；視圖淡化整個網路時圓點也淡化；不存檔、不進復原。golden `power` 多一個圓點。測試：`net-split.test.js`
+- [x] AX2 同一組同名的線只在主幹上標一次名稱（VBAT、5V0 目前都標兩次）。完成：補丁 `78b2-net-label-once.js`（在 AX3 之前）：同網路、自動名稱文字相同的線只留第一條的名稱，移到所有這些線都畫到的最長直段（主幹）中間，其餘隱藏；手動或整理預覽放的名稱不動。AX1 的網路分組抽成 `netMembers`／`netPieces` 共用。測試：`net-label.test.js`；`label-avoid.test.js` 改用不同名稱
+- [x] AX3 自動放置的線路名稱避開方塊與其他標籤（入門電源樹的第二個 5V0 被 LDO 方塊蓋住一半）；圖面檢查加「線路名稱被遮住」。完成：補丁 `78c-label-avoid.js`（afDrawPost 步驟）：沒有手動位置（`afLabelMark`）、也沒有整理位置（`afUnifiedLabel`）的名稱壓到方塊或其他名稱時，在自己線上各段的 ½、⅓、⅔ 兩側找重疊最少、最近的位置；圖面檢查（N8）加「線路名稱被方塊遮住」。golden `power` 匯出一個名稱移位、`layout` 原圖標註衝突 3→2（power）、1→0（scrambled），power 不再提供只修標註的「逐條改善」。測試：`label-avoid.test.js`；`core.arrange`、`frames` F7 調整
+- [x] AX4 選項「交叉處畫跳線」（預設關；畫面與匯出）。完成：補丁 `78e-line-hops.js`；面板「線路顏色」區加核取方塊（`model.afLineHops`，隨設計存檔、一個復原步驟）；橫段在兩段內部（非轉角、端點）穿過直段時，只改可見的 `path.wire` 的 `d` 加半徑 5 的半圓；點選範圍、路線、模型不變。測試：`line-hops.test.js`
+- [x] AX5 滑過或選取線路、接腳時強調整個網路，其他線淡化（只是顯示，不進復原、不影響匯出）。完成：補丁 `78d-net-highlight.js`：滑鼠在網路的線、名稱或接腳上，或選取其中一條線時，用一份產生的 `<style>`（依 `data-edge-id`）讓網路的線發光並恢復不透明，其他線、名稱、分岔點、線數符號淡化到 22%；畫面、復原與匯出都不變（匯出的線多了 `data-edge-id` 屬性，golden function／power 更新）。測試：`net-highlight.test.js`
+- [x] AX6 同一對方塊之間有 3 條以上平行線時，在圖面檢查提示合併成一條並設定線數（車用範本 PMIC → LCD 4 條）。使用者 2026-12-12 決定採用 (a)：圖面檢查提示＋合併成一條（線數）。完成：補丁 `78f-parallel-merge.js`；圖面檢查（N8）分成問題與「建議」兩段，建議不算問題（仍顯示「✓ 沒有需要處理的項目」）。合併：保留第一條、線數為總和、名稱用「/」連接（放不下時不填，通知列出原名稱）、刪除其餘的線與只有它們用的接腳；一個復原步驟。測試：`parallel-merge.test.js`
+- [x] AX7 匯出可編輯的 .pptx（評估 `docs/ax7-pptx-evaluation.md`）。使用者 2026-12-12 決定：照建議（固定折線、只匯出目前的設計、有投影片框照框的大小否則縮放到 16:9、元件庫符號與 LCD 模組嵌入圖片、字型照「版面與字體」、只做架構圖）；試開原型時「方塊不能整組拖曳」→ 每個方塊連同頂線、數值列、接腳記號與接腳名稱組成一個群組（線無法跟著，PowerPoint 限制）。依序：
+  - [x] AX7a .pptx 打包與匯出對話框的「PowerPoint（可編輯）」格式。完成：補丁 `79c-pptx-export.js`（`window.afPptx.build()`）；引擎 L251 選項、L396 `exportDiagram` 的 pptx 分支、L397 對話框列的顯示與完成訊息。測試：`pptx-export.test.js`、`tests/helpers/zip-read.js`
+  - [x] AX7b 方塊（整組）、線、線路名稱、接腳名稱、圓點、文字框；投影片框或 16:9。完成：`79c` 的 `pptxContent`（讀圖片匯出的 SVG，依螢幕座標轉成形狀；`pptxBlock` 把方塊本體、頂線、數值列、接腳名稱組成「Block 名稱」群組；線是自訂路徑，保留顏色、粗細、虛線、箭頭、另一視圖的淡化）；`pptxPlacement`：投影片框開著（非縮放模式）時投影片＝框、1 px＝1 pt，否則縮放到 16:9（或框的比例）且不放大。測試：`pptx-export.test.js` 3 項
+  - [x] AX7c 區域框、線數符號、跳線、線路圖例、元件庫符號與 LCD 模組（圖片）。完成：`pptxFrame`（外框＋標籤，標題在標籤裡，一個群組）、圖例群組、線數符號（Line count）、跳線弧（三次貝茲）；`pptxSymbolPictures`：元件庫符號與 LCD 模組從匯出 SVG 切出（`pptxInlineStyles` 寫入計算後樣式，描邊在下的文字拆成兩份），PNG＋SVG（`asvg:svgBlip`），接腳名稱與圖片成群組。測試：`pptx-export.test.js` 1 項
+  - [x] AX7d 字型、檔名、語系、非架構圖時停用。完成：`pptxFonts` 讀 `model.theme`（英文→latin、中文→ea，附 pitchFamily／charset 讓缺字型時換成相近的無襯線字）；每段文字依內容標 zh-TW 或 en-US；檔名改走引擎 L562 的「專案 - 設計」（加 pptx）；`syncPptxOption`：非功能／電源設計隱藏並停用選項，記住的 pptx 改回 PNG。測試：`pptx-export.test.js` 2 項
+  - [x] AX7e 測試工具：python-pptx 讀檔與 LibreOffice 轉圖的比對腳本（`tools/`，不放進 v2:check）。完成：`node tools/pptx-check.mjs`（三個範本＋壓力案例；`--frame` 開投影片框、`--json 檔` 讀存檔、`--only`、`--locale en`、`--out`）→ `test-results/pptx-check/report.html`：App 的 PNG 與 LibreOffice 轉圖並排、python-pptx 讀到的形狀種類、群組、文字、超出投影片的形狀（有就結束碼 1）。工具找到兩處並修正：畫面外的複本吃到頁面 CSS（改放 shadow root）、虛線改用 SVG 的實際樣式（custDash）
+- ~~AX8~~ 不做（使用者 2026-12-12：「AX8 不用做」）：~~大圖的小地圖導覽~~
 
 ### 程式審查修正（RV 系列；使用者 2026-12-11：`/code-review` 待發佈的變更（`release...v2-fix`），自動修正並留下紀錄；依編號逐項，每項一個 commit）
 - [x] RV1 EDID Generator：固定的位元組超出新 EDID 長度時（在 CEA 區塊固定後匯入 128 bytes 的 .bin）解除固定；原本整張位元組圖沒有 Tab 停點、滑過也不更新檢視器。測試：`edid-layout.spec.js` RV1
@@ -1121,7 +1170,7 @@ FB1、FB3、FB4、FB5、FB7 的具體修法（根因、行號、測試）已寫�
 - **B6 完成**。
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
-- **最後通過的驗證**：
+- **最後通過的驗證**：V2.22.0 版本 commit e1ba156 **完整驗證**：unit＋golden 103 檔 472 個、E2E 371 個全部通過。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
   - 完整驗證（V2.16.2 發佈前）：見下一行（CR1–CR7 後；發版只改版本號，另跑快速檢查與 smoke）。
   - 完整驗證（CR1–CR7 後，85e988f）：patches、locales、pack；單元＋golden 78 個檔案 371 項（132 s）、E2E 71 項（262 s）全部通過。
   - 完整驗證（V2.16.1 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（116 s）、E2E 71 項（232 s）全部通過。
