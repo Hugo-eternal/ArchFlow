@@ -223,3 +223,36 @@ describe('shared trunks and the organize preview (RT4b)', () => {
     expect(plan.routeChanges).toBe(0); // the canvas already has these routes (labels may still be re-placed)
   });
 });
+
+describe('room around blocks (RT3)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
+  afterAll(async () => { await app?.close(); });
+  const scene = {
+    nodes: [
+      { id: 'A', x: 0, y: 0, w: 120, h: 100, ports: [['Ar40', 'r', 40]] },
+      { id: 'M', x: 200, y: -100, w: 120, h: 300, ports: [] },
+      { id: 'B', x: 400, y: 0, w: 120, h: 100, ports: [['Bl40', 'l', 40]] },
+      // blocks above and below, so M's top is inside the drawing, not its outer edge
+      { id: 'T', x: 200, y: -400, w: 120, h: 100, ports: [] },
+      { id: 'D', x: 200, y: 400, w: 120, h: 100, ports: [] },
+    ],
+    edges: [['w', 'A', 'Ar40', 'B', 'Bl40']],
+  };
+
+  it('with room, a wire passing a block keeps two cells from it (it ran at the one-cell minimum)', async () => {
+    const { routes, boxes } = await routeAll(app, scene);
+    expect(routes[0].valid).toBe(true);
+    const M = boxes.find(b => b.id === 'M'), ps = routes[0].ps;
+    const over = pairs(ps).filter(([a, b]) => a.y === b.y && Math.max(a.x, b.x) > M.x && Math.min(a.x, b.x) < M.x + M.w);
+    expect(over.length, JSON.stringify(ps)).toBeGreaterThan(0);
+    for (const [a] of over) expect(Math.min(Math.abs(a.y - M.y), Math.abs(a.y - (M.y + M.h))), JSON.stringify(ps)).toBeGreaterThanOrEqual(2 * G);
+  });
+
+  it('on the outer edge of the drawing a wire still takes the one-cell track (keeping away would only grow the drawing)', async () => {
+    const { routes, boxes } = await routeAll(app, { ...scene, nodes: scene.nodes.filter(n => n.id !== 'T' && n.id !== 'D') });
+    const M = boxes.find(b => b.id === 'M'), ps = routes[0].ps;
+    const over = pairs(ps).filter(([a, b]) => a.y === b.y && Math.max(a.x, b.x) > M.x && Math.min(a.x, b.x) < M.x + M.w);
+    expect(over.map(([a]) => Math.min(Math.abs(a.y - M.y), Math.abs(a.y - (M.y + M.h)))), JSON.stringify(ps)).toEqual([G]);
+  });
+});
