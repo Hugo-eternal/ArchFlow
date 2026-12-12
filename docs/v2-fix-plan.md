@@ -347,6 +347,16 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
   - [x] RT4a 繞完再修正一輪：還有交叉或疊線的線，對其他所有線重繞，成本較低才換（最多兩輪）；不在拖曳中時整張圖一次算完（`ggCompute`），依幾何記住結果，沒移動的重畫不重算；拖曳中與檢查新連線時照舊一條一條算。完成：`ggCompute` 修正兩輪（第三輪在測試圖幾乎沒有變化）、`fullPath`（L1529）整批與幾何記憶；隨機圖交叉再少 0–42%；一般的圖放開時 2–11 ms，30 條線約 0.3 s。測試：`router.grid.test.js` RT4、`core.arrange.test.js`（亂排位置換一組）
   - [x] RT4b 「整理預覽」在格線模式下與平常自動繞線用同一套（目前用 `uiRoutes`／`ssRouteOne`）。使用者決定：同源線共用主幹（自動繞線也改）、格線模式「整理線路」等於自動繞線。完成：`ggFind` 同源線段不罰交叉、重疊每單位 −¼；`ggCompute` 支援 fixed（不繞、當障礙）、同源線不算衝突且會重繞以併入主幹；`uiRoutes`（L1758）格線＋整張圖改用 `ggCompute`；套用（L1851）此時記錄全部整理的線；畫面整批把有整理紀錄的線當障礙。測試：`router.grid.test.js` RT4b、golden `layout` 更新
 
+### 引擎死碼清理（DC 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向, 程式死碼修復」）
+依據：`AF_COVERAGE=<目錄> npm run v2:check`（2026-12-12，442 單元＋golden、371 E2E 全過）記錄兩份語系引擎每個函式是否執行過，`node tools/coverage-report.mjs` 列出 575 個從未執行的函式；再用 grep 與執行期檢查（例：印出 `#add.onclick` 實際的原始碼）確認它們確實到不了。只刪「被後面的定義整個取代」或「沒有任何呼叫」的；到得了但測試沒跑到的（非格線模式的線段拖曳、`junctionInspector`、`openInlineTime`、`addPort`、`insertModule`、`afScaleText` 等）保留。行為不變。
+- [x] DC1 「新增方塊」（`#add`）處理鏈攤平：最後生效的是 L1906 的處理函式（非時程自己建立方塊、時程呼叫前一層）；時程設計實際只走到 L664 的 `graphAppend()`。L327（V1 的新增）、L600（時程新增任務）、L664、L1344–L1355（`afFreeAdd`）都是死層或只是轉呼叫，改成 L1906 直接呼叫 `graphAppend()`，刪除其餘。完成：刪 15 行。測試：`schedule-append.spec.js`、`add-block-place.spec.js`、`core.add.test.js`
+- [ ] DC2 RC2 繞線殘留：`uiRouteCost`／`uiRouteOne`／`function uiRoutes`（L1705–L1708）被 L1758 的 `uiRoutes=function` 取代，從未執行；把 L1758 的本體移回 L1708 當唯一定義。`uiOrderPorts`（L1703–L1704）只在 `permissions.ports` 為真時用，而兩個呼叫處（L1824、L1847）都傳 `ports:false`；刪函式與 `uiCandidate` 中的分支。保留 `uiPortFrozen`（`uiVerify` 使用）。
+- [ ] DC3 V1「目前工作區」殘留：`makeCurrentDiagram`（L341）、`currentNodeFields`（L350）沒有任何呼叫。
+- [ ] DC4 舊時程小工具：`scheduleLabel` 的第一個定義（L576，被 L624 取代）、`scheduleDateText`（L577）、`intervalEditor`（L630）沒有呼叫。
+- [ ] DC5 停用的外觀面板：`disabledReplacementAppearanceUI`（L2251，約 3 KB，沒有呼叫）與除錯用的 `window.__validateNativeAppearance`（L2313）。
+- [ ] DC6 `afExtraFontFields`：L5793 的本體被 L5879 換成空函式，L436 的呼叫因此什麼都不做；三處一起刪。
+- [ ] DC7 沒有測試、補丁或工具使用的除錯介面：`window.ArchFlowConnectionAudit`（L1131）、`window.ArchFlowLayoutAudit`（L1301）、`window.ArchFlowRC`（L1676）、`window.ArchFlowShared`（L1780），與未使用的 `roQ`（L1579）、`ssQ`（L1748）。保留測試使用的 `ArchFlowGrid`、`ArchFlowRC4`。刪除前確認這些物件裡的函式沒有被引擎其他地方用到。
+
 ### 程式審查修正（RV 系列；使用者 2026-12-11：`/code-review` 待發佈的變更（`release...v2-fix`），自動修正並留下紀錄；依編號逐項，每項一個 commit）
 - [x] RV1 EDID Generator：固定的位元組超出新 EDID 長度時（在 CEA 區塊固定後匯入 128 bytes 的 .bin）解除固定；原本整張位元組圖沒有 Tab 停點、滑過也不更新檢視器。測試：`edid-layout.spec.js` RV1
 - [x] RV2 RSI BOM Converter：下載時取代舊的輸出／轉換資訊工作表不分大小寫（原本已有 `Rsi_Bom` 會再加一張 `RSI_BOM`，Excel 視為同名而要求修復）；找 BOM 工作表時略過輸出工作表也不分大小寫。測試：`rsi-bom-format.spec.js` RV2

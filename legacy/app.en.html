@@ -324,7 +324,6 @@ view.addEventListener('wheel',ev=>{ev.preventDefault();zoomAt(camera.z*Math.exp(
 for(const [key,factor]of[['plus',1.2],['minus',1/1.2]])$('#'+key).onclick=()=>{const r=view.getBoundingClientRect();zoomAt(camera.z*factor,r.left+r.width/2,r.top+r.height/2)};
 function setMode(m){mode=m;view.classList.toggle('portmode',m==='port');$('#portMode').classList.toggle('active',m==='port');status()}
 $('#portMode').onclick=()=>setMode(mode==='port'?'select':'port');
-$('#add').onclick=()=>{const used=new Set(model.nodes.map(n=>n.ref));let i=1;while(used.has('U'+i))i++;const n={id:uid(),x:snap((view.clientWidth/2-camera.x)/camera.z-100),y:snap((view.clientHeight/2-camera.y)/camera.z-30),w:200,title:'',partNumber:'IC',ref:'U'+i,text:'',color:'#2563eb',appearance:{titleSize:26.6666666667},ports:[makePin('IN','l',.25,'in'),makePin('OUT','r',.5,'out')],showMetrics:{voltage:false,current:false,power:false,efficiency:false}};if(designMode()==='power'){n.role='converter';n.voltage='';n.current=''}model.nodes.push(n);selection={type:'node',id:n.id};render();commit();const input=[...$('#inspector').querySelectorAll('label')].find(l=>l.textContent.includes('IC Part number / Part number '))?.querySelector('input');if(input){input.focus();input.select()}};
 
 function removeSelection(){if(!selection)return;if(selection.type==='junction'){const jid=selection.id;model.edges=model.edges.filter(e=>e.a.junction!==jid&&e.b.junction!==jid);model.junctions=model.junctions.filter(j=>j.id!==jid);selection=null;render();commit();notify(' Junction and connected branches deleted, Can be undone. ');return}const s=selection.type==='node'&&selection.port?{type:'port',node:selection.id,id:selection.port}:selection;if(s.type==='node'){model.nodes=model.nodes.filter(n=>n.id!==s.id);model.edges=model.edges.filter(e=>e.a.node!==s.id&&e.b.node!==s.id)}else if(s.type==='port'){const n=node(s.node);n.ports=n.ports.filter(p=>p.id!==s.id);model.edges=model.edges.filter(e=>!(e.a.node===s.node&&e.a.port===s.id)&&!(e.b.node===s.node&&e.b.port===s.id))}else model.edges=model.edges.filter(e=>e.id!==s.id);selection=null;render();commit()}
 $('#remove').onclick=removeSelection;
@@ -597,7 +596,6 @@ const scheduleBaseUI=updateWorkspaceUI;updateWorkspaceUI=function(){scheduleBase
 // v2-fix D14: the schedule drawEdges layers at L597, L629 and L668 never ran for schedules (L688 draws them without calling down)
 function scheduleInfo(text){const p=document.createElement('p');p.className='info';p.textContent=text;$('#inspector').append(p)}
 // v2-fix D15: inspector layers at L599, L631, L647, L673, L693 never ran for schedules (L741 builds the schedule panel without calling down) and only passed through otherwise; L797 was undone by L844. All removed.
-const scheduleBaseAdd=$('#add').onclick;$('#add').onclick=()=>{if(!isSchedule()){scheduleBaseAdd();return}const n=scheduleTask(' New task ',model.nodes.length);model.nodes.push(n);selection={type:'node',id:n.id};render();commit();fit()};
 const scheduleBaseFit=fit;fit=function(){if(!isSchedule()){scheduleBaseFit();return}if(!model.nodes.length)return;const left=Math.min(...model.nodes.map(n=>n.x))-50,right=Math.max(...model.nodes.map(n=>n.x+240))+50,top=Math.min(...model.nodes.map(n=>n.y))-70;camera.z=Math.max(.2,Math.min(1,view.clientWidth/(right-left)));camera.x=-left*camera.z;camera.y=70-top*camera.z;applyCamera()};$('#fit').onclick=fit;
 
 const scheduleBaseLoadExample=loadWorkspaceExample;loadWorkspaceExample=function(){if(!isSchedule()){scheduleBaseLoadExample();return}model=scheduleExample();selection=null;render();commit();fit();$('#examplesDialog').close()};
@@ -661,7 +659,6 @@ function graphSelected(){return selection?.type==='node'?node(selection.id):null
 function graphAppend(){const g=graphStructure(model);const parent=graphSelected()||[...model.nodes].reverse().find(n=>g.children.get(n.id).length===0);const n=graphCreateTask(parent,' New task ');if(!n)return;selection={type:'node',id:n.id};render();commit();fit()}
 function graphBranch(){const parent=graphSelected();if(!parent){notify(' Select a task before adding a branch ');return}const g=graphStructure(model),kids=g.children.get(parent.id);if(!kids.length&&model.nodes.length>98||kids.length&&model.nodes.length>=100){notify(' Task limit reached ');return}if(!kids.length)graphCreateTask(parent,' Main route continuation ');const n=graphCreateTask(parent,' Branch task ');selection={type:'node',id:n.id};render();commit();fit()}
 var graphAutoFit=null; // v2-fix D22: always replaced (live: L736)
-const graphOldAdd=$('#add').onclick;$('#add').onclick=()=>isSchedule()?graphAppend():graphOldAdd();
 const branchButton=document.createElement('button');branchButton.id='scheduleBranch';branchButton.textContent='⑂ Add branch ';branchButton.onclick=graphBranch;$('#add').after(branchButton);const autoButton=document.createElement('button');autoButton.id='scheduleAuto';autoButton.textContent=' Auto adjust ';branchButton.after(autoButton);
 const graphChrome=scheduleChrome;scheduleChrome=function(){graphChrome();const on=isSchedule();branchButton.hidden=!on;autoButton.hidden=!on;if(on){$('#add').textContent='+ Continue task ';branchButton.disabled=!graphSelected();$('#modeTitle').textContent=' Project schedule design / Open branches ';$('#workspaceNote').textContent=' Select task → Add branch; Click a connection to enter duration. "Auto adjust" Organize main and branch routes, Dates unchanged. ';const g=graphStructure(model),forks=[...g.children.values()].filter(x=>x.length>1).length;$('#stats').textContent=model.nodes.length+' tasks · '+forks+' branch points · No cycles / No merging ';$('#emptyCanvas strong').textContent=' Create a branching schedule ';$('#emptyAdd').textContent='+ Add starting task ';$('#emptyCanvas > span').textContent=' Create a starting task first, then continue the task or add a branch. '}};
 const graphOldRefresh=refreshSelection;refreshSelection=function(){graphOldRefresh();if(isSchedule())branchButton.disabled=!graphSelected()};
@@ -1341,18 +1338,6 @@ function afNewBlockStyle(){
  if(source)return{appearance:{...cleanAppearance(source.appearance)},w:source.w||260,color:source.color};
  const power=designMode()==='power';return{appearance:{fill:power?'#eef4f2':'#eaf0f6',border:power?'#91aaa2':'#8fa5bc',accent:power?'#426c60':'#355c82',text:power?'#253e38':'#243d56',titleSize:20},w:260,color:power?'#426c60':'#355c82'};
 }
-const afFreeAdd=document.querySelector('#add').onclick;
-document.querySelector('#add').onclick=function(ev){
- if(isSchedule())return afFreeAdd(ev);
- const style=afNewBlockStyle(),beforeIds=new Set(model.nodes.map(n=>n.id));
-
- batch(()=>afFreeAdd(ev),'none');
- const n=model.nodes.find(n=>!beforeIds.has(n.id));if(!n)return;
- n.appearance={...style.appearance};if(!n.appearance.titleSize)n.appearance.titleSize=20;n.w=style.w;n.color=style.color||n.appearance.accent;
- // Inherit appearance only, not labels, connections, locks or port counts.
- delete n.afLocked;delete n.h;for(const p of n.ports){delete p.afLocked;p.t=.5}
- render();commit();notify(AF_LOCALE==='en'?'Block added using the selected block style, or the current design style.':'\u5df2\u65b0\u589e\u65b9\u584a\uff0c\u6cbf\u7528\u9078\u53d6\u65b9\u584a\u6216\u76ee\u524d\u8a2d\u8a08\u7684\u6a23\u5f0f\u3002');
-};
 document.querySelector('#add').title=AF_LOCALE==='en'?'Add a block with the selected block style; otherwise use the current design style.':'\u65b0\u589e\u65b9\u584a\uff1a\u512a\u5148\u6cbf\u7528\u9078\u53d6\u65b9\u584a\u7684\u6a23\u5f0f\uff0c\u672a\u9078\u53d6\u6642\u6cbf\u7528\u76ee\u524d\u8a2d\u8a08\u3002';
 const afFreeChrome=syncProjectChrome;syncProjectChrome=function(){afFreeChrome();if(!isSchedule())document.querySelector('#workspaceNote').textContent=AF_LOCALE==='en'?'Drag between ports to connect. One output can connect to several inputs. Select a line to adjust its route.':'\u62d6\u66f3\u7aef\u53e3\u5373\u53ef\u9023\u7dda\uff1b\u540c\u4e00\u8f38\u51fa\u53ef\u9023\u63a5\u591a\u500b\u8f38\u5165\u3002\u9078\u53d6\u7dda\u8def\u5f8c\u53ef\u8abf\u6574\u8def\u5f91\u3002'};
 
@@ -1903,9 +1888,9 @@ function m2Remember(snap){for(const p of snap.paths){const e=edge(p.id);if(e&&!r
 function m2Unchanged(snap){return snap.paths.every(p=>{const e=edge(p.id);return e&&JSON.stringify(simplify(fullPath(e).ps))===JSON.stringify(p.ps)})}
 function m2Restore(snap){model=clone(snap.before);selection=snap.selection;Object.assign(camera,snap.camera);past.splice(0,past.length,...snap.past);future.splice(0,future.length,...snap.future);render();applyCamera();notify(mT('\u65b0\u589e\u5df2\u53d6\u6d88\uff0c\u65e2\u6709\u7dda\u8def\u5df2\u4fdd\u7559\u3002\u8acb\u79fb\u52d5\u756b\u5e03\u5f8c\u91cd\u8a66\u3002','Addition cancelled to preserve existing routes. Pan the canvas and retry.'))}
 // Create one complete node before rendering, never create hidden stacked copies.
-const mScheduleAdd=mQ('add').onclick;let afAddLast=null;/* v2-fix UX15: the block this button added last */
+let afAddLast=null;/* v2-fix UX15: the block this button added last */
 mQ('add').onclick=function(ev){
- if(isSchedule())return mScheduleAdd.call(this,ev);
+ if(isSchedule())return graphAppend();
  document.activeElement?.blur();
  const m2Snapshot=m2Capture();
  const style=afNewBlockStyle(),used=new Set(model.nodes.map(n=>n.ref));let i=1;while(used.has('U'+i))i++;
