@@ -2,7 +2,8 @@
 // 「PowerPoint（可編輯）」 downloads a .pptx built in the page (window.afPptx.build). AX7a: a valid package — every
 // part present, well-formed XML, a 16:9 slide — and the dialog wiring. AX7b: the drawing as editable shapes — one group per
 // block (body, top bar, metrics band, pin names), wires as lines, names as text boxes, placed by the slide frame. AX7c:
-// area frames, line-count marks, hops, the wire legend, library symbols and LCD modules as pictures.
+// area frames, line-count marks, hops, the wire legend, library symbols and LCD modules as pictures. AX7d: fonts,
+// languages, the file name, architecture designs only.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 import { readZip } from '../../helpers/zip-read.js';
@@ -179,5 +180,45 @@ describe('PowerPoint export (AX7)', () => {
       await app.eval(() => { window.afLineHops.set(false); localStorage.removeItem('archflow-export-legend'); });
     }
     expect(app.errors).toEqual([]);
+  });
+
+  it('AX7d: fonts of 版面與字體 in the theme and the runs; Chinese runs marked zh-TW; the file named after project and design', async () => {
+    const r = await app.eval(async () => {
+      const keep = { ...model.theme }; model.theme = cleanTheme({ ...model.theme, english: 'Arial', chinese: 'Microsoft JhengHei' }); render();
+      try {
+        const b = await window.afPptx.build(), u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+        return { b64: btoa(s), project: projectMeta.name, design: currentDesign().name };
+      } finally { model.theme = keep; render(); }
+    });
+    const files = readZip(Buffer.from(r.b64, 'base64')), slide = files.get('ppt/slides/slide1.xml').toString(), theme = files.get('ppt/theme/theme1.xml').toString();
+    expect(theme).toContain('<a:latin typeface="Arial" pitchFamily="34" charset="0"/><a:ea typeface="Microsoft JhengHei" pitchFamily="34" charset="-120"/>');
+    expect(slide).toContain('<a:latin typeface="Arial"');
+    expect(slide).not.toContain('Noto Sans');
+    expect(slide).toMatch(/<a:rPr lang="zh-TW" altLang="en-US"[^>]*>(?:(?!<\/a:rPr>).)*<\/a:rPr><a:t>車用電池<\/a:t>/);
+    expect(slide).toMatch(/<a:rPr lang="en-US"[^>]*>(?:(?!<\/a:rPr>).)*<\/a:rPr><a:t>MCU<\/a:t>/);
+    // the download is named like the images (engine L562): project - design.pptx
+    const name = await app.eval(async () => {
+      const a = HTMLAnchorElement.prototype.click; let n = null; HTMLAnchorElement.prototype.click = function () { n = this.download; };
+      try { await exportDiagram('pptx'); } finally { HTMLAnchorElement.prototype.click = a; }
+      return n;
+    });
+    const expected = (r.project && r.project !== r.design ? r.project + ' - ' + r.design : r.design) + '.pptx';
+    expect(name).toBe(expected);
+  });
+
+  it('AX7d: other designs do not offer PowerPoint; a remembered PowerPoint choice falls back to PNG', async () => {
+    const own = await openApp(); await own.createProject('fishbone');
+    try {
+      const r = await own.eval(async () => {
+        const sel = document.getElementById('exportFormat'); sel.value = 'pptx';
+        document.getElementById('exportBtn').click(); await new Promise(r => setTimeout(r, 50));
+        const opt = sel.querySelector('option[value="pptx"]'), out = { hidden: opt.hidden, disabled: opt.disabled, value: sel.value };
+        document.getElementById('exportDialog').close(); return out;
+      });
+      expect(r).toEqual({ hidden: true, disabled: true, value: 'png' });
+      expect(own.errors).toEqual([]);
+    } finally { await own.close(); }
+    const back = await app.eval(async () => { document.getElementById('exportBtn').click(); await new Promise(r => setTimeout(r, 50)); const o = document.querySelector('#exportFormat option[value="pptx"]'); document.getElementById('exportDialog').close(); return o.hidden || o.disabled; });
+    expect(back).toBe(false);
   });
 });

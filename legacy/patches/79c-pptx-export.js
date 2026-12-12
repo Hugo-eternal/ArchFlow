@@ -36,11 +36,21 @@ async function pptxZip(files, type) {
 function pptxRels(list) {
   return PPTX_XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + list.map(([id, type, target]) => `<Relationship Id="${id}" Type="${type.includes('/') ? type : 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/' + type}" Target="${target}"/>`).join('') + '</Relationships>';
 }
-/** The fonts written into the theme and every text run: { latin, ea }. AX7d reads 版面與字體. */
-function pptxFonts() { return { latin: 'Noto Sans', ea: 'Noto Sans TC' }; }
+/* AX7d: the fonts of 版面與字體 (model.theme: english → latin, chinese → East Asian), as the drawing uses them. A browser
+ * cannot embed a font in a .pptx; where the font is missing, PowerPoint substitutes one, guided by the pitch family
+ * (34 = proportional sans) and, for the East Asian font, the Traditional Chinese character set (136, written -120).
+ * The built-in Source Han Sans TC is written under that name too (installed on many computers as such). */
+function pptxFonts() {
+  let t = null; try { t = typeof cleanTheme === 'function' ? cleanTheme(model.theme) : model.theme; } catch (e) { t = null; }
+  return { latin: String(t?.english || 'Noto Sans'), ea: String(t?.chinese || t?.english || 'Noto Sans TC') };
+}
+const pptxFontXml = (f) => `<a:latin typeface="${pptxEsc(f.latin)}" pitchFamily="34" charset="0"/><a:ea typeface="${pptxEsc(f.ea)}" pitchFamily="34" charset="-120"/><a:cs typeface="${pptxEsc(f.latin)}" pitchFamily="34" charset="0"/>`;
+// a run's language: Chinese where it has CJK characters (so PowerPoint does not mark it as misspelt English)
+const PPTX_CJK = /[\u2E80-\u9FFF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF]/;
+const pptxLang = (text) => PPTX_CJK.test(text) ? 'lang="zh-TW" altLang="en-US"' : 'lang="en-US"';
 function pptxTheme(f) {
   const clr = (n, v) => `<a:${n}><a:srgbClr val="${v}"/></a:${n}>`, fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
-  const font = `<a:latin typeface="${pptxEsc(f.latin)}"/><a:ea typeface="${pptxEsc(f.ea)}"/><a:cs typeface=""/>`;
+  const font = pptxFontXml(f) + '<a:font script="Hant" typeface="' + pptxEsc(f.ea) + '"/>';
   return PPTX_XML + `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="ArchFlow"><a:themeElements>` +
     `<a:clrScheme name="ArchFlow">${clr('dk1', '000000')}${clr('lt1', 'FFFFFF')}${clr('dk2', '1F2D3D')}${clr('lt2', 'EEF2F6')}${clr('accent1', '2B5C8A')}${clr('accent2', 'A14D0A')}${clr('accent3', '0F766E')}${clr('accent4', '6D28D9')}${clr('accent5', '536B8C')}${clr('accent6', '9A4A1E')}${clr('hlink', '2B5C8A')}${clr('folHlink', '6D28D9')}</a:clrScheme>` +
     `<a:fontScheme name="ArchFlow"><a:majorFont>${font}</a:majorFont><a:minorFont>${font}</a:minorFont></a:fontScheme>` +
@@ -150,10 +160,10 @@ function pptxWriter(P, fonts) {
   const color = (hex, alpha) => `<a:srgbClr val="${hex}">${alpha < 0.999 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : ''}</a:srgbClr>`;
   const fill = (f) => f ? `<a:solidFill>${color(f.hex, f.alpha)}</a:solidFill>` : '<a:noFill/>';
   const line = (l) => !l ? '<a:ln><a:noFill/></a:ln>' : `<a:ln w="${Math.max(3175, P.L(l.w))}"${l.cap ? ` cap="${l.cap}"` : ''}><a:solidFill>${color(l.hex, l.alpha)}</a:solidFill>${l.dash ? `<a:prstDash val="${l.dash}"/>` : ''}${l.join === 'round' ? '<a:round/>' : '<a:miter lim="800000"/>'}${l.head ? '<a:headEnd type="triangle" w="med" len="med"/>' : ''}${l.tail ? '<a:tailEnd type="triangle" w="med" len="med"/>' : ''}</a:ln>`;
-  const font = `<a:latin typeface="${esc(fonts.latin)}"/><a:ea typeface="${esc(fonts.ea)}"/><a:cs typeface="${esc(fonts.latin)}"/>`;
-  const run = (r) => `<a:r><a:rPr lang="${document.documentElement.lang === 'en' ? 'en-US' : 'zh-TW'}" altLang="en-US" sz="${P.pt(r.size)}"${r.bold ? ' b="1"' : ''} dirty="0"><a:solidFill>${color(r.hex, r.alpha)}</a:solidFill>${font}</a:rPr><a:t>${esc(r.text)}</a:t></a:r>`;
-  const paras = (lines, algn) => lines.map((l) => `<a:p><a:pPr algn="${l.algn || algn}"/>${l.runs.map(run).join('')}<a:endParaRPr lang="zh-TW" sz="${P.pt(l.runs[0]?.size || 12)}" dirty="0"/></a:p>`).join('');
-  const body = (lines, algn, ins = {}) => `<p:txBody><a:bodyPr wrap="${ins.wrap || 'square'}" lIns="${P.L(ins.l ?? 4)}" tIns="${P.L(ins.t ?? 2)}" rIns="${P.L(ins.r ?? 4)}" bIns="${P.L(ins.b ?? 2)}" anchor="ctr" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${lines.length ? paras(lines, algn) : '<a:p><a:endParaRPr lang="zh-TW" dirty="0"/></a:p>'}</p:txBody>`;
+  const font = pptxFontXml(fonts);
+  const run = (r) => `<a:r><a:rPr ${pptxLang(r.text)} sz="${P.pt(r.size)}"${r.bold ? ' b="1"' : ''} dirty="0"><a:solidFill>${color(r.hex, r.alpha)}</a:solidFill>${font}</a:rPr><a:t>${esc(r.text)}</a:t></a:r>`;
+  const paras = (lines, algn) => lines.map((l) => `<a:p><a:pPr algn="${l.algn || algn}"/>${l.runs.map(run).join('')}<a:endParaRPr ${pptxLang(l.runs.map((r) => r.text).join(''))} sz="${P.pt(l.runs[0]?.size || 12)}" dirty="0"/></a:p>`).join('');
+  const body = (lines, algn, ins = {}) => `<p:txBody><a:bodyPr wrap="${ins.wrap || 'square'}" lIns="${P.L(ins.l ?? 4)}" tIns="${P.L(ins.t ?? 2)}" rIns="${P.L(ins.r ?? 4)}" bIns="${P.L(ins.b ?? 2)}" anchor="ctr" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${lines.length ? paras(lines, algn) : '<a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p>'}</p:txBody>`;
   return {
     /** rect / roundRect / ellipse with optional text */
     shape(name, geom, box, f, l, lines = null, algn = 'ctr', ins) {
@@ -399,4 +409,13 @@ async function buildPptx() {
   const fonts = pptxFonts(), content = await pptxContent(fonts);
   return pptxZip(pptxPackage(content, fonts), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
 }
+/* AX7d: PowerPoint is offered for architecture designs only (function / power; user 2026-12-12 「只做架構圖」): the
+ * option is hidden for flow, sequence and other designs, and a remembered choice falls back to PNG. The file is named
+ * like the images (project - design, engine L562). */
+function syncPptxOption() {
+  const sel = document.getElementById('exportFormat'), opt = sel?.querySelector('option[value="pptx"]'); if (!opt) return;
+  const ok = blockDesign(); opt.hidden = opt.disabled = !ok;
+  if (!ok && sel.value === 'pptx') { sel.value = 'png'; sel.dispatchEvent(new Event('change')); }
+}
+document.getElementById('exportBtn')?.addEventListener('click', syncPptxOption, true);
 window.afPptx = { build: buildPptx, content: () => pptxContent(pptxFonts()) };
