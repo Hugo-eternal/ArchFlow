@@ -317,15 +317,15 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.21.1**（2026-12-12：RV、CT、DV 系列與 EG21–EG22；PR Hugo-eternal/ArchFlow#24 已合併，`release` ff70b52）。前一版 V2.21.0 與 V2.20.0 已由 PR Hugo-eternal/ArchFlow#23 合併到 `release`（1143a72）。
+- 最新發佈 **V2.22.0**（2026-12-12：AX7 可編輯 PowerPoint、RT 繞線、AX1–AX6、RT5、DC 死碼清理、VA 發版前驗證修正；發版 PR 見下一步）。前一版 V2.21.1 已由 PR Hugo-eternal/ArchFlow#24 合併到 `release`（ff70b52）。
 - **VS 系列**：VS1–VS39 完成（VS7 稽核總項持續開著；稽核範圍列在 VS7 底下，新稽核先看那裡）。
 - **RV／CT／DV 系列（2026-12-11，`/code-review`）**：完成，推到使用者指定的 **`v2-fix-review`** 分支（已隨 V2.21.1 發佈）。
 - **RT 系列（2026-12-12，自動配線離方塊一格）**：RT1–RT4b 完成（`ggFind`／`ggRoute`／`ggCompute`、整理預覽 `uiRoutes`；同源線共用主幹）。golden `layout`、`power` 有更新（見封存檔）。
 - **DC 系列（2026-12-12，使用者「程式死碼修復」）**：用 `AF_COVERAGE` 覆蓋率（`tools/coverage-report.mjs`）找出從未執行的函式，再逐一確認到不了才刪：DC1（`#add` 處理鏈 5 層 → 1 層）、DC2（RC2 繞線殘留，`uiRoutes` 只剩一個定義）、DC3（V1 目前工作區）、DC4（舊時程小工具）、DC5（停用的時程外觀面板）、DC6（`afExtraFontFields`）、DC7（沒人用的除錯介面）；引擎兩份各少 26 行。行為不變。剩下約 550 個未執行函式多半是到得了但沒測到（清單 DC 段落）。
 - **AX 系列（架構圖設計優化，使用者 2026-12-12）**：AX1–AX6 完成（補丁 `78b`～`78f`）；**AX7 可編輯 .pptx 完成**（AX7a–e，補丁 `79c-pptx-export.js`，`window.afPptx`；每個方塊連同接腳名稱是一個群組、線是折線、符號與 LCD 是 SVG＋PNG 圖片、投影片框或 16:9、字型照版面與字體、只限架構圖；比對工具 `node tools/pptx-check.mjs`）。AX8（小地圖）不做。RT5 已修。
-- **最後通過的驗證**：AX7a–e 之後 **完整驗證**（2026-12-12）：unit＋golden 102 檔 467 個、E2E 371 個全部通過（139 s＋243 s）。
+- **最後通過的驗證**：V2.22.0 版本 commit 的完整驗證（見封存檔「V2.22.0 發版」）。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
 
-**下一步**：V2.21.1 已發佈（未打 git 標籤）。RT、DC、AX1–AX7、RT5 已推送（未發版，記在 `CHANGELOG-V2.md`「未發佈」）。目前沒有進行中的項目。AX7 尚未用真正的 PowerPoint 開過（只用 python-pptx 與 LibreOffice 檢查），等使用者試開回饋。`v2-fix-review`（f8800d3）未含這些。
+**下一步**：V2.22.0 發版 PR（`v2-fix` → `release`）等使用者合併（未打 git 標籤）。目前沒有進行中的項目。AX7 尚未用真正的 PowerPoint 開過（只用 python-pptx 與 LibreOffice 檢查），等使用者試開回饋。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
@@ -367,6 +367,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] VA1 線名去重只看顯示中的接腳名稱：AF15 `dedupeLabels`（引擎 L3053）把「旁邊有同名接腳名稱」的線名藏起來，但接腳名稱隱藏時（車用範本）也算，畫布上少了 I2C、PWM、AVDD、AVEE、VGH、VGL、LED+ 7 個線名（V2.21.1 已有）。測試：`net-label-dedupe.test.js`
 - [x] VA3 .pptx 不放圖上隱藏的元素（例如與接腳同名而藏起來的線名）。補丁 `79c-pptx-export.js`。測試：`pptx-export.test.js` VA3
 - [x] VA4 整理線路後，整理引擎放在方塊上的線名（`afUnifiedLabel`）由 AX3 移到自己的線上，移動後拿掉不再適用的引線；手動標註仍不動。原因：VA1 之後車用範本整理（格線開：VBAT；關：AVEE）留下被方塊遮住的線名。格線關閉時 LED+ 所在兩方塊只隔 26 px，線上放不下，圖面檢查照實列出。補丁 `78c-label-avoid.js`。測試：`label-avoid.test.js` VA4
+- [x] 發佈 V2.22.0（2026-12-12，使用者要求驗證後發版）
 
 ### 架構圖設計優化（AX 系列；使用者 2026-12-12：「請深度探索架構圖設計優化方向」，同日「按照你給的建議開始實作」）
 細節、截圖證據與做法：`docs/arch-design-directions.md`。依建議順序 AX1 → AX3 → AX2 → AX5 → AX4；AX6 呈現方式、AX7、AX8 範圍**等使用者**。
@@ -1169,7 +1170,7 @@ FB1、FB3、FB4、FB5、FB7 的具體修法（根因、行號、測試）已寫�
 - **B6 完成**。
 - **工具**：`npm run v2:check`（全部驗證）；`python3 scripts/audit/override-chain.py <函式名>`（DEF／SET／CAP；另需人工檢查 `.onclick=函式名` 等直接引用與載入時呼叫）。**只在 `v2:check` 結束碼為 0 時 commit。**
 - **驗證方式（2026-11-30 起，分層驗證，見 CLAUDE.md「每完成一項」）**：commit 前跑快速檢查（patches --check、check:locales、pack、相關測試）；一批推送前、發佈前、改到共用核心時跑完整 `npm run v2:check`。完整驗證失敗要先修好再推送，並在此記錄原因。
-- **最後通過的驗證**：
+- **最後通過的驗證**：V2.22.0 版本 commit 的完整驗證（見封存檔「V2.22.0 發版」）。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。
   - 完整驗證（V2.16.2 發佈前）：見下一行（CR1–CR7 後；發版只改版本號，另跑快速檢查與 smoke）。
   - 完整驗證（CR1–CR7 後，85e988f）：patches、locales、pack；單元＋golden 78 個檔案 371 項（132 s）、E2E 71 項（262 s）全部通過。
   - 完整驗證（V2.16.1 發佈前）：patches、locales、pack；單元＋golden 78 個檔案 366 項（116 s）、E2E 71 項（232 s）全部通過。
