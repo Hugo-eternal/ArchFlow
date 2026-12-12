@@ -9,11 +9,13 @@ describe('wire names avoid blocks (AX3)', () => {
   beforeAll(async () => { app = await openApp(); await app.createProject('function'); });
   afterAll(async () => { await app?.close(); });
 
-  it('starter power tree: the second 5V0 leaves the LDO block, on its own wire, and exports there', async () => {
+  it('starter power tree: the second 5V0 wire\'s name leaves the LDO block, on its own wire, and exports there', async () => {
     const r = await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const choices = [...document.querySelectorAll('#startScreen .af-template-choice')].filter(b => !b.classList.contains('af16-simple'));
       choices[0].click(); createWorkspaceProject('function', 'T', true); await wait(500);
+      // AX2 shows a net's repeated name once; give the second 5V0 wire (to 周邊負載) its own name so it is drawn
+      const fives = model.edges.filter(e => edgeLabel(e) === '5V0'); fives[1].name = '5V0 B'; render(); await wait(50);
       const boxes = model.nodes.map(n => { const s = size(n); return [n.x, n.y, n.x + s.w, n.y + s.h]; });
       const labels = [...document.querySelectorAll('#edges text.netlabel[data-edge-id]')].map(l => { const b = l.getBBox(); return { id: l.dataset.edgeId, text: l.textContent, moved: !!l.dataset.afMoved, x: l.getAttribute('x'), y: l.getAttribute('y'), b: [b.x, b.y, b.x + b.width, b.y + b.height] }; });
       const hits = labels.filter(l => boxes.some(([x1, y1, x2, y2]) => Math.min(x2, l.b[2]) - Math.max(x1, l.b[0]) > 2 && Math.min(y2, l.b[3]) - Math.max(y1, l.b[1]) > 2)).map(l => l.text);
@@ -26,7 +28,7 @@ describe('wire names avoid blocks (AX3)', () => {
       return { hits, moved: moved.map(l => l.text), near, exported, covered: afLabelAvoid.covered(), saved: JSON.stringify(projectData()).includes('afMoved') };
     });
     expect(r.hits).toEqual([]);
-    expect(r.moved).toEqual(['5V0']);
+    expect(r.moved).toEqual(['5V0 B']);
     expect(r.near).toBe(true);
     expect(r.exported).toBe(true);
     expect(r.covered).toEqual([]);

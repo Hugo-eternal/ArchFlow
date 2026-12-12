@@ -10,6 +10,8 @@
 // the middle, a third or two thirds of each segment long enough to hold it, on either side. When no spot is free
 // it takes the one that overlaps least. Names placed by hand or by the organizer stay put and count as taken.
 // Display only (nothing saved); the exported image copies #edges, so it shows the same positions.
+/** Hidden by the pin-name dedupe (visibility) or by AX2 (one name per net) — not drawn, so not in the way. */
+function labelShown(el) { return el.getAttribute('visibility') !== 'hidden' && el.style.display !== 'none'; }
 function labelBox(el) { try { const b = el.getBBox(); return b.width ? { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height } : null; } catch (e) { return null; } }
 function boxOverlap(a, b) { const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t); return w > 0 && h > 0 ? w * h : 0; }
 function labelFixed(e) {
@@ -26,7 +28,7 @@ function labelCost(box, blocks, others) {
 function avoidLabels() {
   if (isSchedule()) return;
   const group = document.getElementById('edges'); if (!group) return;
-  const els = [...group.querySelectorAll('text.netlabel[data-edge-id]')].filter((el) => el.getAttribute('visibility') !== 'hidden');
+  const els = [...group.querySelectorAll('text.netlabel[data-edge-id]')].filter(labelShown);
   if (!els.length) return;
   const byId = new Map(model.edges.map((e) => [e.id, e])), blocks = labelBlockBoxes();
   const boxes = new Map(els.map((el) => [el, labelBox(el)]));
@@ -66,7 +68,7 @@ function coveredLabels() {
   if (isSchedule()) return [];
   const blocks = labelBlockBoxes(), out = [];
   for (const el of document.querySelectorAll('#edges text.netlabel[data-edge-id]')) {
-    if (el.getAttribute('visibility') === 'hidden') continue;
+    if (!labelShown(el)) continue;
     const box = labelBox(el); if (box && blocks.some((b) => boxOverlap(box, b) > 4)) out.push(el.dataset.edgeId);
   }
   return out;

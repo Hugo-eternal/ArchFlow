@@ -12,27 +12,41 @@
 // a dot in the wire's colour. Two wires of a net crossing in the middle of both segments make no corner there,
 // so no dot. Pins and user junctions are skipped (they have their own marks). Display only: nothing is saved,
 // and the dot is drawn into #edges, so exports (baseSvgExport copies #edges) have it too.
-function netSplitPoints(edges, pathOf) {
+/** Wires that share an end (the same pin or junction), grouped: [[{e, ps}, …], …] (ps: the drawn path). */
+function netMembers(edges, pathOf) {
   const key = (a) => [a.node && a.port ? 'p:' + a.node + '/' + a.port : null, a.junction ? 'j:' + a.junction : null].filter(Boolean);
   const parent = new Map(), find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
   const add = (x) => { if (!parent.has(x)) parent.set(x, x); return x; };
   for (const e of edges) { add('e:' + e.id); for (const k of [...key(e.a), ...key(e.b)]) parent.set(find('e:' + e.id), find(add(k))); }
   const nets = new Map();
   for (const e of edges) { const ps = pathOf(e); if (!ps || ps.length < 2) continue; const r = find('e:' + e.id); if (!nets.has(r)) nets.set(r, []); nets.get(r).push({ e, ps }); }
-  const q = (v) => Math.round(v * 2) / 2, pk = (p) => q(p.x) + ',' + q(p.y), out = [];
-  for (const members of nets.values()) {
-    if (members.length < 2) continue;
-    const verts = new Map(), ends = new Set();
-    for (const { ps } of members) { for (const p of ps) verts.set(pk(p), { x: q(p.x), y: q(p.y) }); ends.add(pk(ps[0])); ends.add(pk(ps.at(-1))); }
-    const pieces = new Set(), vs = [...verts.values()];
-    for (const { ps } of members) for (let i = 1; i < ps.length; i++) {
-      const a = { x: q(ps[i - 1].x), y: q(ps[i - 1].y) }, b = { x: q(ps[i].x), y: q(ps[i].y) }; if (a.x === b.x && a.y === b.y) continue;
+  return [...nets.values()];
+}
+const netQ = (v) => Math.round(v * 2) / 2, netKey = (p) => netQ(p.x) + ',' + netQ(p.y);
+/** The members' segments cut at every corner of the group: { verts, ends, per: [Set of pieces per member] }.
+ *  A piece is 'x1,y1|x2,y2' (left/top end first), so pieces two wires both draw compare equal. */
+function netPieces(members) {
+  const verts = new Map(), ends = new Set();
+  for (const { ps } of members) { for (const p of ps) verts.set(netKey(p), { x: netQ(p.x), y: netQ(p.y) }); ends.add(netKey(ps[0])); ends.add(netKey(ps.at(-1))); }
+  const vs = [...verts.values()], per = [];
+  for (const { ps } of members) {
+    const pieces = new Set(); per.push(pieces);
+    for (let i = 1; i < ps.length; i++) {
+      const a = { x: netQ(ps[i - 1].x), y: netQ(ps[i - 1].y) }, b = { x: netQ(ps[i].x), y: netQ(ps[i].y) }; if (a.x === b.x && a.y === b.y) continue;
       const h = a.y === b.y, v = a.x === b.x; if (!h && !v) continue;              // orthogonal wires only
       const lo = h ? Math.min(a.x, b.x) : Math.min(a.y, b.y), hi = h ? Math.max(a.x, b.x) : Math.max(a.y, b.y);
       const cuts = vs.filter((p) => h ? p.y === a.y && p.x > lo && p.x < hi : p.x === a.x && p.y > lo && p.y < hi).map((p) => h ? p.x : p.y);
       const stops = [lo, ...cuts.sort((m, n) => m - n), hi];
       for (let k = 1; k < stops.length; k++) pieces.add(h ? stops[k - 1] + ',' + a.y + '|' + stops[k] + ',' + a.y : a.x + ',' + stops[k - 1] + '|' + a.x + ',' + stops[k]);
     }
+  }
+  return { verts, ends, per };
+}
+function netSplitPoints(edges, pathOf) {
+  const out = [];
+  for (const members of netMembers(edges, pathOf)) {
+    if (members.length < 2) continue;
+    const { verts, ends, per } = netPieces(members), pieces = new Set(per.flatMap((s) => [...s]));
     const degree = new Map();
     for (const s of pieces) for (const end of s.split('|')) degree.set(end, (degree.get(end) || 0) + 1);
     for (const [k, d] of degree) if (d >= 3 && !ends.has(k)) out.push({ ...verts.get(k), edges: members.map((m) => m.e.id) });
