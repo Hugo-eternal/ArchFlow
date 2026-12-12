@@ -12233,6 +12233,7 @@ function pptxConvert(svg, W, R, pics = new Map()) {
   const main = [...svg.children].find((c) => c.tagName === 'g' && !c.classList.length) || svg;
   const conv = (el, name) => {   // one element (not a block group) → shape XML
     const tag = el.tagName.toLowerCase();
+    if (getComputedStyle(el).visibility === 'hidden' && tag !== 'g') return '';   // hidden in the picture too (e.g. a wire name repeating a pin name)
     if (tag === 'path' || tag === 'line' || tag === 'polyline' || tag === 'polygon') {
       const d = tag === 'path' ? el.getAttribute('d') || '' : tag === 'line' ? `M${el.getAttribute('x1')},${el.getAttribute('y1')}L${el.getAttribute('x2')},${el.getAttribute('y2')}` : 'M' + (el.getAttribute('points') || '').trim().replace(/\s+/g, ' L') + (tag === 'polygon' ? 'Z' : '');
       const m = R.toWorld(el), segs = pptxPath(d).map((s) => s.p ? { t: s.t, p: s.p.flatMap((v, i, a) => i % 2 ? [] : R.pt(m, v, a[i + 1])) } : s);
@@ -12263,7 +12264,7 @@ function pptxConvert(svg, W, R, pics = new Map()) {
     out.push(W.group('Legend', parts, R.box(lg)));
   }
   // pin names (export overlay) go with the nearest block
-  const pins = [...svg.querySelectorAll('.port-label-overlay text')].map((t) => R.textRun(t)).filter((r) => r.text.trim() && r.w);
+  const pins = [...svg.querySelectorAll('.port-label-overlay text')].filter((t) => getComputedStyle(t).visibility !== 'hidden').map((t) => R.textRun(t)).filter((r) => r.text.trim() && r.w);
   const blocks = blockGroups.map((g) => pics.has(g) ? { g, pic: pics.get(g), box: pics.get(g).box, pins: [] } : { g, rect: g.firstElementChild, box: R.box(g.firstElementChild), pins: [] });
   for (const p of pins) {
     let best = null, bd = Infinity; const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
@@ -12277,7 +12278,7 @@ function pptxConvert(svg, W, R, pics = new Map()) {
 /** One block's <g> → one PowerPoint group: shapes with their texts as paragraphs. */
 function pptxBlock(b, W, R) {
   const kids = [...b.g.children], rects = kids.filter((c) => c.tagName === 'rect').map((el) => ({ el, box: R.box(el) }));
-  const runs = kids.filter((c) => c.tagName === 'text').map((t) => R.textRun(t)).filter((r) => r.text.trim());
+  const runs = kids.filter((c) => c.tagName === 'text' && getComputedStyle(c).visibility !== 'hidden').map((t) => R.textRun(t)).filter((r) => r.text.trim());
   const home = new Map(rects.map((r) => [r.el, []])), loose = [];
   for (const r of runs) {   // a text belongs to the smallest rectangle that holds its middle
     const c = [r.x + r.w / 2, r.y + r.h / 2], hold = rects.filter((x) => pptxInside(c, x.box)).sort((m, n) => m.box.w * m.box.h - n.box.w * n.box.h)[0];
@@ -12392,7 +12393,7 @@ async function pptxContent(fonts) {
   const vb = (doc.getAttribute('viewBox') || '0 0 0 0').split(/\s+/).map(Number), pad = 48;
   const P = pptxPlacement({ x: vb[0] + pad, y: vb[1] + pad, w: Math.max(1, vb[2] - 2 * pad), h: Math.max(1, vb[3] - 2 * pad) });
   const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'all:initial;position:fixed;left:-100000px;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
-  const svg = document.importNode(doc, true); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); host.attachShadow({ mode: 'open' }).append(svg); document.body.append(host);   // a shadow root: the page's CSS (canvas styles) must not reach the export, which carries its own attributes (B17)
+  const svg = document.importNode(doc, true); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); svg.style.visibility = 'visible'; host.attachShadow({ mode: 'open' }).append(svg); document.body.append(host);   // a shadow root: the page's CSS (canvas styles) must not reach the export, which carries its own attributes (B17)
   try {
     const W = pptxWriter(P, fonts), R = pptxReader(svg);
     pptxConvertOne = (el, w, r, name) => { const t = el.tagName.toLowerCase(); if (t !== 'path' && t !== 'line') return ''; const m = r.toWorld(el), segs = pptxPath(el.getAttribute('d') || `M${el.getAttribute('x1')},${el.getAttribute('y1')}L${el.getAttribute('x2')},${el.getAttribute('y2')}`).map((s) => s.p ? { t: s.t, p: s.p.flatMap((v, i, a) => i % 2 ? [] : r.pt(m, v, a[i + 1])) } : s); const f = r.paint(el, 'fill'), l = r.stroke(el); return f || l ? w.path(name, segs, f, l) : ''; };

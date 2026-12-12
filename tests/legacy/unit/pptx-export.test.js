@@ -115,6 +115,19 @@ describe('PowerPoint export (AX7)', () => {
       expect(own.errors).toEqual([]);
     } finally { await own.close(); }
   });
+  it('VA3: what the picture hides stays out of the slide (a wire name repeating the pin beside it)', async () => {
+    const own = await openApp(); await own.createProject('function');
+    try {
+      const pin = await own.eval(async () => { [...document.querySelectorAll('#startScreen .af-template-choice')].filter(b => !b.classList.contains('af16-simple'))[0].click();
+        createWorkspaceProject('function', 'T', true); await new Promise(r => setTimeout(r, 500)); select(null);
+        const e = model.edges.find(e => (edgeLabel(e) || '') === '12 V'), pin = model.nodes.find(n => n.id === e.a.node).ports.find(p => p.id === e.a.port).name;
+        e.name = pin; render(); commit(); await new Promise(r => setTimeout(r, 200)); return pin; });
+      const xml = (await slide(own)).xml;
+      expect(xml).not.toContain(`name="Wire name ${pin}"`);
+      expect(xml).toContain('name="Wire name 5V0"');
+    } finally { await own.close(); }
+  });
+
   it('AX7b: with the slide frame on, the slide is the frame (1 px = 1 pt) and blocks keep their place in it', async () => {
     const live = await app.eval(async () => { window.afSlide.set({ on: true, ratio: '4:3' }); await new Promise(r => setTimeout(r, 100)); const f = window.afSlide.draw(), n = model.nodes[0];
       return { fx: f.x, fy: f.y, nx: n.x, ny: n.y, title: n.partNumber || n.title, tsz: parseFloat(getComputedStyle(document.getElementById(n.id).querySelector('.title')).fontSize) }; });
