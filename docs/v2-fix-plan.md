@@ -355,7 +355,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] DC4 舊時程小工具：`scheduleLabel` 的第一個定義（L576，被 L624 取代）、`scheduleDateText`（L577）、`intervalEditor`（L630）沒有呼叫。完成：L624 的實際版本改成唯一的 `scheduleLabel` 宣告；刪 3 行。測試：`schedule.*`、`text.schedule`、`text.export-schedule`、E2E schedule-events-edit、schedule-inspector、schedule-dates
 - [x] DC5 停用的外觀面板：`disabledReplacementAppearanceUI`（L2251，約 3 KB，沒有呼叫）與除錯用的 `window.__validateNativeAppearance`（L2313）。完成：連同只有它用的 `field`（L2250）一起刪，共 4 行，另移除 `native-appearance-restore-rc4263-js` 整個 `<script>`。測試：`text.schedule`、`text.style`、`schedule.ui`、E2E schedule-events-edit、schedule-inspector、patch-anchors
 - [x] DC6 `afExtraFontFields`：L5793 的本體被 L5879 換成空函式，L436 的呼叫因此什麼都不做；三處一起刪。完成：刪 7 行與 L433 的呼叫。測試：`resize.text`、`inspector.*`、`text.style`、E2E inspector-top、text-box
-- [ ] DC7 沒有測試、補丁或工具使用的除錯介面：`window.ArchFlowConnectionAudit`（L1131）、`window.ArchFlowLayoutAudit`（L1301）、`window.ArchFlowRC`（L1676）、`window.ArchFlowShared`（L1780），與未使用的 `roQ`（L1579）、`ssQ`（L1748）。保留測試使用的 `ArchFlowGrid`、`ArchFlowRC4`。刪除前確認這些物件裡的函式沒有被引擎其他地方用到。
+- [x] DC7 沒有測試、補丁或工具使用的除錯介面：`window.ArchFlowConnectionAudit`（L1131）、`window.ArchFlowLayoutAudit`（L1301）、`window.ArchFlowRC`（L1676）、`window.ArchFlowShared`（L1780），與未使用的 `roQ`（L1579）、`ssQ`（L1748）。保留測試使用的 `ArchFlowGrid`、`ArchFlowRC4`。刪除前確認這些物件裡的函式沒有被引擎其他地方用到。完成：刪 4 行；`roQ`、`ssQ` 與只被 `ArchFlowRC` 讀的 `rcPortReport` 從宣告中移除。物件裡呼叫的 `ssClassify`、`roCurrentPaths`、`ssCommonPrefix` 引擎仍在用。測試：`core.arrange`、`frames`、`router.*`、`conn.grid`、golden、E2E arrange-apply、patch-anchors
 
 ### 程式審查修正（RV 系列；使用者 2026-12-11：`/code-review` 待發佈的變更（`release...v2-fix`），自動修正並留下紀錄；依編號逐項，每項一個 commit）
 - [x] RV1 EDID Generator：固定的位元組超出新 EDID 長度時（在 CEA 區塊固定後匯入 128 bytes 的 .bin）解除固定；原本整張位元組圖沒有 Tab 停點、滑過也不更新檢視器。測試：`edid-layout.spec.js` RV1
