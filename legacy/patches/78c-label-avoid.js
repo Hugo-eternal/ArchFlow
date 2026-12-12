@@ -1,0 +1,75 @@
+/**
+ * @patch AX3
+ * @title 自動放置的線路名稱避開方塊與其他線路名稱（在自己的線上找空位）；圖面檢查列出仍被遮住的名稱
+ * @layer engine
+ */
+// AX3 (user 2026-12-12, docs/arch-design-directions.md): an automatic wire name sits at the middle of the wire's
+// longest segment (drawEdges L301) whatever is there, so on the starter power tree the second 5V0 was half under
+// the LDO block. After the labels are drawn, an automatic name (no manual position afLabelMark, no organize
+// position afUnifiedLabel) that overlaps a block or another name moves to the nearest free spot on its own wire:
+// the middle, a third or two thirds of each segment long enough to hold it, on either side. When no spot is free
+// it takes the one that overlaps least. Names placed by hand or by the organizer stay put and count as taken.
+// Display only (nothing saved); the exported image copies #edges, so it shows the same positions.
+function labelBox(el) { try { const b = el.getBBox(); return b.width ? { l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height } : null; } catch (e) { return null; } }
+function boxOverlap(a, b) { const w = Math.min(a.r, b.r) - Math.max(a.l, b.l), h = Math.min(a.b, b.b) - Math.max(a.t, b.t); return w > 0 && h > 0 ? w * h : 0; }
+function labelFixed(e) {
+  if (e.afLabelMark) return true;
+  const l = e.afUnifiedLabel; if (!l) return false;
+  return l.signature === JSON.stringify(simplify(routes.get(e.id)?.ps || []));
+}
+function labelBlockBoxes() {
+  return model.nodes.map((n) => { const s = size(n); return { l: n.x - 2, t: n.y - 2, r: n.x + s.w + 2, b: n.y + s.h + 2 }; });
+}
+function labelCost(box, blocks, others) {
+  let c = 0; for (const b of blocks) c += boxOverlap(box, b) * 4; for (const o of others) c += boxOverlap(box, o); return c;
+}
+function avoidLabels() {
+  if (isSchedule()) return;
+  const group = document.getElementById('edges'); if (!group) return;
+  const els = [...group.querySelectorAll('text.netlabel[data-edge-id]')].filter((el) => el.getAttribute('visibility') !== 'hidden');
+  if (!els.length) return;
+  const byId = new Map(model.edges.map((e) => [e.id, e])), blocks = labelBlockBoxes();
+  const boxes = new Map(els.map((el) => [el, labelBox(el)]));
+  for (const el of els) {
+    const e = byId.get(el.dataset.edgeId); if (!e || labelFixed(e)) continue;
+    const own = boxes.get(el); if (!own) continue;
+    const others = els.filter((x) => x !== el).map((x) => boxes.get(x)).filter(Boolean);
+    if (!labelCost(own, blocks, others)) continue;
+    const ps = simplify(routes.get(e.id)?.ps || []); if (ps.length < 2) continue;
+    const size = e.afLabelSize || 14, w = own.r - own.l, ox = (own.l + own.r) / 2, oy = (own.t + own.b) / 2;
+    const keep = { x: el.getAttribute('x'), y: el.getAttribute('y'), anchor: el.getAttribute('text-anchor') };
+    const cands = [];
+    for (let i = 1; i < ps.length; i++) {
+      const a = ps[i - 1], b = ps[i], h = a.y === b.y, len = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+      if (len < (h ? w + 16 : size + 16)) continue;
+      for (const f of [0.5, 1 / 3, 2 / 3]) {
+        const x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f;
+        if (h) cands.push({ x, y: y - 7, anchor: 'middle' }, { x, y: y + size * 0.8 + 6, anchor: 'middle' });
+        else cands.push({ x: x + 8, y: y + size * 0.35, anchor: 'start' }, { x: x - 8, y: y + size * 0.35, anchor: 'end' });
+      }
+    }
+    let best = null;
+    for (const c of cands) {
+      el.setAttribute('x', c.x); el.setAttribute('y', c.y); el.setAttribute('text-anchor', c.anchor);
+      const box = labelBox(el); if (!box) continue;
+      const cost = labelCost(box, blocks, others), dist = Math.hypot((box.l + box.r) / 2 - ox, (box.t + box.b) / 2 - oy);
+      if (!best || cost < best.cost || (cost === best.cost && dist < best.dist)) best = { ...c, box, cost, dist };
+    }
+    if (best && best.cost < labelCost(own, blocks, others)) {
+      el.setAttribute('x', best.x); el.setAttribute('y', best.y); el.setAttribute('text-anchor', best.anchor); boxes.set(el, best.box);
+      el.dataset.afMoved = '1';
+    } else { el.setAttribute('x', keep.x); el.setAttribute('y', keep.y); if (keep.anchor) el.setAttribute('text-anchor', keep.anchor); }
+  }
+}
+/** Wire names (shown) that still overlap a block: listed by the diagram check (patch N8). */
+function coveredLabels() {
+  if (isSchedule()) return [];
+  const blocks = labelBlockBoxes(), out = [];
+  for (const el of document.querySelectorAll('#edges text.netlabel[data-edge-id]')) {
+    if (el.getAttribute('visibility') === 'hidden') continue;
+    const box = labelBox(el); if (box && blocks.some((b) => boxOverlap(box, b) > 4)) out.push(el.dataset.edgeId);
+  }
+  return out;
+}
+afDrawPost.push(function labelAvoidStep(r) { avoidLabels(); return r; });
+window.afLabelAvoid = { run: avoidLabels, covered: coveredLabels };

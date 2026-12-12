@@ -351,14 +351,13 @@ describe('organize preview and frames (F7)', () => {
 
   it('a routes-only proposal (blocks unchanged) leaves the frame as drawn', async () => {
     const { ids, frame } = await openScrambledWithFrame();
-    const steps = (await state(ids)).steps;
-    // RT3: the wire-by-wire refinement (逐條改善) finds nothing to improve on this diagram any more (grid routes keep
-    // two cells from blocks), so the routes-only proposal used is 整理線路 (also blocks unchanged)
-    await apply('routes');
-    const r = await state(ids);
-    expect(r.steps).toBe(steps + 1); // it was applied
-    expect(r.f).toEqual({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
-    expect(await notice(app)).not.toContain('區域框已重新貼合');
+    // RT3 → 整理線路 instead of 逐條改善; AX3 (wire names now avoid blocks on the canvas): this diagram has nothing left
+    // for routes mode with grid wiring on, and with it off applying a routes-only proposal is cancelled (「路徑與預覽不同」,
+    // an older problem listed as RT5). So the refit the apply step runs (afFrames.refitAfterLayout, same call) is
+    // checked directly: with the blocks where they were, no frame changes and nothing is reported.
+    const r = await app.eval(() => { const before = JSON.parse(JSON.stringify(model)); for (const e of model.edges) e.manual = null; const n = window.afFrames.refitAfterLayout(before); render(); return n; });
+    expect(r).toBe(0);
+    expect((await state(ids)).f).toEqual({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
   });
 });
 

@@ -662,7 +662,7 @@
         },
         "xdoog3851u": {
           "x": 115,
-          "y": 578,
+          "y": 607,
           "w": 35,
           "h": 17.5,
           "text": "3V3",
@@ -679,7 +679,7 @@
         "shared": 0,
         "unrelated": 0,
         "rejoined": 0,
-        "labelConflicts": 1,
+        "labelConflicts": 0,
         "unwanted": 0
       }
     },
@@ -1091,7 +1091,7 @@
         },
         "xdoog3851u": {
           "x": 115,
-          "y": 578,
+          "y": 607,
           "w": 35,
           "h": 17.5,
           "text": "3V3",
@@ -1108,7 +1108,7 @@
         "shared": 0,
         "unrelated": 0,
         "rejoined": 0,
-        "labelConflicts": 1,
+        "labelConflicts": 0,
         "unwanted": 0
       }
     },

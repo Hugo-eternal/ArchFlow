@@ -33,7 +33,9 @@ function diagramIssues(){const named=n=>(n.partNumber||n.title||'').trim(),block
   {key:'red',label:tr('無法避開方塊的線路（紅色）','Wires that cannot avoid blocks (red)'),items:model.edges.filter(e=>routes.get(e.id)?.valid===false).map(e=>({sel:{type:'edge',id:e.id},text:edgeName(e)}))},
   {key:'unnamed',label:tr('沒有名稱的方塊','Blocks without a name'),items:blocks.filter(n=>!named(n)).map(n=>({sel:{type:'node',id:n.id},text:n.ref||tr('未命名方塊','Unnamed block')}))},
   {key:'loose',label:tr('沒有連線的方塊','Blocks without any wire'),items:blocks.filter(n=>!wired.has(n.id)).map(n=>({sel:{type:'node',id:n.id},text:named(n)||n.ref||tr('未命名方塊','Unnamed block')}))},
-  {key:'texts',label:tr('重疊的文字框','Overlapping text boxes'),items:over.map(t=>({sel:{type:'text',id:t.id},text:((model.texts||[]).find(x=>x.id===t.id)?.text||'').split('\n')[0].slice(0,30)}))}
+  {key:'texts',label:tr('重疊的文字框','Overlapping text boxes'),items:over.map(t=>({sel:{type:'text',id:t.id},text:((model.texts||[]).find(x=>x.id===t.id)?.text||'').split('\n')[0].slice(0,30)}))},
+  /* AX3: a wire name that still sits on a block after the automatic placement (patch 78c), or was put there by hand */
+  {key:'labels',label:tr('線路名稱被方塊遮住','Wire names covered by blocks'),items:(window.afLabelAvoid?.covered?.()||[]).map(id=>model.edges.find(e=>e.id===id)).filter(Boolean).map(e=>({sel:{type:'edge',id:e.id},text:edgeName(e)}))}
  ].filter(g=>g.items.length)}
 function showIssue(sel){select(sel);let p=null;if(sel.type==='node'){const n=model.nodes.find(n=>n.id===sel.id);if(n){const s=size(n);p={x:n.x+s.w/2,y:n.y+s.h/2}}}else if(sel.type==='edge'){const ps=routes.get(sel.id)?.ps||[];if(ps.length)p=ps[Math.floor(ps.length/2)]}else if(sel.type==='text'){const t=(model.texts||[]).find(t=>t.id===sel.id);if(t)p={x:t.x+(t.w||0)/2,y:t.y+10}}if(p&&typeof focusPoint==='function')focusPoint(p)}
 function checkRow(){const insp=document.getElementById('inspector');if(!insp)return;const show=blockDesign()&&!selection&&!window.afFrames?.selected?.()&&model.nodes.length>0&&!(window.afMulti?.size()>1);let row=document.getElementById('v2fCheck');

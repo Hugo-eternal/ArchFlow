@@ -61,6 +61,10 @@ describe('organize preview (RC4) on block designs', () => {
 
   it('routes mode keeps blocks in place, produces valid wires, and can be undone', async () => {
     await scrambledProject(app);
+    // AX3: with grid wiring on, the canvas already draws the organizer's routes (RT4b) and now also moves wire names
+    // off blocks, so this diagram has nothing left for routes mode. With grid wiring off the canvas uses the plain
+    // router and routes mode still improves it.
+    await app.eval(() => { model.afGrid.enabled = false; render(); commit(); });
     const before = await snapshot(app);
     const historyBefore = await app.eval(() => past.length);
     await app.eval(() => autoArrange());
