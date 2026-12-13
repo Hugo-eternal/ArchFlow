@@ -206,7 +206,7 @@ function gtDraw() {
   const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${r.h}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
-  const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null;
+  const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null, fk = gtFocusKey(box);
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
     <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'Day')], ['week', tr('週', 'Week')], ['month', tr('月', 'Month')], ['quarter', tr('季', 'Qtr')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
     <div class="v2f-gt-head"><svg width="${c.W}" height="${c.HH}">${c.head}</svg></div>
@@ -214,8 +214,38 @@ function gtDraw() {
     <div class="v2f-gt-body"><svg width="${c.W}" height="${c.H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${c.defs}</defs>${c.body}</svg></div></div>`;
   if (keep) [box.scrollLeft, box.scrollTop] = keep;
   else { box.dataset.drawn = '1'; box.scrollLeft = 0; }
+  gtKeyboard(box, fk);   // SQ21: one Tab stop for the task rows and for the scale; the focus stays where it was
   GT.geo = { a: c.a, b: c.b, dw: c.dw, X: c.X, inv: c.inv, folds: c.folds };
   gtLongAfter(box, c);   // CR3 (57d): marks for bars outside the view, the empty-state card
+}
+/* SQ21: the chart is rebuilt on every change, which dropped the focus on the page (Enter on a scale, a fold button or
+   fit), and its task rows could not be reached with Tab at all. The task rows are one Tab stop (the selected task, or
+   the first): ↑ ↓ pick the row (58), Enter or Space selects it; the scale is one stop with ← → between its choices; after
+   a redraw the focus returns to the same control, or to the selected row. */
+function gtFocusKey(box) {
+  const a = document.activeElement;
+  if (!a || !box.contains(a)) return null;
+  if (a.closest('.v2f-gt-names .v2f-gt-task')) return 'row';
+  for (const k of ['zoom', 'lane', 'fold', 'gtl', 'kd']) if (a.dataset?.[k] !== undefined) return `[data-${k}="${CSS.escape(a.dataset[k])}"]`;
+  return null;
+}
+function gtKeyboard(box, fk) {
+  const rows = [...box.querySelectorAll('.v2f-gt-names .v2f-gt-task.row')], cur = rows.find(r => r.classList.contains('sel')) || rows[0];
+  for (const r of rows) { r.tabIndex = r === cur ? 0 : -1; r.setAttribute('role', 'button'); r.setAttribute('aria-pressed', String(r.classList.contains('sel'))); }
+  for (const b of box.querySelectorAll('.v2f-gt-zoom [role=radio]')) b.tabIndex = b.getAttribute('aria-checked') === 'true' ? 0 : -1;
+  if (fk) (fk === 'row' ? cur : box.querySelector(fk))?.focus({ preventScroll: true });
+}
+// a task picked with the mouse (row or bar) takes the keyboard too, its row, so ← → ↑ ↓ act on it whatever had the focus
+const gtFocusSel = () => document.querySelector('#view > .v2f-gantt .v2f-gt-names .v2f-gt-task.row.sel')?.focus({ preventScroll: true });
+function gtKeys(e) {
+  const box = e.currentTarget, row = e.target.closest?.('.v2f-gt-names .v2f-gt-task.row');
+  if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); select({ type: 'node', id: row.dataset.id }); gtDraw(); return; }
+  const z = e.target.closest?.('.v2f-gt-zoom [role=radio]');
+  if (z && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault(); e.stopPropagation();
+    const all = [...box.querySelectorAll('.v2f-gt-zoom [role=radio]')], i = all.indexOf(z), next = all[(i + (e.key === 'ArrowLeft' ? all.length - 1 : 1)) % all.length];
+    next.click(); box.querySelector(`.v2f-gt-zoom [data-zoom="${next.dataset.zoom}"]`)?.focus({ preventScroll: true });
+  }
 }
 const gtNamesW = box => (box.clientWidth || 900) < 760 ? 150 : 200;   // the task-name column
 function gtBox() {
@@ -226,6 +256,7 @@ function gtBox() {
     box = document.createElement('div'); box.className = 'v2f-gantt';
     // the canvas underneath must not pan, zoom or deselect from events meant for the chart
     for (const t of ['pointerdown', 'mousedown', 'dblclick', 'contextmenu', 'wheel']) box.addEventListener(t, e => e.stopPropagation());
+    box.addEventListener('keydown', gtKeys);
     box.addEventListener('click', e => {
       e.stopPropagation();
       const z = e.target.closest('[data-zoom]');
@@ -237,6 +268,7 @@ function gtBox() {
       const t = e.target.closest('.v2f-gt-task');
       select(t ? { type: 'node', id: t.dataset.id } : null);
       gtDraw();
+      if (t) gtFocusSel();
     });
     view.append(box);
   }

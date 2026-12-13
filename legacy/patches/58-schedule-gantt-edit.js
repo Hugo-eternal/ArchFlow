@@ -110,6 +110,7 @@ window.addEventListener('pointerdown', e => {
     Object.assign(n, n.timeType === 'deadline' ? { deadline: gteDate(d) } : { timeType: 'range', startDate: gteDate(d), endDate: gteDate(d + 4) });
     select({ type: 'node', id: n.id });
     gteDone(n, before);
+    gtFocusSel();   // SQ21
     return;
   }
   const mode = gteMode(g, n, e.clientX);
@@ -142,6 +143,7 @@ function gteEnd(cancel) {
   gteTip(null);
   if (cancel) Object.assign(d.n, d.before);
   if (cancel || !gteDone(d.n, d.before)) gtDraw();
+  gtFocusSel();   // SQ21: the task pressed takes the keyboard
 }
 window.addEventListener('pointerup', () => gteEnd(false));
 window.addEventListener('pointercancel', () => gteEnd(true));
