@@ -16,6 +16,7 @@
 | S2 | 殼層 | 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置 | `legacy/patches/32-selbar-placement.js` | selected: `.af2-selbar`<br>selected: `.zoomtools` |
 | S3 | 殼層 | 右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布） | `legacy/patches/33-context-menu.js` | menu: `[role=menu].af2-ctx`<br>menu: `[role=menu].af2-ctx .af2-menu-item .af2-menu-label` |
 | S4 | 殼層 | 快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V | `legacy/patches/34-shortcut-sheet.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl`<br>keys: `[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd` |
+| SQ26 | 殼層 | 專案時程：快速鍵清單只列時程有效的鍵並補上時程的鍵；右鍵選單不列「格線與對齊」；G、P、Ctrl＋A／C／X／V／D 在時程會說明而不是沒反應 | `legacy/patches/34b-schedule-keys.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl`<br>menu: `[role=menu].af2-ctx` |
 | S5 | 殼層 | 起始畫面「架構圖設計」的預覽：同一張圖上電源與訊號並行，功能檢視強調訊號線、電源檢視強調電源線與電壓電流，兩者交替 | `legacy/patches/35-start-preview.js` | start: `.af2-board .af2-board-stage`<br>start: `.af2-board figcaption` |
 | AD1b | 殼層 | 選取線路時，浮動快捷列加一個「線路類型」按鈕（訊號 → 電源 → 匯流排） | `legacy/patches/36-selbar-wire-kind.js` | selected: `.af2-selbar` |
 | AD3b | 殼層 | 狀態列左側的設計類型改為「架構圖 · 功能檢視／電源檢視」（殼層原本寫「功能方塊／電源架構」） | `legacy/patches/37-status-kind.js` | editor: `.af2-status .af2-status-kind` |
