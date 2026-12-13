@@ -1684,7 +1684,7 @@ function uiMeasure(text,size){const c=uiMeasure.canvas??=(document.createElement
 function uiDefaultLabels(m,paths){const labels={};for(const e of m.edges){const text=edgeLabel(e);if(!text)continue;const ps=paths[e.id]||[],segments=roPairs(ps),size=e.afLabelSize||14;let seg=[ps[0]||{x:0,y:0},ps[1]||{x:0,y:0}];for(let i=segments.length-1;i>=0;i--)if(segments[i][0].y===segments[i][1].y&&Math.abs(segments[i][0].x-segments[i][1].x)>95){seg=segments[i];break}const [a,b]=seg,existing=e.afUnifiedLabel;if(existing&&existing.signature===JSON.stringify(ps))labels[e.id]={...existing,text,w:uiMeasure(text,size),h:size*1.25,size};else labels[e.id]={x:(a.x+b.x)/2,y:a.y-12,w:uiMeasure(text,size),h:size*1.25,text,size,anchor:{x:(a.x+b.x)/2,y:a.y},signature:JSON.stringify(ps)}}return labels}
 function uiLiveLabels(m,paths){const labels=uiDefaultLabels(m,paths);for(const el of document.querySelectorAll('#edges .netlabel')){const id=el.dataset.edgeId,l=labels[id];if(l){l.x=Number(el.getAttribute('x'));l.y=Number(el.getAttribute('y'))}}return labels}
 function uiArrangeLabels(m,paths,geo,initial,permissions){const labels=uiClone(initial),placed=[],boxes=geo.boxes.map(b=>({x:b.x-8,y:b.y-8,w:b.w+16,h:b.h+16}));for(const e of m.edges){const label=labels[e.id];if(!label)continue;if(!permissions.labels||roLocked(e)||(permissions.scope==='selected'&&!permissions.ids.includes(e.id))){placed.push(uiLabelRect(label));continue}const options=[];for(const[a,b]of roPairs(paths[e.id]||[])){const horizontal=a.y===b.y,dist=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);if(dist<40)continue;for(const f of[.5,.3,.7])for(const offset of[-12,-(label.h+18),label.h+12,-(label.h*2+24),label.h*2+24]){const anchor={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f},x=horizontal?anchor.x:anchor.x+label.w/2+12,y=horizontal?anchor.y+offset:anchor.y+offset;const candidate={...label,x,y,anchor},rect=uiLabelRect(candidate);let score=0;for(const box of boxes)if(uiRectOverlap(rect,box))score+=100000;for(const other of placed)if(uiRectOverlap(rect,other,6))score+=50000;for(const [id,ps]of Object.entries(paths))for(const[c,d]of roPairs(ps)){const r={l:rect.x,r:rect.x+rect.w,t:rect.y,b:rect.y+rect.h};if(!clear(c,d,[r]))score+=id===e.id?100:1500}score+=Math.abs(offset)*2+(horizontal?0:60)+(dist<label.w+30?400:0);options.push({candidate,score})}}options.sort((a,b)=>a.score-b.score);if(options.length)labels[e.id]=options[0].candidate;placed.push(uiLabelRect(labels[e.id]))}return labels}
-function uiLabelConflicts(labels,geo){let count=0;const entries=Object.values(labels).filter(Boolean);for(let i=0;i<entries.length;i++){const r=uiLabelRect(entries[i]);for(const b of geo.boxes)if(uiRectOverlap(r,b))count++;for(let j=i+1;j<entries.length;j++)if(uiRectOverlap(r,uiLabelRect(entries[j])))count++}return count}
+function uiLabelConflicts(labels,geo){let count=0;const entries=Object.values(labels).filter(Boolean);for(let i=0;i<entries.length;i++){const r=uiLabelRect(entries[i]);for(const b of geo.boxes)if(uiRectOverlap(r,b))count++;for(let j=i+1;j<entries.length;j++)if(uiRectOverlap(r,uiLabelRect(entries[j])))count++}return count}/* v2-fix AQ10: segments that pass over a pin of another net, or run along a block border for more than one cell, look connected (逐條改善 put three 3V3 wires over MCU.PWM and along the MCU edge): count them so a refinement never adds any */function uiPinHits(paths,m,geo){const par=new Map(),key=r=>JSON.stringify(r.junction?{junction:r.junction}:{node:r.node,port:r.port}),root=k=>{while(par.get(k)!==k)k=par.get(k);return k};for(const e of m.edges)for(const r of[e.a,e.b]){const k=key(r);if(!par.has(k))par.set(k,k)}for(const e of m.edges){const a=root(key(e.a)),b=root(key(e.b));if(a!==b)par.set(a,b)}const pins=Object.entries(geo.anchors||{}).filter(([k])=>k.includes('"port"')),near=(u,v)=>Math.abs(u-v)<.5,on=(q,a,b)=>near(a.y,b.y)&&near(q.y,a.y)&&q.x>Math.min(a.x,b.x)-.5&&q.x<Math.max(a.x,b.x)+.5||near(a.x,b.x)&&near(q.x,a.x)&&q.y>Math.min(a.y,b.y)-.5&&q.y<Math.max(a.y,b.y)+.5;let hits=0;for(const e of m.edges){const net=root(key(e.a)),ps=simplify(paths[e.id]||[]);for(const[a,b]of roPairs(ps)){for(const[k,q]of pins)if(!(par.has(k)&&root(k)===net)&&on(q,a,b))hits++;for(const x of geo.boxes){if(near(a.x,b.x)&&(near(a.x,x.x)||near(a.x,x.x+x.w))){if(Math.min(Math.max(a.y,b.y),x.y+x.h)-Math.max(Math.min(a.y,b.y),x.y)>10)hits++}else if(near(a.y,b.y)&&(near(a.y,x.y)||near(a.y,x.y+x.h))){if(Math.min(Math.max(a.x,b.x),x.x+x.w)-Math.max(Math.min(a.x,b.x),x.x)>10)hits++}}}}return hits}
 function uiChanges(original,m,geo0,geo,paths0,paths,labels0,labels){const out={blocks:[],ports:[],routes:[],labels:[]};for(const n of m.nodes){const old=original.nodes.find(x=>x.id===n.id);if(n.x!==old.x||n.y!==old.y)out.blocks.push(n.id);for(const p of n.ports){const op=old.ports.find(x=>x.id===p.id);if(p.side!==op.side||Math.abs(p.t-op.t)>1e-8||p.afGridOffset!==op.afGridOffset)out.ports.push({node:n.id,port:p.id,from:{side:op.side,t:op.t},to:{side:p.side,t:p.t}})}}for(const e of m.edges){if(JSON.stringify(paths[e.id])!==JSON.stringify(paths0[e.id]))out.routes.push(e.id);if(labels[e.id]&&(labels[e.id].x!==labels0[e.id]?.x||labels[e.id].y!==labels0[e.id]?.y))out.labels.push(e.id)}return out}
 function uiVerify(original,m,geo0,geo,paths0,paths,permissions){if(uiProtected(original)!==uiProtected(m))throw Error(uiT('保護檢查失敗：連接或電氣資料改變。','Protection failed: connectivity or electrical data changed.'));for(const n of m.nodes){const old=original.nodes.find(x=>x.id===n.id);if((!permissions.blocks||uiFrozenNodes(original).has(n.id))&&(n.x!==old.x||n.y!==old.y))throw Error('Unauthorized block move');for(const p of n.ports){const op=old.ports.find(x=>x.id===p.id);if((!permissions.ports||uiPortFrozen(old,op,original))&&(p.t!==op.t||p.afGridOffset!==op.afGridOffset))throw Error('Unauthorized port move');if((!permissions.sides||uiPortFrozen(old,op,original))&&p.side!==op.side)throw Error('Unauthorized side change')}}for(const e of m.edges){if((!permissions.routes||roLocked(e)||(permissions.scope==='selected'&&!permissions.ids.includes(e.id)))&&JSON.stringify(paths[e.id])!==JSON.stringify(paths0[e.id]))throw Error('Unauthorized route change')}if(!uiNoOverlap(m,geo))throw Error(uiT('候選方塊重疊，未提供套用。','Candidate blocks overlap; apply is unavailable.'))}
 function uiCandidate(source,geo0,paths0,labels0,permissions,kind){const m=uiPrepareModel(source,geo0);if(kind!=='preserved')uiLayout(m,geo0,kind,permissions.space);let geo=uiGeo(m,geo0);let paths=uiRoutes(m,geo,paths0,permissions);uiVerify(source,m,geo0,geo,paths0,paths,permissions);const defaults=uiDefaultLabels(m,paths);for(const e of m.edges)if(labels0[e.id]&&(!permissions.labels||roLocked(e)||(permissions.scope==='selected'&&!permissions.ids.includes(e.id))))defaults[e.id]={...uiClone(labels0[e.id]),signature:JSON.stringify(paths[e.id])};const labels=uiArrangeLabels(m,paths,geo,defaults,permissions),metrics={...roMetrics(paths,m,geo),labelConflicts:uiLabelConflicts(labels,geo)};const changes=uiChanges(source,m,geo0,geo,paths0,paths,labels0,labels);return{kind,m,geo,paths,labels,metrics,changes,permissions}}
@@ -1794,7 +1794,7 @@ function v4Refine(m,geo,paths,labels,base,full,token,only){
  const t0=performance.now(),budget=3500,perms={routes:true,blocks:false,ports:false,sides:false,labels:true,scope:'selected',space:'wide',ids:[]};
  const build=(ps,ids)=>{const p={...perms,ids};const defaults=uiDefaultLabels(m,ps);for(const e of m.edges)if(labels[e.id]&&!ids.includes(e.id))defaults[e.id]={...uiClone(labels[e.id]),signature:JSON.stringify(ps[e.id])};const lb=uiArrangeLabels(m,ps,geo,defaults,p);const c={kind:'refined',m,geo,paths:ps,labels:lb};c.metrics=v4Measure(c);return c};
  const sig=ps=>JSON.stringify(ps||[]);
- let cur=base,ids=[],timedOut=false;
+ let cur=base,ids=[],timedOut=false;const baseHits=uiPinHits(base.paths,m,geo); // AQ10
  const pool=m.edges.filter(e=>!roLocked(e)&&(!only||only.includes(e.id)));
  for(let pass=0;pass<3;pass++){let improved=false;
   for(const e of pool){
@@ -1803,7 +1803,7 @@ function v4Refine(m,geo,paths,labels,base,full,token,only){
    const key=sig(cur.paths[e.id]),alts=[];
    if(full&&full.paths&&full.paths[e.id]&&sig(full.paths[e.id])!==key)alts.push(full.paths[e.id]);
    try{const one=uiRoutes(m,geo,cur.paths,{...perms,ids:[e.id]})[e.id];if(one&&sig(one)!==key&&!alts.some(a=>sig(a)===sig(one)))alts.push(one)}catch(err){}
-   for(const alt of alts){const nextIds=ids.includes(e.id)?ids:[...ids,e.id];const c=build({...cur.paths,[e.id]:alt},nextIds);if(c.metrics.invalid===0&&v4Score(c)<v4Score(cur)&&v4Allowed(c,base)){cur=c;ids=nextIds;improved=true;break}}
+   for(const alt of alts){const nextIds=ids.includes(e.id)?ids:[...ids,e.id];const c=build({...cur.paths,[e.id]:alt},nextIds);if(c.metrics.invalid===0&&uiPinHits(c.paths,m,geo)<=baseHits&&v4Score(c)<v4Score(cur)&&v4Allowed(c,base)){cur=c;ids=nextIds;improved=true;break}}
   }
   if(!improved||timedOut)break}
  if(cur===base)return null;
@@ -11563,8 +11563,11 @@ window.afNetSplits = { points: () => netSplitPoints(model.edges, (e) => routes.g
 // Wires of one net (netMembers, patch AX1) whose automatic names read the same are labelled once: the first
 // wire's name stays, moved to the middle of the longest straight run all of them draw (the trunk) when the run
 // is long enough for it, and the others are not drawn. Different names, names placed by hand (afLabelMark) or by
-// the organizer (afUnifiedLabel, labelFixed in AX3) are left alone. Runs before AX3 (78c), which then keeps the
+// the organizer (afUnifiedLabel, labelFixed in AX3) are not moved. Runs before AX3 (78c), which then keeps the
 // remaining name off blocks. Display only; exports copy #edges.
+// AQ10: names the organizer placed repeat too (逐條改善 on the car template showed VBAT three times): they are
+// de-duplicated like automatic ones, keeping an organizer-placed name where it is; names placed by hand still count
+// as their own and are never removed.
 function trunkRun(per) {
   if (!per.length) return null;
   const shared = [...per[0]].filter((p) => per.every((s) => s.has(p)));
@@ -11593,15 +11596,17 @@ function labelNetsOnce() {
     if (members.length < 2) continue;
     const byText = new Map();
     for (const m of members) {
-      const el = els.get(m.e.id), text = el?.textContent.trim(); if (!text || labelFixed(m.e)) continue;
+      const el = els.get(m.e.id), text = el?.textContent.trim(); if (!text || m.e.afLabelMark) continue;
       if (!byText.has(text)) byText.set(text, []); byText.get(text).push(m);
     }
     for (const same of byText.values()) {
       if (same.length < 2) continue;
+      const first = same.find((m) => labelFixed(m.e)); if (first) same.splice(same.indexOf(first), 1), same.unshift(first);
       const keep = els.get(same[0].e.id);
       // removed, not hidden: the export measures the labels on screen, and a display:none label measures as the
       // screen's corner, which stretched the exported image (templates.slide)
       for (const m of same.slice(1)) { els.get(m.e.id).remove(); netLabelDups.push(m.e.id); }
+      if (labelFixed(same[0].e)) continue; // the organizer's place stays
       const run = trunkRun(netPieces(same).per), size = same[0].e.afLabelSize || 14, w = keep.getBBox().width;
       if (!run || run.b - run.a < (run.h ? w + 16 : size + 16)) continue;
       const mid = (run.a + run.b) / 2;
