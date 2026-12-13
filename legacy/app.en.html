@@ -13992,7 +13992,7 @@ const lcdSection = lcdGroup; // categories of the module panel (90-lcd-module.js
 lcdPanelSteps.push(function driversPanel(n, root) {
   const a = n.afLcd;
   let body = lcdSection(root, 'ic', T('驅動 IC', 'Driver ICs'));
-  body.append(lcdSeg(T('數量', 'Count'), [[1, '1'], [2, '2'], [3, '3']], a.ics, v => lcdApply(n, { ics: v }, T(`驅動 IC 改為 ${v} 顆。`, `${v} driver IC(s).`))));
+  body.append(lcdSeg(T('數量', 'Count'), [[1, '1'], [2, '2'], [3, '3']], a.ics, v => lcdSetIcs(n, v))); // AQ9: by pin name (92-lcd-fpc-lvds.js)
   { const row = lcdSeg(T('位置', 'Edge'), [['l', T('左', 'Left')], ['r', T('右', 'Right')], ['t', T('上', 'Top')], ['b', T('下', 'Bottom')]], a.side, v => lcdApply(n, { side: v }, T('已移動驅動 IC 所在的玻璃邊。', 'Driver ICs moved to another edge.'))); row.classList.add('af50-sides'); body.append(row); }
   { const q = document.createElement('div'); q.className = 'af24-presets af50-sizes af50-icbase'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', T('IC 種類', 'IC type'));
     for (const b0 of LCD_IC_BASES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = b0; b.setAttribute('aria-pressed', String(a.icBase === b0)); b.onclick = () => lcdApply(n, { icBase: b0, icNames: ['', '', ''] }, T(`驅動 IC 改為 ${b0}。`, `Driver ICs set to ${b0}.`)); q.append(b); }
@@ -14072,6 +14072,16 @@ function lcdSetLvds(n, ports) {
   lcdSwitch(n, patch, (cn, name) => [cn, ports === 2 ? (lcdLvdsBase(name) ? name.trim() + ' Odd' : name) : String(name).replace(/^(LVDS\d*) (Odd|Even)$/i, '$1')],
     ports === 2 ? T('LVDS 改為 2 Port（Odd／Even）。', 'LVDS now 2 ports (Odd / Even).') : T('LVDS 改為 1 Port。', 'LVDS now 1 port.'));
 }
+/** AQ9: the driver IC count can turn the shared connector on or off (it needs two ICs): wired ports follow their pin by
+ *  name, as for the FPC layout, instead of keeping a row number that now names another pin (VDD → VGH). */
+function lcdSetIcs(n, ics) {
+  const a = n.afLcd; if (a.ics === ics) return;
+  const merged = k => a.fpc === 'merged' && k >= 2, was = merged(a.ics), will = merged(ics);
+  const map = was && !will ? (cn, name) => { const m = /^LVDS(\d)(.*)$/i.exec(String(name)); return m ? [+m[1] - 1, 'LVDS' + m[2]] : [0, name]; }
+    : !was && will ? (cn, name) => [0, /^LVDS/i.test(name) ? String(name).replace(/^LVDS/i, 'LVDS' + (cn + 1)) : name]
+    : (cn, name) => [cn, name];
+  lcdSwitch(n, { ics }, map, T(`驅動 IC 改為 ${ics} 顆。`, `${ics} driver IC(s).`));
+}
 function lcdSetFpc(n, fpc) {
   const a = n.afLcd; if (a.fpc === fpc) return;
   const map = fpc === 'merged'
@@ -14103,7 +14113,7 @@ lcdPanelSteps.push(function fpcLvdsPanel(n, root) {
   if (a.ics > 1) { const l = document.createElement('label'); l.className = 'af41-check af50-cascade'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.cascade; cb.onchange = () => lcdApply(n, { cascade: cb.checked }, cb.checked ? T('IC 之間顯示 SYNC（Cascade）。', 'SYNC shown between the ICs (cascade).') : T('隱藏 SYNC。', 'SYNC hidden.')); l.append(cb, document.createTextNode(T('Cascade：IC 之間的 SYNC 連線', 'Cascade: SYNC between the ICs'))); body.append(l); }
 });
 window.afLcd.conns = n => lcdConns(n.afLcd).map(c => ({ i: c.i, ics: c.ics, pins: [...c.pins] }));
-window.afLcd.setFpc = lcdSetFpc; window.afLcd.setLvds = lcdSetLvds;
+window.afLcd.setFpc = lcdSetFpc; window.afLcd.setLvds = lcdSetLvds; window.afLcd.setIcs = lcdSetIcs;
 // ── 93-lcd-backlight.js ──
 /**
  * @patch LM4
