@@ -18,6 +18,7 @@ function kdHits(k) {
   if (!k || k.status === 'done') return [];
   const d = gtDay(k.date), out = [];
   for (const n of model.nodes) {
+    if (n.afStatus === 'done') continue;   // SQ8 (user 2026-12-13): a task that is done is not warned any more
     const sp = n.timeType === 'range' ? gtSpan(n) : null;
     if (!sp || !(sp[0] < d && sp[1] > d)) continue;
     // SQ6: a scope whose task is gone (files from before the hand-over on delete) counts as the whole schedule, as the panel shows it

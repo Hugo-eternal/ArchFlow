@@ -28,7 +28,8 @@ test('KD3: a gate crossed by a task warns (no blocking); overview section and ca
   // the key-date panel lists the task; pressing it selects the task
   await f.evaluate(id => window.afKeyDateEdit.select(id), gate);
   const hits = insp.locator('.v2f-kd-hits button');
-  const crossing = await f.evaluate(d => model.nodes.filter(n => n.timeType === 'range' && n.startDate < d && n.endDate > d).map(n => n.title), t.gate);
+  // SQ8 (user 2026-12-13): a task that is done is not warned
+  const crossing = await f.evaluate(d => model.nodes.filter(n => n.timeType === 'range' && n.afStatus !== 'done' && n.startDate < d && n.endDate > d).map(n => n.title), t.gate);
   expect(crossing).toContain('電路設計');
   await expect(hits).toHaveCount(crossing.length);                         // 韌體架構 on the branch runs across it too
   const hit = hits.filter({ hasText: '電路設計' });
