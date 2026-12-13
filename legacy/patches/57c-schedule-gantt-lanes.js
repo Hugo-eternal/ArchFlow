@@ -46,4 +46,18 @@ function gtSummaryBar(g, y, RH, X, dw, issuesOf) {
 .v2f-gt-names .row.sum{color:#4F6175;font-style:italic;cursor:pointer}`;
   document.head.append(css);
 }
+// SQ6: folded branches are kept by lane number, and deleting a task renumbers the lanes (a folded branch could open and
+// another one fold). Before a task is deleted (engine afStreamHandOver) the folded lanes are noted by
+// their first task; once the delete is drawn they are folded again under their new numbers.
+document.addEventListener('af:stream-head', ev => {
+  const st = window.afGanttSettings?.();
+  if (!st || !st.collapsed.length) return;
+  const { from, to } = ev.detail || {}, headOf = lane => model.nodes.filter(x => (x.graphLane || 0) === lane).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0))[0]?.id;
+  const heads = st.collapsed.map(headOf).map(id => from && id === from ? to : id).filter(Boolean);
+  queueMicrotask(() => {
+    const lanes = [...new Set(heads.map(id => model.nodes.find(x => x.id === id)?.graphLane).filter(l => l > 0))];
+    window.afGanttSettings({ collapsed: lanes });
+    if (window.afScheduleView?.() === 'gantt') gtDraw();
+  });
+});
 window.afGanttLanes = { toggle: gtToggleLane };

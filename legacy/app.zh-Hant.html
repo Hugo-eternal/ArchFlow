@@ -761,7 +761,7 @@ const oldStyleChrome=scheduleChrome;scheduleChrome=function(){oldStyleChrome();a
 
 afInspectorLayers[afInspectorLayers.length]=function oldStyleInspectorL770(oldStyleInspector){oldStyleInspector();if(!isSchedule())return;const box=$('#inspector');for(const b of box.querySelectorAll('button'))if(b.textContent==='任務框風格 / 字體')b.remove();for(const h of box.querySelectorAll('h4,h3,.section-title'))if(h.textContent==='外觀')h.remove()};
 // Delete a middle task without blocking browser dialogs; preserve descendants and reconnect.
-const reliableOldRemove=removeSelection;removeSelection=function(){if(!isSchedule()){reliableOldRemove();return}axisMove?.cancel();frameMove?.cancel();closeInlineTime();if(!selection)return;if(selection.type==='node'){const n=node(selection.id);if(!n)return;const incoming=model.edges.find(e=>e.b.node===n.id),outgoing=model.edges.filter(e=>e.a.node===n.id),parent=incoming?node(incoming.a.node):null;model.edges=model.edges.filter(e=>e.a.node!==n.id&&e.b.node!==n.id);model.nodes=model.nodes.filter(x=>x.id!==n.id);if(parent)for(const e of outgoing){const child=node(e.b.node);if(child)model.edges.push(graphEdge(parent,child))}selection=parent?{type:'node',id:parent.id}:null;render();commit();fit();notify(parent&&outgoing.length?'已刪除任務並接回後續路線；新連線改依日期計算，可直接點線設定天數。':'已刪除任務，其他任務保留。')}else if(selection.type==='edge'){model.edges=model.edges.filter(e=>e.id!==selection.id);selection=null;render();commit();fit()}};
+/* SQ6: a work stream is known by its first task: its name (afStream) and colour are stored there, key dates limited to it point at it, and the Gantt chart folds it by lane. Deleting that task hands them to the next task of the stream (the one that now starts it); with no next task the key dates apply to the whole schedule again */function afStreamHandOver(n){const lane=n.graphLane||0,same=model.nodes.filter(x=>(x.graphLane||0)===lane).sort((a,b)=>(a.graphDepth||0)-(b.graphDepth||0));const head=same[0]===n,next=head?same.find(x=>x!==n&&model.edges.some(e=>e.a.node===n.id&&e.b.node===x.id))||null:null;document.dispatchEvent(new CustomEvent('af:stream-head',{detail:{from:head?n.id:null,to:next?.id||null}}));if(!head)return;if(next){if(n.afStream&&!next.afStream)next.afStream=n.afStream;if(n.branchColor&&!next.branchColor)next.branchColor=n.branchColor}let lost=0;for(const k of model.keyDates||[])if(k.scope===n.id){if(next)k.scope=next.id;else{k.scope='all';lost++}}if(lost)setTimeout(()=>notify('這條工作流已刪除，原本只套用在它的 '+lost+' 個關鍵日期改為套用到整張時程。'),0)}const reliableOldRemove=removeSelection;removeSelection=function(){if(!isSchedule()){reliableOldRemove();return}axisMove?.cancel();frameMove?.cancel();closeInlineTime();if(!selection)return;if(selection.type==='node'){const n=node(selection.id);if(!n)return;const incoming=model.edges.find(e=>e.b.node===n.id),outgoing=model.edges.filter(e=>e.a.node===n.id),parent=incoming?node(incoming.a.node):null;afStreamHandOver(n);model.edges=model.edges.filter(e=>e.a.node!==n.id&&e.b.node!==n.id);model.nodes=model.nodes.filter(x=>x.id!==n.id);if(parent)for(const e of outgoing){const child=node(e.b.node);if(child)model.edges.push(graphEdge(parent,child))}selection=parent?{type:'node',id:parent.id}:null;render();commit();fit();notify(parent&&outgoing.length?'已刪除任務並接回後續路線；新連線改依日期計算，可直接點線設定天數。':'已刪除任務，其他任務保留。')}else if(selection.type==='edge'){model.edges=model.edges.filter(e=>e.id!==selection.id);selection=null;render();commit();fit()}};
 // Rebind the toolbar too: older handlers retained a previous remove function.
 $('#remove').onclick=()=>removeSelection();
 const datedExplorer=updateExplorer;updateExplorer=function(){if(!isSchedule()){datedExplorer();return}const list=$('#nodeList');list.replaceChildren();$('#nodeCount').textContent=model.nodes.length;/* v2-fix SD5: grouped by work stream like the Gantt chart (a header with its colour and name when there is more than one), a status dot on each task */const so=window.afStreamOf,multi=!!so&&new Set(model.nodes.map(n=>n.graphLane||0)).size>1,ordered=multi?[...model.nodes].sort((a,b)=>(a.graphLane||0)-(b.graphLane||0)||(a.graphDepth||0)-(b.graphDepth||0)):model.nodes;let lastLane=null;for(const n of ordered){if(multi&&(n.graphLane||0)!==lastLane){lastLane=n.graphLane||0;const s=so(n),h=document.createElement('div'),sw=document.createElement('i');h.className='schedule-navgroup';sw.style.background=s.color||'#14202C';h.append(sw,document.createTextNode(s.name||s.auto));list.append(h)}const b=document.createElement('button');b.className='navitem schedule-navitem'+(selection?.type==='node'&&selection.id===n.id?' active':'');b.dataset.nodeId=n.id;b.dataset.status=n.afStatus||'none';const title=document.createElement('span');title.className='schedule-navtitle';title.textContent=n.title||'未命名任務';b.append(title);if(taskVisibleDate(n)){const date=document.createElement('span');date.className='schedule-navdate';const msEnd=n.timeType==='deadline'?n.deadline:(n.afMilestone&&scheduleDay(n.endDate)!==null?n.endDate:null);if(msEnd)date.textContent='◆ '+formatScheduleDate(msEnd);else{/* N7: one line, e.g. 2026/11/23 → 2026/11/27; the labels are in the tooltip */const parts=[['startDate','開始'],['endDate','結束']].filter(([key])=>scheduleDay(n[key])!==null);date.textContent=parts.map(([key])=>formatScheduleDate(n[key])).join(' → ');date.title=parts.map(([key,label])=>label.trim()+' '+formatScheduleDate(n[key])).join(' · ')}b.append(date)}b.onclick=()=>{select({type:'node',id:n.id});focusPoint({x:n.x+TASK_W/2,y:n.y+n.h/2})};list.append(b)}$('#junctionList').replaceChildren();$('#junctionCount').textContent='0'};
@@ -8729,6 +8729,20 @@ function gtSummaryBar(g, y, RH, X, dw, issuesOf) {
 .v2f-gt-names .row.sum{color:#4F6175;font-style:italic;cursor:pointer}`;
   document.head.append(css);
 }
+// SQ6: folded branches are kept by lane number, and deleting a task renumbers the lanes (a folded branch could open and
+// another one fold). Before a task is deleted (engine afStreamHandOver) the folded lanes are noted by
+// their first task; once the delete is drawn they are folded again under their new numbers.
+document.addEventListener('af:stream-head', ev => {
+  const st = window.afGanttSettings?.();
+  if (!st || !st.collapsed.length) return;
+  const { from, to } = ev.detail || {}, headOf = lane => model.nodes.filter(x => (x.graphLane || 0) === lane).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0))[0]?.id;
+  const heads = st.collapsed.map(headOf).map(id => from && id === from ? to : id).filter(Boolean);
+  queueMicrotask(() => {
+    const lanes = [...new Set(heads.map(id => model.nodes.find(x => x.id === id)?.graphLane).filter(l => l > 0))];
+    window.afGanttSettings({ collapsed: lanes });
+    if (window.afScheduleView?.() === 'gantt') gtDraw();
+  });
+});
 window.afGanttLanes = { toggle: gtToggleLane };
 // ── 57d-schedule-gantt-long.js ──
 /**
@@ -9852,7 +9866,8 @@ function kdHits(k) {
   for (const n of model.nodes) {
     const sp = n.timeType === 'range' ? gtSpan(n) : null;
     if (!sp || !(sp[0] < d && sp[1] > d)) continue;
-    if (k.scope !== 'all' && kdHeadOf(n).id !== k.scope) continue;
+    // SQ6: a scope whose task is gone (files from before the hand-over on delete) counts as the whole schedule, as the panel shows it
+    if (k.scope !== 'all' && model.nodes.some(x => x.id === k.scope) && kdHeadOf(n).id !== k.scope) continue;
     out.push({ n, late: sp[1] - d });
   }
   return out;

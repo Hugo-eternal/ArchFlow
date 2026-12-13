@@ -20,7 +20,8 @@ function kdHits(k) {
   for (const n of model.nodes) {
     const sp = n.timeType === 'range' ? gtSpan(n) : null;
     if (!sp || !(sp[0] < d && sp[1] > d)) continue;
-    if (k.scope !== 'all' && kdHeadOf(n).id !== k.scope) continue;
+    // SQ6: a scope whose task is gone (files from before the hand-over on delete) counts as the whole schedule, as the panel shows it
+    if (k.scope !== 'all' && model.nodes.some(x => x.id === k.scope) && kdHeadOf(n).id !== k.scope) continue;
     out.push({ n, late: sp[1] - d });
   }
   return out;
