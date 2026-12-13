@@ -323,13 +323,13 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **RT 系列（2026-12-12，自動配線離方塊一格）**：RT1–RT4b 完成（`ggFind`／`ggRoute`／`ggCompute`、整理預覽 `uiRoutes`；同源線共用主幹）。golden `layout`、`power` 有更新（見封存檔）。
 - **DC 系列（2026-12-12，使用者「程式死碼修復」）**：用 `AF_COVERAGE` 覆蓋率（`tools/coverage-report.mjs`）找出從未執行的函式，再逐一確認到不了才刪：DC1（`#add` 處理鏈 5 層 → 1 層）、DC2（RC2 繞線殘留，`uiRoutes` 只剩一個定義）、DC3（V1 目前工作區）、DC4（舊時程小工具）、DC5（停用的時程外觀面板）、DC6（`afExtraFontFields`）、DC7（沒人用的除錯介面）；引擎兩份各少 26 行。行為不變。剩下約 550 個未執行函式多半是到得了但沒測到（清單 DC 段落）。
 - **AX 系列（架構圖設計優化，使用者 2026-12-12）**：AX1–AX6 完成（補丁 `78b`～`78f`）；**AX7 可編輯 .pptx 完成**（AX7a–e，補丁 `79c-pptx-export.js`，`window.afPptx`；每個方塊連同接腳名稱是一個群組、線是折線、符號與 LCD 是 SVG＋PNG 圖片、投影片框或 16:9、字型照版面與字體、只限架構圖；比對工具 `node tools/pptx-check.mjs`）。AX8（小地圖）不做。RT5 已修。
-- **AQ 系列（架構圖完整稽核，2026-12-13）**：只讀稽核完成，AQ1–AQ39（P0 3、P1 9、P2 12、P3 14，另 AQ39 修 AQ10 時發現）寫在清單「架構圖完整稽核」；**全部等使用者挑選**，標「（決定）」的要先問。紀錄 `docs/archive/aq-audit-2026-12-13.md`。
-- **最後通過的驗證**：V2.22.0 版本 commit e1ba156 **完整驗證**：unit＋golden 103 檔 472 個、E2E 371 個全部通過。發版前另做探索驗證（VA 系列，兩種語系 × 三個範本 × 兩種檢視、整理、互動、大型圖、.pptx），找到並修正 VA1–VA4。 之後 2026-12-13 AQ 稽核時跑了一次 `AF_COVERAGE` 完整驗證（程式未改）：unit＋golden 全過、E2E 370／371（`svg-fonts` AU5 逾時：四個子代理同時開瀏覽器，E2E 381 s；單獨重跑 22.8 s 通過）。
+- **AQ 系列（架構圖完整稽核，2026-12-13）**：稽核列出 AQ1–AQ39（清單「架構圖完整稽核」）；使用者同日「照建議順序開始修 AQ1～AQ10，上限用你建議的」：**AQ1–AQ10 完成**（每項一個 commit；上限：建立 100 方塊／400 線／500 接點／300 文字框，開檔放寬五倍；尺寸 20000、座標 ±999,990）。AQ11 起全部等使用者。紀錄 `docs/archive/aq-audit-2026-12-13.md`（修正紀錄在檔尾）。
+- **最後通過的驗證**：AQ10 之後 commit e446254 **完整驗證**：unit＋golden 108 檔 490 個、E2E 372 個全部通過（167 s＋263 s）。前一次完整驗證是 V2.22.0（e1ba156）。
 
-**下一步**：等使用者從 AQ 系列挑選要修的項目與順序（建議 P0 的 AQ1–AQ3 → 不需決定的 P1 AQ4–AQ10）。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併（未打 git 標籤）。AX7 尚未用真正的 PowerPoint 開過，等使用者試開回饋。
+**下一步**：AQ1–AQ10 已完成並推送；等使用者決定 AQ11 起的項目（標「（決定）」的先問）與 AQ39。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ1–AQ10 未發佈（`CHANGELOG-V2.md`「未發佈」）。AX7 尚未用真正的 PowerPoint 開過，等使用者試開回饋。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
-- AQ 系列要修哪些、順序；以及 AQ2 上限值、AQ3 數量上限、AQ11、AQ12 支援規模、AQ14、AQ18、AQ20、AQ22、AQ32、AQ38。
+- AQ11 起要修哪些、順序；AQ11、AQ12（支援規模）、AQ14、AQ18、AQ20、AQ22、AQ32、AQ38、AQ39 需要先決定。
 - AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
 - DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
@@ -340,6 +340,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **工具備註**
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
 - 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
+- 改到 `baseValidateDiagram`／`gridStep`（開檔驗證）時，`--changed` 不一定挑到 `io.validate`、`io.roundtrip`，要手動加跑（AQ2 漏掉、AQ3 才發現）。
 - 找死碼：`AF_COVERAGE=<目錄> npm run v2:check` 記錄每個頁面跑過哪些函式（`tests/helpers/coverage.js`，平常不啟用），再 `node tools/coverage-report.mjs <目錄> --out 報告.md` 列出全部測試都沒跑過的引擎函式（行號、大小、名稱在檔內其他出現次數；`--layers` 列重複定義而有一層沒跑過的名稱）。沒跑過不等於死碼（可能只是沒測到的介面路徑），刪前要讀呼叫端。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
 
