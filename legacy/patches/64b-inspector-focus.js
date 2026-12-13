@@ -1,6 +1,6 @@
 /**
  * @patch SQ3
- * @title 屬性面板重建後焦點回到原欄位（改完欄位按 Tab／Enter 不再掉到頁面，之後的按鍵不會插入或刪除任務）
+ * @title 屬性面板重建後焦點回到原欄位（改完欄位按 Tab／Enter 不再掉到頁面，之後的按鍵不會插入或刪除任務）；文字欄按 Esc 還原並把焦點交回畫布（SQ24）
  * @layer engine
  */
 /* SQ3 (schedule audit 2026-12-13): a change in the properties panel commits and rebuilds the panel (inspector()), which
@@ -17,6 +17,18 @@ function inspFields() {
   return box ? [...box.querySelectorAll(INSP_FOCUSABLE)].filter(e => e.offsetParent !== null) : [];
 }
 let inspPending = 0, inspTab = null, inspActAt = -1e9;   // inspTab: where a Tab in the panel was going ({ index, at })
+/* SQ24 (user 2026-12-13: A): after adding a task the focus is in the name field with the name selected, and Esc did
+   nothing, so the next A renamed the new task to 「a」 (the same in block diagrams). Esc in a text field of the panel now
+   puts back the text it had when the field got the focus (nothing was committed yet: fields commit on change) and hands
+   the focus back to the canvas: the selected schedule card, or the page, where the canvas keys work. */
+const INSP_TEXT = 'textarea, input:not([type]), input[type=text], input[type=search]';
+let inspOrig = null;   // { el, value }: the text field that has the focus and its text when it got it
+function inspEscape(t) {
+  if (inspOrig?.el === t && t.value !== inspOrig.value) t.value = inspOrig.value;
+  inspOrig = null; inspFocus = null;
+  const card = selection?.type === 'node' && document.getElementById(selection.id);
+  if (card && card.tabIndex >= 0 && card.closest('#view')) card.focus({ preventScroll: true }); else t.blur();
+}
 function inspRestoreSoon(force = false) {
   if (!inspFocus || inspPending) return;
   inspPending = requestAnimationFrame(() => {
@@ -37,6 +49,7 @@ document.addEventListener('focusin', ev => {
   if (!t?.closest?.('#inspector')) { if (t && t !== document.body) inspFocus = null; return; }   // Tab out of the panel: stop following
   const index = inspFields().indexOf(t), tab = inspTab && performance.now() - inspTab.at < 400 ? inspTab : null;
   inspTab = null;
+  if (t.matches?.(INSP_TEXT) && inspOrig?.el !== t) inspOrig = { el: t, value: t.value };
   // Tab out of a changed field: the rebuild happens while the browser moves the focus, which can land on the rebuilt
   // copy of the field just left; the field Tab was going to is the one to keep
   if (tab && index !== tab.index) { inspFocus = { index: tab.index, sel: selection?.id ?? null, el: null }; inspRestoreSoon(true); return; }
@@ -44,7 +57,11 @@ document.addEventListener('focusin', ev => {
 }, true);
 document.addEventListener('keydown', ev => {
   if (ev.target?.closest?.('#inspector')) inspActAt = performance.now();
-  if (ev.key === 'Escape' && ev.target?.closest?.('#inspector')) { inspFocus = null; return; }   // Esc leaves the field on purpose
+  if (ev.key === 'Escape' && ev.target?.closest?.('#inspector')) {   // Esc leaves the field on purpose
+    inspFocus = null;
+    if (!ev.isComposing && ev.target.matches?.(INSP_TEXT)) { ev.preventDefault(); inspEscape(ev.target); }
+    return;
+  }
   if (ev.key !== 'Tab' || ev.ctrlKey || ev.altKey || ev.metaKey || !ev.target?.closest?.('#inspector')) return;
   const list = inspFields(), i = list.indexOf(ev.target);
   inspTab = i < 0 ? null : { index: i + (ev.shiftKey ? -1 : 1), at: performance.now() };
