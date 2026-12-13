@@ -114,6 +114,8 @@ window.addEventListener('keydown', e => {
   if (document.documentElement.dataset.v2fEvDrag) return;   // KD8: a drag on the event chart takes its own keys (59l)
   if (KDE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdDragEnd(false); } return; }
   if ((e.key === 'k' || e.key === 'K') && window.afScheduleView?.() !== 'timeline') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
+  // SQ16: the event view has no tasks to add to; A added one there that could not be seen. It adds a key date, like K
+  if ((e.key === 'a' || e.key === 'A') && window.afScheduleView?.() === 'events') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
   if (!KDE.sel) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdSelect(null); }
   else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + k.title + '」；可復原。', 'Deleted the key date "' + k.title + '"; you can undo.')); } }
