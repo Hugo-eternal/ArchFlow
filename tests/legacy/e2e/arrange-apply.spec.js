@@ -16,3 +16,21 @@ test('整理預覽: 確認套用 is visible without scrolling', async ({ page })
   await expect(app.locator('#v4Cancel')).toBeInViewport({ ratio: 1 });
   expect(errors).toEqual([]);
 });
+
+// AQ34: in a 768-high window the metric cards (無效路徑 … 線長) were under the sticky action bar until scrolled.
+test('AQ34: 整理預覽 metrics are visible above the action bar at 1366 × 768', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const { app, errors } = await openIndex(page);
+  await app.getByRole('textbox', { name: '專案名稱' }).last().fill('E2E 整理');
+  await app.getByRole('radio', { name: /車用顯示器架構/ }).click();
+  await app.getByRole('button', { name: '建立專案' }).click();
+  await settle(page);
+  await app.getByRole('button', { name: '整理預覽' }).click();
+  await expect(app.locator('#v4Dialog')).toBeVisible();
+  await settle(page);
+  const r = await app.locator('#v4Dialog').evaluate(d => { const bar = d.querySelector('.v4-bottom').getBoundingClientRect().top; return [...d.querySelectorAll('.v4-metric')].map(m => m.getBoundingClientRect().bottom <= bar); });
+  expect(r.length).toBeGreaterThan(0);
+  expect(r.every(Boolean)).toBe(true);
+  await expect(app.locator('#v4Apply')).toBeInViewport({ ratio: 1 });
+  expect(errors).toEqual([]);
+});
