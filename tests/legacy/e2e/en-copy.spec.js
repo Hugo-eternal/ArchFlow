@@ -44,3 +44,18 @@ test('VS34: the English event board says "Months", not 月份格', async ({ page
   expect(help).not.toMatch(/[一-鿿]/);
   expect(errors).toEqual([]);
 });
+
+// AQ32 (user 2026-12-13: A): one English word for the organizer — 「Organize preview」 in the toolbar, the command palette
+// and the dialog (the toolbar said Tidy preview, the dialog Organize preview); the status bar names the view like the
+// panel's buttons, 「Power view」.
+test('AQ32: Organize everywhere; the status bar says Power view', async ({ page }) => {
+  const { errors, f } = await english(page, { start: '範本' });
+  const r = await f.evaluate(() => {
+    const texts = [...document.querySelectorAll('button,[role=menuitem],[data-tip],[aria-label]')].flatMap(e => [e.textContent, e.dataset?.tip, e.getAttribute('aria-label')]).filter(Boolean).join('\n');
+    return { tidy: /Tidy preview/.test(texts), organize: /Organize preview/.test(texts), status: document.querySelector('.af2-status .af2-status-kind')?.textContent.trim() || null };
+  });
+  expect(r.tidy).toBe(false);
+  expect(r.organize).toBe(true);
+  expect(r.status).toMatch(/^Architecture · (Power|Function) view$/);
+  expect(errors).toEqual([]);
+});

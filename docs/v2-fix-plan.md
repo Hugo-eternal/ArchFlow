@@ -386,7 +386,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [ ] AQ29 `70-wire-legend.js:10` 的「沒變就不重建」`if(…)return;` 跟註解黏在同一行，被當成註解，每次重畫都重建圖例
 - [ ] AQ30（疑似）`76-parts-scroll.js:10` 監看整份文件所有 style 變更，拖曳、平移時一直觸發（只讀程式，未量測）
 - [ ] AQ31 游標還在方塊上時按 Esc，I2C 線名被 `dedupeLabels`（L3052–3066）當成與接腳同名而藏起，移開也不回來；選取時出現「I2(VDD」疊字（匯出不受影響）。修：只因 hover／選取顯示的接腳名稱不算，或 pointerleave 時重算
-- [ ] AQ32（決定）英文用詞不一致：工具列 Tidy preview、對話框 Organize preview／Organize routes；狀態列「power view」小寫 **使用者 2026-12-13 決定：A**（統一 Organize；狀態列 Power view 大寫開頭）
+- [x] AQ32（決定）英文用詞不一致：工具列 Tidy preview、對話框 Organize preview／Organize routes；狀態列「power view」小寫 **使用者 2026-12-13 決定：A**（統一 Organize；狀態列 Power view 大寫開頭） 完成：殼層 bundle 中 4 處 `"Tidy preview"`（工具列、指令面板、快速鍵清單、右鍵選單；兩份語系檔相同）改為 `"Organize preview"`；`37-status-kind.js` 狀態列改為「Architecture · Function view／Power view／Power + function」；英文設計類型標籤「Architecture (Power view)／(Function view)」。流程圖編輯器的「Tidy layout」是另一個功能，未改。測試：E2E `en-copy.spec.js` AQ32
 - [ ] AQ33 英文 1366 寬「未儲存的變更」只剩 24 px 橘點，只有瀏覽器 title；改用 data-tip
 - [ ] AQ34 768 高的視窗開整理預覽，指標卡被底部動作列蓋住（捲動高度 865／可見 653）
 - [ ] AQ35 從元件庫加入 LCD 模組後畫面整個移到新元件、原圖不在畫面上；快捷列按鈕叫「標示」，一般方塊叫「名稱」
