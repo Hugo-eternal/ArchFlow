@@ -26,7 +26,14 @@ function fillContextMenu(menu){if(menu.dataset.v2fClip||!ctxTarget||!blockDesign
  else if(t.kind==='block'||t.kind==='text')items.push(menuItem('cut',tr('剪下','Cut'),k+'X',()=>cutSelection()),menuItem('copy',tr('複製','Copy'),k+'C',()=>copySelection()));
  if(clip)items.push(menuItem('paste',tr('貼上','Paste'),k+'V',()=>{restore();pasteClipboard()}));
  if(t.kind==='block'&&t.multi)items.push(menuItem('del',tr('刪除 '+t.multi.length+' 個方塊','Delete '+t.multi.length+' blocks'),'Del',()=>{restore();deleteMulti()},true));
- if(t.kind==='block'&&t.multi)for(const it of menu.querySelectorAll('.af2-menu-item.is-danger:not(.v2f-ctx-item)'))it.classList.add('v2f-ctx-hidden'); // the shell's single-block delete; ours deletes all selected
+ /* AQ18 (user 2026-12-13: A): with several blocks selected the shell's items (編輯名稱, 新增接腳, 依連線排列接腳, its delete) act on
+    the one block clicked, and after one the selection was left half-changed (Delete then removed one block): they are hidden,
+    and the title says how many blocks the remaining items act on */
+ if(t.kind==='block'&&t.multi){for(const it of menu.querySelectorAll('.af2-menu-item:not(.v2f-ctx-item)'))it.classList.add('v2f-ctx-hidden');
+  const head=menu.firstElementChild,label=tr(t.multi.length+' 個方塊',t.multi.length+' blocks');if(head&&!head.matches('[role=menuitem],[role=separator]'))head.textContent=label;menu.setAttribute('aria-label',label);
+  // the shell focuses its first item when the menu opens: keep the focus on a visible item, or Esc would land outside the menu and clear the selection
+  const visible=()=>[...menu.querySelectorAll('[role=menuitem]')].find(i=>!i.classList.contains('v2f-ctx-hidden')),refocus=()=>{const a=document.activeElement;if(!a||a===document.body||a.classList?.contains('v2f-ctx-hidden'))visible()?.focus({preventScroll:true})};
+  menu.addEventListener('focusin',ev=>{if(ev.target.classList?.contains('v2f-ctx-hidden'))visible()?.focus({preventScroll:true})});queueMicrotask(refocus);requestAnimationFrame(refocus)}
  if(!items.length)return;const sep=document.createElement('div');sep.className='af2-menu-sep v2f-ctx-item';sep.setAttribute('role','separator');
  const before=menu.querySelector('.af2-menu-sep');if(before)before.before(sep,...items);else menu.append(sep,...items);
  for(const x of menu.querySelectorAll('.af2-menu-sep:not(.v2f-ctx-item)')){let n=x.nextElementSibling;while(n&&n.classList.contains('v2f-ctx-hidden'))n=n.nextElementSibling;if(!n||n.classList.contains('af2-menu-sep'))x.classList.add('v2f-ctx-hidden')}}

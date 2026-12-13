@@ -64,6 +64,10 @@ test('context menu: cut, copy, paste for blocks, text, canvas and a multi-select
   await expect(menu).toBeVisible();
   await expect.poll(items).toEqual(expect.arrayContaining(['剪下 2 個方塊Ctrl+X', '複製 2 個方塊Ctrl+C', '刪除 2 個方塊Del']));
   expect(await items()).not.toContain('刪除方塊Del');
+  // AQ18 (user 2026-12-13: A): the shell's single-block items are hidden and the title counts the blocks
+  expect((await items()).filter(t => /編輯名稱|新增.*接腳|依連線排列接腳/.test(t))).toEqual([]);
+  await expect(menu).toHaveAttribute('aria-label', '2 個方塊');
+  await expect(menu.locator(':scope > :first-child')).toHaveText('2 個方塊');
   await page.keyboard.press('Escape');
   await expect.poll(st).toMatchObject({ sel: null, multi: 2 });
   const n1 = (await st()).nodes;
