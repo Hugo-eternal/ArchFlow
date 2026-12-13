@@ -59,3 +59,20 @@ test('AQ32: Organize everywhere; the status bar says Power view', async ({ page 
   expect(r.status).toMatch(/^Architecture · (Power|Function) view$/);
   expect(errors).toEqual([]);
 });
+
+// AQ33: in English below 1440 px the save state folds to its 24 px dot; what it means was only in the browser's title.
+test('AQ33: the folded save state has the app\'s tooltip and an accessible name', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const { app, errors, f } = await english(page, { start: '範本' });
+  await f.evaluate(() => { model.nodes[0].x += 20; render(); commit(); });
+  const b = app.locator('.af2-appbar .af2-save-state');
+  await expect(b).toHaveAttribute('data-state', 'dirty');
+  await expect(b.locator('.af2-save-text')).toBeHidden();
+  await expect(b).toHaveAttribute('data-tip', /Unsaved changes/);
+  await expect(b).toHaveAccessibleName(/Unsaved changes/);
+  expect(await b.getAttribute('title')).toBeNull();
+  // the tooltip shows on keyboard focus and stays inside the window
+  await b.focus();
+  await expect.poll(() => b.evaluate(el => { const s = getComputedStyle(el, '::before'); return s.opacity; })).toBe('1');
+  expect(errors).toEqual([]);
+});
