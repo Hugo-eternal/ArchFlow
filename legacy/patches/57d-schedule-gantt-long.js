@@ -46,7 +46,9 @@ function gtFitZoom() {
   window.afGanttSettings({ zoom: z });
   gtDraw();
   const name = tr(GTL_NAME[z][0], GTL_NAME[z][1]);
-  try { notify(fits ? tr('適合畫面：刻度改為「' + name + '」，全部任務都在畫面內。', 'Fit: the scale is now ' + name + '; every task is in view.') : tr('已改用最寬的「季」刻度，仍需左右捲動。', 'Now at the widest scale (quarter); the chart still scrolls sideways.')); } catch (e) { /* no status line */ }
+  // SQ10: only the width is fitted; when the rows are taller than the view, say that the rest is further down
+  const last = box.querySelector('.v2f-gt-names')?.lastElementChild, tall = !!last && last.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop > box.clientHeight + 1;
+  try { notify(fits ? (tall ? tr('適合畫面：刻度改為「' + name + '」，日期都在畫面寬度內；任務較多，請往下捲動看其餘的列。', 'Fit: the scale is now ' + name + '; all dates fit the width. Scroll down for the remaining rows.') : tr('適合畫面：刻度改為「' + name + '」，全部任務都在畫面內。', 'Fit: the scale is now ' + name + '; every task is in view.')) : tr('已改用最寬的「季」刻度，仍需左右捲動。', 'Now at the widest scale (quarter); the chart still scrolls sideways.')); } catch (e) { /* no status line */ }
   return z;
 }
 // after each draw: the marks for bars outside the view, or the card of an empty schedule
