@@ -1,7 +1,7 @@
 // module: shell — v2-fix S3: the right-click menu offers cut, copy and paste (block, text box, empty
 // canvas, several selected blocks), in the shell's own style and reachable with the arrow keys.
 import { test, expect } from '@playwright/test';
-import { openIndex, engine, createProject } from './helpers.js';
+import { openIndex, engine, createProject, settle } from './helpers.js';
 
 test('context menu: cut, copy, paste for blocks, text, canvas and a multi-selection', async ({ page }) => {
   const { app, errors } = await openIndex(page);
@@ -74,5 +74,32 @@ test('context menu: cut, copy, paste for blocks, text, canvas and a multi-select
   await app.locator('#' + ids[1] + ' .head').click({ button: 'right' });
   await menu.getByRole('menuitem', { name: '刪除 2 個方塊' }).click();
   await expect.poll(st).toMatchObject({ nodes: n1 - 2, multi: 0 });
+  expect(errors).toEqual([]);
+});
+
+// AQ16: in a 768-high window a right-click on a block in the lower half put the menu's bottom at 843 (複製, 刪除 out of
+// reach): the shell places the menu for its own items before the added ones make it taller.
+test('AQ16: the context menu stays inside a 1366 × 768 window', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '範本' });
+  const f = engine(page);
+  await f.evaluate(() => { localStorage.setItem('archflow-v2-tips-seen', '1'); document.querySelector('.af2-tips button[aria-label]')?.click(); });
+  const id = await f.evaluate(() => {
+    const v = document.getElementById('view').getBoundingClientRect(), n = model.nodes[0];
+    n.x = Math.round((v.left + 200 - camera.x) / camera.z / 10) * 10; n.y = Math.round((v.bottom - 110 - camera.y) / camera.z / 10) * 10;
+    render(); commit(); return n.id;
+  });
+  await settle(page);
+  const menu = app.locator('[role=menu].af2-ctx');
+  for (const many of [false, true]) {
+    if (many) await f.evaluate(id => window.afMulti.set([id, model.nodes[1].id]), id);
+    await app.locator('#' + id + ' .head').click({ button: 'right' });
+    await expect(menu).toBeVisible();
+    await expect.poll(() => f.evaluate(() => { const m = document.querySelector('[role=menu].af2-ctx'); return m.offsetTop + m.offsetHeight <= innerHeight && m.offsetTop >= 0; })).toBe(true);
+    for (const name of many ? [/^複製 2 個方塊/, /^刪除 2 個方塊/] : [/^複製/, /^刪除/]) await expect(menu.getByRole('menuitem', { name })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  }
   expect(errors).toEqual([]);
 });

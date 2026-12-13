@@ -6280,7 +6280,14 @@ function fillContextMenu(menu){if(menu.dataset.v2fClip||!ctxTarget||!blockDesign
   menu.addEventListener('focusin',ev=>{if(ev.target.classList?.contains('v2f-ctx-hidden'))visible()?.focus({preventScroll:true})});queueMicrotask(refocus);requestAnimationFrame(refocus)}
  if(!items.length)return;const sep=document.createElement('div');sep.className='af2-menu-sep v2f-ctx-item';sep.setAttribute('role','separator');
  const before=menu.querySelector('.af2-menu-sep');if(before)before.before(sep,...items);else menu.append(sep,...items);
- for(const x of menu.querySelectorAll('.af2-menu-sep:not(.v2f-ctx-item)')){let n=x.nextElementSibling;while(n&&n.classList.contains('v2f-ctx-hidden'))n=n.nextElementSibling;if(!n||n.classList.contains('af2-menu-sep'))x.classList.add('v2f-ctx-hidden')}}
+ for(const x of menu.querySelectorAll('.af2-menu-sep:not(.v2f-ctx-item)')){let n=x.nextElementSibling;while(n&&n.classList.contains('v2f-ctx-hidden'))n=n.nextElementSibling;if(!n||n.classList.contains('af2-menu-sep'))x.classList.add('v2f-ctx-hidden')}
+ fitMenuInView(menu);requestAnimationFrame(()=>fitMenuInView(menu))}
+/* AQ16: the shell places its menu for its own items; with the added ones it grew past the bottom of a 768-high window
+   (bottom 843: 複製, 刪除 out of reach). It is moved up to fit, and scrolls if it is taller than the window. */
+function fitMenuInView(menu){if(!menu.isConnected)return;const pad=8,max=innerHeight-2*pad;menu.style.maxHeight=max+'px';menu.style.overflowY='auto';
+ // offset sizes: the shell's opening animation scales the menu, which the bounding box would include
+ const h=menu.offsetHeight,w=menu.offsetWidth;if(menu.offsetTop+h>innerHeight-pad)menu.style.top=Math.max(pad,innerHeight-pad-h)+'px';
+ if(menu.offsetLeft+w>innerWidth-pad)menu.style.left=Math.max(pad,innerWidth-pad-w)+'px'}
 /* 2026-12-09: a right-click also changes the selection, and that DOM change could come before the shell drew its menu; this
    took the menu for closed, dropped ctxTarget, and the menu opened without 剪下／複製. It is closed only once it was seen open. */
 function watchContextMenus(){const m=document.querySelector('[role=menu].af2-ctx');if(m){ctxShown=true;fillContextMenu(m)}else if(ctxTarget&&ctxShown){ctxShown=false;const t=ctxTarget;ctxTarget=null;const act=document.activeElement,typing=!!act&&(act.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName));if(t.multi&&!typing&&t.multi.every(id=>model.nodes.some(n=>n.id===id))&&selection?.type==='node'&&t.multi.includes(selection.id))setMulti(t.multi,{quiet:true})}}
@@ -6292,7 +6299,7 @@ window.addEventListener('keydown',menuKeys,true);
 window.addEventListener('contextmenu',onContextMenu,true);
 new MutationObserver(watchContextMenus).observe(document.body,{childList:true,subtree:true});
 {const css=document.createElement('style');css.textContent='[role=menu] .v2f-ctx-hidden{display:none!important}';document.head.append(css)}
-window.afContextMenu={fill:fillContextMenu};
+window.afContextMenu={fill:fillContextMenu,fit:fitMenuInView};
 // ── 34-shortcut-sheet.js ──
 /**
  * @patch S4
