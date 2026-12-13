@@ -383,7 +383,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] AQ26 格線模式拖曳方塊中按 Ctrl+Z：`ggDragging`（L1535–1540）握著舊物件，放開後位移消失；拖曳中按 Delete 會刪掉方塊。修：keydown（L334）與 `undo`／`redo` 在 `drag`／`ggDragging`／`groupDrag` 時直接返回 完成：引擎 L330 前加一道按鍵閘：左鍵在畫布上按住時（任何拖曳：方塊、線段、轉角、接腳、投影片框、LCD），Delete／Backspace／Ctrl+Z／Y／X／V／D 不動作（視窗捕捉階段攔下，殼層與補丁的按鍵處理都不會收到）。測試 `drag-keys.test.js`。
 - [x] AQ27 名稱截斷把表情符號切半（L288 `slice(0,200)`、L291 `slice(0,40)`、`cleanLabel`）→ 存檔 `"\ud83d"`、.pptx 顯示 �；改依字元截斷 完成：引擎加 `afCut(s,n)`（不在半個字元處截斷）與共用的 `AF_BAD_CHARS`（控制字元＋落單的半個字元）；commit、開檔清理、接腳／線路／方塊／設計／專案名稱的截斷與 .pptx 名稱都改用它。測試 `control-chars.test.js` AQ27。
 - [ ] AQ28 連續新增接腳時間距越來越大（10 個 h=200、50 個 1170、70 個 3190、99 個 6530；平均每個 20 → 66 px），是 AQ2 很快超過 3000 的原因
-- [ ] AQ29 `70-wire-legend.js:10` 的「沒變就不重建」`if(…)return;` 跟註解黏在同一行，被當成註解，每次重畫都重建圖例
+- [x] AQ29 `70-wire-legend.js:10` 的「沒變就不重建」`if(…)return;` 跟註解黏在同一行，被當成註解，每次重畫都重建圖例 完成：`70-wire-legend.js`：把「沒變就不重建」拆回獨立一行；簽章加上線寬（圖例色塊的高度依線寬），避免寬度改了圖例不更新。測試 `wire-legend-reuse.test.js`（無修正時失敗：每次重畫都換新元素）。
 - [ ] AQ30（疑似）`76-parts-scroll.js:10` 監看整份文件所有 style 變更，拖曳、平移時一直觸發（只讀程式，未量測）
 - [x] AQ31 游標還在方塊上時按 Esc，I2C 線名被 `dedupeLabels`（L3052–3066）當成與接腳同名而藏起，移開也不回來；選取時出現「I2(VDD」疊字（匯出不受影響）。修：只因 hover／選取顯示的接腳名稱不算，或 pointerleave 時重算 完成：`dedupeLabels` 不再把設定為隱藏、只在游標停在方塊上時顯示的接腳名稱（`data-af-hide=1`）算進去。E2E `label-hover-dedupe.spec.js`（無修正時失敗）。「I2(VDD」疊字只在游標停留時出現，屬暫時顯示，未另改。
 - [x] AQ32（決定）英文用詞不一致：工具列 Tidy preview、對話框 Organize preview／Organize routes；狀態列「power view」小寫 **使用者 2026-12-13 決定：A**（統一 Organize；狀態列 Power view 大寫開頭） 完成：殼層 bundle 中 4 處 `"Tidy preview"`（工具列、指令面板、快速鍵清單、右鍵選單；兩份語系檔相同）改為 `"Organize preview"`；`37-status-kind.js` 狀態列改為「Architecture · Function view／Power view／Power + function」；英文設計類型標籤「Architecture (Power view)／(Function view)」。流程圖編輯器的「Tidy layout」是另一個功能，未改。測試：E2E `en-copy.spec.js` AQ32
