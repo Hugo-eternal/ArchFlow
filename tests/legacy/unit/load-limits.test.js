@@ -3,6 +3,9 @@
 // whole project (every design; autosave restore goes through the same path). Now sizes are capped at 20000 and
 // coordinates at ±999,990 on both sides (the X / Y / W / H fields and opening a file), counted as repairs; a file that
 // still fails the grid checks is snapped to the grid, or opens with grid wiring off.
+// AQ3: counts. Creating stops at 100 blocks / 400 wires / 500 junctions / 300 text boxes (a notice says why); opening
+// accepts five times as much (files saved before the check), and text boxes beyond that are counted as repairs instead
+// of being dropped silently.
 import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -52,5 +55,53 @@ describe('AQ2 size and coordinate limits', () => {
       return { x: n.x, reopened };
     });
     expect(r).toEqual({ x: 999990, reopened: 999990 });
+  });
+});
+
+describe('AQ3 count limits', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { name: 'T', examples: true }); });
+  afterAll(async () => { await app?.close(); });
+
+  it('opening accepts more than the creation limit and does not drop text boxes silently', async () => {
+    const r = await app.eval(() => {
+      const base = JSON.parse(JSON.stringify(projectData().designs[0].diagram));
+      base.afGrid = { ...base.afGrid, enabled: false };
+      const grow = (raw, n) => { const src = raw.nodes[0]; for (let i = raw.nodes.length; i < n; i++) raw.nodes.push({ ...JSON.parse(JSON.stringify(src)), id: 'xn' + i, ref: 'U' + (i + 1), x: (i % 20) * 300, y: 400 + Math.floor(i / 20) * 200, ports: src.ports.map((p, k) => ({ ...p, id: 'xp' + i + '_' + k })) }); return raw; };
+      const texts = n => Array.from({ length: n }, (_, i) => ({ id: 'xt' + i, text: 't' + i, x: i, y: -200, w: 100, size: 14 }));
+      const out = {};
+      try { out.n150 = validateDiagram(grow(JSON.parse(JSON.stringify(base)), 150)).nodes.length; } catch (e) { out.n150 = 'throw'; }
+      try { validateDiagram(grow(JSON.parse(JSON.stringify(base)), 501)); out.n501 = 'ok'; } catch (e) { out.n501 = 'throw'; }
+      const t1 = { ...JSON.parse(JSON.stringify(base)), texts: texts(305) };
+      out.t305 = validateDiagram(t1).texts.length;
+      afRepairs = 0;
+      const t2 = { ...JSON.parse(JSON.stringify(base)), texts: texts(1510) };
+      out.t1510 = validateDiagram(t2).texts.length; out.repairs = afRepairs;
+      return out;
+    });
+    expect(r).toEqual({ n150: 150, n501: 'throw', t305: 305, t1510: 1500, repairs: 10 });
+  });
+
+  it('creating stops at the limit with a notice: new block, Ctrl+D, new text box', async () => {
+    const r = await app.eval(async () => {
+      model.afGrid = { ...model.afGrid, enabled: false };
+      const src = model.nodes[0];
+      for (let i = model.nodes.length; i < 100; i++) model.nodes.push({ ...JSON.parse(JSON.stringify(src)), id: 'xm' + i, ref: 'U' + (i + 1), x: (i % 20) * 300, y: 400 + Math.floor(i / 20) * 200, ports: src.ports.map((p, k) => ({ ...p, id: 'xq' + i + '_' + k })) });
+      model.texts = Array.from({ length: 300 }, (_, i) => ({ id: 'xs' + i, text: 's', x: i, y: -300, w: 100, size: 14, color: '#243e5d', bold: false, italic: false }));
+      render(); commit();
+      const steps = past.length, out = {};
+      document.getElementById('add').click(); await new Promise(r => setTimeout(r, 100));
+      out.add = [model.nodes.length, document.getElementById('notice').textContent];
+      select({ type: 'node', id: model.nodes[0].id }); window.afClipboard.duplicate(); await new Promise(r => setTimeout(r, 100));
+      out.dup = model.nodes.length;
+      out.text = [newFreeText({ x: 0, y: 0 }), model.texts.length];
+      out.steps = past.length - steps;
+      return out;
+    });
+    expect(r.add[0]).toBe(100);
+    expect(r.add[1]).toMatch(/上限.*100/);
+    expect(r.dup).toBe(100);
+    expect(r.text).toEqual([null, 300]);
+    expect(r.steps).toBe(0);
   });
 });

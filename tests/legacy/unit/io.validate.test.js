@@ -31,7 +31,9 @@ describe('validateDiagram', () => {
     expect((await check(d => { d.edges = 'x'; })).ok).toBe(false);
   });
 
-  it('accepts 100 blocks and rejects 101', async () => {
+  // AQ3 (intended change): creating stops at 100 blocks / 400 wires; opening accepts five times as much (files saved
+  // before the creation check), so 101 blocks open and 501 are rejected.
+  it('accepts 101 blocks and rejects 501 (AQ3)', async () => {
     const grid = n => d => {
       const proto = d.nodes[0];
       d.edges = []; d.junctions = [];
@@ -40,16 +42,22 @@ describe('validateDiagram', () => {
     const r100 = await check(new Function('d', `(${grid.toString()})(100)(d)`));
     expect(r100.ok, r100.message).toBe(true);
     expect(r100.nodes).toBe(100);
-    expect((await check(new Function('d', `(${grid.toString()})(101)(d)`))).ok).toBe(false);
+    const r101 = await check(new Function('d', `(${grid.toString()})(101)(d)`));
+    expect(r101.ok, r101.message).toBe(true);
+    expect((await check(new Function('d', `(${grid.toString()})(501)(d)`))).ok).toBe(false);
   });
 
-  it('rejects more than 400 wires', async () => {
-    expect((await check(d => { d.edges = Array.from({ length: 401 }, (_, i) => ({ ...d.edges[0], id: 'e' + i })); })).ok).toBe(false);
+  it('rejects more than 2000 wires (AQ3; 401 open)', async () => {
+    expect((await check(d => { d.edges = Array.from({ length: 401 }, (_, i) => ({ ...d.edges[0], id: 'e' + i })); })).ok).toBe(true);
+    expect((await check(d => { d.edges = Array.from({ length: 2001 }, (_, i) => ({ ...d.edges[0], id: 'e' + i })); })).ok).toBe(false);
   });
 
-  it('rejects overlapping blocks', async () => {
+  // AQ2 (intended change): a grid-wired file that fails the grid checks (here: overlapping blocks) used to be rejected
+  // as a whole; it now opens — snapped to the grid, or with grid wiring off — and counts as a repair.
+  it('opens a grid-wired file with overlapping blocks (AQ2: repaired, not rejected)', async () => {
     const r = await check(d => { d.nodes[1].x = d.nodes[0].x; d.nodes[1].y = d.nodes[0].y; });
-    expect(r.ok).toBe(false);
+    expect(r.ok, r.message).toBe(true);
+    expect(r.nodes).toBe(4);
   });
 
   it('rejects bad ids, duplicate ids and non-numeric coordinates', async () => {

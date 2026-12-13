@@ -15,6 +15,7 @@ function startGroupDrag(ev,block,ids=multiIds(),extra){if(lockedIn(ids)){notify(
 /* FB7: Alt (Option) + drag a block makes a copy and drags the copy; the original stays. With several blocks selected, the whole selection is copied (with the wires between them). Copy and move are one undo step; a click without moving, or a drop on another block, leaves the diagram as it was. */
 function altDuplicateDrag(ev,block){const ids=multi.size>1&&multi.has(block.id)?multiIds():[block.id],set=new Set(ids),before=clone(model),
  s={frame:null,nodes:clone(model.nodes.filter(n=>set.has(n.id))),junctions:[],texts:[],edges:clone(model.edges.filter(e=>set.has(e.a.node)&&set.has(e.b.node)))},grab=ids.indexOf(block.id);
+ if(afLimitReached({nodes:s.nodes.length,edges:s.edges.length}))return; // AQ3
  placeSet(s,0,0);render();const copies=s.nodes.map(n=>n.id);if(copies.length>1)setMulti(copies,{quiet:true});
  startGroupDrag(ev,{id:copies[grab]},copies,{before,dup:true})}
 function moveGroupDrag(ev){const d=groupDrag,p=point(ev),g=gridStep(),dx=Math.round((p.x-d.start.x)/g)*g,dy=Math.round((p.y-d.start.y)/g)*g;if(dx===d.dx&&dy===d.dy)return;d.dx=dx;d.dy=dy;d.moved=d.moved||dx!==0||dy!==0;applyMove(d.ids,d.base,dx,dy);drawEdges()}
