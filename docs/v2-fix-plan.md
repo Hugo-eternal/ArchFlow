@@ -426,7 +426,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [ ] SQ17（決定）甘特與事件匯出寫死 `Arial, Microsoft JhengHei`，畫面是 Source Han Sans TC；開「SVG 內嵌字型」時嵌入約 5.7 MB 用不到的字型（`59b` `GTX_FONT`、59i:208）。建議改用 `fontStack(diagramTheme())`，寬度估算同步；會改到甘特 golden。
 - [ ] SQ18（決定）空白建立的時程沒有 `scheduleRules`，連線永遠不顯示「+N 天」（範本有；L617）。A（建議）新建與沒有規則的檔案預設「開始日」；B 維持，連線上加提示。
 - [ ] SQ19（決定）時間軸匯出沒有「進行中／逾期／日期衝突」標記與紅框，甘特匯出有（`afScheduleSvg` L746–752）。A（建議）時間軸匯出也畫；B 維持並在匯出對話框註明。
-- [ ] SQ20 編輯專案名稱時點畫布，焦點留在名稱欄，下一個快速鍵（例 F）把專案改名為「f」（架構圖也會；`start()` L293 `preventDefault`，TX3 L501 只 blur 文字框）。建議：pointerdown 在 `#view` 內且焦點在畫布外的輸入元素時 blur。
+- [x] SQ20 編輯專案名稱時點畫布，焦點留在名稱欄，下一個快速鍵（例 F）把專案改名為「f」（架構圖也會；`start()` L293 `preventDefault`，TX3 L501 只 blur 文字框）。建議：pointerdown 在 `#view` 內且焦點在畫布外的輸入元素時 blur。 完成：L501（TX3 那段 pointerdown）擴大：在 `#view` 內按下時，若焦點在畫布外的可輸入元素（input、textarea、select、contenteditable；也包含外層文件）就 blur。架構圖同樣適用。E2E `canvas-press-blur.spec.js`（時程＋架構圖，無修正失敗）。
 - [ ] SQ21 鍵盤：Tab 進入時間軸畫布時瀏覽器捲動 `#view`（scrollLeft 到 1378，縮放列跑到 x −303，F 不歸零）；時間軸每個任務 2 站、每條連線 2 站（範本 46 站），甘特任務完全無法 Tab 到；甘特刻度／收合／適合畫面按 Enter 後、類別／案子視窗改過內容後關閉，焦點掉到 body。建議：focusin 時歸零 scroll 改用 camera；圓點與連線 label `tabindex=-1`；甘特名稱列 roving tabindex；重畫後還原焦點。
 - [ ] SQ22 甘特沒有右鍵選單（`57:226` 只 stopPropagation），時間軸有。建議：色條／名稱列用時間軸的任務選單，空白處用畫布選單。
 - [ ] SQ23 英文甘特刻度按鈕一律斷行（Da/y、We/ek），1024 寬一字一行並蓋到「Main line」列（57:209、57:294）。建議：`white-space:nowrap`＋縮寫 D／W／M／Q，完整名稱放提示。
