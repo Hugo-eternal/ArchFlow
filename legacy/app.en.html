@@ -3355,7 +3355,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 
  /* ---------- checks ---------- */
  function issues(n){const out=[],sp=span(n),p=parentOf(n);
-  if(p){const ps=span(p);if(sp.s!==null&&ps.e!==null&&sp.s<=ps.e)out.push({kind:'conflict',text:T('開始日早於或等於前置任務「'+p.title+'」的結束日','Starts on or before "'+p.title+'" ends')})}
+  /* SQ5: a deadline task (milestone) after a predecessor conflicts when it is due before the predecessor ends; the same rule as 一鍵順延 (resolveFrom, conflictsBelow) */if(p){const ps=span(p),dl=n.timeType==='deadline',cs=dl?sp.e:sp.s;if(cs!==null&&ps.e!==null&&(dl?cs<ps.e:cs<=ps.e))out.push({kind:'conflict',text:dl?T('截止日早於前置任務「'+p.title+'」的結束日','Due before "'+p.title+'" ends'):T('開始日早於或等於前置任務「'+p.title+'」的結束日','Starts on or before "'+p.title+'" ends')})}
   if(sp.s!==null&&sp.e!==null&&sp.e<sp.s)out.push({kind:'conflict',text:T('結束日早於開始日','Ends before it starts')});
   if(sp.e!==null&&!(sp.s!==null&&sp.e<sp.s)&&n.afStatus!=='done'&&sp.e<todayN())out.push({kind:'overdue',text:T('已過結束／截止日，尚未完成','Past its end date and not done')});/* v2-fix KD3: still running on a key date (59h) */for(const i of window.afKeyDateIssues?.(n)||[])out.push(i);
   return out}/* v2-fix GT2: the Gantt view marks the same conflicts and overdue tasks as 需注意 */window.afScheduleIssues=issues;
@@ -3568,8 +3568,8 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 
  /* ---------- push following tasks out of a conflict ---------- */
  function shiftTree(n,delta){const seen=new Set();const go=x=>{if(seen.has(x.id))return;seen.add(x.id);if(x.timeType==='range'){/* SQ4: only the dates that are set move (an empty end date became a day in 1970) */if(day(x.startDate)!==null)x.startDate=iso(day(x.startDate)+delta);if(day(x.endDate)!==null)x.endDate=iso(day(x.endDate)+delta)}else if(x.timeType==='deadline'&&x.deadline)x.deadline=iso(day(x.deadline)+delta);children(x).forEach(go)};go(n)}
- function resolveFrom(n){let moved=0;const walk=p=>{const pe=endOf(p);for(const c of children(p)){const cs=startOf(c)??(c.timeType==='deadline'?endOf(c):null);if(pe!==null&&cs!==null&&cs<=pe){const target=weekday(pe+1);shiftTree(c,target-cs);moved++}walk(c)}};walk(n);return moved}
- const conflictsBelow=n=>{let k=0;const walk=p=>{const pe=endOf(p);for(const c of children(p)){const cs=startOf(c)??(c.timeType==='deadline'?endOf(c):null);if(pe!==null&&cs!==null&&cs<=pe)k++;walk(c)}};walk(n);return k};
+ function resolveFrom(n){let moved=0;const walk=p=>{const pe=endOf(p);for(const c of children(p)){const dl=c.timeType==='deadline',cs=dl?endOf(c):startOf(c);if(pe!==null&&cs!==null&&(dl?cs<pe:cs<=pe)){const target=weekday(pe+1);shiftTree(c,target-cs);moved++}walk(c)}};walk(n);return moved}
+ const conflictsBelow=n=>{let k=0;const walk=p=>{const pe=endOf(p);for(const c of children(p)){const dl=c.timeType==='deadline',cs=dl?endOf(c):startOf(c);if(pe!==null&&cs!==null&&(dl?cs<pe:cs<=pe))k++;walk(c)}};walk(n);return k};
  function fixConflicts(n){const root=n||null;let moved=0;oneStep(()=>{if(root){const p=parentOf(root);moved=resolveFrom(p||root)}else for(const r of model.nodes.filter(x=>!parentOf(x)))moved+=resolveFrom(r)});inspector();notify(moved?T('已順延 '+moved+' 段後續任務，工期不變。','Shifted '+moved+' following task chains; durations unchanged.'):T('沒有需要順延的任務。','Nothing needed shifting.'))}
  window.afScheduleFixAll=()=>fixConflicts(null);
 
