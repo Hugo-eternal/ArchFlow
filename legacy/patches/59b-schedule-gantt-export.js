@@ -55,7 +55,8 @@ function afGanttSvg(transparent = false) {
   const sub = (spans.length ? fmt(Math.min(...spans.map(s => s[0]))) + ' → ' + fmt(Math.max(...spans.map(s => s[1]))) + ' · ' : '')
     + tr(model.nodes.length + ' 個任務', model.nodes.length + (model.nodes.length === 1 ? ' task' : ' tasks'))
     + (c.folds.some(f => !f.open) ? tr(' · 圖中有收折的空白期（⋯ 標記）', ' · empty periods are folded (⋯ marks)') : '')   // GT7
-    + (coarser ? tr(' · 圖太寬，改用「' + { month: '月', quarter: '季', week: '週' }[zoom] + '」刻度', ' · too wide, drawn by ' + zoom) : '');
+    + (coarser ? tr(' · 圖太寬，改用「' + { month: '月', quarter: '季', week: '週' }[zoom] + '」刻度', ' · too wide, drawn by ' + zoom) : '')
+    + kdHiddenNote();   // SQ7
   const title = currentDesign()?.name || tr('專案時程', 'Project schedule');
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   let names = `<text x="${M + 12}" y="${TOP + c.HH - 14}" font-size="12" font-weight="600" fill="#4F6175">${tr('任務', 'Task')}</text>`;

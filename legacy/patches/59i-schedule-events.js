@@ -134,8 +134,8 @@ function evGridSvg(W) {
   months.forEach((m, i) => { s += `<line x1="${LW + i * cw}" x2="${LW + i * cw}" y1="0" y2="${y}" stroke="${EV_C.rule}"/>`; });
   return { svg: `<line x1="0" x2="${W}" y1="${HH}" y2="${HH}" stroke="${EV_C.rule}"/>` + s, W, H: y + 1 };
 }
-// the table of every key date (CSV): date, name, project, category, status, from today
-const evRows = () => kdShown().slice().sort((a, b) => a.date.localeCompare(b.date)).map(k => {
+// the table of every key date (CSV): date, name, project, category, status, from today (SQ7: hidden categories too)
+const evRows = () => kdList().slice().sort((a, b) => a.date.localeCompare(b.date)).map(k => {
   const d = gtDay(k.date) - gtToday();
   return [k.date.replace(/-/g, '/'), k.title || '', kdProj(k)?.name || '', kdCat(k).name, k.status === 'done' ? tr('已完成', 'Done') : k.status === 'moved' ? tr('已延期', 'Moved') + (kdWas(k) !== null ? tr('（原 ' + k.was.replace(/-/g, '/') + '）', ' (was ' + k.was.replace(/-/g, '/') + ')') : '') : tr('未到', 'Upcoming'), k.status === 'done' ? '' : d === 0 ? tr('今天', 'today') : d > 0 ? tr('剩 ' + d + ' 天', d + ' days left') : tr('已過 ' + -d + ' 天', -d + ' days ago'), k.id, d < 0 && k.status !== 'done'];
 });
@@ -209,7 +209,7 @@ function afEventsSvg(transparent = false) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial, Microsoft JhengHei, sans-serif">`
     + (transparent ? '' : `<rect x="0" y="0" width="${width}" height="${height}" fill="#fff"/>`)
     + `<text x="${M}" y="${M + 18}" font-size="18" font-weight="700" fill="#14202C">${gtEsc(currentDesign()?.name || tr('事件時程', 'Event schedule'))}</text>`
-    + `<text x="${M}" y="${M + 40}" font-size="12" fill="#607386">${gtEsc(evStart().replace('-', '/') + ' – ' + evMonthAdd(evStart(), EV.span - 1).replace('-', '/') + ' · ' + tr(inside + ' 個事件', inside + ' key dates') + (EV.rows === 'cat' ? tr(' · 依類別', ' · by category') : tr(' · 依案子', ' · by project')))}</text>`
+    + `<text x="${M}" y="${M + 40}" font-size="12" fill="#607386">${gtEsc(evStart().replace('-', '/') + ' – ' + evMonthAdd(evStart(), EV.span - 1).replace('-', '/') + ' · ' + tr(inside + ' 個事件', inside + ' key dates') + (EV.rows === 'cat' ? tr(' · 依類別', ' · by category') : tr(' · 依案子', ' · by project')) + kdHiddenNote())}</text>`
     + `<g class="v2f-ev-chart" transform="translate(${M},${TOP})">${c.svg}</g>`
     + `<g class="v2f-ev-legend" transform="translate(0,${TOP + c.H + 18})"><text x="${M}" y="4" font-size="12" font-weight="600" fill="#4F6175">${tr('類別', 'Categories')}</text>${leg}</g></svg>`;
   return { source: svg, width, height };
@@ -267,7 +267,17 @@ function evShow(k) {
   const { a, b } = evRange(), d = gtDay(k.date);
   if (d < a || d >= b) { EV.start = evMonthAdd(k.date.slice(0, 7), -1); evDraw(true); }
 }
+// SQ7: the way the board is drawn (mode, rows, window) belongs to the design; another schedule starts from the defaults
+const EV_BY = new Map(), EV_KEYS = ['mode', 'rows', 'start', 'span'];
+function evDesign() {
+  const id = currentDesign()?.id || '';
+  if (EV.design === id) return;
+  if (EV.design !== undefined) EV_BY.set(EV.design, Object.fromEntries(EV_KEYS.map(k => [k, EV[k]])));
+  Object.assign(EV, EV_BY.get(id) || { mode: 'scale', rows: 'proj', start: null, span: 6 });
+  EV.design = id;
+}
 function evDraw(force = false) {
+  evDesign();
   EV.q = 0;
   const on = evActive();
   if (on) document.documentElement.dataset.afEvents = '1'; else delete document.documentElement.dataset.afEvents;

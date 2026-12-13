@@ -71,8 +71,14 @@ afValidatePost[afValidatePost.length] = function keyDatesStep(c, raw) {
 };
 const kdList = () => (typeof isSchedule === 'function' && isSchedule() && Array.isArray(model.keyDates) ? model.keyDates.filter(k => kdOk(k.date)) : []);
 // categories switched off on screen (KD3 overview chips): drawn nowhere, kept in the file
-const KD_HIDDEN = new Set();
+// SQ7 (user 2026-12-13: A): the categories hidden on screen are kept per design (they used to hide the category in every
+// schedule and project opened afterwards); pictures follow the screen and say which categories are hidden; CSV lists all
+const KD_HIDDEN_BY = new Map();
+const kdHiddenSet = () => { const id = currentDesign()?.id || ''; if (!KD_HIDDEN_BY.has(id)) KD_HIDDEN_BY.set(id, new Set()); return KD_HIDDEN_BY.get(id); };
+const KD_HIDDEN = { has: v => kdHiddenSet().has(v), add: v => kdHiddenSet().add(v), delete: v => kdHiddenSet().delete(v), [Symbol.iterator]: () => kdHiddenSet()[Symbol.iterator]() };
 const kdShown = () => kdList().filter(k => !KD_HIDDEN.has(kdCat(k).id));
+// for a picture's subtitle: 「 · 已隱藏：客戶、量產」 when categories with key dates are hidden
+const kdHiddenNote = () => { const names = kdCats().filter(c => KD_HIDDEN.has(c.id) && kdList().some(k => kdCat(k).id === c.id)).map(c => c.name); return names.length ? tr(' · 已隱藏：' + names.join('、'), ' · hidden: ' + names.join(', ')) : ''; };
 // the stored list (names as stored), or the defaults plus any older built-in category a key date uses
 function kdCatsRaw() {
   if (Array.isArray(model.keyDateCats) && model.keyDateCats.length) return model.keyDateCats.map(c => ({ ...c }));
