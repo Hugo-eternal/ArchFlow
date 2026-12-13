@@ -50,6 +50,24 @@ describe('PowerPoint export (AX7)', () => {
     } finally { await app.eval(() => localStorage.removeItem('archflow-export-legend')); }
   });
 
+  // AQ24: a block with vertical text (文字方向「直」) came out with its name as horizontal lines.
+  it('AQ24: a vertical-text block keeps vertical text in the .pptx', async () => {
+    // (turning a block's text vertical also turns the block; where that would not fit the grid the engine keeps it as it was)
+    const id = await app.eval(() => { for (const n of model.nodes.filter(n => !n.afSym && !n.afShape && !n.afConn && n.partNumber)) { window.afTextDir.set(n.id, 'v'); if (model.nodes.find(x => x.id === n.id)?.afTextDir === 'v') { select(null); render(); return n.id; } } return null; });
+    expect(id).not.toBeNull();
+    try {
+      const name = await app.eval(id => model.nodes.find(n => n.id === id).partNumber, id);
+      const xml = (await parts(app)).files.get('ppt/slides/slide1.xml').toString();
+      const i = xml.indexOf('name="Block ' + name), grp = xml.slice(i, xml.indexOf('</p:grpSp>', i));
+      expect(i).toBeGreaterThan(-1);
+      const body = /<a:bodyPr([^>]*)>(?:(?!<\/p:txBody>).)*<a:t>([^<]*)<\/a:t>/s.exec(grp.slice(grp.indexOf('name="' + name)));
+      expect(body?.[1]).toContain('vert="vert"');
+      expect(grp).toContain('<a:t>' + name + '</a:t>');
+      // other blocks stay horizontal
+      expect((xml.match(/vert="vert"/g) || []).length).toBe(1);
+    } finally { await app.eval(id => window.afTextDir.set(id, 'h'), id); }
+  });
+
   it('AQ7: a long name with & < > " stays well-formed (cut first, then escaped)', async () => {
     const before = await app.eval(() => { return model.nodes[0].partNumber; });
     for (const len of [110, 115, 118, 119]) {

@@ -166,7 +166,7 @@ function pptxWriter(P, fonts) {
   const font = pptxFontXml(fonts);
   const run = (r) => `<a:r><a:rPr ${pptxLang(r.text)} sz="${P.pt(r.size)}"${r.bold ? ' b="1"' : ''} dirty="0"><a:solidFill>${color(r.hex, r.alpha)}</a:solidFill>${font}</a:rPr><a:t>${esc(r.text)}</a:t></a:r>`;
   const paras = (lines, algn) => lines.map((l) => `<a:p><a:pPr algn="${l.algn || algn}"/>${l.runs.map(run).join('')}<a:endParaRPr ${pptxLang(l.runs.map((r) => r.text).join(''))} sz="${P.pt(l.runs[0]?.size || 12)}" dirty="0"/></a:p>`).join('');
-  const body = (lines, algn, ins = {}) => `<p:txBody><a:bodyPr wrap="${ins.wrap || 'square'}" lIns="${P.L(ins.l ?? 4)}" tIns="${P.L(ins.t ?? 2)}" rIns="${P.L(ins.r ?? 4)}" bIns="${P.L(ins.b ?? 2)}" anchor="ctr" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${lines.length ? paras(lines, algn) : '<a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p>'}</p:txBody>`;
+  const body = (lines, algn, ins = {}) => `<p:txBody><a:bodyPr${ins.vert ? ` vert="${ins.vert}"` : ''} wrap="${ins.wrap || 'square'}" lIns="${P.L(ins.l ?? 4)}" tIns="${P.L(ins.t ?? 2)}" rIns="${P.L(ins.r ?? 4)}" bIns="${P.L(ins.b ?? 2)}" anchor="ctr" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${lines.length ? paras(lines, algn) : '<a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p>'}</p:txBody>`;
   return {
     /** rect / roundRect / ellipse with optional text */
     shape(name, geom, box, f, l, lines = null, algn = 'ctr', ins) {
@@ -212,7 +212,7 @@ function pptxReader(svg) {
     return { ...s, w, dash: da.length ? (da.length % 2 ? [...da, ...da] : da) : null, cap: cs.strokeLinecap === 'round' ? 'rnd' : cs.strokeLinecap === 'square' ? 'sq' : null, join: cs.strokeLinejoin, head: /url\(/.test(el.getAttribute('marker-start') || ''), tail: /url\(/.test(el.getAttribute('marker-end') || '') };
   };
   const textRun = (el) => { const cs = getComputedStyle(el), b = box(el), m = toWorld(el), f = paint(el, 'fill') || { hex: '2A3542', alpha: 1 };
-    return { el, text: el.textContent, x: b.x, y: b.y, w: b.w, h: b.h, size: (parseFloat(cs.fontSize) || 14) * Math.hypot(m.a, m.b), bold: (parseInt(cs.fontWeight, 10) || 400) >= 600, hex: f.hex, alpha: f.alpha, anchor: cs.textAnchor }; };
+    return { el, text: el.textContent, x: b.x, y: b.y, w: b.w, h: b.h, size: (parseFloat(cs.fontSize) || 14) * Math.hypot(m.a, m.b), bold: (parseInt(cs.fontWeight, 10) || 400) >= 600, hex: f.hex, alpha: f.alpha, anchor: cs.textAnchor, vert: Math.abs(m.b) > Math.abs(m.a) }; };
   return { box, paint, stroke, textRun, toWorld, pt };
 }
 /** Text runs → lines (same baseline), runs left to right, a space where the gap is wide. */
@@ -291,12 +291,15 @@ function pptxBlock(b, W, R) {
   for (const el of kids) {
     if (el.tagName === 'text') continue;
     if (el.tagName !== 'rect') { const y = R.box(el).y; parts.push(pptxConvertOne(el, W, R, y < b.box.y + 6 ? 'Top bar' : 'Line')); continue; }
-    const r = rects.find((x) => x.el === el), f = R.paint(el, 'fill'), l = R.stroke(el), lines = pptxLines(home.get(el));
-    for (const ln of lines) { const mid = (ln.x + ln.r) / 2, c = r.box.x + r.box.w / 2; ln.algn = Math.abs(mid - c) < Math.max(4, r.box.w * 0.08) ? 'ctr' : 'l'; }
+    // AQ24: vertical text (75-vertical-text.js: each column one text turned 90° clockwise) is a vertical text body,
+    // one paragraph per column, right to left as on the canvas; it came out as horizontal lines
+    const r = rects.find((x) => x.el === el), f = R.paint(el, 'fill'), l = R.stroke(el), mine = home.get(el), vert = mine.some((t) => t.vert);
+    const lines = vert ? mine.slice().sort((a, b) => b.x - a.x).map((t) => ({ runs: [t], algn: 'ctr' })) : pptxLines(mine);
+    if (!vert) for (const ln of lines) { const mid = (ln.x + ln.r) / 2, c = r.box.x + r.box.w / 2; ln.algn = Math.abs(mid - c) < Math.max(4, r.box.w * 0.08) ? 'ctr' : 'l'; }
     const rx = (parseFloat(el.getAttribute('rx')) || 0) * Math.hypot(R.toWorld(el).a, R.toWorld(el).b);
     // the body's text sits above the metrics band (a smaller rectangle at its bottom)
     const band = el === b.rect ? rects.find((x) => x.el !== el && x.box.y > r.box.y + r.box.h / 3 && x.box.w > r.box.w * 0.8) : null;
-    const ins = band ? { b: r.box.y + r.box.h - band.box.y + 2, t: 4 } : { t: 4 };
+    const ins = { ...(band ? { b: r.box.y + r.box.h - band.box.y + 2, t: 4 } : { t: 4 }), ...(vert ? { vert: 'vert' } : {}) };
     parts.push(W.shape(el === b.rect ? title : 'Metrics', rx > 0.5 ? { prst: 'roundRect', adj: rx / Math.min(r.box.w, r.box.h) * 100000 } : { prst: 'rect' }, r.box, f, l, lines, 'ctr', ins));
   }
   for (const r of loose) parts.push(W.text('Text ' + r.text, r, pptxLines([r]), 'ctr'));
