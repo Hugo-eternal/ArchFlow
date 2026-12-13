@@ -103,3 +103,30 @@ test('AQ16: the context menu stays inside a 1366 × 768 window', async ({ page }
   }
   expect(errors).toEqual([]);
 });
+
+// AQ17: with a wire selected, a right-click on one of its corner handles opened the canvas menu (the shell picks the menu
+// from the element under the pointer and did not know the handle). It now opens the wire's menu.
+test('AQ17: right-click on a corner handle opens the wire menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { app, errors } = await openIndex(page);
+  await app.getByRole('radio', { name: /車用顯示器架構/ }).click();
+  await app.getByRole('button', { name: '建立專案' }).click();
+  await settle(page);
+  const f = engine(page);
+  await f.evaluate(() => { localStorage.setItem('archflow-v2-tips-seen', '1'); document.querySelector('.af2-tips button[aria-label]')?.click(); });
+  // a handle that nothing covers (pins can sit on top of the ones next to a block)
+  let at = null;
+  for (const id of await f.evaluate(() => model.edges.filter(e => simplify(fullPath(e).ps).length >= 3).map(e => e.id))) {
+    await f.evaluate(id => select({ type: 'edge', id }), id); await settle(page);
+    at = await f.evaluate(() => { for (const h of document.querySelectorAll('.rc48-corner-handle')) { const r = h.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; if (document.elementFromPoint(x, y) === h) return { x, y }; } return null; });
+    if (at) break;
+  }
+  expect(at).not.toBeNull();
+  const fo = await app.locator('#view').evaluate(() => { const r = frameElement.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+  const menu = app.locator('[role=menu].af2-ctx');
+  await page.mouse.click(at.x + fo.x, at.y + fo.y, { button: 'right' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: /^刪除線路/ })).toBeVisible();
+  expect(await f.evaluate(() => selection?.type)).toBe('edge');
+  expect(errors).toEqual([]);
+});
