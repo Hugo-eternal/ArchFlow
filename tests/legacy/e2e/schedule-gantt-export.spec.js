@@ -1,7 +1,7 @@
 // GT5: in the Gantt view, 匯出與預覽 makes the Gantt chart (PNG / SVG); in the timeline view it is unchanged.
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
-import { openIndex, createProject, engine } from './helpers.js';
+import { openIndex, createProject, engine, settle } from './helpers.js';
 
 test('export in the Gantt view: the dialog says so and the downloaded SVG is the Gantt chart; the timeline view is unchanged', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -40,6 +40,7 @@ test('CR2: branch names and colours on screen and in the export legend; the dial
   await app.getByRole('radio', { name: /產品開發流程/ }).click();          // three work streams
   await app.getByRole('button', { name: '建立專案' }).click();
   await app.locator('.af2-cmdbar .v2f-viewseg [data-view="gantt"]').click();
+  await settle(page);   // the chart is redrawn while the new project settles; a swatch read during a redraw was detached ("" colour) in a full run
   const rows = await engine(page).evaluate(() => window.afGantt.rows().map(g => [g.lane, g.name, g.color, g.tasks[0].title]));
   expect(rows[0].slice(1, 3)).toEqual(['主線', null]);
   expect(rows.length).toBe(3);
