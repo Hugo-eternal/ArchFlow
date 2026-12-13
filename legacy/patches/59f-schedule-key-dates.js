@@ -64,6 +64,7 @@ afValidatePost[afValidatePost.length] = function keyDatesStep(c, raw) {
     const all = kdClean(raw.keyDates, Infinity), k = all.slice(0, KD_OPEN_MAX), cs = kdCatsClean(raw.keyDateCats), ps = kdProjsClean(raw.keyDateProjects);
     if (k.length) c.keyDates = k;
     if (all.length > k.length) afRepairs += all.length - k.length;
+    if (Array.isArray(raw.keyDates) && raw.keyDates.length > all.length) afRepairs += raw.keyDates.length - all.length;   // SQ37: key dates with a bad date were dropped without a word
     if (cs.length) c.keyDateCats = cs;
     if (ps.length) c.keyDateProjects = ps;
   }
