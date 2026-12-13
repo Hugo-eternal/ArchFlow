@@ -27,7 +27,7 @@ const evStart = () => EV.start || (EV.start = evMonthAdd(kdIso(gtToday()).slice(
 const evRange = () => { const s = evStart(); return { a: evDay1(s), b: evDay1(evMonthAdd(s, EV.span)) }; };   // b: the first day after
 const evMd = iso => iso.slice(5).replace('-', '/');
 const evWd = iso => { const i = new Date(gtDay(iso) * 864e5).getUTCDay(); return tr('週' + '日一二三四五六'[i], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i]); };
-const evMeasure = (() => { let ctx = null; return (s, w = 500) => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = w + ' 13px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 13; } }; })();
+const evMeasure = (() => { let ctx = null; return (s, w = 500) => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = w + ' 13px ' + kdFontStack(); return ctx.measureText(s).width; } catch (e) { return s.length * 13; } }; })();
 const evName = k => kdShortName(k.title || tr('（未命名）', '(untitled)'));
 const evKind = k => { const d = gtDay(k.date), t = gtToday(); return k.status === 'done' ? 'done' : d < t ? 'late' : d - t <= 14 ? 'soon' : ''; };
 const evMonthName = (ym, first) => { const m = Number(ym.slice(5)), t = new Date(evDay1(ym) * 864e5); return first ? tr(ym.slice(0, 4) + ' 年 ' + m + ' 月', t.toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })) : tr(m + ' 月', t.toLocaleString('en', { month: 'short', timeZone: 'UTC' })); };
@@ -206,7 +206,7 @@ function afEventsSvg(transparent = false) {
   let lx = M + 60, leg = '';
   for (const cat of kdCats().filter(x => kdShown().some(k => kdCat(k).id === x.id))) { leg += `<path d="M${lx + 6} ${-6}L${lx + 12} 0L${lx + 6} 6L${lx} 0Z" fill="${gtEsc(cat.color)}"/><text x="${lx + 17}" y="4" font-size="12" fill="#33414F">${gtEsc(cat.name)}</text>`; lx += 34 + evMeasure(cat.name); }
   if (kdShown().some(k => kdWas(k) !== null) && EV.mode !== 'grid') { const t = tr('原日期（已延期）', 'Original date (moved)'); leg += `<path d="M${lx + 6} ${-6}L${lx + 12} 0L${lx + 6} 6L${lx} 0Z" fill="#ffffff" stroke="#4F6175" stroke-width="1.5"/><text x="${lx + 17}" y="4" font-size="12" fill="#33414F">${t}</text>`; }   // KD5
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial, Microsoft JhengHei, sans-serif">`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${gtxFont()}">`
     + (transparent ? '' : `<rect x="0" y="0" width="${width}" height="${height}" fill="#fff"/>`)
     + `<text x="${M}" y="${M + 18}" font-size="18" font-weight="700" fill="#14202C">${gtEsc(currentDesign()?.name || tr('事件時程', 'Event schedule'))}</text>`
     + `<text x="${M}" y="${M + 40}" font-size="12" fill="#607386">${gtEsc(evStart().replace('-', '/') + ' – ' + evMonthAdd(evStart(), EV.span - 1).replace('-', '/') + ' · ' + tr(inside + ' 個事件', inside + ' key dates') + (EV.rows === 'cat' ? tr(' · 依類別', ' · by category') : tr(' · 依案子', ' · by project')) + kdHiddenNote())}</text>`
@@ -302,7 +302,7 @@ function evDraw(force = false) {
   if (!all.length) body = `<div class="v2f-ev-empty"><strong>${tr('還沒有事件', 'No dates yet')}</strong><p>${tr('事件總表把各案子的客戶 Gate、生產、出貨、正式驗證這些日子排在同一張時間表上：每列一個案子，一眼看出每件事落在哪一天。它和時間軸、甘特的任務分開，不影響任務的排程。', 'The event board puts each project\'s customer gates, production, shipments and qualification on one calendar: a row per project, each date where it falls. It is apart from the tasks of the timeline and the Gantt chart.')}</p><div>${EV.mode === 'list' ? `<button type="button" class="af2-tool is-primary" data-evact="addrow">${tr('＋ 新增一列', '+ Add a row')}</button>` : `<button type="button" class="af2-tool is-primary" data-evact="add">${tr('＋ 新增事件', '+ Add a date')}</button>`}<button type="button" class="af2-tool" data-evact="sample">${tr('載入車用範例', 'Load the automotive sample')}</button></div></div>`;
   else if (EV.mode === 'list') body = evListHtml();
   else if (EV.mode === 'grid') body = `<div class="v2f-ev-frame">${evGridHtml()}</div>`;
-  else { c = evScale(W, true); body = c ? `<div class="v2f-ev-frame"><svg class="v2f-ev-svg" width="${c.W}" height="${c.H}" role="img" aria-label="${tr('事件時間刻度圖', 'Event timeline')}" font-family="Arial, Microsoft JhengHei, sans-serif">${c.svg}</svg></div>` : `<p class="v2f-ev-none">${tr('所有類別都已隱藏。', 'Every category is hidden.')}</p>`; }
+  else { c = evScale(W, true); body = c ? `<div class="v2f-ev-frame"><svg class="v2f-ev-svg" width="${c.W}" height="${c.H}" role="img" aria-label="${tr('事件時間刻度圖', 'Event timeline')}" font-family="${gtxFont()}">${c.svg}</svg></div>` : `<p class="v2f-ev-none">${tr('所有類別都已隱藏。', 'Every category is hidden.')}</p>`; }
   // the list is redrawn after each change: keep the focus (and the caret) on the same field of the same row
   const ae = document.activeElement, keep = EV.focus || (box.contains(ae) && ae.closest?.('[data-kd]') && ae.name ? { kd: ae.closest('[data-kd]').dataset.kd, name: ae.name, pos: ae.selectionStart ?? null } : null);
   EV.focus = null;

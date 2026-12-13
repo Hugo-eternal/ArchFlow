@@ -12,7 +12,9 @@
  * day scale, with a name column drawn in SVG. The scale covers the tasks (a few days either side), not today; today's
  * line is drawn only when it falls inside. Nothing is selected in the picture. Text styles are attributes, so the SVG
  * looks the same without the app's CSS. */
-const GTX_FONT = 'Arial, Microsoft JhengHei, sans-serif';
+// SQ17 (user 2026-12-13): the pictures use the app's typeface (the diagram theme), as on screen and in the other exports; they
+// named Arial / Microsoft JhengHei, so the embedded-font SVG carried 5.7 MB of a font no text used
+const gtxFont = () => gtEsc(typeof fontStack === 'function' && typeof diagramTheme === 'function' ? fontStack(diagramTheme()) : 'sans-serif');
 // fit `s` into about `px` pixels (CJK about 13 px, other characters about 7.5 px at 13 px)
 function gtxFit(s, px) {
   let w = 0, out = '';
@@ -75,7 +77,7 @@ function afGanttSvg(transparent = false) {
     names += `<line x1="${M}" x2="${M + NW}" y1="${y + c.RH}" y2="${y + c.RH}" stroke="#EEF1F5"/><circle cx="${M + 16}" cy="${y + c.RH / 2}" r="4" fill="${GT_COL[st]}"/>`
       + `<text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" fill="#14202C">${gtEsc(gtxFit(r.n.title || tr('（未命名）', '(untitled)'), NW - 40))}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${GTX_FONT}">`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${gtxFont()}">`
     + `<defs>${c.defs}</defs>`
     + (transparent ? '' : `<rect x="0" y="0" width="${width}" height="${height}" fill="#fff"/>`)
     + `<text x="${M}" y="${M + 18}" font-size="18" font-weight="700" fill="#14202C">${gtEsc(title)}</text>`

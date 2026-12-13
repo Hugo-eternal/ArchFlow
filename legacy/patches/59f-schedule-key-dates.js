@@ -89,7 +89,9 @@ function kdCatsRaw() {
 const kdCatName = c => c.name || (KD_BUILTIN[c.id] ? tr(KD_BUILTIN[c.id][0], KD_BUILTIN[c.id][1]) : tr('（未命名類別）', '(untitled category)'));
 const kdCats = () => kdCatsRaw().map(c => ({ ...c, name: kdCatName(c) }));
 const kdCat = k => kdCats().find(c => c.id === k.cat) || kdCats()[0];
-const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px Arial, "Microsoft JhengHei", sans-serif'; return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
+// SQ17: text is measured in the typeface it is drawn in
+const kdFontStack = () => typeof fontStack === 'function' && typeof diagramTheme === 'function' ? fontStack(diagramTheme()) : 'sans-serif';
+const kdMeasure = (() => { let ctx = null; return s => { try { ctx = ctx || document.createElement('canvas').getContext('2d'); ctx.font = '600 12px ' + kdFontStack(); return ctx.measureText(s).width; } catch (e) { return s.length * 12; } }; })();
 // KD9 (使用者 2026-12-10: 事件與時間軸脫鉤): the timeline no longer draws the key dates (KD1 drew dashed lines through
 // the cards); they stay in the Gantt chart (below) and the event view (59i)
 // Gantt (57): the top row and the lines. KD7 (使用者 2026-12-10, 做法 C; then 三層、最多 5 個字): dates a few days
