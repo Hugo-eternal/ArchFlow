@@ -166,7 +166,9 @@ function gtChart(opts = {}) {
     }
     const st = GT_COL[n.afStatus] ? n.afStatus : 'none', light = st === 'todo' || st === 'none', x = X(sp[0]), w = (sp[1] - sp[0] + 1) * dw, days = sp[1] - sp[0] + 1;
     // SD7: a milestone reads as its date (◆ at the end of the bar), not as a duration
-    const label = n.afMilestone ? gtMD(sp[1]) : tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46 && !n.afMilestone;
+    // SQ14: a range with one date is drawn on that day, labelled as missing the other one
+    const half = n.timeType === 'range' && (gtDay(n.startDate) === null) !== (gtDay(n.endDate) === null);
+    const label = n.afMilestone ? gtMD(sp[1]) : half ? (gtDay(n.endDate) === null ? tr('未設結束', 'no end') : tr('未設開始', 'no start')) : tr(days + ' 天', days + (days === 1 ? ' day' : ' days')), inside = w > 46 && !n.afMilestone && !half;
     // DV3: an outside label starts after the dependency arrow's turn (xe + 7, above), which ran through its first character
     const lx = inside ? x + 8 : x + w + (n.afMilestone ? 14 : model.edges.some(e => e.a?.node === n.id) ? 13 : 6);
     used.status.add(st); if (n.afMilestone) used.mile = true;

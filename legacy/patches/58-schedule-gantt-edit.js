@@ -35,8 +35,10 @@ function gteDesc(n) {
 function gteMoved(orig, mode, k) {
   if (orig.timeType === 'deadline') { const d = gtDay(orig.deadline); return d === null ? null : { deadline: gteDate(d + k) }; }
   if (orig.timeType !== 'range') return null;
-  const s = gtDay(orig.startDate), e = gtDay(orig.endDate);
-  if (s === null || e === null) return null;
+  // SQ14: a range with one date is moved as that day; the missing date is filled in (it could not be dragged or moved)
+  const s0 = gtDay(orig.startDate), e0 = gtDay(orig.endDate), s = s0 ?? e0, e = e0 ?? s0;
+  if (s === null) return null;
+  if (s0 === null || e0 === null) { if (mode === 'start') return { startDate: gteDate(Math.min(s + k, e)), endDate: gteDate(e) }; if (mode === 'end') return { startDate: gteDate(s), endDate: gteDate(Math.max(e + k, s)) }; }
   if (mode === 'start') return { startDate: gteDate(Math.min(s + k, e)) };
   if (mode === 'end') return { endDate: gteDate(Math.max(e + k, s)) };
   return { startDate: gteDate(s + k), endDate: gteDate(e + k) };
