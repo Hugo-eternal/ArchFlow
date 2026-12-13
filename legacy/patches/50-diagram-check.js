@@ -45,7 +45,8 @@ function diagramIssues(){const named=n=>(n.partNumber||n.title||'').trim(),block
   /* AQ39 (user 2026-12-13): a wire that runs over a pin of another net looks connected to it */
   {key:'overpin',label:tr('線經過別的接腳','Wires over another pin'),items:wiresOverPins().map(([e,pin])=>({sel:{type:'edge',id:e.id},text:edgeName(e)+' · '+pin}))},
   /* AX3: a wire name that still sits on a block after the automatic placement (patch 78c), or was put there by hand */
-  {key:'labels',label:tr('線路名稱被方塊遮住','Wire names covered by blocks'),items:(window.afLabelAvoid?.covered?.()||[]).map(id=>model.edges.find(e=>e.id===id)).filter(Boolean).map(e=>({sel:{type:'edge',id:e.id},text:edgeName(e)}))}
+  {key:'labels',label:tr('線路名稱被方塊遮住','Wire names covered by blocks'),items:(window.afLabelAvoid?.covered?.()||[]).map(id=>model.edges.find(e=>e.id===id)).filter(Boolean).map(e=>({sel:{type:'edge',id:e.id},text:edgeName(e)}))},
+  /* AQ15 */{key:'labelwire',label:tr('線路名稱靠在其他線上','Wire names on another wire'),items:(window.afLabelAvoid?.onWires?.()||[]).map(id=>model.edges.find(e=>e.id===id)).filter(Boolean).map(e=>({sel:{type:'edge',id:e.id},text:edgeName(e)}))}
  ].filter(g=>g.items.length)}
 /* AX6: suggestions, not problems — listed under 「建議」 after the problems (or after 「✓ 沒有需要處理的項目」) */
 function diagramHints(){const named=n=>(n?.partNumber||n?.title||'').trim(),nm=n=>named(n)||n?.ref||tr('未命名方塊','Unnamed block');
