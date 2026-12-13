@@ -182,6 +182,7 @@ const EV_SAMPLE = [
   [2, 3, 'customer', 'Design review', 'Design review'], [2, 4, 'verify', 'ESD 測試', 'ESD test'], [2, 26, 'ship', 'A 樣寄出', 'A samples'], [2, 55, 'verify', 'DV 測試', 'DV test'], [2, 90, 'customer', '客戶 Gate 3', 'Customer gate 3'],
   [3, -10, 'prod', '治具到位', 'Fixtures ready', 'done'], [3, 13, 'verify', '環境測試', 'Environmental test'], [3, 40, 'ship', 'B 樣交付', 'B samples'], [3, 70, 'verify', '功能安全稽核', 'Functional safety audit'], [3, 110, 'prod', 'SOP', 'SOP']];
 function evSample() {
+  if (kdLimitReached(EV_SAMPLE.length)) return;
   const t = gtToday(), base = Date.now().toString(36), projs = kdProjs().map(p => ({ ...p })), pid = EV_SAMPLE_PROJS.map(([n, en, sub, subEn], i) => {
     const name = tr(n, en), p = projs.find(x => x.name === name);
     if (p) return p.id;
@@ -346,5 +347,5 @@ html[data-af-events] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-c
 window.afEvents = {
   draw: () => evDraw(true), mode: m => { if (m) { EV.mode = m; evDraw(true); } return EV.mode; }, rowsBy: r => { if (r) { EV.rows = r; evDraw(true); } return EV.rows; },
   window: (start, span) => { if (start) EV.start = start; if (span) EV.span = span; evDraw(true); return { start: evStart(), span: EV.span }; },
-  csv: evCsv, rows: () => evRows().map(r => r.slice(0, 6)),
+  csv: evCsv, sample: evSample, rows: () => evRows().map(r => r.slice(0, 6)),
 };

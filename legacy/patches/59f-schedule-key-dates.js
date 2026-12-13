@@ -30,10 +30,19 @@ function kdMoveSvg(wx, x, y, col) {
 }
 const kdHex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const kdOk = v => scheduleDay(v) !== null;   // strict: 2027-13-40 is not a date (gtDay would roll it over)
-function kdClean(list) {
+// SQ1 (user 2026-12-13: 關鍵日期上限 100): a schedule holds at most 100 key dates, checked before one is created; opening a
+// file still keeps up to 500 (the earlier limit) and counts any past that in the repair notice instead of dropping them silently
+const KD_MAX = 100, KD_OPEN_MAX = 500;
+function kdLimitReached(add = 1) {
+  const have = (model.keyDates || []).length;
+  if (have + add <= KD_MAX) return false;
+  notify(tr(`已達上限：一張時程最多 ${KD_MAX} 個關鍵日期（目前 ${have}），請刪除不用的項目或分成多張設計。`, `Limit reached: a schedule holds at most ${KD_MAX} key dates (now ${have}). Delete some or split the schedule into more designs.`));
+  return true;
+}
+function kdClean(list, max = KD_OPEN_MAX) {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
-  return list.filter(k => k && typeof k === 'object' && kdOk(k.date) && typeof k.id === 'string' && k.id && !seen.has(k.id) && seen.add(k.id)).slice(0, 500).map(k => ({
+  return list.filter(k => k && typeof k === 'object' && kdOk(k.date) && typeof k.id === 'string' && k.id && !seen.has(k.id) && seen.add(k.id)).slice(0, max).map(k => ({
     id: k.id.slice(0, 40), title: String(k.title ?? '').slice(0, 60), date: k.date, cat: typeof k.cat === 'string' ? k.cat.slice(0, 24) : 'customer',
     status: KD_STATUS.includes(k.status) ? k.status : 'todo', was: kdOk(k.was) ? k.was : null, scope: typeof k.scope === 'string' && k.scope ? k.scope.slice(0, 40) : 'all',
     proj: typeof k.proj === 'string' ? k.proj.slice(0, 40) : '' }));   // KD10: the project (案子) it belongs to; '' is 未分案
@@ -52,8 +61,9 @@ function kdCatsClean(list) {
 // opening a file: keep what validation would drop (the same way as afStatus, L3387)
 afValidatePost[afValidatePost.length] = function keyDatesStep(c, raw) {
   if (raw && raw.schedule && c && typeof c === 'object') {
-    const k = kdClean(raw.keyDates), cs = kdCatsClean(raw.keyDateCats), ps = kdProjsClean(raw.keyDateProjects);
+    const all = kdClean(raw.keyDates, Infinity), k = all.slice(0, KD_OPEN_MAX), cs = kdCatsClean(raw.keyDateCats), ps = kdProjsClean(raw.keyDateProjects);
     if (k.length) c.keyDates = k;
+    if (all.length > k.length) afRepairs += all.length - k.length;
     if (cs.length) c.keyDateCats = cs;
     if (ps.length) c.keyDateProjects = ps;
   }
@@ -146,7 +156,7 @@ function gtKdBody(r, H, W) {
   return s + labels;
 }
 function kdAdd(o = {}) {
-  if (!isSchedule() || !kdOk(o.date)) return null;
+  if (!isSchedule() || !kdOk(o.date) || kdLimitReached(1)) return null;
   const k = kdClean([{ id: 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cat: kdCats()[0].id, ...o }])[0];
   model.keyDates = [...(model.keyDates || []), k];
   render(); commit();
