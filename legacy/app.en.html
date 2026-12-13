@@ -8485,6 +8485,20 @@ function gtKeys(e) {
     next.click(); box.querySelector(`.v2f-gt-zoom [data-zoom="${next.dataset.zoom}"]`)?.focus({ preventScroll: true });
   }
 }
+/* SQ22: the Gantt chart had no right-click menu (the timeline has one). A right-click on a bar or a task row selects the
+   task and opens the timeline's task menu for it (重新命名, 接續任務, 新增分支, 刪除任務), at the pointer; elsewhere on the
+   chart, the canvas menu. The shell builds those menus from a contextmenu event on the task card or the canvas, which
+   are under the chart, so the event is passed on to them. */
+function gtContextMenu(e) {
+  e.stopPropagation();
+  if (!e.isTrusted) return;
+  e.preventDefault();
+  const t = e.target.closest?.('.v2f-gt-task[data-id], g.v2f-gt-task[data-id]'), id = t?.dataset.id;
+  const card = id && document.getElementById(id), target = card || document.getElementById('view');
+  if (!target) return;
+  if (id) { select({ type: 'node', id }); gtDraw(); }
+  target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, button: 2, buttons: 2 }));
+}
 const gtNamesW = box => (box.clientWidth || 900) < 760 ? 150 : 200;   // the task-name column
 function gtBox() {
   const view = document.getElementById('view');
@@ -8493,7 +8507,8 @@ function gtBox() {
   if (!box) {
     box = document.createElement('div'); box.className = 'v2f-gantt';
     // the canvas underneath must not pan, zoom or deselect from events meant for the chart
-    for (const t of ['pointerdown', 'mousedown', 'dblclick', 'contextmenu', 'wheel']) box.addEventListener(t, e => e.stopPropagation());
+    for (const t of ['pointerdown', 'mousedown', 'dblclick', 'wheel']) box.addEventListener(t, e => e.stopPropagation());
+    box.addEventListener('contextmenu', gtContextMenu);
     box.addEventListener('keydown', gtKeys);
     box.addEventListener('click', e => {
       e.stopPropagation();
