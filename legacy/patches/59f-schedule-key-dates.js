@@ -167,6 +167,9 @@ function kdUpdate(id, patch) {
   if (!k) return false;
   const next = kdClean([{ ...k, ...patch, id }])[0];
   if (!next) return false;
+  // SQ15: a date moved or typed stays in the range the date fields take (SD10); a file keeps what it has
+  const r = window.afScheduleDates?.range?.();
+  if (r && patch.date !== undefined && next.date !== k.date && (next.date < r.min || next.date > r.max)) { notify(tr('日期需在 ' + r.min.replace(/-/g, '/') + '–' + r.max.replace(/-/g, '/') + ' 之間。', 'Dates must be between ' + r.min + ' and ' + r.max + '.')); return false; }
   Object.assign(k, next);
   render(); commit();
   return true;

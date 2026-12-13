@@ -43,6 +43,12 @@ function gteMoved(orig, mode, k) {
   if (mode === 'end') return { endDate: gteDate(Math.max(e + k, s)) };
   return { startDate: gteDate(s + k), endDate: gteDate(e + k) };
 }
+// SQ15: dates moved in the Gantt chart stay in the range the date fields take (SD10: ten years either side of this year)
+function gteInRange(next) {
+  const r = window.afScheduleDates?.range?.();
+  return !r || !next || Object.values(next).every(v => typeof v !== 'string' || !/^\d{4}-/.test(v) || (v >= r.min && v <= r.max));
+}
+const gteRangeNote = () => { const r = window.afScheduleDates.range(); notify(tr('日期需在 ' + r.min.replace(/-/g, '/') + '–' + r.max.replace(/-/g, '/') + ' 之間。', 'Dates must be between ' + r.min + ' and ' + r.max + '.')); };
 // GT7: new dates never overlap a folded (closed) period; the bar stops at the break, on the side it came from
 function gteClampFolds(before, next, mode) {
   const folds = (GT.lock?.folds || []).filter(f => !f.open);
@@ -126,7 +132,7 @@ window.addEventListener('pointermove', e => {
   // the day under the pointer now, against the day under it at the start (a break counts as the day beside it)
   const chart = box.querySelector('.v2f-gt-body svg').getBoundingClientRect();
   const next = gteClampFolds(d.before, gteMoved(d.before, d.mode, Math.round(GT.geo.inv(e.clientX - chart.left) - d.day0)), d.mode);
-  if (next && !gteSame({ ...d.n, ...next }, d.n)) { Object.assign(d.n, next); gtDraw(); }
+  if (next && gteInRange(next) && !gteSame({ ...d.n, ...next }, d.n)) { Object.assign(d.n, next); gtDraw(); }
   gteTip(gteDesc(d.n), e.clientX, e.clientY);
 });
 function gteEnd(cancel) {
@@ -156,6 +162,7 @@ window.addEventListener('keydown', e => {
 function gteShift(n, days, end) {
   const before = gteDates(n), next = gteMoved(before, end ? 'end' : 'move', days);
   if (!next) { notify(tr('這個任務還沒有日期；在甘特圖上它那一列點一下就能設定。', 'This task has no dates yet; press on its row in the Gantt chart to set them.')); return false; }
+  if (!gteInRange(next)) { gteRangeNote(); return false; }
   Object.assign(n, next);
   return gteDone(n, before);
 }

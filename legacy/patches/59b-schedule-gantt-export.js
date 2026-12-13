@@ -43,13 +43,19 @@ function gtxLegend(c, x0, x1) {
 }
 function afGanttSvg(transparent = false) {
   if (!model.nodes.length) throw Error(tr('請先新增任務，再預覽或匯出圖片。', 'Add a task first, then preview or export.'));
-  const c = gtChart({ zoom: gtZoom(), fold: window.afGanttSettings?.()?.fold, collapsed: window.afGanttSettings?.()?.collapsed, fit: true }), M = 24, NW = 200, TOP = M + 54;
+  // SQ15: a long plan at a fine scale was tens of thousands of pixels wide (10 years at 週: 33,296 px; PNG failed); the
+  // picture takes the next coarser scale until it is at most 30000 px wide, and its subtitle says which scale it used
+  const st = window.afGanttSettings?.(), zooms = ['day', 'week', 'month', 'quarter'], chart = z => gtChart({ zoom: z, fold: st?.fold, collapsed: st?.collapsed, fit: true });
+  let zoom = gtZoom(), c = chart(zoom);
+  for (let i = zooms.indexOf(zoom) + 1; c.W > 30000 && i < zooms.length; i++) { zoom = zooms[i]; c = chart(zoom); }
+  const coarser = zoom !== gtZoom(), M = 24, NW = 200, TOP = M + 54;
   const legend = gtxLegend(c, M, M + NW + c.W), width = M + NW + c.W + M, height = TOP + c.HH + c.H + legend.h + M;
   const spans = model.nodes.map(gtSpan).filter(Boolean);
   const fmt = n => { const t = new Date(n * 864e5); return t.getUTCFullYear() + '/' + String(t.getUTCMonth() + 1).padStart(2, '0') + '/' + String(t.getUTCDate()).padStart(2, '0'); };
   const sub = (spans.length ? fmt(Math.min(...spans.map(s => s[0]))) + ' → ' + fmt(Math.max(...spans.map(s => s[1]))) + ' · ' : '')
     + tr(model.nodes.length + ' 個任務', model.nodes.length + (model.nodes.length === 1 ? ' task' : ' tasks'))
-    + (c.folds.some(f => !f.open) ? tr(' · 圖中有收折的空白期（⋯ 標記）', ' · empty periods are folded (⋯ marks)') : '');   // GT7
+    + (c.folds.some(f => !f.open) ? tr(' · 圖中有收折的空白期（⋯ 標記）', ' · empty periods are folded (⋯ marks)') : '')   // GT7
+    + (coarser ? tr(' · 圖太寬，改用「' + { month: '月', quarter: '季', week: '週' }[zoom] + '」刻度', ' · too wide, drawn by ' + zoom) : '');
   const title = currentDesign()?.name || tr('專案時程', 'Project schedule');
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   let names = `<text x="${M + 12}" y="${TOP + c.HH - 14}" font-size="12" font-weight="600" fill="#4F6175">${tr('任務', 'Task')}</text>`;
