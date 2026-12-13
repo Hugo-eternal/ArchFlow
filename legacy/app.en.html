@@ -5997,6 +5997,8 @@ window.afPatches={list:()=>afPatchList.map(p=>({...p,anchors:p.anchors.map(a=>({
 const EN=()=>document.documentElement.lang==='en',T=(z,e)=>EN()?e:z;
 const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
 function blockDesign(){const d=typeof currentDesign==='function'?currentDesign():null;return !!d&&['function','power'].includes(d.type)&&!(typeof isSchedule==='function'&&isSchedule())}
+// AQ8: a key that lands in a menu, list, tab row, radio group or dialog belongs to that widget (arrow keys move its focus), not to the canvas; an open menu counts even when focus stayed on its trigger
+function widgetKeys(ev){const t=ev.target;return !!t?.closest?.('[role=menu],[role=menubar],[role=listbox],[role=tablist],[role=radiogroup],[role=tree],[role=grid],[role=slider],[role=dialog]')||[...document.querySelectorAll('[role=menu],[role=listbox]')].some(m=>m.getClientRects().length>0)}
 function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))||!!String(window.getSelection?.()||'').trim()}
 // Fixes to the source of the shell's srcdoc editors (flowchart, power sequence). The shell builds those pages from a
 // string we have no source for; a later patch registers { frame, id, find, replace } here and 39c-frame-clipboard.js
@@ -10933,7 +10935,7 @@ window.addEventListener('pointerup',ev=>{if(groupDrag){ev.stopImmediatePropagati
 function cancelGroupDrag(){const d=groupDrag;if(!d)return;groupDrag=null;try{view.releasePointerCapture(d.pointer)}catch(e){}if(!d.moved&&!d.dup)return;model=d.before;render();paintMulti();notify(d.dup?tr('拖曳中斷，沒有複製。','The drag was interrupted; nothing was copied.'):tr('拖曳中斷，方塊已放回原位。','The drag was interrupted; the blocks are back in place.'))}
 window.addEventListener('pointercancel',ev=>{if(groupDrag&&ev.pointerId===groupDrag.pointer)cancelGroupDrag()},true);
 view.addEventListener('lostpointercapture',ev=>{if(groupDrag&&ev.pointerId===groupDrag.pointer)cancelGroupDrag()});
-window.addEventListener('keydown',ev=>{if(!nudgeIds().length||editingText(ev)||document.querySelector('dialog[open]')||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!k)return;const s=gridStep()*(ev.shiftKey?5:1);if(nudgeGroup(k[0]*s,k[1]*s)){ev.preventDefault();ev.stopImmediatePropagation()}},true);
+window.addEventListener('keydown',ev=>{if(!nudgeIds().length||editingText(ev)||widgetKeys(ev)||document.querySelector('dialog[open]')||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[ev.key];if(!k)return;const s=gridStep()*(ev.shiftKey?5:1);if(nudgeGroup(k[0]*s,k[1]*s)){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 // ── 62-align.js ──
 /**
  * @patch N10

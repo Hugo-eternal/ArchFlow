@@ -7,6 +7,8 @@
 const EN=()=>document.documentElement.lang==='en',T=(z,e)=>EN()?e:z;
 const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
 function blockDesign(){const d=typeof currentDesign==='function'?currentDesign():null;return !!d&&['function','power'].includes(d.type)&&!(typeof isSchedule==='function'&&isSchedule())}
+// AQ8: a key that lands in a menu, list, tab row, radio group or dialog belongs to that widget (arrow keys move its focus), not to the canvas; an open menu counts even when focus stayed on its trigger
+function widgetKeys(ev){const t=ev.target;return !!t?.closest?.('[role=menu],[role=menubar],[role=listbox],[role=tablist],[role=radiogroup],[role=tree],[role=grid],[role=slider],[role=dialog]')||[...document.querySelectorAll('[role=menu],[role=listbox]')].some(m=>m.getClientRects().length>0)}
 function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))||!!String(window.getSelection?.()||'').trim()}
 // Fixes to the source of the shell's srcdoc editors (flowchart, power sequence). The shell builds those pages from a
 // string we have no source for; a later patch registers { frame, id, find, replace } here and 39c-frame-clipboard.js
