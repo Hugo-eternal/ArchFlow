@@ -389,7 +389,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] AQ32（決定）英文用詞不一致：工具列 Tidy preview、對話框 Organize preview／Organize routes；狀態列「power view」小寫 **使用者 2026-12-13 決定：A**（統一 Organize；狀態列 Power view 大寫開頭） 完成：殼層 bundle 中 4 處 `"Tidy preview"`（工具列、指令面板、快速鍵清單、右鍵選單；兩份語系檔相同）改為 `"Organize preview"`；`37-status-kind.js` 狀態列改為「Architecture · Function view／Power view／Power + function」；英文設計類型標籤「Architecture (Power view)／(Function view)」。流程圖編輯器的「Tidy layout」是另一個功能，未改。測試：E2E `en-copy.spec.js` AQ32
 - [ ] AQ33 英文 1366 寬「未儲存的變更」只剩 24 px 橘點，只有瀏覽器 title；改用 data-tip
 - [ ] AQ34 768 高的視窗開整理預覽，指標卡被底部動作列蓋住（捲動高度 865／可見 653）
-- [ ] AQ35 從元件庫加入 LCD 模組後畫面整個移到新元件、原圖不在畫面上；快捷列按鈕叫「標示」，一般方塊叫「名稱」
+- [x] AQ35 從元件庫加入 LCD 模組後畫面整個移到新元件、原圖不在畫面上；快捷列按鈕叫「標示」，一般方塊叫「名稱」 完成：`90-lcd-module.js` `lcdReveal` 改為與 AQ20 相同的最小平移（畫面內沒有空位時才移，只移到看得見）；殼層快捷列電路符號／LCD 的按鈕「編輯標示／標示」改為「編輯名稱／名稱」（英文 Edit name／Name），與一般方塊及 LCD 面板一致。測試 `lcd-reveal.test.js`（無修正時失敗：移動 336 vs 置中 336；修正後 92）、E2E `lcd-head.spec.js` AQ35。
 - [ ] AQ36 新增接腳並改名為 VIN 後，狀態列仍是「已新增 IN1」
 - [ ] AQ37 投影片框開再關後，縮放 79% → 76%、圖移位
 - [x] AQ38（決定）1024 寬開車用範本時右側方塊在畫面外而沒有提示（AD6 開啟縮放下限的取捨） **使用者 2026-12-13 決定：B**（維持可讀縮放，提示還有內容在畫面外） 完成：完成（2026-12-13，決定 B）：開啟時保留可讀縮放；有內容在畫面外時，畫布左上（線路圖例下方）顯示「還有內容在畫面外」＋「適合畫面」＋✕；平移、縮放、適合畫面或關閉即消失。補丁 `31b-offscreen-hint.js`，引擎 `fitReadable` 呼叫。測試 `offscreen-hint.test.js`。

@@ -92,8 +92,17 @@ function lcdPlace(n, c0) {
   for (const c of cands) { n.x = x0 + c[0] * sx; n.y = y0 + c[1] * sy; if (free()) { if (seen(c)) lcdReveal(n); return true; } }
   n.x = x0; n.y = y0; return false;
 }
-/** Pan so the module is in view (after the render that placed it). */
-function lcdReveal(n) { requestAnimationFrame(() => { const v = document.getElementById('view'); camera.x = v.clientWidth / 2 - (n.x + n.w / 2) * camera.z; camera.y = v.clientHeight / 2 - (n.y + n.h / 2) * camera.z; applyCamera(); }); }
+/** Pan so the module is in view (after the render that placed it). AQ35: only as far as it takes, as for a new block
+ *  (AQ20, L1892); centring it moved the whole diagram out of the view. */
+function lcdReveal(n) {
+  requestAnimationFrame(() => {
+    const v = document.getElementById('view'), W = v.clientWidth, H = v.clientHeight, m = 20, z = camera.z;
+    const px = n.x * z + camera.x, py = n.y * z + camera.y, nw = n.w * z, nh = n.h * z;
+    if (px < m || px + nw > W - m) camera.x += nw > W - 2 * m ? W / 2 - (px + nw / 2) : px < m ? m - px : (W - m) - (px + nw);
+    if (py < m || py + nh > H - m) camera.y += nh > H - 2 * m ? H / 2 - (py + nh / 2) : py < m ? m - py : (H - m) - (py + nh);
+    applyCamera();
+  });
+}
 
 /* ---------- drawing: one SVG, texts included ---------- */
 const lcdEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
