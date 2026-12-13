@@ -324,7 +324,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **DC 系列（2026-12-12，使用者「程式死碼修復」）**：用 `AF_COVERAGE` 覆蓋率（`tools/coverage-report.mjs`）找出從未執行的函式，再逐一確認到不了才刪：DC1（`#add` 處理鏈 5 層 → 1 層）、DC2（RC2 繞線殘留，`uiRoutes` 只剩一個定義）、DC3（V1 目前工作區）、DC4（舊時程小工具）、DC5（停用的時程外觀面板）、DC6（`afExtraFontFields`）、DC7（沒人用的除錯介面）；引擎兩份各少 26 行。行為不變。剩下約 550 個未執行函式多半是到得了但沒測到（清單 DC 段落）。
 - **AX 系列（架構圖設計優化，使用者 2026-12-12）**：AX1–AX6 完成（補丁 `78b`～`78f`）；**AX7 可編輯 .pptx 完成**（AX7a–e，補丁 `79c-pptx-export.js`，`window.afPptx`；每個方塊連同接腳名稱是一個群組、線是折線、符號與 LCD 是 SVG＋PNG 圖片、投影片框或 16:9、字型照版面與字體、只限架構圖；比對工具 `node tools/pptx-check.mjs`）。AX8（小地圖）不做。RT5 已修。
 - **AQ 系列（架構圖完整稽核，2026-12-13）**：稽核列出 AQ1–AQ39，**AQ1–AQ39 全部完成**（三批，每項一個 commit；第三批是使用者「全部照建議做 包含第五組」的 20 項）。AQ15、AQ21 有意更新 golden `layout`（power、scrambled 的線路名稱位置，記於 CHANGELOG-V2）。修 AQ24 時新發現的 **AQ40** 依使用者選 B 完成。紀錄 `docs/archive/aq-audit-2026-12-13.md`（修正紀錄在檔尾）。
-- **最後通過的驗證**：AQ28 之後 commit e6aac31 **完整驗證**：unit＋golden 122 檔 520 個、E2E 382 個全部通過（217 s＋325 s）。
+- **最後通過的驗證**：AQ40 之後 commit cbe8684 **完整驗證**：unit＋golden 全部通過（220 s）、E2E 382 個全部通過（329 s）。
 
 **下一步**：AQ 系列（AQ1–AQ40）完成並推送。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ 修正未發佈（`CHANGELOG-V2.md`「未發佈」）。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱（車用範本 AVEE、VGH）離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
 
