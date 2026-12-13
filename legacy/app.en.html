@@ -3052,7 +3052,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  /* a wire label that repeats an adjacent port name is hidden; the port already says it */
  function dedupeLabels(){
   if(sched())return;
-  /* v2-fix VA1: only pin names that are shown count (with pin names hidden, e.g. the car template, 7 wire names were missing) */const pins=[...document.querySelectorAll('#blocks .pinname')].filter(p=>getComputedStyle(p).visibility==='visible'&&+getComputedStyle(p).opacity>0).map(p=>({t:p.textContent.trim().toLowerCase(),r:p.getBoundingClientRect()})).filter(p=>p.t&&p.r.width);
+  /* v2-fix VA1: only pin names that are shown count (with pin names hidden, e.g. the car template, 7 wire names were missing) *//* AQ31: a pin name the setting hides (data-af-hide) shows only while the pointer is on its block; it does not count, or pressing Esc with the pointer there hid the I2C wire name until the next full draw */const pins=[...document.querySelectorAll('#blocks .pinname')].filter(p=>p.closest('.port')?.dataset.afHide!=='1'&&getComputedStyle(p).visibility==='visible'&&+getComputedStyle(p).opacity>0).map(p=>({t:p.textContent.trim().toLowerCase(),r:p.getBoundingClientRect()})).filter(p=>p.t&&p.r.width);
   for(const label of document.querySelectorAll('#edges text.netlabel[data-edge-id]')){
    const txt=label.textContent.trim().toLowerCase();label.classList.remove('af15-dup');label.removeAttribute('visibility');if(!txt)continue;
    const r=label.getBoundingClientRect();const pad=14;
