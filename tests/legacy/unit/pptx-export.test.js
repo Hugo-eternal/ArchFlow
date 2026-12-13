@@ -36,6 +36,20 @@ describe('PowerPoint export (AX7)', () => {
     }
   });
 
+  // AQ23: with the wire legend on, the car template (wide enough to fill the slide's width) put the legend 5.6 pt above
+  // the top of the slide: the legend sits inside the 48 units trimmed off the drawing's sides.
+  it('AQ23: the wire legend stays on the slide', async () => {
+    await app.eval(() => localStorage.setItem('archflow-export-legend', '1'));
+    try {
+      const xml = (await parts(app)).files.get('ppt/slides/slide1.xml').toString();
+      const seg = xml.slice(xml.indexOf('name="Legend"')), off = /<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(seg);
+      expect(off).not.toBeNull();
+      expect(+off[2]).toBeGreaterThanOrEqual(0);
+      const tops = [...xml.matchAll(/<a:off x="-?\d+" y="(-?\d+)"\/>/g)].map(m => +m[1]);
+      expect(Math.min(...tops)).toBeGreaterThanOrEqual(0);
+    } finally { await app.eval(() => localStorage.removeItem('archflow-export-legend')); }
+  });
+
   it('AQ7: a long name with & < > " stays well-formed (cut first, then escaped)', async () => {
     const before = await app.eval(() => { return model.nodes[0].partNumber; });
     for (const len of [110, 115, 118, 119]) {
@@ -206,6 +220,8 @@ describe('PowerPoint export (AX7)', () => {
           lineCount: top.filter(e => name(e).startsWith('Line count')).map(text).join(''),
           hops: top.filter(e => name(e) === 'Wire' && e.getElementsByTagNameNS(A, 'cubicBezTo').length).length,
           legend: legend && [...legend.children].filter(c => c.localName === 'sp').map(text).filter(Boolean),
+          // AQ23: the legend's top edge (EMU); it was above the slide (about −5.6 pt)
+          legendY: legend && +legend.getElementsByTagNameNS(A, 'off')[0].getAttribute('y'),
           pics: top.filter(e => e.localName === 'pic').map(e => ({ name: name(e), png: e.getElementsByTagNameNS(A, 'blip')[0].getAttribute('r:embed'), svg: e.getElementsByTagNameNS('http://schemas.microsoft.com/office/drawing/2016/SVG/main', 'svgBlip')[0]?.getAttribute('r:embed') })),
         };
       }, xml);
@@ -213,6 +229,7 @@ describe('PowerPoint export (AX7)', () => {
       expect(r.lineCount).toBe('3');
       expect(r.hops).toBeGreaterThan(0);
       expect(r.legend).toEqual(['電源', '訊號', '匯流排']);
+      expect(r.legendY).toBeGreaterThanOrEqual(0);
       expect(r.pics.map(p => p.name).sort()).toEqual(['Symbol 12.9 inch Display', 'Symbol 電阻']);
       for (const p of r.pics) {
         const target = n => new RegExp(`Id="${n}"[^>]*Target="\\.\\./media/([^"]+)"`).exec(rels)?.[1];

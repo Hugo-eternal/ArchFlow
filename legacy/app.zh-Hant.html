@@ -12512,7 +12512,10 @@ let pptxConvertOne = () => '';   // set by pptxConvert's element converter for b
 async function pptxContent(fonts) {
   const doc = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement;
   const vb = (doc.getAttribute('viewBox') || '0 0 0 0').split(/\s+/).map(Number), pad = 48;
-  const P = pptxPlacement({ x: vb[0] + pad, y: vb[1] + pad, w: Math.max(1, vb[2] - 2 * pad), h: Math.max(1, vb[3] - 2 * pad) });
+  // AQ23: the wire legend (74-export-legend.js) sits 16 below the top of the 32 added above the drawing, inside the 48
+  // trimmed off every side, so on a slide filled by the drawing it was 5.6 pt above the slide; with it only 8 is trimmed there
+  const top = doc.querySelector(':scope > .v2f-export-legend') ? 8 : pad;
+  const P = pptxPlacement({ x: vb[0] + pad, y: vb[1] + top, w: Math.max(1, vb[2] - 2 * pad), h: Math.max(1, vb[3] - pad - top) });
   const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'all:initial;position:fixed;left:-100000px;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
   const svg = document.importNode(doc, true); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); svg.style.visibility = 'visible'; host.attachShadow({ mode: 'open' }).append(svg); document.body.append(host);   // a shadow root: the page's CSS (canvas styles) must not reach the export, which carries its own attributes (B17)
   try {
