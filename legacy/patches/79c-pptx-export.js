@@ -9,7 +9,7 @@
 // slide's shapes come from pptxContent() (AX7b onward). Units: EMU, 12700 per point; the app's 1 px is 1 pt (as the
 // slide frame, patch SF).
 const PPTX_EMU = 12700, PPTX_W = 12192000, PPTX_H = 6858000;   // 16:9, 960 × 540 pt
-const pptxEsc = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pptxEsc = (s) => String(s ?? '').replace(AF_BAD_CHARS, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const PPTX_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const PPTX_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
 const PPTX_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -158,7 +158,7 @@ function pptxArc(x1, y1, rx, ry, phi, large, sweep, x2, y2) {
 function pptxWriter(P, fonts) {
   let id = 2;
   const esc = pptxEsc, E = (v) => Math.round(v);
-  const nv = (name, extra = '', descr = '') => `<p:nvSpPr><p:cNvPr id="${id++}" name="${esc(String(name).slice(0, 120))}"${descr ? ` descr="${esc(String(descr).slice(0, 250))}"` : ''}/><p:cNvSpPr${extra}/><p:nvPr/></p:nvSpPr>`;
+  const nv = (name, extra = '', descr = '') => `<p:nvSpPr><p:cNvPr id="${id++}" name="${esc(afCut(name, 120))}"${descr ? ` descr="${esc(afCut(descr, 250))}"` : ''}/><p:cNvSpPr${extra}/><p:nvPr/></p:nvSpPr>`;
   const xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${E(x)}" y="${E(y)}"/><a:ext cx="${Math.max(1, E(w))}" cy="${Math.max(1, E(h))}"/></a:xfrm>`;
   const color = (hex, alpha) => `<a:srgbClr val="${hex}">${alpha < 0.999 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : ''}</a:srgbClr>`;
   const fill = (f) => f ? `<a:solidFill>${color(f.hex, f.alpha)}</a:solidFill>` : '<a:noFill/>';
@@ -187,12 +187,12 @@ function pptxWriter(P, fonts) {
     /** picture: PNG (every reader) with the SVG for PowerPoint 2016+ (asvg:svgBlip), from the slide's media rIds */
     pic(name, box, png, svgId, descr) {
       const ext = svgId ? `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgId}"/></a:ext></a:extLst>` : '';
-      return `<p:pic><p:nvPicPr><p:cNvPr id="${id++}" name="${esc(String(name).slice(0, 120))}"${descr ? ` descr="${esc(String(descr).slice(0, 250))}"` : ''}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${png}">${ext}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+      return `<p:pic><p:nvPicPr><p:cNvPr id="${id++}" name="${esc(afCut(name, 120))}"${descr ? ` descr="${esc(afCut(descr, 250))}"` : ''}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${png}">${ext}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
     },
     group(name, parts, box) {
       if (parts.length < 2) return parts.join('');
       const x = P.X(box.x), y = P.Y(box.y), w = Math.max(1, P.L(box.w)), h = Math.max(1, P.L(box.h));
-      return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id++}" name="${esc(String(name).slice(0, 120))}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/><a:chOff x="${x}" y="${y}"/><a:chExt cx="${w}" cy="${h}"/></a:xfrm></p:grpSpPr>${parts.join('')}</p:grpSp>`;
+      return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id++}" name="${esc(afCut(name, 120))}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/><a:chOff x="${x}" y="${y}"/><a:chExt cx="${w}" cy="${h}"/></a:xfrm></p:grpSpPr>${parts.join('')}</p:grpSp>`;
     },
   };
 }

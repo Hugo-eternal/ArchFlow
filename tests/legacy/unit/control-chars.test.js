@@ -41,4 +41,22 @@ describe('AQ4 control characters in names', () => {
     });
     expect(r).toEqual(['AB', 'XY', 'EF', 'qr']);
   });
+
+  // AQ27: cutting a name at its length limit could split an emoji and store half of it ("\ud83d"), which the .pptx
+  // showed as � (and a lone half is not valid XML text). Cuts never end on half a character, and commit / opening a
+  // file drop lone halves.
+  it('AQ27: names are cut without splitting an emoji; lone halves are dropped', async () => {
+    const r = await app.eval(() => {
+      const lone = s => /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s);
+      const n = model.nodes[1], p = n.ports[0];
+      afRenamePin(p, 'x'.repeat(39) + '😀');
+      n.title = 'y'.repeat(199) + '🔋'; model.edges[0].name = 'z\udc00'; render(); commit();
+      const raw = JSON.parse(JSON.stringify(projectData().designs[0].diagram));
+      raw.nodes[0].title = 'w'.repeat(199) + '🔋'; raw.edges[0].name = '\ud83d';
+      const c = validateDiagram(raw);
+      return { pin: p.name, title: n.title, wire: model.edges[0].name, loaded: [c.nodes[0].title.length, c.edges[0].name],
+        json: /\\ud[89a-f]/i.test(past.at(-1)), any: [p.name, n.title, c.nodes[0].title].some(lone), cut: afCut('ab😀', 3) };
+    });
+    expect(r).toEqual({ pin: 'x'.repeat(39), title: 'y'.repeat(199), wire: 'z', loaded: [199, ''], json: false, any: false, cut: 'ab' });
+  });
 });

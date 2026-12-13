@@ -381,7 +381,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **P3 小問題與可維護性**
 - [ ] AQ25 匯出對話框存 JSON 的檔名固定 `archflow-project.json`（L396），「儲存 JSON」（L472）用專案名稱；改成同一套規則
 - [x] AQ26 格線模式拖曳方塊中按 Ctrl+Z：`ggDragging`（L1535–1540）握著舊物件，放開後位移消失；拖曳中按 Delete 會刪掉方塊。修：keydown（L334）與 `undo`／`redo` 在 `drag`／`ggDragging`／`groupDrag` 時直接返回 完成：引擎 L330 前加一道按鍵閘：左鍵在畫布上按住時（任何拖曳：方塊、線段、轉角、接腳、投影片框、LCD），Delete／Backspace／Ctrl+Z／Y／X／V／D 不動作（視窗捕捉階段攔下，殼層與補丁的按鍵處理都不會收到）。測試 `drag-keys.test.js`。
-- [ ] AQ27 名稱截斷把表情符號切半（L288 `slice(0,200)`、L291 `slice(0,40)`、`cleanLabel`）→ 存檔 `"\ud83d"`、.pptx 顯示 �；改依字元截斷
+- [x] AQ27 名稱截斷把表情符號切半（L288 `slice(0,200)`、L291 `slice(0,40)`、`cleanLabel`）→ 存檔 `"\ud83d"`、.pptx 顯示 �；改依字元截斷 完成：引擎加 `afCut(s,n)`（不在半個字元處截斷）與共用的 `AF_BAD_CHARS`（控制字元＋落單的半個字元）；commit、開檔清理、接腳／線路／方塊／設計／專案名稱的截斷與 .pptx 名稱都改用它。測試 `control-chars.test.js` AQ27。
 - [ ] AQ28 連續新增接腳時間距越來越大（10 個 h=200、50 個 1170、70 個 3190、99 個 6530；平均每個 20 → 66 px），是 AQ2 很快超過 3000 的原因
 - [ ] AQ29 `70-wire-legend.js:10` 的「沒變就不重建」`if(…)return;` 跟註解黏在同一行，被當成註解，每次重畫都重建圖例
 - [ ] AQ30（疑似）`76-parts-scroll.js:10` 監看整份文件所有 style 變更，拖曳、平移時一直觸發（只讀程式，未量測）
