@@ -3,9 +3,9 @@
 // whole project (every design; autosave restore goes through the same path). Now sizes are capped at 20000 and
 // coordinates at ±999,990 on both sides (the X / Y / W / H fields and opening a file), counted as repairs; a file that
 // still fails the grid checks is snapped to the grid, or opens with grid wiring off.
-// AQ3: counts. Creating stops at 100 blocks / 400 wires / 500 junctions / 300 text boxes (a notice says why); opening
-// accepts five times as much (files saved before the check), and text boxes beyond that are counted as repairs instead
-// of being dropped silently.
+// AQ3: counts. Creating stops at 50 blocks / 150 wires / 150 junctions / 300 text boxes (AQ12, user 2026-12-13: supported
+// up to 50 / 150; a notice says why); opening still accepts 500 blocks / 2000 wires (files saved before the check), and
+// text boxes beyond 1500 are counted as repairs instead of being dropped silently.
 import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
@@ -86,7 +86,7 @@ describe('AQ3 count limits', () => {
     const r = await app.eval(async () => {
       model.afGrid = { ...model.afGrid, enabled: false };
       const src = model.nodes[0];
-      for (let i = model.nodes.length; i < 100; i++) model.nodes.push({ ...JSON.parse(JSON.stringify(src)), id: 'xm' + i, ref: 'U' + (i + 1), x: (i % 20) * 300, y: 400 + Math.floor(i / 20) * 200, ports: src.ports.map((p, k) => ({ ...p, id: 'xq' + i + '_' + k })) });
+      for (let i = model.nodes.length; i < 50; i++) model.nodes.push({ ...JSON.parse(JSON.stringify(src)), id: 'xm' + i, ref: 'U' + (i + 1), x: (i % 20) * 300, y: 400 + Math.floor(i / 20) * 200, ports: src.ports.map((p, k) => ({ ...p, id: 'xq' + i + '_' + k })) });
       model.texts = Array.from({ length: 300 }, (_, i) => ({ id: 'xs' + i, text: 's', x: i, y: -300, w: 100, size: 14, color: '#243e5d', bold: false, italic: false }));
       render(); commit();
       const steps = past.length, out = {};
@@ -98,9 +98,9 @@ describe('AQ3 count limits', () => {
       out.steps = past.length - steps;
       return out;
     });
-    expect(r.add[0]).toBe(100);
-    expect(r.add[1]).toMatch(/上限.*100/);
-    expect(r.dup).toBe(100);
+    expect(r.add[0]).toBe(50);
+    expect(r.add[1]).toMatch(/上限.*50/);
+    expect(r.dup).toBe(50);
     expect(r.text).toEqual([null, 300]);
     expect(r.steps).toBe(0);
   });
