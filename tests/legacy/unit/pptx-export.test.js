@@ -36,6 +36,16 @@ describe('PowerPoint export (AX7)', () => {
     }
   });
 
+  it('AQ7: a long name with & < > " stays well-formed (cut first, then escaped)', async () => {
+    const before = await app.eval(() => { return model.nodes[0].partNumber; });
+    for (const len of [110, 115, 118, 119]) {
+      await app.eval(len => { model.nodes[0].partNumber = 'A'.repeat(len) + '&<B>"C'; render(); }, len);
+      const { files } = await parts(app);
+      expect(await parseErrors(app, files), 'name length ' + len).toEqual([]);
+    }
+    await app.eval(old => { model.nodes[0].partNumber = old; render(); }, before);
+  });
+
   it('AX7a: the dialog offers PowerPoint and downloads a .pptx', async () => {
     const r = await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));

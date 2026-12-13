@@ -12166,7 +12166,7 @@ function pptxArc(x1, y1, rx, ry, phi, large, sweep, x2, y2) {
 function pptxWriter(P, fonts) {
   let id = 2;
   const esc = pptxEsc, E = (v) => Math.round(v);
-  const nv = (name, extra = '', descr = '') => `<p:nvSpPr><p:cNvPr id="${id++}" name="${esc(name).slice(0, 120)}"${descr ? ` descr="${esc(descr).slice(0, 250)}"` : ''}/><p:cNvSpPr${extra}/><p:nvPr/></p:nvSpPr>`;
+  const nv = (name, extra = '', descr = '') => `<p:nvSpPr><p:cNvPr id="${id++}" name="${esc(String(name).slice(0, 120))}"${descr ? ` descr="${esc(String(descr).slice(0, 250))}"` : ''}/><p:cNvSpPr${extra}/><p:nvPr/></p:nvSpPr>`;
   const xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${E(x)}" y="${E(y)}"/><a:ext cx="${Math.max(1, E(w))}" cy="${Math.max(1, E(h))}"/></a:xfrm>`;
   const color = (hex, alpha) => `<a:srgbClr val="${hex}">${alpha < 0.999 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : ''}</a:srgbClr>`;
   const fill = (f) => f ? `<a:solidFill>${color(f.hex, f.alpha)}</a:solidFill>` : '<a:noFill/>';
@@ -12195,12 +12195,12 @@ function pptxWriter(P, fonts) {
     /** picture: PNG (every reader) with the SVG for PowerPoint 2016+ (asvg:svgBlip), from the slide's media rIds */
     pic(name, box, png, svgId, descr) {
       const ext = svgId ? `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgId}"/></a:ext></a:extLst>` : '';
-      return `<p:pic><p:nvPicPr><p:cNvPr id="${id++}" name="${esc(name).slice(0, 120)}"${descr ? ` descr="${esc(descr).slice(0, 250)}"` : ''}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${png}">${ext}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+      return `<p:pic><p:nvPicPr><p:cNvPr id="${id++}" name="${esc(String(name).slice(0, 120))}"${descr ? ` descr="${esc(String(descr).slice(0, 250))}"` : ''}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${png}">${ext}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
     },
     group(name, parts, box) {
       if (parts.length < 2) return parts.join('');
       const x = P.X(box.x), y = P.Y(box.y), w = Math.max(1, P.L(box.w)), h = Math.max(1, P.L(box.h));
-      return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id++}" name="${esc(name).slice(0, 120)}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/><a:chOff x="${x}" y="${y}"/><a:chExt cx="${w}" cy="${h}"/></a:xfrm></p:grpSpPr>${parts.join('')}</p:grpSp>`;
+      return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id++}" name="${esc(String(name).slice(0, 120))}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/><a:chOff x="${x}" y="${y}"/><a:chExt cx="${w}" cy="${h}"/></a:xfrm></p:grpSpPr>${parts.join('')}</p:grpSp>`;
     },
   };
 }
