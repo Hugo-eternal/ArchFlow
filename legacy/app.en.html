@@ -12133,10 +12133,13 @@ function pptxHex(c) {
 /** The placement of world coordinates on the slide: { cx, cy (EMU), X(x), Y(y), L(len) (EMU), s (scale), pt(px) (font size in 1/100 pt) }. */
 function pptxPlacement(box) {
   const c = typeof slideConf === 'function' ? slideConf() : { on: false };
+  // AQ11 (user 2026-12-13: A): the slide is the frame only while the export page is the slide frame; 「改匯出整張圖」
+  // (88-slide-export-guard.js) picks another page, and then the whole drawing is scaled onto a 16:9 slide as without a frame
+  const opt = document.getElementById('v2fSlideOpt'), frame = c.on && (!opt || opt.selected);
   let cx = PPTX_W, cy = PPTX_H, s = 1, bx = box.x, by = box.y, mx = 0, my = 0;
-  if (c.on) { cx = Math.round(c.w * PPTX_CM); cy = Math.round(c.h * PPTX_CM); }
+  if (frame) { cx = Math.round(c.w * PPTX_CM); cy = Math.round(c.h * PPTX_CM); }
   const W = cx / PPTX_EMU, H = cy / PPTX_EMU;
-  if (c.on && !c.fit) { const r = slideRect(c); if (r) { bx = r.x; by = r.y; } }
+  if (frame && !c.fit) { const r = slideRect(c); if (r) { bx = r.x; by = r.y; } }
   else { const M = 24; s = Math.min(1, (W - 2 * M) / Math.max(1, box.w), (H - 2 * M) / Math.max(1, box.h)); mx = (W - box.w * s) / 2; my = (H - box.h * s) / 2; }
   const E = (v) => Math.round(v * PPTX_EMU);
   return { cx, cy, s, X: (x) => E((x - bx) * s + mx), Y: (y) => E((y - by) * s + my), L: (v) => E(v * s), pt: (px) => Math.max(100, Math.round(px * s * 100)) };

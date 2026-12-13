@@ -154,6 +154,32 @@ describe('PowerPoint export (AX7)', () => {
     expect(app.errors).toEqual([]);
   });
 
+  it('AQ11: with a block outside the frame, 「改匯出整張圖」 scales the whole drawing onto a 16:9 slide', async () => {
+    const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      select(null); window.afSlide.set({ on: true }); await wait(300);
+      const L = window.afSlide.rect(), n = model.nodes[0], old = { x: n.x, y: n.y };
+      n.x = Math.round(L.x + L.w + 200); n.y = Math.round(L.y + 50); render(); commit(); await wait(300);
+      document.getElementById('exportBtn').click(); await wait(150);
+      const fmt = document.getElementById('exportFormat'); fmt.value = 'pptx'; fmt.dispatchEvent(new Event('change', { bubbles: true })); await wait(100);
+      let name = null; const real = window.downloadBlob; window.downloadBlob = (b, f) => { name = f; };
+      document.getElementById('doExport').click(); await wait(200);
+      const asked = !!document.getElementById('v2fSlideGuard');
+      document.querySelector('#v2fSlideGuard button.primary')?.click();
+      for (let i = 0; i < 60 && !name; i++) await wait(100);
+      window.downloadBlob = real;
+      const c = await window.afPptx.content(), xml = c.shapes.join(''), offs = [...xml.matchAll(/<a:off x="(-?\d+)" y="(-?\d+)"\/>/g)].map(m => [+m[1], +m[2]]);
+      const out = offs.filter(([x, y]) => x < 0 || y < 0 || x > c.cx || y > c.cy).length;
+      document.getElementById('exportDialog')?.close?.();
+      n.x = old.x; n.y = old.y; window.afSlide.set({ on: false }); render(); commit();
+      return { asked, name, slide: [c.cx, c.cy], out };
+    });
+    expect(r.asked).toBe(true);
+    expect(r.name).toMatch(/\.pptx$/);
+    expect(r.slide).toEqual([12192000, 6858000]);
+    expect(r.out).toBe(0);
+  });
+
   it('AX7c: area frame, line-count mark, hops, legend; library symbol and LCD module as pictures (PNG + SVG)', async () => {
     await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), ns = model.nodes;
