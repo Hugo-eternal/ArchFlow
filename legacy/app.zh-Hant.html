@@ -9861,24 +9861,34 @@ window.afKeyDateEdit = { add: kdNew, select: id => kdSelect(id), selected: () =>
  * The overview gets a 「關鍵日期」 section: a chip per category to show or hide it on screen (the file keeps them all)
  * and the dates in order with 剩 N 天 / 已過 / 已完成; pressing one selects it. The task list on the left ends with a
  * 「關鍵日期」 group, searched like the tasks. */
-const kdHeadOf = n => { const l = n.graphLane || 0; return model.nodes.filter(x => (x.graphLane || 0) === l).sort((a, b) => (a.graphDepth || 0) - (b.graphDepth || 0))[0] || n; };
+// SQ13: every card, the overview and the Gantt chart ask for the issues of every task, and each answer went through every
+// key date, each of them through every task again, sorting a lane for each (100 tasks and 100 key dates: 2.7-3.8 s per
+// edit). Now one pass over the tasks per question (the ids, and the first task of the lane asked about), then the key dates.
+function kdIdx(lane) {
+  const ids = new Set();
+  let head = null;
+  for (const x of model.nodes) { ids.add(x.id); if ((x.graphLane || 0) === lane && (!head || (x.graphDepth || 0) < (head.graphDepth || 0))) head = x; }
+  return { ids, head };
+}
+// does task n run across key date k (and is it one of the tasks k applies to)? ix: kdIdx(n's lane)
+function kdCrosses(k, n, ix) {
+  if (!k || k.status === 'done' || n.afStatus === 'done' || n.timeType !== 'range') return false;   // SQ8: a task that is done is not warned
+  const sp = gtSpan(n), d = gtDay(k.date);
+  if (!sp || !(sp[0] < d && sp[1] > d)) return false;
+  // SQ6: a scope whose task is gone (files from before the hand-over on delete) counts as the whole schedule, as the panel shows it
+  return k.scope === 'all' || !ix.ids.has(k.scope) || (ix.head || n).id === k.scope;
+}
 function kdHits(k) {
   if (!k || k.status === 'done') return [];
-  const d = gtDay(k.date), out = [];
-  for (const n of model.nodes) {
-    if (n.afStatus === 'done') continue;   // SQ8 (user 2026-12-13): a task that is done is not warned any more
-    const sp = n.timeType === 'range' ? gtSpan(n) : null;
-    if (!sp || !(sp[0] < d && sp[1] > d)) continue;
-    // SQ6: a scope whose task is gone (files from before the hand-over on delete) counts as the whole schedule, as the panel shows it
-    if (k.scope !== 'all' && model.nodes.some(x => x.id === k.scope) && kdHeadOf(n).id !== k.scope) continue;
-    out.push({ n, late: sp[1] - d });
-  }
+  const d = gtDay(k.date), out = [], lanes = new Map(), ix = l => lanes.get(l) || (lanes.set(l, kdIdx(l)), lanes.get(l));
+  for (const n of model.nodes) if (kdCrosses(k, n, ix(n.graphLane || 0))) out.push({ n, late: gtSpan(n)[1] - d });
   return out;
 }
 window.afKeyDateIssues = n => {
   const out = [], sp = n.timeType === 'range' ? gtSpan(n) : null;
   if (!sp) return out;
-  for (const k of kdList()) if (kdHits(k).some(h => h.n === n)) out.push({ kind: 'gate', text: tr('跨過關鍵日期「' + k.title + '」（' + k.date.slice(5).replace('-', '/') + '），結束日晚 ' + (sp[1] - gtDay(k.date)) + ' 天', 'Runs across the key date "' + k.title + '" (' + k.date.slice(5).replace('-', '/') + '), ending ' + (sp[1] - gtDay(k.date)) + ' days later') });
+  const ix = kdIdx(n.graphLane || 0);
+  for (const k of kdList()) if (kdCrosses(k, n, ix)) out.push({ kind: 'gate', text: tr('跨過關鍵日期「' + k.title + '」（' + k.date.slice(5).replace('-', '/') + '），結束日晚 ' + (sp[1] - gtDay(k.date)) + ' 天', 'Runs across the key date "' + k.title + '" (' + k.date.slice(5).replace('-', '/') + '), ending ' + (sp[1] - gtDay(k.date)) + ' days later') });
   return out;
 };
 // the key-date panel (59g): the tasks that run across it
