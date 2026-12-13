@@ -12,6 +12,7 @@
 | B16 | 殼層 | Esc 關閉內建小工具視窗（焦點在小工具內也可以） | `legacy/patches/20-tool-esc.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | N2 | 引擎 | 複製、剪下、貼上（Ctrl／Cmd＋C／X／V）：方塊、元件、文字框、區域框；Ctrl／Cmd＋D 原地複製一份（FB7，不動剪貼簿）；同名方塊加序號（FB7） | `legacy/patches/30-clipboard.js` | — |
 | DS3 | 殼層 | 「適合畫面」從工具列移到右下縮放控制（− 87% ＋ ⛶）；F 鍵不變 | `legacy/patches/31-zoom-fit.js` | editor: `.zoomtools` |
+| AQ38 | 引擎 | 範本或檔案開啟時若因可讀縮放（75%）有內容在畫面外，畫布上方提示「還有內容在畫面外」＋「適合畫面」 | `legacy/patches/31b-offscreen-hint.js` | — |
 | S2 | 殼層 | 浮動快捷列不遮住方塊、線路名稱與選取的項目：殼層定位後若有遮擋，改放到附近最空的位置 | `legacy/patches/32-selbar-placement.js` | selected: `.af2-selbar`<br>selected: `.zoomtools` |
 | S3 | 殼層 | 右鍵選單加入剪下、複製、貼上（方塊、文字框、多選的方塊、空白畫布） | `legacy/patches/33-context-menu.js` | menu: `[role=menu].af2-ctx`<br>menu: `[role=menu].af2-ctx .af2-menu-item .af2-menu-label` |
 | S4 | 殼層 | 快速鍵清單補上複製／剪下／貼上、多選、方向鍵移動與 Shift＋V | `legacy/patches/34-shortcut-sheet.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl`<br>keys: `[role=dialog].af2-keys .af2-keys-row kbd.af2-kbd` |
