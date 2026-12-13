@@ -208,7 +208,7 @@ function gtDraw() {
     : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null, fk = gtFocusKey(box);
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
-    <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'Day')], ['week', tr('週', 'Week')], ['month', tr('月', 'Month')], ['quarter', tr('季', 'Qtr')]].map(([z, t]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
+    <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'D'), tr('日', 'Day')], ['week', tr('週', 'W'), tr('週', 'Week')], ['month', tr('月', 'M'), tr('月', 'Month')], ['quarter', tr('季', 'Q'), tr('季', 'Quarter')]].map(([z, t, full]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}" aria-label="${full}" data-tip="${full}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
     <div class="v2f-gt-head"><svg width="${c.W}" height="${c.HH}">${c.head}</svg></div>
     <div class="v2f-gt-names">${names}</div>
     <div class="v2f-gt-body"><svg width="${c.W}" height="${c.H}" role="img" aria-label="${tr('甘特圖', 'Gantt chart')}"><defs>${c.defs}</defs>${c.body}</svg></div></div>`;
@@ -340,7 +340,7 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
 .v2f-gt-head text{font-size:12px;fill:#607386}.v2f-gt-head text.m{font-weight:600;fill:#14202C}.v2f-gt-body text.today{fill:${GT_COL.today};font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:4px}
 .v2f-gt-body svg{display:block}.v2f-gt-body g.v2f-gt-task{cursor:pointer}
 .v2f-gt-body text{font-size:12px}.v2f-gt-body text.lab{fill:#14202C;font-weight:500}.v2f-gt-body text.in{fill:#fff;font-weight:600}.v2f-gt-body text.unset{fill:#607386;font-style:italic}
-.v2f-gantt .v2f-gt-zoom button{min-width:0!important;padding:0 7px!important}
+.v2f-gantt .v2f-gt-zoom button{min-width:0!important;padding:0 7px!important;white-space:nowrap}
 .v2f-gantt .v2f-gt-corner{padding:0 6px}`;
   document.head.append(css);
 }
