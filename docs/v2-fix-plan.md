@@ -379,7 +379,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] AQ24 直書方塊（`75-vertical-text`）在 .pptx 變成橫排：`pptxBlock` 沒處理旋轉，`bodyPr` 沒有 `vert` 完成：`79c`：`textRun` 記錄文字是否轉 90°（`vert`）；方塊內是直書文字時 `bodyPr vert="vert"`，每欄一段、由右到左。測試 `pptx-export.test.js` AQ24（無修正時失敗）。另發現：格線開時部分方塊（車用範本車機主機、MCU 等）改直書會因寬高互換不合格線而被引擎還原，狀態列卻顯示「文字改為直書。」——列為 AQ40（未修）。
 
 **P3 小問題與可維護性**
-- [ ] AQ25 匯出對話框存 JSON 的檔名固定 `archflow-project.json`（L396），「儲存 JSON」（L472）用專案名稱；改成同一套規則
+- [x] AQ25 匯出對話框存 JSON 的檔名固定 `archflow-project.json`（L396），「儲存 JSON」（L472）用專案名稱；改成同一套規則 完成：引擎加 `afJsonFileName()`（L472，專案名稱，非字母數字中文的字元換成 -）；「儲存 JSON」與匯出對話框的 JSON（L396，原本固定 `archflow-project.json`）都用它。測試 `json-filename.test.js`（無修正時失敗）。
 - [x] AQ26 格線模式拖曳方塊中按 Ctrl+Z：`ggDragging`（L1535–1540）握著舊物件，放開後位移消失；拖曳中按 Delete 會刪掉方塊。修：keydown（L334）與 `undo`／`redo` 在 `drag`／`ggDragging`／`groupDrag` 時直接返回 完成：引擎 L330 前加一道按鍵閘：左鍵在畫布上按住時（任何拖曳：方塊、線段、轉角、接腳、投影片框、LCD），Delete／Backspace／Ctrl+Z／Y／X／V／D 不動作（視窗捕捉階段攔下，殼層與補丁的按鍵處理都不會收到）。測試 `drag-keys.test.js`。
 - [x] AQ27 名稱截斷把表情符號切半（L288 `slice(0,200)`、L291 `slice(0,40)`、`cleanLabel`）→ 存檔 `"\ud83d"`、.pptx 顯示 �；改依字元截斷 完成：引擎加 `afCut(s,n)`（不在半個字元處截斷）與共用的 `AF_BAD_CHARS`（控制字元＋落單的半個字元）；commit、開檔清理、接腳／線路／方塊／設計／專案名稱的截斷與 .pptx 名稱都改用它。測試 `control-chars.test.js` AQ27。
 - [ ] AQ28 連續新增接腳時間距越來越大（10 個 h=200、50 個 1170、70 個 3190、99 個 6530；平均每個 20 → 66 px），是 AQ2 很快超過 3000 的原因
