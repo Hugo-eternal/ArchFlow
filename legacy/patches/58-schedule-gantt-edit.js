@@ -139,7 +139,7 @@ window.addEventListener('pointerup', () => gteEnd(false));
 window.addEventListener('pointercancel', () => gteEnd(true));
 window.addEventListener('keydown', e => {
   if (GTE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); gteEnd(true); notify(tr('已取消拖曳。', 'Drag cancelled.')); } return; }
-  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || !gtActive() || editingText(e)) return;
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || !gtActive() || editingText(e) || widgetKeys(e)) return;   // SQ11: not on a focused radio group (scale, view)
   if (document.querySelector('[role=dialog]:not([hidden]), dialog[open]')) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const order = gtRows().flatMap(g => g.tasks), cur = selection?.type === 'node' ? order.findIndex(n => n.id === selection.id) : -1;
