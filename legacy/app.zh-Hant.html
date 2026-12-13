@@ -3457,11 +3457,11 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   if(!d||!Array.isArray(d.nodes)||!d.nodes.length)return d;
   const plan=PLANS[schedVariant()],TPL=plan.tasks;
   const proto=clone(d.nodes[0]),ids={},depth={},lane={};let laneNext=0;
-  const shift=Math.round((todayN()-day(plan.anchor))/7)*7,mv=s=>{const n=day(s)+shift,dt=new Date(n*864e5);return dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0')+'-'+String(dt.getUTCDate()).padStart(2,'0')};
+  /* SQ25: the template is moved by whole weeks so that its statuses fit today; the nearest week (Math.round) could start a task marked in progress tomorrow or leave one overdue at once. Of the week before and the week after, the one where fewer statuses contradict today is taken */const t0=todayN(),a0=day(plan.anchor),odd=sh=>TPL.filter(t=>{const s=day(t[6])+sh,e=day(t[7])+sh,st=t[8];return st==='doing'?s>t0||e<t0:st==='done'?e>=t0:s<t0}).length,lo=Math.floor((t0-a0)/7)*7,shift=odd(lo+7)<odd(lo)?lo+7:lo,mv=s=>{const n=day(s)+shift,dt=new Date(n*864e5);return dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0')+'-'+String(dt.getUTCDate()).padStart(2,'0')};
   for(const [k,p] of TPL.map(t=>[t[0],t[1]])){depth[k]=p?depth[p]+1:0;if(!p||TPL.filter(t=>t[1]===p)[0][0]===k)lane[k]=p?lane[p]:laneNext++;else lane[k]=++laneNext}
   const nodes=TPL.map(([k,p,zh,en,oz,oe,s,e,st,ms,col],i)=>{const n=clone(proto);n.id=uid();ids[k]=n.id;n.title=EN?en:zh;n.ref='T'+String(i+1).padStart(2,'0');n.note=EN?oe:oz;n.timeType='range';n.startDate=mv(s);n.endDate=mv(e);n.deadline='';n.side='top';
    const x=70+depth[k]*285,y=62+lane[k]*190;Object.assign(n,{x,y,baseX:x,baseY:y,axisX:x+120,axisY:y+88,axisBaseX:x+120,axisBaseY:y+88,cardDx:0,cardDy:0,axisDx:0,axisDy:0,graphLane:lane[k],graphDepth:depth[k]});
-   delete n.afStatus;delete n.afMilestone;if(st)n.afStatus=st;if(ms)n.afMilestone=true;if(col)n.branchColor=col;else delete n.branchColor;return n});
+   delete n.afStatus;delete n.afMilestone;/* SQ25: a status that still contradicts today after the move (a week boundary falls between them) follows the dates: past and not done is done, in progress but not started is to do, done but not over is in progress */{const S=day(n.startDate),E=day(n.endDate);if(E<t0&&st!=='done')st='done';else if(st==='doing'&&S>t0)st='todo';else if(st==='done'&&E>=t0)st=S<=t0?'doing':'todo'}if(st)n.afStatus=st;if(ms)n.afMilestone=true;if(col)n.branchColor=col;else delete n.branchColor;return n});
   const edges=TPL.filter(t=>t[1]).map(t=>{const e={id:uid(),a:{node:ids[t[1]]},b:{node:ids[t[0]]},timeMode:'auto',manualDays:''};if(t[10])e.branchColor=t[10];return e});
   return {...d,nodes,edges,scheduleRules:{endpoint:'start',count:'difference'},texts:[{id:uid(),text:T(...plan.title),x:70,y:-90,w:520,size:18,color:'#14202C',bold:true,italic:false,align:'left',background:'transparent'},{id:uid(),text:T(...plan.caption),x:70,y:-52,w:900,size:11,color:'#5F6C77',bold:false,italic:false,align:'left',background:'transparent'}]};
  }catch(err){console.warn('ArchFlow V1.6 schedule template fallback:',err);return d}};
@@ -3533,7 +3533,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  /* ---------- sensible defaults for a new task ---------- */
  function fillDefaults(n,parent){
   if(n.timeType&&n.timeType!=='none')return;
-  const pe=parent?endOf(parent):null;const start=weekday(pe!==null?pe+1:todayN());const d=(parent&&durOf(parent))||5;
+  /* SQ25: a task added after one that ended in the past starts today, not the day after it (it was overdue the moment it was made) */const pe=parent?endOf(parent):null;const start=weekday(Math.max(pe!==null?pe+1:-Infinity,todayN()));const d=(parent&&durOf(parent))||5;
   n.timeType='range';n.startDate=iso(start);n.endDate=iso(start+d-1);n.deadline='';n.afStatus='todo';
   const used=new Set(model.nodes.filter(x=>x!==n).map(x=>x.title));let i=1,name=T('新任務','New task');while(used.has(name))name=T('新任務 ','New task ')+(++i);n.title=name;
  }

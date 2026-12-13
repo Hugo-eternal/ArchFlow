@@ -14,7 +14,8 @@ test('KD3: a gate crossed by a task warns (no blocking); overview section and ca
   await expect(insp.locator('.af16-overview')).toBeVisible();
   await expect(app.locator('#af2-layer .af2-start')).toHaveCount(0);
   // a gate five days into 電路設計 (the template dates move with today, so read them)
-  const t = await f.evaluate(() => { const n = model.nodes.find(n => n.title === '電路設計'), iso = d => new Date(d * 864e5).toISOString().slice(0, 10), s = Date.parse(n.startDate + 'T00:00:00Z') / 864e5, e = Date.parse(n.endDate + 'T00:00:00Z') / 864e5; return { id: n.id, gate: iso(s + 5), late: e - s - 5 }; });
+  const t = await f.evaluate(() => { const n = model.nodes.find(n => n.title === '電路設計'); n.afStatus = 'doing'; render(); commit();   // SQ8/SQ25: a task that is done is not warned, and the template's statuses follow today
+    const iso = d => new Date(d * 864e5).toISOString().slice(0, 10), s = Date.parse(n.startDate + 'T00:00:00Z') / 864e5, e = Date.parse(n.endDate + 'T00:00:00Z') / 864e5; return { id: n.id, gate: iso(s + 5), late: e - s - 5 }; });
   const gate = await f.evaluate(d => window.afKeyDates.add({ title: '客戶 Gate 2', date: d, cat: 'customer' }), t.gate);
   await f.evaluate(() => window.afKeyDates.add({ title: '樣品寄出', date: '2027-12-01', cat: 'ship' }));
   // the task: one 需注意 entry; nothing moved
