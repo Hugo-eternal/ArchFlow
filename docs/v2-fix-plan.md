@@ -318,25 +318,18 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 最新發佈 **V2.22.0**（2026-12-12：AX7 可編輯 PowerPoint、RT 繞線、AX1–AX6、RT5、DC 死碼清理、VA 發版前驗證修正；發版 PR Hugo-eternal/ArchFlow#25）。前一版 V2.21.1 已由 PR Hugo-eternal/ArchFlow#24 合併到 `release`（ff70b52）。
-- **VS 系列**：VS1–VS39 完成（VS7 稽核總項持續開著；稽核範圍列在 VS7 底下，新稽核先看那裡）。
-- **RV／CT／DV 系列（2026-12-11，`/code-review`）**：完成，推到使用者指定的 **`v2-fix-review`** 分支（已隨 V2.21.1 發佈）。
-- **RT 系列（2026-12-12，自動配線離方塊一格）**：RT1–RT4b 完成（`ggFind`／`ggRoute`／`ggCompute`、整理預覽 `uiRoutes`；同源線共用主幹）。golden `layout`、`power` 有更新（見封存檔）。
-- **DC 系列（2026-12-12，使用者「程式死碼修復」）**：用 `AF_COVERAGE` 覆蓋率（`tools/coverage-report.mjs`）找出從未執行的函式，再逐一確認到不了才刪：DC1（`#add` 處理鏈 5 層 → 1 層）、DC2（RC2 繞線殘留，`uiRoutes` 只剩一個定義）、DC3（V1 目前工作區）、DC4（舊時程小工具）、DC5（停用的時程外觀面板）、DC6（`afExtraFontFields`）、DC7（沒人用的除錯介面）；引擎兩份各少 26 行。行為不變。剩下約 550 個未執行函式多半是到得了但沒測到（清單 DC 段落）。
-- **AX 系列（架構圖設計優化，使用者 2026-12-12）**：AX1–AX6 完成（補丁 `78b`～`78f`）；**AX7 可編輯 .pptx 完成**（AX7a–e，補丁 `79c-pptx-export.js`，`window.afPptx`；每個方塊連同接腳名稱是一個群組、線是折線、符號與 LCD 是 SVG＋PNG 圖片、投影片框或 16:9、字型照版面與字體、只限架構圖；比對工具 `node tools/pptx-check.mjs`）。AX8（小地圖）不做。RT5 已修。
-- **AQ 系列（架構圖完整稽核，2026-12-13）**：稽核列出 AQ1–AQ39，**AQ1–AQ39 全部完成**（三批，每項一個 commit；第三批是使用者「全部照建議做 包含第五組」的 20 項）。AQ15、AQ21 有意更新 golden `layout`（power、scrambled 的線路名稱位置，記於 CHANGELOG-V2）。修 AQ24 時新發現的 **AQ40** 依使用者選 B 完成。紀錄 `docs/archive/aq-audit-2026-12-13.md`（修正紀錄在檔尾）。
-- **PQ 系列（上電時序稽核，2026-12-14）**：使用者「全部按照建議做」。**第一、二批完成**（第一批 PQ1、PQ3、PQ5–PQ8、PQ10、PQ12、PQ13、PQ15–PQ17；第二批決定項 PQ2 A、PQ4 B、PQ9 A、PQ11 A、PQ14 A；補丁 `49j`～`49y`，多為 `frameSrcFix` 改編輯器原始碼；`49w` 是引擎層 `afSeqClean`／`afSeqOpen`，引擎 L556 開檔經過它）。紀錄 `docs/archive/pq-audit-2026-12-14.md` 檔尾。
-- **最後通過的驗證**：PQ 第二批之後 **完整驗證**：unit＋golden 160 檔 597 個（200 s）、E2E 402 個（232 s）全部通過（第一次跑在 `en-quotes` 失敗：PQ14 英文訊息用了彎引號，改寫後重跑）。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。SQ40 後 `patch-anchors` 多了 `schedule`、`task` 兩個狀態。
+- **已完成系列**（細節查清單各段與 `docs/archive/`）：VS1–VS39（VS7 稽核總項持續開著，新稽核先看那裡）、RV／CT／DV（`/code-review`，已隨 V2.21.1 發佈）、RT1–RT5（自動配線）、DC1–DC7（死碼，剩約 550 個未執行函式多半是沒測到）、AX1–AX7（AX7 可編輯 .pptx，`79c-pptx-export.js`、`node tools/pptx-check.mjs`；AX8 不做）、AQ1–AQ40（架構圖稽核，`aq-audit-2026-12-13.md`）、SQ1–SQ40（時程稽核）。
+- **PQ 系列（上電時序稽核，2026-12-14）**：使用者「全部按照建議做」，**PQ1–PQ36 全部完成**（三批；補丁 `49j`～`49zk`、`84d`，多為 `frameSrcFix` 改編輯器原始碼；`49w` 是引擎層 `afSeqClean`／`afSeqOpen`；引擎 L526 `freshDesignState`、L552 `projectData`（時序只存 `sequence`）、L556 開檔、L562 `afDownloadBase` 有改）。PQ22、PQ27、PQ28 有意更新 golden `sequence`（字型清單、11 px 字級、副標顏色）。時序補丁的 anchor 改為新狀態 `sequence #af2-seq-frame`（PQ35），`U` 移到 `00-core`（PQ36）。紀錄 `docs/archive/pq-audit-2026-12-14.md` 檔尾。
+- **最後通過的驗證**：PQ 第三批（全部完成）之後 **完整驗證**：unit＋golden 162 檔 601 個（263 s）、E2E 412 個（328 s）全部通過。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。`patch-anchors` 的狀態另有 `schedule`、`task`（SQ40）與 `sequence`（PQ35）。時序編輯器在 srcdoc 框架內用連結下載，Playwright 的 `suggestedFilename` 只報 download，要讀連結的 `download` 屬性（PQ25）。
 
-**下一步**：PQ 第三批其餘（PQ18 A、PQ19 B、PQ20–23、PQ24 B、PQ25 A、PQ26–29、PQ30 A、PQ31 B、PQ32、PQ33、PQ34 A、PQ35、PQ36）。每批完整驗證後推送。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ、SQ、PQ 修正未發佈（`CHANGELOG-V2.md`「未發佈」）。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
+**下一步**：沒有排定的稽核項目；等使用者指示。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ、SQ、PQ 修正未發佈（`CHANGELOG-V2.md`「未發佈」），可再發一版。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
-- PQ 系列：使用者 2026-12-14 已決定「全部按照建議做」（各決定項的選項記在 PQ 段落開頭），沒有待決定的 PQ 項目。AQ1–AQ40、SQ1–SQ40 已完成。
 - AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
 - DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
-- （2026-12-11 複查）「外部稽核建議」、「功能方塊優化」FB9–FB11、「編輯區程式方向」已在 2026-12-07 由使用者全部決定（做完、不做或刪除），沒有待決定的項目。
 
-**交接寫法**：本節只放現況、下一步、待決定、最後通過的驗證與工具備註，維持約 3 KB；每項的驗證細節與稽核紀錄追加在 `docs/archive/` 當期封存檔的檔尾（目前 `v2-fix-handoff-2026-12-10_2026-12-11.md`；AQ 系列寫在 `aq-audit-2026-12-13.md`），不要累加在本節。
+**交接寫法**：本節只放現況、下一步、待決定、最後通過的驗證與工具備註，維持約 3 KB；每項的驗證細節與稽核紀錄追加在 `docs/archive/` 當期封存檔的檔尾（目前 `v2-fix-handoff-2026-12-10_2026-12-11.md`；AQ、PQ 系列寫在 `aq-audit-2026-12-13.md`、`pq-audit-2026-12-14.md`），不要累加在本節。
 
 **工具備註**
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
