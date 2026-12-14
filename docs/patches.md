@@ -103,6 +103,7 @@
 | FQ20 | 殼層 | 流程圖：只改文字（打字、改名、改顏色）時不再重算全部連線路徑，步驟多時打字不再卡頓 | `legacy/patches/54t-flow-route-cache.js` | editor: `.layout` |
 | FQ22 | 殼層 | 流程圖：插入圖片後存檔，不再跳出錯誤的提醒「流程圖裡的圖片只在本次開啟期間保留，沒有存進專案檔」（UX6 起圖片已存進專案檔） | `legacy/patches/54u-flow-image-toast.js` | editor: `.layout` |
 | FQ23 | 殼層 | 流程圖：切換到別的設計再切回來（或編輯器重建）後，該流程圖的復原紀錄仍在；切換語系會重新載入程式，仍清空（快速鍵清單註明） | `legacy/patches/54v-flow-undo-keep.js` | editor: `.layout` |
+| FQ25 | 殼層 | 流程圖：連線端點落在圖形邊上（輸入／輸出的斜邊、文件的波浪底邊、等待圖形的圓弧旁） | `legacy/patches/54w-flow-endpoints.js` | editor: `.layout` |
 | TL1 | 殼層 | 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限 | `legacy/patches/55a-tool-pages.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | HX0 | 殼層 | Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
