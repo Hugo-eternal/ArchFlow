@@ -10,7 +10,6 @@
  * menu now disables such rows and says why: a row is a loop for row X when following its sources (in the view's
  * mode) reaches X; a row that stays H／L ends the chain. A loop already in a file still shows 「循環」 as before. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ18 loop check helper',
     'var Ca=(t,a)=>',
     'var af2Loop=(d,a,id,M)=>{let k=M;for(let n=0;k&&n<=d.rails.length;n++){if(k.id===id)return!0;if(k[a]?.hold)return!1;const af=k[a]?.after;k=af?d.rails.find(q=>q.id===af):null}return!1},Ca=(t,a)=>');

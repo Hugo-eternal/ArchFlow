@@ -8,7 +8,6 @@
  * 完成於 63 ms」 (hidden rows included) while the exported chart's total said 13 ms (shown rows only). The status bar
  * now counts the shown rows, as the chart and the export do, and adds 「（含隱藏列 63 ms）」 when hidden rows end later. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ19 status end over the shown rows',
     'z=(0,X.useMemo)(()=>{let{times:w,cycles:H}=ma(t,n);return{end:Math.max(0,...[...w.values()].map(Z=>Z.end)),cycles:H.size}},[t,n])',
     'z=(0,X.useMemo)(()=>{let{times:w,cycles:H}=ma(t,n),af2V=t.rails.filter(r=>!r.hidden);return{end:Math.max(0,...af2V.map(r=>w.get(r.id)?.end||0)),all:Math.max(0,...[...w.values()].map(Z=>Z.end||0)),shown:af2V.length,cycles:H.size}},[t,n])');

@@ -12,8 +12,7 @@
  * image/png|jpeg|gif|webp only). The editor's texts that said the opposite are changed here; the footer note
  * 「N 張圖片・只在本次開啟期間保留」 is no longer shown. Files from before keep showing 「這張附圖沒有保存」, now with the
  * reason (older files did not include pictures). The flowchart-only JSON from the export menu still has no pictures. */
-const UX6_U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
-const ux6 = (id, from, to) => frameSrcFix('af2-flow-frame', 'UX6 ' + id, UX6_U(from), UX6_U(to));
+const ux6 = (id, from, to) => frameSrcFix('af2-flow-frame', 'UX6 ' + id, U(from), U(to));
 ux6('picture shape', 'zhD:"只在這次開啟期間保留，關掉頁面就消失，不會存進檔案",enD:"Kept only while this page is open; never saved to a file"',
   'zhD:"隨專案 JSON 一起儲存",enD:"Saved with the project JSON"');
 ux6('attached toast', '圖片只在這次開啟期間保留。`,`Picture attached to “${Xo(H)}”. Click the badge at its top-right corner to view it. Pictures are kept only while this page is open.`',

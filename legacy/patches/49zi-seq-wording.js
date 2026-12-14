@@ -13,7 +13,6 @@
  * - The template menu's import said 「由 Power Sequence 示範版儲存的檔案」 and its error 「由此示範匯出」; users do not know
  *   that demo. They now say what the file must hold. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const fix = (id, find, replace) => frameSrcFix('af2-seq-frame', 'PQ29 ' + id, U(find), U(replace));
   fix('copied table plural', '(${l} rows${d?`, ${d} hidden rows skipped`:""})', '(${l} ${l===1?"row":"rows"}${d?`, ${d} hidden ${d===1?"row":"rows"} skipped`:""})');
   fix('export subtitle plural', '`${r.rails.filter(vt=>!vt.hidden).length} rows`', '`${r.rails.filter(vt=>!vt.hidden).length} ${r.rails.filter(vt=>!vt.hidden).length===1?"row":"rows"}`');

@@ -13,7 +13,6 @@
  *   original (20 instead of 25) while its menu said 「自己…」. The copy's drop now waits on the copy.
  * - Should a source still not be in the list, the menu shows a disabled 「（找不到的列）」 instead of another choice. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ8 edge start only after a rail',
     'let Z=m2(O);return w(Z),',
     'let Z=m2(O);return w(Z),(af2D=>{const af2K=new Map(af2D.rails.map(r=>[r.id,r.kind]));for(const r of af2D.rails)for(const s of[r.on,r.off,r.on?.fall])s&&s.after&&s.after!==r.id&&s.edge==="start"&&af2K.get(s.after)!=="rail"&&(s.edge="end")})(Z),');

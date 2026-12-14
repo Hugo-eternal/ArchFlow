@@ -13,7 +13,6 @@
  *   button opens it at the first／last item; in the menu ↑↓ Home End move, Esc closes it and gives the focus back to its
  *   button, as does picking an item that does not move the focus elsewhere; the buttons say aria-haspopup=menu. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ32 splitter keys and value',
     'onPointerDown:lt})',
     'onPointerDown:lt,tabIndex:0,"aria-valuenow":M,"aria-valuemin":160,"aria-valuemax":Math.max(160,innerHeight-260),onKeyDown:af2K=>{(af2K.key==="ArrowUp"||af2K.key==="ArrowDown")&&(af2K.preventDefault(),q.current=!0,V(af2H=>Math.max(160,Math.min(innerHeight-260,af2H+(af2K.key==="ArrowUp"?1:-1)*(af2K.shiftKey?60:20)))))}})');

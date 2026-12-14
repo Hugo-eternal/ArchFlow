@@ -14,7 +14,6 @@
  * inserted (FRAME_SRC_FIXES): 匯出預覽 → 匯出與預覽, like the other three. Its layout (destination cards, 下載 PNG in the
  * options column) stays: it is minified source without a stable place to move it. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'AC3 export title (label)', U('"aria-label":c("匯出預覽","Export preview")'), U('"aria-label":c("匯出與預覽","Export and preview")'));
   frameSrcFix('af2-seq-frame', 'AC3 export title (heading)', U('"strong",{children:c("匯出預覽","Export preview")}'), U('"strong",{children:c("匯出與預覽","Export and preview")}'));
 }

@@ -12,7 +12,6 @@
  *   four row names and voltages are then set from the picked template's first four rows (names cut to 12 characters;
  *   a rail shows its voltage, a signal none). If the list cannot be read the preview is left as it was. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ33 empty sequence status',
     'Ut&&ha.status({text:c(',
     U('Ut&&ha.status({text:t.rails.length===0?c("尚無項目：用上方的「新增電源軌」或「範本」開始。","No rows yet: start with Add rail or a template above."):c('));

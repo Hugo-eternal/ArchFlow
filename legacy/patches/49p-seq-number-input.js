@@ -15,7 +15,6 @@
  * - writes the stored number back into a number input, so 「1e3」 shows as 1000.
  * Enter passes its event to the commit so that the input is known on that path too. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const NUM = '/^[-+]?(\\d+\\.?\\d*|\\.\\d+)(e[-+]?\\d+)?$/i';
   frameSrcFix('af2-seq-frame', 'PQ10 commit knows its input and explains bad numbers',
     'let v=()=>{let x=f.current;if(f.current=null,x===null)return;if(d){let D=x',

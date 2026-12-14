@@ -14,7 +14,6 @@
  * editor tells the user and reloads itself from the host's document (the last good change); a second failure within
  * 10 s does not reload again (no loop) and leaves the notice. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ3 clean imported rows',
     'Vt(Z=>{Ut||(Z.name=O.name||c(',
     'let af2Q=null;Ut&&window.parent.afSeqClean&&(af2Q=window.parent.afSeqClean({rails:O.rails}),O={...O,rails:af2Q.seq.rails});Vt(Z=>{Ut||(Z.name=O.name||c(');

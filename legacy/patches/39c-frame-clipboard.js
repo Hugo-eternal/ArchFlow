@@ -22,7 +22,8 @@ function frameClipboard(f) {
   if (src != null && (!allowOk || fixed !== src)) f.srcdoc = fixed;
 }
 new MutationObserver(() => { for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f); }).observe(document.body, { childList: true, subtree: true });
-for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f);
+// PQ36: no pass over frames that exist at start: the shell always inserts its editor frames after the patches ran (a
+// pass here would also have applied only the source fixes registered before this file)
 window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state })),
   // the vendor test compares the iframe with vendor/ plus these fixes
   apply: (frameId, src) => applyFrameSrcFixes(frameId, src) };

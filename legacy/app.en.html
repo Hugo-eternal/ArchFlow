@@ -6007,6 +6007,9 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // changed shell is noticed instead of silently half-patched.
 const FRAME_SRC_FIXES = [];
 function frameSrcFix(frame, id, find, replace) { FRAME_SRC_FIXES.push({ frame, id, find, replace, state: 'pending' }); }
+// PQ36: the editors' sources write every non-ASCII character as a \uXXXX escape; U(text) writes a find or replace text
+// the same way (it was copied into 47, 47b, 48, 49h and the PQ patches)
+const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
 function applyFrameSrcFixes(frameId, src) {
   for (const f of FRAME_SRC_FIXES) {
     if (f.frame !== frameId) continue;
@@ -6530,7 +6533,8 @@ function frameClipboard(f) {
   if (src != null && (!allowOk || fixed !== src)) f.srcdoc = fixed;
 }
 new MutationObserver(() => { for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f); }).observe(document.body, { childList: true, subtree: true });
-for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f);
+// PQ36: no pass over frames that exist at start: the shell always inserts its editor frames after the patches ran (a
+// pass here would also have applied only the source fixes registered before this file)
 window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state })),
   // the vendor test compares the iframe with vendor/ plus these fixes
   apply: (frameId, src) => applyFrameSrcFixes(frameId, src) };
@@ -7003,8 +7007,7 @@ window.afWireHint = { shown: () => !!document.getElementById('v2fWireHint') && !
  * image/png|jpeg|gif|webp only). The editor's texts that said the opposite are changed here; the footer note
  * 「N 張圖片・只在本次開啟期間保留」 is no longer shown. Files from before keep showing 「這張附圖沒有保存」, now with the
  * reason (older files did not include pictures). The flowchart-only JSON from the export menu still has no pictures. */
-const UX6_U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
-const ux6 = (id, from, to) => frameSrcFix('af2-flow-frame', 'UX6 ' + id, UX6_U(from), UX6_U(to));
+const ux6 = (id, from, to) => frameSrcFix('af2-flow-frame', 'UX6 ' + id, U(from), U(to));
 ux6('picture shape', 'zhD:"只在這次開啟期間保留，關掉頁面就消失，不會存進檔案",enD:"Kept only while this page is open; never saved to a file"',
   'zhD:"隨專案 JSON 一起儲存",enD:"Saved with the project JSON"');
 ux6('attached toast', '圖片只在這次開啟期間保留。`,`Picture attached to “${Xo(H)}”. Click the badge at its top-right corner to view it. Pictures are kept only while this page is open.`',
@@ -7122,7 +7125,6 @@ const queueExportPane = () => { clearTimeout(exportPaneQ); exportPaneQ = setTime
 }
 // flowchart export menu: the JSON entry is this flowchart only
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-flow-frame', 'UX9 flowchart JSON entry', U('r("可再開啟編輯（Ctrl+S）；不含圖片","Reopen to edit (Ctrl+S); no pictures")'),
     U('r("只含這張流程圖、不含圖片；整個專案請用「儲存」","This flowchart only, no pictures; use Save for the whole project")'));
 }
@@ -7144,7 +7146,6 @@ window.afExportPane = { update: exportPaneUpdate, src: () => document.querySelec
  * inserted (FRAME_SRC_FIXES): 匯出預覽 → 匯出與預覽, like the other three. Its layout (destination cards, 下載 PNG in the
  * options column) stays: it is minified source without a stable place to move it. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'AC3 export title (label)', U('"aria-label":c("匯出預覽","Export preview")'), U('"aria-label":c("匯出與預覽","Export and preview")'));
   frameSrcFix('af2-seq-frame', 'AC3 export title (heading)', U('"strong",{children:c("匯出預覽","Export preview")}'), U('"strong",{children:c("匯出與預覽","Export and preview")}'));
 }
@@ -7160,7 +7161,6 @@ window.afExportPane = { update: exportPaneUpdate, src: () => document.querySelec
  * New rows (rail, signal, data, clock) now take the first free name: the plain name, then 「… 2」, 「… 3」. The
  * editor's add function (_a) builds the name; the fix wraps that expression in its source. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const expr = 'w==="rail"?c("新電源軌","New rail"):w==="data"?c("LVDS 訊號","LVDS signal"):w==="clock"?c("時脈","Clock"):c("新控制訊號","New signal")';
   frameSrcFix('af2-seq-frame', 'UX11 numbered new rows', U(`ee={id:H,name:${expr},`),
     U(`ee={id:H,name:(af2B=>{let af2S=new Set(O.rails.map(r=>r.name)),af2N=2;if(!af2S.has(af2B))return af2B;for(;af2S.has(af2B+" "+af2N);)af2N++;return af2B+" "+af2N})(${expr}),`));
@@ -7215,8 +7215,7 @@ function watchSeqFrame() {
   f.addEventListener('load', () => seqTableFollow(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqTableFollow(f);
 }
-new MutationObserver(watchSeqFrame).observe(document.body, { childList: true, subtree: true });
-watchSeqFrame();
+new MutationObserver(watchSeqFrame).observe(document.body, { childList: true, subtree: true });   // PQ36: the frame is always inserted later, so no call at start
 // ── 49b-seq-hint-contrast.js ──
 /**
  * @patch AC2
@@ -7324,7 +7323,6 @@ frameSrcFix('af2-seq-frame', 'VS31 empty title over note', '.tl-empty strong{col
  * opacity. Arrows, dots and dashed guides keep #7A8694: they are not text. The chart is in the shell's srcdoc source, so
  * the fix is applied as the frame is inserted (FRAME_SRC_FIXES, as AC2 in 49b); the export draws the same SVG. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'CT5 rail subtitle', 'fontSize:R(11),fill:"#7A8694",children:Ld(p5(y,a)', 'fontSize:R(11),fill:"#5F6C77",children:Ld(p5(y,a)');
   frameSrcFix('af2-seq-frame', 'CT5 compressed note', U('fontSize:R(10.5),fill:"#7A8694",children:["≈ "'), U('fontSize:R(10.5),fill:"#5F6C77",children:["≈ "'));
   frameSrcFix('af2-seq-frame', 'CT5 running label', U('fontSize:R(10.5),fill:"#7A8694",children:c("運作中","running")'), U('fontSize:R(10.5),fill:"#5F6C77",children:c("運作中","running")'));
@@ -7380,7 +7378,6 @@ frameSrcFix('af2-seq-frame', 'PQ1 commit the cell before saving',
  * editor tells the user and reloads itself from the host's document (the last good change); a second failure within
  * 10 s does not reload again (no loop) and leaves the notice. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ3 clean imported rows',
     'Vt(Z=>{Ut||(Z.name=O.name||c(',
     'let af2Q=null;Ut&&window.parent.afSeqClean&&(af2Q=window.parent.afSeqClean({rails:O.rails}),O={...O,rails:af2Q.seq.rails});Vt(Z=>{Ut||(Z.name=O.name||c(');
@@ -7475,7 +7472,6 @@ frameSrcFix('af2-seq-frame', 'PQ7 SVG download without control characters',
  *   original (20 instead of 25) while its menu said 「自己…」. The copy's drop now waits on the copy.
  * - Should a source still not be in the list, the menu shows a disabled 「（找不到的列）」 instead of another choice. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ8 edge start only after a rail',
     'let Z=m2(O);return w(Z),',
     'let Z=m2(O);return w(Z),(af2D=>{const af2K=new Map(af2D.rails.map(r=>[r.id,r.kind]));for(const r of af2D.rails)for(const s of[r.on,r.off,r.on?.fall])s&&s.after&&s.after!==r.id&&s.edge==="start"&&af2K.get(s.after)!=="rail"&&(s.edge="end")})(Z),');
@@ -7507,7 +7503,6 @@ frameSrcFix('af2-seq-frame', 'PQ7 SVG download without control characters',
  * - writes the stored number back into a number input, so 「1e3」 shows as 1000.
  * Enter passes its event to the commit so that the input is known on that path too. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const NUM = '/^[-+]?(\\d+\\.?\\d*|\\.\\d+)(e[-+]?\\d+)?$/i';
   frameSrcFix('af2-seq-frame', 'PQ10 commit knows its input and explains bad numbers',
     'let v=()=>{let x=f.current;if(f.current=null,x===null)return;if(d){let D=x',
@@ -7567,7 +7562,6 @@ frameSrcFix('af2-seq-frame', 'PQ12 Enter belongs to a widget',
  * aria-haspopup and aria-expanded. Leaving the popover with the mouse still closes it, giving the focus back to the
  * swatch when it was inside. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ15 colour popover',
     U('function M5({color:t,onPick:a}){let[r,e]=(0,Ea.useState)(!1);return(0,T.jsxs)("span",{className:"swatch-wrap",children:[(0,T.jsx)("button",{type:"button",className:"swatch",style:{background:t},"aria-label":c("顏色","Colour"),onClick:()=>e(i=>!i)}),r?(0,T.jsx)("span",{className:"swatch-pop",onMouseLeave:()=>e(!1),children:Wi.map(i=>(0,T.jsx)("button",{type:"button",className:"swatch",style:{background:i},"aria-label":i,"aria-pressed":i===t,onClick:()=>{a(i),e(!1)}},i))}):null]})}'),
     U('function M5({color:t,onPick:a}){let[r,e]=(0,Ea.useState)(!1),af2B=(0,Ea.useRef)(null),af2P=(0,Ea.useRef)(null);const af2N=i=>({"#2B5C8A":c("藍","Blue"),"#2E6E62":c("綠","Green"),"#9A6A26":c("琥珀","Amber"),"#5B5394":c("紫","Purple"),"#A33A32":c("紅","Red"),"#2A6F8C":c("青","Teal"),"#5B6876":c("灰","Grey"),"#1C2733":c("墨黑","Ink")})[String(i).toUpperCase()]||i,af2C=f=>{e(!1),f&&requestAnimationFrame(()=>af2B.current?.focus())};(0,Ea.useEffect)(()=>{if(!r)return;const h=x=>{x.key==="Escape"&&(x.preventDefault(),x.stopPropagation(),af2C(!0))},o=x=>{af2B.current?.parentNode?.contains(x.target)||af2C(!1)};document.addEventListener("keydown",h,!0),document.addEventListener("pointerdown",o,!0),requestAnimationFrame(()=>(af2P.current?.querySelector("[aria-pressed=true]")||af2P.current?.querySelector("button"))?.focus());return()=>{document.removeEventListener("keydown",h,!0),document.removeEventListener("pointerdown",o,!0)}},[r]);return(0,T.jsxs)("span",{className:"swatch-wrap",children:[(0,T.jsx)("button",{ref:af2B,type:"button",className:"swatch",style:{background:t},"aria-label":c(`顏色：${af2N(t)}`,`Colour: ${af2N(t)}`),"aria-haspopup":"true","aria-expanded":r,onClick:()=>e(i=>!i)}),r?(0,T.jsx)("span",{ref:af2P,className:"swatch-pop",role:"group","aria-label":c("選擇顏色","Choose a colour"),onMouseLeave:()=>af2C(!!af2P.current?.contains(document.activeElement)),children:Wi.map(i=>(0,T.jsx)("button",{type:"button",className:"swatch",style:{background:i},"aria-label":af2N(i),title:af2N(i),"aria-pressed":i===t,onClick:()=>{a(i),af2C(!0)}},i))}):null]})}'));
@@ -7635,7 +7629,6 @@ window.afSeqFocusKeep = { attach: watchSeqFocus };
  * 斷電」 needs 185). The text cells (te) now carry the whole value as their title, so it can be read without editing the
  * cell; the type column's minimum (122–126 px needed) is in 49d. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ17 text cells show their value as a title',
     U('title:d?c("可輸入負電壓，例如 -7","Negative voltages are fine, e.g. -7"):void 0'),
     U('title:d?c("可輸入負電壓，例如 -7","Negative voltages are fine, e.g. -7"):r==="text"&&g!==""&&g!=null?String(g):void 0'));
@@ -7655,7 +7648,6 @@ window.afSeqFocusKeep = { attach: watchSeqFocus };
  * the condition waited for the end of a rail's rise, so the times stay where they were. A condition whose new source
  * would be itself, or a row that stays H／L, starts at t = 0 instead. The notice says the times are unchanged. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ4 relink keeps the times',
     'for(let F of O.rails)for(let dt of["on","off"])F[dt].after===w&&(F[dt].after=Z[dt].after);',
     'for(let F of O.rails)for(const[dt,af2S]of[["on",F.on],["off",F.off],["on",F.on?.fall]]){if(!af2S||af2S.after!==w||F===Z)continue;const af2Z=Z[dt],af2R=Z.kind==="rail"&&af2S.edge!=="start"?Ht(af2Z.ramp):0;if(af2Z.hold||af2Z.after===F.id){af2S.after=null,af2S.edge="end";continue}af2S.delay=Math.round((Ht(af2S.delay)+Math.max(0,Ht(af2Z.delay))+af2R)*1e6)/1e6,af2S.after=af2Z.after||null,af2S.edge=af2Z.edge==="start"?"start":"end",af2S.lx=0,af2S.ly=0}');
@@ -7846,7 +7838,6 @@ window.afSeqKeys = { fill: fillSequenceSheet, say: kind => notify(SEQ_KEY_TEXT[k
  *   dropped, and the notice says how many rows were skipped (past 200) and how many values were repaired.
  * With the editor's document within the limits, the host's change() (jf) no longer cuts anything silently. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ2 every change keeps the limits',
     'let Z=m2(O);return w(Z),',
     U('let Z=m2(O);if(w(Z),Ut&&Z.rails.length>200&&Z.rails.length>O.rails.length)return queueMicrotask(()=>ha.toast({text:c("最多 200 列：請先刪除不需要的列再新增。","200 rows at most: delete rows you do not need before adding more.")})),O;return(af2L=>{let af2X=!1;const af2S=(o,k,n)=>{typeof o[k]=="string"&&o[k].length>n&&(o[k]=o[k].slice(0,n).replace(/[\\ud800-\\udbff]$/,""),af2X=!0)},af2M=(o,k,lo,hi)=>{const v=o[k];typeof v=="number"&&(v<lo||v>hi)&&(o[k]=Math.max(lo,Math.min(hi,v)),af2X=!0)};af2S(af2L,"name",100);for(const r of af2L.rails){af2S(r,"name",100),af2S(r,"note",500),af2M(r,"v",-1e4,1e4);for(const q of[r.on,r.off,r.on?.fall])q&&(af2S(q,"label",40),af2M(q,"delay",0,1e7),af2M(q,"ramp",0,1e7))}af2X&&Ut&&queueMicrotask(()=>ha.toast({text:c("超過上限的值已調整：名稱最多 100 字、標籤 40 字、備註 500 字，電壓 ±10000 V，時間 0–10000000 ms。","Values past the limits were adjusted: names up to 100 characters, labels 40, notes 500; voltage ±10000 V; times 0–10000000 ms.")}))})(Z),'));
@@ -7899,7 +7890,6 @@ window.afSeqRowLimit = { attach: watchSeqLimit };
  * menu now disables such rows and says why: a row is a loop for row X when following its sources (in the view's
  * mode) reaches X; a row that stays H／L ends the chain. A loop already in a file still shows 「循環」 as before. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ18 loop check helper',
     'var Ca=(t,a)=>',
     'var af2Loop=(d,a,id,M)=>{let k=M;for(let n=0;k&&n<=d.rails.length;n++){if(k.id===id)return!0;if(k[a]?.hold)return!1;const af=k[a]?.after;k=af?d.rails.find(q=>q.id===af):null}return!1},Ca=(t,a)=>');
@@ -7918,7 +7908,6 @@ window.afSeqRowLimit = { attach: watchSeqLimit };
  * 完成於 63 ms」 (hidden rows included) while the exported chart's total said 13 ms (shown rows only). The status bar
  * now counts the shown rows, as the chart and the export do, and adds 「（含隱藏列 63 ms）」 when hidden rows end later. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ19 status end over the shown rows',
     'z=(0,X.useMemo)(()=>{let{times:w,cycles:H}=ma(t,n);return{end:Math.max(0,...[...w.values()].map(Z=>Z.end)),cycles:H.size}},[t,n])',
     'z=(0,X.useMemo)(()=>{let{times:w,cycles:H}=ma(t,n),af2V=t.rails.filter(r=>!r.hidden);return{end:Math.max(0,...af2V.map(r=>w.get(r.id)?.end||0)),all:Math.max(0,...[...w.values()].map(Z=>Z.end||0)),shown:af2V.length,cycles:H.size}},[t,n])');
@@ -8000,7 +7989,6 @@ frameSrcFix('af2-seq-frame', 'PQ25 the dialog stays open after a download',
  * now (times the editor's font factor, as before), and the widths measured for the label boxes, the 「≈」 note and the
  * 「可能回落」 room use the same size, so the boxes still fit their text. The colours of CT5 (49h) stay. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const fix = (id, find, replace) => frameSrcFix('af2-seq-frame', 'PQ27 ' + id, U(find), U(replace));
   fix('step label box width', 'p=Math.max(30*g.fs,Ra(D,10.5*g.fs)+10*g.fs)', 'p=Math.max(30*g.fs,Ra(D,11*g.fs)+10*g.fs)');
   fix('drop label box width', 'x=Math.max(30*d.fs,Ra(v,10.5*d.fs)+10*d.fs)', 'x=Math.max(30*d.fs,Ra(v,11*d.fs)+10*d.fs)');
@@ -8039,7 +8027,6 @@ frameSrcFix('af2-seq-frame', 'PQ28 export subtitle contrast',
  * - The template menu's import said 「由 Power Sequence 示範版儲存的檔案」 and its error 「由此示範匯出」; users do not know
  *   that demo. They now say what the file must hold. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const fix = (id, find, replace) => frameSrcFix('af2-seq-frame', 'PQ29 ' + id, U(find), U(replace));
   fix('copied table plural', '(${l} rows${d?`, ${d} hidden rows skipped`:""})', '(${l} ${l===1?"row":"rows"}${d?`, ${d} hidden ${d===1?"row":"rows"} skipped`:""})');
   fix('export subtitle plural', '`${r.rails.filter(vt=>!vt.hidden).length} rows`', '`${r.rails.filter(vt=>!vt.hidden).length} ${r.rails.filter(vt=>!vt.hidden).length===1?"row":"rows"}`');
@@ -8064,7 +8051,6 @@ frameSrcFix('af2-seq-frame', 'PQ28 export subtitle contrast',
  *   button opens it at the first／last item; in the menu ↑↓ Home End move, Esc closes it and gives the focus back to its
  *   button, as does picking an item that does not move the focus elsewhere; the buttons say aria-haspopup=menu. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ32 splitter keys and value',
     'onPointerDown:lt})',
     'onPointerDown:lt,tabIndex:0,"aria-valuenow":M,"aria-valuemin":160,"aria-valuemax":Math.max(160,innerHeight-260),onKeyDown:af2K=>{(af2K.key==="ArrowUp"||af2K.key==="ArrowDown")&&(af2K.preventDefault(),q.current=!0,V(af2H=>Math.max(160,Math.min(innerHeight-260,af2H+(af2K.key==="ArrowUp"?1:-1)*(af2K.shiftKey?60:20)))))}})');
@@ -8120,7 +8106,6 @@ window.afSeqMenuKeys = { attach: watchSeqMenus };
  *   four row names and voltages are then set from the picked template's first four rows (names cut to 12 characters;
  *   a rail shows its voltage, a signal none). If the list cannot be read the preview is left as it was. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ33 empty sequence status',
     'Ut&&ha.status({text:c(',
     U('Ut&&ha.status({text:t.rails.length===0?c("尚無項目：用上方的「新增電源軌」或「範本」開始。","No rows yet: start with Add rail or a template above."):c('));

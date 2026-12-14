@@ -9,7 +9,6 @@
  * now (times the editor's font factor, as before), and the widths measured for the label boxes, the 「≈」 note and the
  * 「可能回落」 room use the same size, so the boxes still fit their text. The colours of CT5 (49h) stay. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const fix = (id, find, replace) => frameSrcFix('af2-seq-frame', 'PQ27 ' + id, U(find), U(replace));
   fix('step label box width', 'p=Math.max(30*g.fs,Ra(D,10.5*g.fs)+10*g.fs)', 'p=Math.max(30*g.fs,Ra(D,11*g.fs)+10*g.fs)');
   fix('drop label box width', 'x=Math.max(30*d.fs,Ra(v,10.5*d.fs)+10*d.fs)', 'x=Math.max(30*d.fs,Ra(v,11*d.fs)+10*d.fs)');

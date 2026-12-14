@@ -70,7 +70,6 @@ const queueExportPane = () => { clearTimeout(exportPaneQ); exportPaneQ = setTime
 }
 // flowchart export menu: the JSON entry is this flowchart only
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-flow-frame', 'UX9 flowchart JSON entry', U('r("可再開啟編輯（Ctrl+S）；不含圖片","Reopen to edit (Ctrl+S); no pictures")'),
     U('r("只含這張流程圖、不含圖片；整個專案請用「儲存」","This flowchart only, no pictures; use Save for the whole project")'));
 }

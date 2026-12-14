@@ -19,7 +19,6 @@
  *   dropped, and the notice says how many rows were skipped (past 200) and how many values were repaired.
  * With the editor's document within the limits, the host's change() (jf) no longer cuts anything silently. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ2 every change keeps the limits',
     'let Z=m2(O);return w(Z),',
     U('let Z=m2(O);if(w(Z),Ut&&Z.rails.length>200&&Z.rails.length>O.rails.length)return queueMicrotask(()=>ha.toast({text:c("最多 200 列：請先刪除不需要的列再新增。","200 rows at most: delete rows you do not need before adding more.")})),O;return(af2L=>{let af2X=!1;const af2S=(o,k,n)=>{typeof o[k]=="string"&&o[k].length>n&&(o[k]=o[k].slice(0,n).replace(/[\\ud800-\\udbff]$/,""),af2X=!0)},af2M=(o,k,lo,hi)=>{const v=o[k];typeof v=="number"&&(v<lo||v>hi)&&(o[k]=Math.max(lo,Math.min(hi,v)),af2X=!0)};af2S(af2L,"name",100);for(const r of af2L.rails){af2S(r,"name",100),af2S(r,"note",500),af2M(r,"v",-1e4,1e4);for(const q of[r.on,r.off,r.on?.fall])q&&(af2S(q,"label",40),af2M(q,"delay",0,1e7),af2M(q,"ramp",0,1e7))}af2X&&Ut&&queueMicrotask(()=>ha.toast({text:c("超過上限的值已調整：名稱最多 100 字、標籤 40 字、備註 500 字，電壓 ±10000 V，時間 0–10000000 ms。","Values past the limits were adjusted: names up to 100 characters, labels 40, notes 500; voltage ±10000 V; times 0–10000000 ms.")}))})(Z),'));

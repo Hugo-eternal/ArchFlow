@@ -17,6 +17,9 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // changed shell is noticed instead of silently half-patched.
 const FRAME_SRC_FIXES = [];
 function frameSrcFix(frame, id, find, replace) { FRAME_SRC_FIXES.push({ frame, id, find, replace, state: 'pending' }); }
+// PQ36: the editors' sources write every non-ASCII character as a \uXXXX escape; U(text) writes a find or replace text
+// the same way (it was copied into 47, 47b, 48, 49h and the PQ patches)
+const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
 function applyFrameSrcFixes(frameId, src) {
   for (const f of FRAME_SRC_FIXES) {
     if (f.frame !== frameId) continue;

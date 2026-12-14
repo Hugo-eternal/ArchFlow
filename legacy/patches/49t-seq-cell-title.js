@@ -9,7 +9,6 @@
  * 斷電」 needs 185). The text cells (te) now carry the whole value as their title, so it can be read without editing the
  * cell; the type column's minimum (122–126 px needed) is in 49d. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   frameSrcFix('af2-seq-frame', 'PQ17 text cells show their value as a title',
     U('title:d?c("可輸入負電壓，例如 -7","Negative voltages are fine, e.g. -7"):void 0'),
     U('title:d?c("可輸入負電壓，例如 -7","Negative voltages are fine, e.g. -7"):r==="text"&&g!==""&&g!=null?String(g):void 0'));

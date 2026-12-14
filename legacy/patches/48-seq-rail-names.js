@@ -9,7 +9,6 @@
  * New rows (rail, signal, data, clock) now take the first free name: the plain name, then 「… 2」, 「… 3」. The
  * editor's add function (_a) builds the name; the fix wraps that expression in its source. */
 {
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
   const expr = 'w==="rail"?c("新電源軌","New rail"):w==="data"?c("LVDS 訊號","LVDS signal"):w==="clock"?c("時脈","Clock"):c("新控制訊號","New signal")';
   frameSrcFix('af2-seq-frame', 'UX11 numbered new rows', U(`ee={id:H,name:${expr},`),
     U(`ee={id:H,name:(af2B=>{let af2S=new Set(O.rails.map(r=>r.name)),af2N=2;if(!af2S.has(af2B))return af2B;for(;af2S.has(af2B+" "+af2N);)af2N++;return af2B+" "+af2N})(${expr}),`));
