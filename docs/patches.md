@@ -43,7 +43,7 @@
 | UX12 | 殼層 | 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示 | `legacy/patches/49-seq-table.js` | editor: `.layout` |
 | AC2 | 殼層 | 上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px） | `legacy/patches/49b-seq-hint-contrast.js` | editor: `.layout` |
 | VS7d | 殼層 | 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1） | `legacy/patches/49c-frame-type-scale.js` | editor: `.layout` |
-| VS11 | 殼層 | 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／118／232／68 px；表格本來就會橫向捲動） | `legacy/patches/49d-seq-table-cols.js` | editor: `.layout` |
+| VS11 | 殼層 | 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／156（PQ17）／232／68 px；表格本來就會橫向捲動） | `legacy/patches/49d-seq-table-cols.js` | editor: `.layout` |
 | VS23 | 殼層 | 上電時序匯出對話框：尺寸選項說明 11.5 → 12 px、預覽下方說明改用 muted-ink（4.25:1 → 約 5:1） | `legacy/patches/49e-seq-export-type.js` | editor: `.layout` |
 | VS26 | 殼層 | 上電時序工具列選單：「範本」按 Esc 會關閉；從選單項目按 Esc 時焦點回到開啟它的按鈕 | `legacy/patches/49f-seq-menu-esc.js` | editor: `.layout` |
 | VS31 | 殼層 | 流程圖與上電時序的空白畫面：標題 18 px（流程圖 17 px 不在字級表；上電時序 15 px 標題比下面 16 px 的說明還小），說明 13 px | `legacy/patches/49g-empty-state-type.js` | editor: `.layout` |
@@ -59,6 +59,7 @@
 | PQ12 | 殼層 | 上電時序：焦點在按鈕、分段鈕、選單或對話框時，Enter／方向鍵／Delete 交給該元素，不再改到選取的列 | `legacy/patches/49q-seq-widget-keys.js` | editor: `.layout` |
 | PQ15 | 殼層 | 上電時序：列色票的選色框可用 Esc 或點外面關閉並把焦點還給色票；選項以顏色名稱命名；色票有 aria-expanded／aria-haspopup | `legacy/patches/49r-seq-swatch.js` | editor: `.layout` |
 | PQ16 | 殼層 | 上電時序：刪除列、上移到頂／下移到底、圖上改名結束後，焦點留在合理的位置，不再掉到頁面 | `legacy/patches/49s-seq-focus-keep.js` | editor: `.layout` |
+| PQ17 | 殼層 | 上電時序表的文字欄（名稱、備註、步驟標籤）滑鼠停留時顯示完整內容（title）；類型欄最小寬改為放得下最長選項（49d） | `legacy/patches/49t-seq-cell-title.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
