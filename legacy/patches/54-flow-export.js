@@ -85,6 +85,13 @@ function flowExportInstall(w) {
     const bg = svg.firstElementChild; if (bg?.tagName === 'rect' && /^#fff(fff)?$/i.test(bg.getAttribute('fill') || '')) bg.remove();
     return { text: new w.XMLSerializer().serializeToString(svg), ...size };
   };
+  // FQ21: the scale a PNG really gets (halved past 16000 px a side, as before) and whether the browser can draw it at all
+  // (a canvas side of at most 65535 px and 268 million pixels): the preview shows that size and 1× charts past it get SVG
+  const pngScale = (p, want) => {
+    let s = want || 2; while (s > 1 && (p.w * s > 16000 || p.h * s > 16000)) s--;
+    const W = Math.round(p.w * s), H = Math.round(p.h * s);
+    return { s, W, H, fits: W <= 65535 && H <= 65535 && W * H <= 268435456 };
+  };
   const update = () => {
     const f = w.__flow, fmt = val('afxFormat'), img = $('.afx-stage img'), pre = $('.afx-stage pre'), size = $('.afx-size'), pic = fmt === 'png' || fmt === 'svg';
     $('.afx-scale').hidden = fmt !== 'png'; $('.afx-bg').hidden = !pic;
@@ -99,8 +106,12 @@ function flowExportInstall(w) {
       const p = picture(); last = p; if (!p) return;
       url = w.URL.createObjectURL(new w.Blob([p.text], { type: 'image/svg+xml;charset=utf-8' }));
       img.src = url; img.alt = tr('匯出預覽', 'Export preview'); img.hidden = false; pre.hidden = true;
-      const s = fmt === 'png' ? Number(val('afxScale')) : 1;
-      size.textContent = fmt === 'png' ? `${Math.round(p.w * s)} × ${Math.round(p.h * s)} px` : `${Math.round(p.w)} × ${Math.round(p.h)} px · ${tr('向量', 'vector')}`;
+      if (fmt === 'png') {
+        const want = Number(val('afxScale')) || 2, k = pngScale(p, want);
+        size.textContent = !k.fits ? tr('圖太大，瀏覽器無法輸出 PNG；請改用 SVG。', 'Too large for the browser to make a PNG; use SVG.')
+          : `${k.W} × ${k.H} px` + (k.s < want ? tr(`（太大，改為 ${k.s}×）`, ` (too large: ${k.s}×)`) : '');
+        $('.afx-go').disabled = !k.fits;
+      } else size.textContent = `${Math.round(p.w)} × ${Math.round(p.h)} px · ${tr('向量', 'vector')}`;
     } else {
       const t = fmt === 'mermaid' ? f.mermaid() : JSON.stringify({ app: 'archflow-flow', version: 1, ...f.doc() }, null, 2);
       pre.textContent = t.length > 6000 ? t.slice(0, 6000) + '\n…' : t; pre.hidden = false; img.hidden = true; img.removeAttribute('src');
@@ -115,12 +126,13 @@ function flowExportInstall(w) {
     const p = picture(); if (!p) return;
     const name = f.fileName(), clear = val('afxBg') === 'clear';
     if (fmt === 'svg') { dlg.close(); f.saveFile(name + '.svg', new w.Blob([w.parent.afSvgDownload?.(p.text) ?? p.text], { type: 'image/svg+xml' })); f.note(tr(`已匯出 SVG${clear ? '（透明背景）' : ''}。`, `Exported SVG${clear ? ' (transparent background)' : ''}.`)); return; }
-    let s = Number(val('afxScale')) || 2; while (s > 1 && (p.w * s > 16000 || p.h * s > 16000)) s--;   // the browser's largest canvas
+    const k = pngScale(p, Number(val('afxScale')) || 2), s = k.s;
+    if (!k.fits) { f.note(tr('圖太大，瀏覽器無法輸出 PNG；請改用 SVG。', 'Too large for the browser to make a PNG; use SVG.')); return; }
     const im = new w.Image();
     im.onload = () => {
       const c = d.createElement('canvas'); c.width = Math.round(p.w * s); c.height = Math.round(p.h * s);
       const g = c.getContext('2d'); g.scale(s, s); g.drawImage(im, 0, 0);
-      c.toBlob(b => { dlg.close(); f.saveFile(name + '.png', b); f.note(tr(`已匯出 PNG（${s}×，${c.width} × ${c.height} px${clear ? '，透明背景' : ''}）。`, `Exported PNG (${s}×, ${c.width} × ${c.height} px${clear ? ', transparent background' : ''}).`)); }, 'image/png');
+      c.toBlob(b => { if (!b) { f.note(tr('匯出失敗，請改用 SVG。', 'Export failed. Try SVG instead.')); return; } dlg.close(); f.saveFile(name + '.png', b); f.note(tr(`已匯出 PNG（${s}×，${c.width} × ${c.height} px${clear ? '，透明背景' : ''}）。`, `Exported PNG (${s}×, ${c.width} × ${c.height} px${clear ? ', transparent background' : ''}).`)); }, 'image/png');
     };
     im.onerror = () => f.note(tr('匯出失敗，請改用 SVG。', 'Export failed. Try SVG instead.'));   // FQ5: was silent
     // FQ12: an SVG drawn as an image cannot use the page's fonts: the PNG carries them (afSvgFonts, as the SVG download)

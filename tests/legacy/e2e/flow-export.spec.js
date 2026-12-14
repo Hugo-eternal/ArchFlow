@@ -61,3 +61,32 @@ test('export dialog: Mermaid and JSON show their text first; the choices are rem
   expect(await fl.evaluate(() => window.__flow.doc().nodes.length)).toBe(n);
   expect(errors).toEqual([]);
 });
+
+// FQ21 (flowchart audit 2026-12-14): a tall chart's PNG preview showed the size before the scale was lowered for the
+// browser (2×: 456 × 22224, the file 228 × 11112), and a chart too large even at 1× failed without a word. The preview
+// shows the size the file gets; a chart too large for the browser says to use SVG and cannot be downloaded as PNG.
+test('export dialog: a tall chart shows the PNG size it really gets; one too large for a PNG says to use SVG', async ({ page }, info) => {
+  const { app, fl, errors } = await openExport(page);
+  await page.keyboard.press('Escape');
+  const id = await engine(page).evaluate(() => activeDesignId);
+  const load = nodes => fl.evaluate(([id, nodes]) => window.afFlowApi.load(id, { title: 'tall', lanes: [], edges: [], nodes }), [id, nodes]);
+  await load(Array.from({ length: 120 }, (_, i) => ({ id: 's' + i, type: 'process', text: 'S' + i, x: 40, y: 40 + i * 90, w: 160, h: 60 })));
+  await expect.poll(() => fl.evaluate(() => window.__flow.doc().nodes.length)).toBe(120);
+  await app.getByRole('button', { name: '匯出', exact: true }).click();
+  await fl.getByRole('radio', { name: 'PNG', exact: false }).first().check();
+  await fl.getByRole('radio', { name: '2×' }).check();
+  const size = fl.locator('#afFlowExport .afx-size');
+  await expect(size).toContainText('改為 1×');
+  const [w, h] = (await size.textContent()).match(/\d+/g).map(Number);
+  const [d] = await Promise.all([page.waitForEvent('download'), fl.getByRole('button', { name: '下載 PNG' }).click()]);
+  const file = info.outputPath('tall.png'); await d.saveAs(file);
+  expect(pngSize(fs.readFileSync(file))).toEqual([w, h]);
+  // 20000 × 20000 px is past the browser's 268 million pixels
+  await load([{ id: 'a', type: 'process', text: 'A', x: 0, y: 0, w: 160, h: 60 }, { id: 'b', type: 'process', text: 'B', x: 20000, y: 20000, w: 160, h: 60 }]);
+  await expect.poll(() => fl.evaluate(() => window.__flow.doc().nodes.length)).toBe(2);
+  await app.getByRole('button', { name: '匯出', exact: true }).click();
+  await fl.getByRole('radio', { name: '1×' }).check();
+  await expect(size).toContainText('請改用 SVG');
+  await expect(fl.getByRole('button', { name: '下載 PNG' })).toBeDisabled();
+  expect(errors).toEqual([]);
+});
