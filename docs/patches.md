@@ -69,6 +69,7 @@
 | PQ19 | 殼層 | 上電時序：狀態列的完成時間與項數只算圖上顯示的列（與匯出圖一致），隱藏列使總時間更長時另註含隱藏列的時間 | `legacy/patches/49za-seq-status-shown.js` | editor: `.layout` |
 | PQ20 | 殼層 | 上電時序：「維持 H／L」的列按 ← → 不再改到看不見的延遲 | `legacy/patches/49zb-seq-hold-arrows.js` | editor: `.layout` |
 | PQ21 | 殼層 | 上電時序：最後一個事件後的補白不再被畫成壓縮區、不再標「≈ 30 ms」 | `legacy/patches/49zc-seq-tail.js` | editor: `.layout` |
+| PQ22 | 殼層 | 上電時序：下載的 SVG 與架構圖一樣經過 afSvgFonts（內嵌字型，匯出視窗的設定）與 <title>；字型清單補上 PingFang TC | `legacy/patches/49zd-seq-svg-fonts.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |

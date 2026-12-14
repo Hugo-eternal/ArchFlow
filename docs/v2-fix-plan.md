@@ -432,7 +432,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] PQ19（決定）隱藏最後一列後，狀態列「全部上電完成於 63 ms」含隱藏列，匯出圖的總時間「13 ms」只算顯示的列。A：匯出也計入隱藏列；B（建議）：狀態列只算顯示的列，另註含隱藏列的總時間。 完成：完成（B；49za）：狀態列的完成時間與項數只算顯示的列（與圖、匯出一致）；隱藏列使總時間更長時加「（含隱藏列 N ms）」。英文 row／rows 單複數。E2E seq-status-shown.spec.js。
 - [x] PQ20 「維持 H／L」的列按 ←→ 會改到看不見的延遲（多一個復原步驟、畫面不變，之後改觸發來源時這段時間才冒出來）。建議：方向鍵跳過這種列。 完成：完成（49zb）：方向鍵 ←→ 跳過目前模式維持 H／L 的列（接在 PQ12 的條件上）。E2E seq-hold-arrows.spec.js。
 - [x] PQ21 總時間超過約 312 ms 時，最後一個事件後的補白被畫成壓縮區並標「≈ 30 ms」。建議：尾端補白不壓縮、不加標籤。 完成：完成（49zc）：vd 的最後一段（尾端補白）不壓縮。E2E seq-tail.spec.js。
-- [ ] PQ22 時序圖 SVG 匯出不內嵌字型（架構圖經 AU5 `afSvgFonts` 會），字型清單沒有 PingFang TC。建議：經過 `afSvgFonts`，清單補上 PingFang TC（比照 SQ17）。
+- [x] PQ22 時序圖 SVG 匯出不內嵌字型（架構圖經 AU5 `afSvgFonts` 會），字型清單沒有 PingFang TC。建議：經過 `afSvgFonts`，清單補上 PingFang TC（比照 SQ17）。 完成：完成（49zd）：SVG 下載經 window.parent.afSvgDownload（內嵌字型＝匯出視窗設定、AU14 的 <title>）；字型清單 zo 在 Microsoft JhengHei 前補 PingFang TC。有意更新 golden sequence export-preview.svg（只有 font-family 多 PingFang TC）。E2E seq-svg-fonts.spec.js。
 - [ ] PQ23 從範本建立的時序，第一次和第二次存檔不同（24 處 `edge: undefined → "end"`），因為建立時沒經過 `jf`。建議：建立時改 `Ld(jf(範本))`。
 - [ ] PQ24（決定）時序設計存檔帶著架構圖欄位：`afGrid`、空的 `nodes`／`edges`／`junctions`。A：維持；B（建議，優先度低）：時序只存 `sequence`，開檔再補空陣列（同 SQ39 的做法）。
 - [ ] PQ25（決定）時序匯出檔名與架構圖不同：「入門 MCU 系統_上電時序_Word_A4 頁寬.svg」（沒有專案名、空白設計時名稱重複「上電時序_上電時序」、英文多出「Word _ A4」）；下載後對話框會關閉（架構圖保持開啟）。A（建議）：改「專案 - 設計（模式）.svg」，與 M7／B15 一致，下載後對話框行為與架構圖相同；B：維持，只修重複與「 / 」。
