@@ -523,7 +523,7 @@ afInspectorLayers[afInspectorLayers.length]=function presetInspectorL519(presetI
 let designs=[],activeDesignId=null;
 const designTypeName=t=>t==='schedule'?'專案時程設計':/* v2-fix IS1 */t==='fishbone'?'魚骨圖設計':t==='power'?'架構圖（電源檢視）':'架構圖（功能檢視）'; // v2-fix AD3
 const designKey=t=>t==='power'?'current':'circuit';
-const freshDesignState=m=>({model:clone(m),past:[],future:[],camera:{x:0,y:0,z:1}});
+/* v2-fix PQ23: a power sequence made from a template is cleaned as an opened one (afSeqClean, patch 49w), so the first and the second save are the same */const freshDesignState=m=>({model:clone(m?.sequence&&window.afSeqClean?{...m,sequence:window.afSeqClean(m.sequence).seq}:m),past:[],future:[],camera:{x:0,y:0,z:1}});
 const currentDesign=()=>designs.find(d=>d.id===activeDesignId);
 const designBar=$('.workspace-tabs');
 const designLabel=document.createElement('label');designLabel.textContent='設計';
