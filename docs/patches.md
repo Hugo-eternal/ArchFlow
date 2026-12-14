@@ -56,6 +56,7 @@
 | PQ7 | 殼層 | 上電時序：名稱等文字的控制字元（Word 表格的手動換行 U+000B）在輸入時換成空白或移除，匯出的 SVG／PNG 不再失敗 | `legacy/patches/49n-seq-control-chars.js` | editor: `.layout` |
 | PQ8 | 殼層 | 上電時序：觸發來源選單顯示實際使用的來源（來源列改成非電源軌時改回「達標後」、複製可回落列時回落指向副本、找不到時顯示「（找不到的列）」） | `legacy/patches/49o-seq-trigger-source.js` | editor: `.layout` |
 | PQ10 | 殼層 | 上電時序：數字欄接受全形數字；不是數字時保留原值並說明（aria-invalid）；「1e3」存成 1000 後格子也顯示 1000 | `legacy/patches/49p-seq-number-input.js` | editor: `.layout` |
+| PQ12 | 殼層 | 上電時序：焦點在按鈕、分段鈕、選單或對話框時，Enter／方向鍵／Delete 交給該元素，不再改到選取的列 | `legacy/patches/49q-seq-widget-keys.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
