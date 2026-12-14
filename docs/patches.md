@@ -98,6 +98,7 @@
 | FQ14 | 殼層 | 流程圖：很長、沒有空白的字（訊號名稱）在步驟內逐字換行（優先在 _ 後），不再超出圖形；文字變多步驟長高時，把正下方同一欄的步驟往下推，不再互相蓋住 | `legacy/patches/54o-flow-wrap.js` | editor: `.layout` |
 | FQ16 | 殼層 | 流程圖：連線標籤避開步驟與其他連線（沿著連線找空位），判斷的長標籤不再蓋住菱形；匯出範圍包含標籤，不再被裁掉 | `legacy/patches/54p-flow-labels.js` | editor: `.layout` |
 | FQ17 | 殼層 | 流程圖：Mermaid 匯出的文字中 < > # 改用 Mermaid 的字元碼，「a <f> & g」「N <no>」「#35;」不再遺失或變形 | `legacy/patches/54q-flow-mermaid-escape.js` | editor: `.layout` |
+| FQ18 | 殼層 | 流程圖：「整理版面」時註解與圖片跟著最近的步驟移動（保持相對位置），不再被重新排好的步驟蓋住 | `legacy/patches/54r-flow-tidy-notes.js` | editor: `.layout` |
 | TL1 | 殼層 | 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限 | `legacy/patches/55a-tool-pages.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | HX0 | 殼層 | Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
