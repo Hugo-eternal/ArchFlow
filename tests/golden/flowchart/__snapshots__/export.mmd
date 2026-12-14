@@ -1,33 +1,52 @@
+---
+title: "LCD 面板上電流程"
+---
 flowchart TD
-  nn1(["上電開始"])
-  nn2[/"收到 IGN / ACC ON"/]
-  nn3["開啟面板 VDD（3.3 V）"]
-  nn4["等待 VDD 穩定 ≥ 10 ms"]
-  nn5["釋放 RESET"]
-  nn6[/"讀取面板 ID（I²C）"/]
-  nn7{"ID 正確？"}
-  nn8[["載入初始化參數"]]
-  nn9["送出 LVDS 影像"]
-  nn10["等待 2 幀（約 35 ms）"]
-  nn11["開啟背光（PWM 漸亮）"]
-  nn12(["顯示正常"])
-  nn13{"重試次數 #lt; 3？"}
-  nn14["關閉 VDD，等待 100 ms"]
-  nn15["記錄 DTC 並通知主機"]
-  nn16(["顯示異常"])
-  nn1 --> nn2
-  nn2 --> nn3
-  nn3 --> nn4
-  nn4 --> nn5
-  nn5 --> nn6
-  nn6 --> nn7
-  nn7 -->|"Y"| nn8
-  nn8 --> nn9
-  nn9 --> nn10
-  nn10 --> nn11
-  nn11 --> nn12
-  nn7 -->|"N"| nn13
-  nn13 -->|"Y"| nn14
-  nn14 --> nn3
-  nn13 -->|"N"| nn15
-  nn15 --> nn16
+  n0(["上電開始"])
+  n1[/"收到 IGN / ACC ON"/]
+  n2["開啟面板 VDD（3.3 V）"]
+  n3["等待 VDD 穩定 ≥ 10 ms"]
+  n4["釋放 RESET"]
+  n5[/"讀取面板 ID（I²C）"/]
+  n6{"ID 正確？"}
+  n7[["載入初始化參數"]]
+  n8["送出 LVDS 影像"]
+  n9["等待 2 幀（約 35 ms）"]
+  n10["開啟背光（PWM 漸亮）"]
+  n11(["顯示正常"])
+  n12{"重試次數 #lt; 3？"}
+  n13["關閉 VDD，等待 100 ms"]
+  n14["記錄 DTC 並通知主機"]
+  n15(["顯示異常"])
+  n0 --> n1
+  n1 --> n2
+  n2 --> n3
+  n3 --> n4
+  n4 --> n5
+  n5 --> n6
+  n6 -->|"Y"| n7
+  n7 --> n8
+  n8 --> n9
+  n9 --> n10
+  n10 --> n11
+  n6 -->|"N"| n12
+  n12 -->|"Y"| n13
+  n13 --> n2
+  n12 -->|"N"| n14
+  n14 --> n15
+  style n0 fill:#E6F3EF,stroke:#2F7A66
+  style n1 fill:#E8F0FA,stroke:#2B5C8A
+  style n2 fill:#FFFFFF,stroke:#3D5873
+  style n3 fill:#FFFFFF,stroke:#3D5873
+  style n4 fill:#FFFFFF,stroke:#3D5873
+  style n5 fill:#E8F0FA,stroke:#2B5C8A
+  style n6 fill:#FFF4E0,stroke:#A86F12
+  style n7 fill:#FFFFFF,stroke:#3D5873
+  style n8 fill:#FFFFFF,stroke:#3D5873
+  style n9 fill:#FFFFFF,stroke:#3D5873
+  style n10 fill:#FFFFFF,stroke:#3D5873
+  style n11 fill:#E6F3EF,stroke:#2F7A66
+  style n12 fill:#FFF4E0,stroke:#A86F12
+  style n13 fill:#FFFFFF,stroke:#3D5873
+  style n14 fill:#FFFFFF,stroke:#3D5873
+  style n15 fill:#E6F3EF,stroke:#2F7A66

@@ -91,7 +91,7 @@ describe('golden: flowchart design', () => {
 
   it('Mermaid export matches the golden', async () => {
     const { clipboard: text } = await runExport('Mermaid');
-    expect(text).toMatch(/^flowchart|^graph/);
+    expect(text).toMatch(/^(---\ntitle: .*\n---\n)?(flowchart|graph)/);   // FQ27: the chart title in front matter first
     await expect(text).toMatchFileSnapshot(snap('export.mmd'));
   });
 });

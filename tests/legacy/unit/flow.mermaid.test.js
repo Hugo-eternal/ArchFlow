@@ -19,8 +19,30 @@ describe('FQ17 Mermaid escapes', () => {
     edges: [{ id: 'e', from: 'a', to: 'b', label: 'N <no>' }] }), id);
     await fl.waitForFunction(() => window.__flow.doc().nodes.length === 2);
     const mm = await fl.evaluate(() => window.__flow.mermaid());
-    expect(mm).toContain('na["a #lt;f#gt; & g"]');
-    expect(mm).toContain('nb{"line2 #35;35; 5#quot; ok?"}');
-    expect(mm).toContain('na -->|"N #lt;no#gt;"| nb');
+    expect(mm).toContain('n0["a #lt;f#gt; & g"]');                       // FQ27: ids by position
+    expect(mm).toContain('n1{"line2 #35;35; 5#quot; ok?"}');
+    expect(mm).toContain('n0 -->|"N #lt;no#gt;"| n1');
+  });
+
+  // FQ27 (flowchart audit 2026-12-14): ids were the step ids without anything but letters, digits and _: a-1 and a1 were
+  // one Mermaid node (their link a loop), Chinese ids all became n, lanes L2 and L-2 one subgraph; no title, no colours
+  it('ids come from the position, so different steps and lanes never share one; the title and colours are kept', async () => {
+    const fl = app.page.frame({ name: 'af2-flow-frame' });
+    const id = await app.eval(() => activeDesignId);
+    await fl.evaluate(id => window.afFlowApi.load(id, { title: 'Power "on" flow', lanes: [{ id: 'L2', title: 'MCU', w: 300 }, { id: 'L-2', title: 'Panel', w: 300 }], nodes: [
+      { id: 'a-1', type: 'process', text: 'one', x: 20, y: 60, w: 160, h: 60, lane: 'L2' },
+      { id: 'a1', type: 'process', text: 'two', x: 320, y: 60, w: 160, h: 60, lane: 'L-2', color: 'rose' },
+      { id: '開始', type: 'terminator', text: 'start', x: 20, y: 300, w: 140, h: 40 },
+      { id: '結束', type: 'terminator', text: 'end', x: 320, y: 300, w: 140, h: 40 }],
+    edges: [{ id: 'e1', from: 'a-1', to: 'a1' }, { id: 'e2', from: '開始', to: '結束' }] }), id);
+    await fl.waitForFunction(() => window.__flow.doc().nodes.length === 4);
+    const mm = await fl.evaluate(() => window.__flow.mermaid());
+    expect(mm.startsWith('---\ntitle: "Power \\"on\\" flow"\n---\nflowchart TD\n')).toBe(true);
+    expect(mm).toContain('subgraph L0["MCU"]');
+    expect(mm).toContain('subgraph L1["Panel"]');
+    expect(mm).toContain('  n0 --> n1');
+    expect(mm).toContain('  n2 --> n3');
+    expect(mm).toContain('style n1 fill:#FBEBEE,stroke:#A3404F');           // its own colour (rose)
+    expect(mm).toMatch(/style n2 fill:#E6F3EF,stroke:#2F7A66/);            // a terminator's colour (teal)
   });
 });
