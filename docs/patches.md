@@ -86,6 +86,7 @@
 | FQ2 | 殼層 | 流程圖：在改名框或右側欄位打字後直接按 Ctrl+S，先提交正在輸入的文字再存檔（不再跳出瀏覽器的另存網頁） | `legacy/patches/54c-flow-save-commit.js` | editor: `.layout` |
 | FQ4 | 殼層 | 流程圖：新步驟、連線與分欄的 id 不再和圖上已有的 id 相同（原本可能撞到，改名或刪除時兩個一起動） | `legacy/patches/54d-flow-unique-ids.js` | editor: `.layout` |
 | FQ5 | 殼層 | 流程圖：文字裡的控制字元（Word 貼上的手動換行 U+000B）在輸入與開檔時換成空白或移除，匯出的 SVG／PNG 不再失敗 | `legacy/patches/54e-flow-control-chars.js` | editor: `.layout` |
+| FQ6 | 殼層 | 流程圖：用方向鍵或拖欄寬讓步驟換到別欄時，步驟的負責單位跟著畫面更新（原本仍記在原欄，整理版面後被搬回去） | `legacy/patches/54f-flow-lane-follow.js` | editor: `.layout` |
 | TL1 | 殼層 | 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限 | `legacy/patches/55a-tool-pages.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | HX0 | 殼層 | Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
