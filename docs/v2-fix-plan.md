@@ -319,19 +319,18 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **現況**
 - 最新發佈 **V2.22.0**（2026-12-12：AX7 可編輯 PowerPoint、RT 繞線、AX1–AX6、RT5、DC 死碼清理、VA 發版前驗證修正；發版 PR Hugo-eternal/ArchFlow#25）。前一版 V2.21.1 已由 PR Hugo-eternal/ArchFlow#24 合併到 `release`（ff70b52）。
 - **已完成系列**（細節查清單各段與 `docs/archive/`）：VS1–VS39（VS7 稽核總項持續開著，新稽核先看那裡）、RV／CT／DV（`/code-review`，已隨 V2.21.1 發佈）、RT1–RT5（自動配線）、DC1–DC7（死碼，剩約 550 個未執行函式多半是沒測到）、AX1–AX7（AX7 可編輯 .pptx，`79c-pptx-export.js`、`node tools/pptx-check.mjs`；AX8 不做）、AQ1–AQ40（架構圖稽核，`aq-audit-2026-12-13.md`）、SQ1–SQ40（時程稽核）。
-- **FQ 系列（流程圖稽核，2026-12-14）**：稽核列出 FQ1–FQ42；使用者「先做第一批」，**第一批 FQ1、FQ2、FQ4、FQ5、FQ6、FQ7、FQ8 完成**（補丁 `53`、`86` 修改，新增 `54c`～`54h`；`54g` 是引擎層 `afFlowClean`／`afFlowOpen`；引擎 L556、L557 開檔加 `afStripControl`＋`afFlowOpen`）。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
+- **FQ 系列（流程圖稽核，2026-12-14）**：FQ1–FQ42 **全部完成**（使用者「先做第一批」「完成剩下的 按照你的建議」；FQ28 B 列為已知限制）。補丁 `53`、`54`、`54b`、`86`、`00-core`、`39c`～`39g`、`45`、`47` 修改，新增 `54c`～`54zh`；`54g` 是引擎層 `afFlowClean`／`afFlowOpen`；引擎 L556、L557（開檔）、en L472（存檔通知）。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 - **PQ 系列（上電時序稽核，2026-12-14）**：PQ1–PQ36 全部完成（補丁 `49j`～`49zk`、`84d`；anchor 狀態 `sequence`；紀錄 `docs/archive/pq-audit-2026-12-14.md`）。
-- **最後通過的驗證**：FQ 第一批之後 **完整驗證**：unit＋golden 163 檔 607 個（265 s）、E2E 420 個（329 s）全部通過。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。`patch-anchors` 的狀態另有 `schedule`、`task`（SQ40）與 `sequence`（PQ35）。時序編輯器在 srcdoc 框架內用連結下載，Playwright 的 `suggestedFilename` 只報 download，要讀連結的 `download` 屬性（PQ25）。
+- **最後通過的驗證**：FQ 全部完成後 **完整驗證**：unit＋golden 172 檔 624 個（284 s）、E2E 442 個（352 s）全部通過。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。`patch-anchors` 的狀態另有 `schedule`、`task`（SQ40）、`sequence`（PQ35）與 `flow`（FQ33）。互相依賴的 frameSrcFix 用第 5 個參數 group（FQ34）。時序與流程圖編輯器在 srcdoc 框架內用連結下載，Playwright 的 `suggestedFilename` 只報 download，要讀連結的 `download` 屬性（PQ25）。
 
-**下一步**：**FQ 第二批（決定項 FQ3、FQ9、FQ12、FQ13、FQ18、FQ20、FQ22、FQ23 與其他 P2）與第三批（P3）等使用者指示**，未經同意不要開始修。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ、SQ、PQ、FQ 修正未發佈，可再發一版。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
+**下一步**：AQ、SQ、PQ、FQ 稽核清單都已完成；新工作等使用者指示。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ、SQ、PQ、FQ 修正未發佈，可再發一版。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄（FQ23，快速鍵清單註明）；流程圖拖曳改接連線端點沒有 E2E（FQ42）。AX7 尚未用真正的 PowerPoint 開過。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
-- FQ 第二、三批（流程圖設計稽核；第一批已完成）：挑選與排序；決定項 FQ3、FQ9、FQ12、FQ13、FQ18、FQ20、FQ22、FQ23、FQ28。
 - AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
 - DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
 
-**交接寫法**：本節只放現況、下一步、待決定、最後通過的驗證與工具備註，維持約 3 KB；每項的驗證細節與稽核紀錄追加在 `docs/archive/` 當期封存檔的檔尾（目前 `v2-fix-handoff-2026-12-10_2026-12-11.md`；AQ、PQ 系列寫在 `aq-audit-2026-12-13.md`、`pq-audit-2026-12-14.md`），不要累加在本節。
+**交接寫法**：本節只放現況、下一步、待決定、最後通過的驗證與工具備註，維持約 3 KB；每項的驗證細節與稽核紀錄追加在 `docs/archive/` 當期封存檔的檔尾（目前 `v2-fix-handoff-2026-12-10_2026-12-11.md`；AQ、PQ、FQ 系列寫在 `aq-audit-2026-12-13.md`、`pq-audit-2026-12-14.md`、`fq-audit-2026-12-14.md`），不要累加在本節。
 
 **工具備註**
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
