@@ -18,7 +18,12 @@ const GAMMA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const gammaWin = toolWindow({ id: 'v2fGammaScrim', cls: 'is-gamma', build: d => { d.setAttribute('aria-label', 'Gamma Tuner'); d.append(gammaWin.frame({ title: 'Gamma Tuner' })); } });
 function openGamma() {
   const f = gammaWin.scrim().querySelector('iframe');
-  if (!f.srcdoc) f.srcdoc = GAMMA_TUNER_HTML;  // loaded once; later openings keep the tool's state
+  if (!f.dataset.v2fLoaded) {
+    f.dataset.v2fLoaded = '1';
+    const cached = window.afEmbeds?.get('GAMMA_TUNER_HTML');
+    if (cached != null) f.srcdoc = cached;
+    else afLoadEmbed('GAMMA_TUNER_HTML').then(html => { if (f.isConnected) f.srcdoc = html; });
+  }
   gammaWin.open(); requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
 }
 function closeGamma() { gammaWin.close(); }

@@ -25,12 +25,24 @@
  * file:// never matches (as EX1, 39c-frame-clipboard.js), so copy buttons fell back or failed; the policy is read when the
  * frame navigates, so it is set before the page is put in. */
 const withFonts = html => html.replace('<head>', () => `<head><style>${document.getElementById('af2-fonts')?.textContent || ''}</style>`);
-const TOOL_PAGES = { 'EDID Generator': () => EDID_TOOL_HTML, 'Hex/Bin Editor & Compare': () => HEX_TOOL_HTML, 'Pattern Generator': () => PATTERN_TOOL_HTML, 'RSI BOM Converter': () => withFonts(RSI_TOOL_HTML) };
+const TOOL_PAGES = {
+  'EDID Generator': { embed: 'EDID_TOOL_HTML', fonts: false },
+  'Hex/Bin Editor & Compare': { embed: 'HEX_TOOL_HTML', fonts: false },
+  'Pattern Generator': { embed: 'PATTERN_TOOL_HTML', fonts: false },
+  'RSI BOM Converter': { embed: 'RSI_TOOL_HTML', fonts: true },
+};
+function formatToolHtml(cfg, html) { return cfg.fonts ? withFonts(html) : html; }
 function toolPage(f) {
-  const page = TOOL_PAGES[f?.title]; if (!page || f.dataset.v2fPage) return;
+  const cfg = TOOL_PAGES[f?.title]; if (!cfg || f.dataset.v2fPage) return;
   f.dataset.v2fPage = '1';
   if (!/clipboard-write \*/.test(f.getAttribute('allow') || '')) f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
-  f.srcdoc = page();
+  const cached = window.afEmbeds?.get(cfg.embed);
+  if (cached != null) { f.srcdoc = formatToolHtml(cfg, cached); return; }
+  afLoadEmbed(cfg.embed).then(html => { if (f.isConnected) f.srcdoc = formatToolHtml(cfg, html); });
 }
 new MutationObserver(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title]')) toolPage(f); }).observe(document.body, { childList: true, subtree: true });
-window.afToolPages = { titles: () => Object.keys(TOOL_PAGES), page: t => TOOL_PAGES[t]?.() ?? null };
+window.afToolPages = {
+  titles: () => Object.keys(TOOL_PAGES),
+  page: t => { const c = TOOL_PAGES[t]; if (!c) return null; const h = window.afEmbeds?.get(c.embed); return h == null ? '' : formatToolHtml(c, h); },
+  load: async t => { const c = TOOL_PAGES[t]; if (!c) return null; return formatToolHtml(c, await afLoadEmbed(c.embed)); },
+};
