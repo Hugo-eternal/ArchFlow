@@ -22,12 +22,21 @@ function seqTableFollow(f) {
     '.splitter:hover::after{background:#2B5C8A}tr.v2f-flash>td{animation:v2f-flash 1.2s ease-out}@keyframes v2f-flash{0%{background:#DCE8F5}100%{background:transparent}}' +
     '@media (prefers-reduced-motion:reduce){tr.v2f-flash>td{animation:none}}';
   doc.head.append(css);
-  let inTable = false, last = null;
-  doc.addEventListener('pointerdown', e => { inTable = !!e.target.closest?.('.tbl-wrap'); }, true);
+  /* PQ13 (power-sequence audit 2026-12-14): inTable was set only by pointerdown, so after one click in the table the
+   * ↑↓ keys moved the selection to rows 7-11 out of sight (scrollTop stayed 0). A key now counts as not in the table:
+   * the selected row is scrolled into view by the least amount (no centring, no flash: the keys move one row at a time). */
+  let inTable = false, byKey = false, last = null;
+  doc.addEventListener('pointerdown', e => { inTable = !!e.target.closest?.('.tbl-wrap'); byKey = false; }, true);
+  doc.addEventListener('keydown', () => { inTable = false; byKey = true; }, true);
   new MutationObserver(() => {
     const row = doc.querySelector('.tbl-wrap tbody tr.is-sel:not(.sub)'); if (!row || row === last) { if (!row) last = null; return; }
     last = row; if (inTable) return;
     const wrap = row.closest('.tbl-wrap'), r = row.getBoundingClientRect(), w = wrap.getBoundingClientRect(), head = wrap.querySelector('thead')?.getBoundingClientRect().height || 0;
+    if (byKey) {
+      if (r.top < w.top + head) wrap.scrollTop += r.top - w.top - head;
+      else if (r.bottom > w.bottom) wrap.scrollTop += r.bottom - w.bottom;
+      return;
+    }
     if (r.top < w.top + head || r.bottom > w.bottom) wrap.scrollTop += r.top - w.top - head - (w.height - head - r.height) / 2;
     row.classList.remove('v2f-flash'); void row.offsetWidth; row.classList.add('v2f-flash');
   }).observe(doc.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
