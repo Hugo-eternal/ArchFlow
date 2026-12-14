@@ -50,6 +50,14 @@ test('CR3: 適合畫面 picks the scale that shows every task; marks lead to bar
   const right = gantt.locator('.v2f-gt-off.r').first(), go = +(await right.getAttribute('data-go'));
   await right.click();
   await expect.poll(() => engine(page).evaluate(() => document.querySelector('#view > .v2f-gantt').scrollLeft)).toBe(Math.max(0, go - 80));
+  // a press held as a person holds it: the app's button:active scale used to replace the mark's transform, so the
+  // pressed mark jumped off the pointer and the release clicked nothing
+  await engine(page).evaluate(() => { document.querySelector('#view > .v2f-gantt').scrollLeft = 900; });
+  await expect.poll(async () => (await marks()).some(m => /^→/.test(m))).toBe(true);
+  const rb = await gantt.locator('.v2f-gt-off.r').first().boundingBox();
+  await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2); await page.mouse.down();
+  await page.waitForTimeout(150); await page.mouse.up();
+  await expect.poll(() => engine(page).evaluate(() => document.querySelector('#view > .v2f-gantt').scrollLeft)).not.toBe(900);
   // F in the chart: the most detailed scale that fits — month for five months at 1440 px
   await gantt.locator('.v2f-gt-head').click();
   await page.keyboard.press('f');
