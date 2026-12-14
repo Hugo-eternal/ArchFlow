@@ -2,6 +2,8 @@
 // iframe over the editing area, like the flowchart), next to other designs, and through save → open.
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, settle } from './helpers.js';
+// the preview's motion is what is checked here (the config asks for reduced motion: the start screen's drifting icons)
+test.use({ reducedMotion: 'no-preference' });
 
 test('start screen: the fishbone card, its preview and what 範本 / 空白設計 gives; creating opens the editor', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

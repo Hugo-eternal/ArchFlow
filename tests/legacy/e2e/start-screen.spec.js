@@ -2,6 +2,8 @@
 // views, and its preview alternates between the two views of the same diagram.
 import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject } from './helpers.js';
+// the preview's motion is what is checked here (the config asks for reduced motion: the start screen's drifting icons)
+test.use({ reducedMotion: 'no-preference' });
 
 test('one architecture card; the preview shows both views; other types keep their own preview', async ({ page }) => {
   const { app, errors } = await openIndex(page);
