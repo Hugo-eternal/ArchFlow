@@ -18,6 +18,8 @@ test('power sequence: the shortcut sheet lists the sequence keys; other keys say
   const own = sheet.locator('section', { hasText: '上電時序' });
   await expect(own.locator('.af2-keys-row', { hasText: 'F2' })).toBeVisible();
   await expect(own.locator('.af2-keys-row', { hasText: 'Esc' })).toBeVisible();
+  // PQ31 (user: B): Shift keeps both meanings, and the sheet says so
+  await expect(own.locator('.af2-keys-row', { hasText: '拖曳圓點時每步 0.1 ms（細調）' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   // in the editor: Ctrl+D and G say what to use instead (and Ctrl+D is not left to the browser)

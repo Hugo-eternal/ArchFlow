@@ -9,7 +9,7 @@
  * mouse and canvas, the flowchart and the schedule), while the 上電時序 section left out F2 and Esc; those keys did
  * nothing and said nothing in a sequence, and Ctrl+D opened the browser's bookmark dialog.
  * - In a sequence the sheet shows only 一般 (without the block rows SQ26 hides in a schedule) and 上電時序, which also
- *   lists F2 and Esc.
+ *   lists F2 and Esc (and, PQ31, what Shift does on a dragged dot).
  * - The keys say what to use instead in the status bar, whether the focus is in the app or in the editor (the editor's
  *   own key handler calls window.afSeqKeys.say); Ctrl+C／X with text selected still copies it. */
 const seqOn = () => { try { return currentDesign()?.type === 'sequence'; } catch { return false; } };
@@ -27,7 +27,9 @@ function fillSequenceSheet(sheet) {
   own.dataset.v2fSeqKeys = '1';
   own.append(
     keyRow(['F2'], tr('重新命名選取的列（同 Enter）', 'Rename the selected row (as Enter)')),
-    keyRow(['Esc'], tr('取消選取的列', 'Clear the row selection')));
+    keyRow(['Esc'], tr('取消選取的列', 'Clear the row selection')),
+    // PQ31 (user 2026-12-14: B, keep both meanings and say so): Shift is coarse on the arrows, fine on a dragged dot
+    keyRow(['Shift', tr('拖曳', 'Drag')], tr('拖曳圓點時每步 0.1 ms（細調）；←→ 加 Shift 則是 ±5 ms（粗調）', 'Dragging a dot moves 0.1 ms a step (fine); Shift with ← → moves ±5 ms (coarse)')));
 }
 const SEQ_KEY_TEXT = {
   ctrl: () => tr('上電時序的列不能用 Ctrl＋C／X／V／D／A 複製、貼上或全選；複製一列請按列上的「複製一列」，整張表請用「匯出」→「複製時序表」。',
