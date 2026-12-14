@@ -20,6 +20,8 @@ test('power sequence: the shortcut sheet lists the sequence keys; other keys say
   await expect(own.locator('.af2-keys-row', { hasText: 'Esc' })).toBeVisible();
   // PQ31 (user: B): Shift keeps both meanings, and the sheet says so
   await expect(own.locator('.af2-keys-row', { hasText: '拖曳圓點時每步 0.1 ms（細調）' })).toBeVisible();
+  // PQ34 (user: A): a language switch clears the sequence undo history, and the sheet says so
+  await expect(own.locator('.af2-keys-row', { hasText: '切換語系後時序的復原紀錄會清空' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   // in the editor: Ctrl+D and G say what to use instead (and Ctrl+D is not left to the browser)

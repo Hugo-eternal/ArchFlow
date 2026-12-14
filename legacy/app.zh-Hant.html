@@ -7779,7 +7779,7 @@ window.afSeqOpen = afSeqOpen;   // called by the engine (L556): the patches run 
  * mouse and canvas, the flowchart and the schedule), while the 上電時序 section left out F2 and Esc; those keys did
  * nothing and said nothing in a sequence, and Ctrl+D opened the browser's bookmark dialog.
  * - In a sequence the sheet shows only 一般 (without the block rows SQ26 hides in a schedule) and 上電時序, which also
- *   lists F2 and Esc (and, PQ31, what Shift does on a dragged dot).
+ *   lists F2 and Esc (and, PQ31, what Shift does on a dragged dot; PQ34, that a language switch clears its undo history).
  * - The keys say what to use instead in the status bar, whether the focus is in the app or in the editor (the editor's
  *   own key handler calls window.afSeqKeys.say); Ctrl+C／X with text selected still copies it. */
 const seqOn = () => { try { return currentDesign()?.type === 'sequence'; } catch { return false; } };
@@ -7799,7 +7799,9 @@ function fillSequenceSheet(sheet) {
     keyRow(['F2'], tr('重新命名選取的列（同 Enter）', 'Rename the selected row (as Enter)')),
     keyRow(['Esc'], tr('取消選取的列', 'Clear the row selection')),
     // PQ31 (user 2026-12-14: B, keep both meanings and say so): Shift is coarse on the arrows, fine on a dragged dot
-    keyRow(['Shift', tr('拖曳', 'Drag')], tr('拖曳圓點時每步 0.1 ms（細調）；←→ 加 Shift 則是 ±5 ms（粗調）', 'Dragging a dot moves 0.1 ms a step (fine); Shift with ← → moves ±5 ms (coarse)')));
+    keyRow(['Shift', tr('拖曳', 'Drag')], tr('拖曳圓點時每步 0.1 ms（細調）；←→ 加 Shift 則是 ±5 ms（粗調）', 'Dragging a dot moves 0.1 ms a step (fine); Shift with ← → moves ±5 ms (coarse)')),
+    // PQ34 (user 2026-12-14: A, accept and say so): the editor is rebuilt on a language switch and its undo history is not kept
+    keyRow(['Ctrl', 'Z'], tr('復原時序的修改；切換語系後時序的復原紀錄會清空（資料不變）', 'Undo a sequence change; switching the language clears the sequence undo history (the data stays)')));
 }
 const SEQ_KEY_TEXT = {
   ctrl: () => tr('上電時序的列不能用 Ctrl＋C／X／V／D／A 複製、貼上或全選；複製一列請按列上的「複製一列」，整張表請用「匯出」→「複製時序表」。',
