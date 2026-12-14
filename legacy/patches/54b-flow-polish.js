@@ -8,17 +8,16 @@
  * app next to the shell. Its toolbar began with 復原 / 重做 as text buttons; the shell's begins with the main actions and
  * shows undo and redo as icons after them. Its selection, the ＋ handles, the rubber-band connection and the rename box
  * were bright blue #2563EB, where the rest of ArchFlow selects in blueprint ink #1E4A73.
- * Only CSS is added to the editor page (FLOW_FRAME_INSTALLS, 53): flex `order` moves undo, redo and the separator after
- * the main buttons (found by their title, in both languages), their labels stay for screen readers but are hidden; the
+ * CSS is added to the editor page (FLOW_FRAME_INSTALLS, 53): undo and redo (found by their title, in both languages)
+ * keep their labels for screen readers but hidden (FQ38 builds the toolbar with them after the main buttons; CR4 moved
+ * them there with flex `order`, which left the Tab order behind); the
  * SVG colours are presentation attributes, which CSS overrides by attribute value. Exported pictures carry none of
  * these (they are the editor's UI layer). */
 const FLOW_POLISH_CSS = `
-.fl-bar>.fl-sep{order:1}
-.fl-bar>.fl-btn:is([title="復原"],[title="Undo"],[title="重做"],[title="Redo"]){order:2;width:32px;padding:0;justify-content:center}
+.fl-bar>.fl-btn:is([title="復原"],[title="Undo"],[title="重做"],[title="Redo"]){width:32px;padding:0;justify-content:center}
 .fl-bar>.fl-btn:is([title="復原"],[title="Undo"],[title="重做"],[title="Redo"])>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .fl-bar>.fl-btn:is([title="重做"],[title="Redo"]){margin-right:12px}
 .fl-bar>.fl-btn:is([title="重做"],[title="Redo"])::after{content:"";position:absolute;right:-7px;top:6px;bottom:6px;width:1px;background:#E1E7EE}
-.fl-bar>:is(.fl-menu-wrap,.fl-grow){order:3}
 [stroke="#2563EB"]{stroke:#1E4A73}
 [fill="#2563EB"]{fill:#1E4A73}
 [stroke="rgba(37,99,235,.28)"]{stroke:rgba(30,74,115,.28)}
