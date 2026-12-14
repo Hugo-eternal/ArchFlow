@@ -2,7 +2,7 @@
  * @patch PQ4
  * @title 上電時序：刪除一列時，依賴它的列（觸發來源與回落條件）改接到它的上一個條件並把它的延遲與上升時間併入，時間不變
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ4 (power-sequence audit 2026-12-14; user 2026-12-14: B): deleting a row re-linked the rows that waited on it only
  * by their source (after): the edge (開始上升／達標) was not carried over and the drop conditions (on.fall.after) were

@@ -2,7 +2,7 @@
  * @patch PQ12
  * @title 上電時序：焦點在按鈕、分段鈕、選單或對話框時，Enter／方向鍵／Delete 交給該元素，不再改到選取的列
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ12 (power-sequence audit 2026-12-14): the editor's single keys acted on the selected row wherever the focus was.
  * With a row selected, Enter on 「新增電源軌」 (or a row's 下移, or 新增訊號) started renaming the row instead of pressing

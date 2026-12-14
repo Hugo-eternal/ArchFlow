@@ -2,7 +2,7 @@
  * @patch PQ29
  * @title 上電時序用詞：英文單複數（1 row）、底部「Add control signal」、觸發欄標題與選單一致為「觸發來源」、匯入的說明不再提「示範版」
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ29 (power-sequence audit 2026-12-14): wording.
  * - English said 「1 hidden rows skipped」 and 「1 rows」 (複製時序表 notice, export subtitle): singular for one.

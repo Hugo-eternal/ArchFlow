@@ -2,7 +2,7 @@
  * @patch VS23
  * @title 上電時序匯出對話框：尺寸選項說明 11.5 → 12 px、預覽下方說明改用 muted-ink（4.25:1 → 約 5:1）
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* VS23 export-dialog audit (2026-12-10, five design types × zh / en at 1024 px): the power-sequence editor's export
  * dialog was the one left with text off the type scale (the Word / slide / original size notes, 11.5 px) and a

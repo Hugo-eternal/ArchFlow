@@ -2,7 +2,7 @@
  * @patch VS26
  * @title 上電時序工具列選單：「範本」按 Esc 會關閉；從選單項目按 Esc 時焦點回到開啟它的按鈕
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* VS26 keyboard audit (2026-12-10, every popup button in the five design types): the power-sequence editor's toolbar
  * menus (新增訊號, 顯示, 範本) are disclosure-style: their items are ordinary buttons reached with Tab after the

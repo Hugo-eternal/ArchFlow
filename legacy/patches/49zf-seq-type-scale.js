@@ -2,7 +2,7 @@
  * @patch PQ27
  * @title 上電時序圖的刻度數字、步驟標籤、「≈ N ms」、「運作中」由 10.5 px、「可能回落」由 10 px 改為字級表的 11 px（AU7）
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ27 (power-sequence audit 2026-12-14): the chart's tick numbers, step labels, 「≈ N ms」 and 「運作中」 were 10.5 px and
  * 「可能回落」 10 px, sizes that are not in DESIGN.md's type scale (AU7 moved the other designs to 11 px). They are 11 px

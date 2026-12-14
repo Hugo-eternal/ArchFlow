@@ -2,7 +2,7 @@
  * @patch PQ19
  * @title 上電時序：狀態列的完成時間與項數只算圖上顯示的列（與匯出圖一致），隱藏列使總時間更長時另註含隱藏列的時間
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ19 (power-sequence audit 2026-12-14; user 2026-12-14: B): with the last row hidden, the status bar said 「全部上電
  * 完成於 63 ms」 (hidden rows included) while the exported chart's total said 13 ms (shown rows only). The status bar

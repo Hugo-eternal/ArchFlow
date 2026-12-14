@@ -2,7 +2,7 @@
  * @patch UX11
  * @title 上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* UX11 (critique 2026-12-08 P2): every rail added in the power-sequence editor was called 「新電源軌」 (3.3 V), so the
  * 「在誰完成之後開始」 list showed 「新電源軌 達標（PG）」 twice and a dependency could point at the wrong row unseen.

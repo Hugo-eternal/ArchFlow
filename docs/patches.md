@@ -23,7 +23,7 @@
 | R17i | 殼層 | 作者姓名從狀態列移到「使用說明」底部的「關於」（狀態列不再顯示） | `legacy/patches/38-credit-help.js` | editor: `.af2-status .af2-status-who` |
 | CQ5 | 引擎 | 狀態列訊息只說明上一個動作：下一次在畫面上操作（點按、按鍵）時清除，之後的動作再寫自己的訊息 | `legacy/patches/38b-notice-clear.js` | — |
 | DS4 | 殼層 | 架構圖的狀態列不再重複方塊、接腳、線路數量（左側「專案內容」已列出） | `legacy/patches/39-status-quiet.js` | editor: `.af2-status .af2-status-stats` |
-| EX1 | 殼層 | 上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下 | `legacy/patches/39c-frame-clipboard.js` | editor: `.layout` |
+| EX1 | 殼層 | 上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下 | `legacy/patches/39c-frame-clipboard.js` | editor: `.layout`<br>sequence: `#af2-seq-frame` |
 | FC1 | 殼層 | 流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見 | `legacy/patches/39d-flow-zoom.js` | editor: `.layout` |
 | FC2 | 殼層 | 流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180） | `legacy/patches/39e-flow-tidy.js` | editor: `.layout` |
 | FC3 | 殼層 | 流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」 | `legacy/patches/39f-flow-units.js` | editor: `.layout` |
@@ -38,43 +38,43 @@
 | UX6 | 殼層 | 流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」 | `legacy/patches/45-flow-images.js` | editor: `.layout` |
 | UX8 | 引擎 | 架構圖匯出對話框：「預覽輸出」與匯出結果移到底部按鈕列，不必捲動就看得到；匯出後顯示「已匯出…」 | `legacy/patches/46-export-foot.js` | — |
 | UX9 | 殼層 | 匯出介面一致：架構圖匯出改為「左邊選項、右邊即時預覽」（與專案時程、上電時序相同）；各設計的匯出用同樣的名稱（匯出格式、輸出版面、1×／2×、JSON 專案（所有設計））；流程圖選單的 JSON 註明只含這張流程圖 | `legacy/patches/47-export-unify.js` | editor: `.layout` |
-| AC3 | 殼層 | 四種設計的匯出對話框一致：標題「匯出與預覽」、右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×，會修改設計的按鈕移到「版面與字體」（匯出裡改為連結）；時程匯出按鈕移到頁尾；本檔只改上電時序對話框的標題 | `legacy/patches/47b-export-consistent.js` | editor: `.layout` |
-| UX11 | 殼層 | 上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱 | `legacy/patches/48-seq-rail-names.js` | editor: `.layout` |
-| UX12 | 殼層 | 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示 | `legacy/patches/49-seq-table.js` | editor: `.layout` |
-| AC2 | 殼層 | 上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px） | `legacy/patches/49b-seq-hint-contrast.js` | editor: `.layout` |
-| VS7d | 殼層 | 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1） | `legacy/patches/49c-frame-type-scale.js` | editor: `.layout` |
-| VS11 | 殼層 | 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／156（PQ17）／232／68 px；表格本來就會橫向捲動） | `legacy/patches/49d-seq-table-cols.js` | editor: `.layout` |
-| VS23 | 殼層 | 上電時序匯出對話框：尺寸選項說明 11.5 → 12 px、預覽下方說明改用 muted-ink（4.25:1 → 約 5:1） | `legacy/patches/49e-seq-export-type.js` | editor: `.layout` |
-| VS26 | 殼層 | 上電時序工具列選單：「範本」按 Esc 會關閉；從選單項目按 Esc 時焦點回到開啟它的按鈕 | `legacy/patches/49f-seq-menu-esc.js` | editor: `.layout` |
-| VS31 | 殼層 | 流程圖與上電時序的空白畫面：標題 18 px（流程圖 17 px 不在字級表；上電時序 15 px 標題比下面 16 px 的說明還小），說明 13 px | `legacy/patches/49g-empty-state-type.js` | editor: `.layout` |
-| CT5 | 殼層 | 上電時序圖面的小字對比：軌名下方電壓／上升時間、壓縮區段「≈ N ms」、「運作中」#7A8694（3.57:1）→ muted-ink #5F6C77；「可能回落」不再 80% 透明 | `legacy/patches/49h-seq-svg-contrast.js` | editor: `.layout` |
-| CT6 | 殼層 | 上電時序表的「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（白底約 2:1）→ 80%（約 3.4:1，非文字元件 3:1）；鍵盤焦點在該列時也顯示完整 | `legacy/patches/49i-seq-eye-contrast.js` | editor: `.layout` |
-| PQ1 | 殼層 | 上電時序：在時序表欄位打字後直接按 Ctrl+S，存檔包含正在輸入的值，焦點留在原欄位 | `legacy/patches/49j-seq-save-commit.js` | editor: `.layout` |
-| PQ3 | 殼層 | 上電時序：匯入的列先經與開檔相同的清理；編輯器若仍發生錯誤，自動以最後的內容重新載入，不再整頁空白 | `legacy/patches/49k-seq-import-clean.js` | editor: `.layout` |
+| AC3 | 殼層 | 四種設計的匯出對話框一致：標題「匯出與預覽」、右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×，會修改設計的按鈕移到「版面與字體」（匯出裡改為連結）；時程匯出按鈕移到頁尾；本檔只改上電時序對話框的標題 | `legacy/patches/47b-export-consistent.js` | sequence: `#af2-seq-frame` |
+| UX11 | 殼層 | 上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱 | `legacy/patches/48-seq-rail-names.js` | sequence: `#af2-seq-frame` |
+| UX12 | 殼層 | 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示 | `legacy/patches/49-seq-table.js` | sequence: `#af2-seq-frame` |
+| AC2 | 殼層 | 上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px） | `legacy/patches/49b-seq-hint-contrast.js` | sequence: `#af2-seq-frame` |
+| VS7d | 殼層 | 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1） | `legacy/patches/49c-frame-type-scale.js` | editor: `.layout`<br>sequence: `#af2-seq-frame` |
+| VS11 | 殼層 | 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／156（PQ17）／232／68 px；表格本來就會橫向捲動） | `legacy/patches/49d-seq-table-cols.js` | sequence: `#af2-seq-frame` |
+| VS23 | 殼層 | 上電時序匯出對話框：尺寸選項說明 11.5 → 12 px、預覽下方說明改用 muted-ink（4.25:1 → 約 5:1） | `legacy/patches/49e-seq-export-type.js` | sequence: `#af2-seq-frame` |
+| VS26 | 殼層 | 上電時序工具列選單：「範本」按 Esc 會關閉；從選單項目按 Esc 時焦點回到開啟它的按鈕 | `legacy/patches/49f-seq-menu-esc.js` | sequence: `#af2-seq-frame` |
+| VS31 | 殼層 | 流程圖與上電時序的空白畫面：標題 18 px（流程圖 17 px 不在字級表；上電時序 15 px 標題比下面 16 px 的說明還小），說明 13 px | `legacy/patches/49g-empty-state-type.js` | editor: `.layout`<br>sequence: `#af2-seq-frame` |
+| CT5 | 殼層 | 上電時序圖面的小字對比：軌名下方電壓／上升時間、壓縮區段「≈ N ms」、「運作中」#7A8694（3.57:1）→ muted-ink #5F6C77；「可能回落」不再 80% 透明 | `legacy/patches/49h-seq-svg-contrast.js` | sequence: `#af2-seq-frame` |
+| CT6 | 殼層 | 上電時序表的「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（白底約 2:1）→ 80%（約 3.4:1，非文字元件 3:1）；鍵盤焦點在該列時也顯示完整 | `legacy/patches/49i-seq-eye-contrast.js` | sequence: `#af2-seq-frame` |
+| PQ1 | 殼層 | 上電時序：在時序表欄位打字後直接按 Ctrl+S，存檔包含正在輸入的值，焦點留在原欄位 | `legacy/patches/49j-seq-save-commit.js` | sequence: `#af2-seq-frame` |
+| PQ3 | 殼層 | 上電時序：匯入的列先經與開檔相同的清理；編輯器若仍發生錯誤，自動以最後的內容重新載入，不再整頁空白 | `legacy/patches/49k-seq-import-clean.js` | sequence: `#af2-seq-frame` |
 | PQ5 | 殼層 | 上電時序：刪除列的「已刪除…［復原］」通知在復原／重做或之後再修改時關閉，按下時只復原那次刪除 | `legacy/patches/49l-seq-toast-undo.js` | editor: `.af2-toasts` |
-| PQ6 | 殼層 | 上電時序：自動縮放不再有 0.5 px/ms 下限，長時序的圖面、適合寬度與匯出都放得進寬度 | `legacy/patches/49m-seq-fit-width.js` | editor: `.layout` |
-| PQ7 | 殼層 | 上電時序：名稱等文字的控制字元（Word 表格的手動換行 U+000B）在輸入時換成空白或移除，匯出的 SVG／PNG 不再失敗 | `legacy/patches/49n-seq-control-chars.js` | editor: `.layout` |
-| PQ8 | 殼層 | 上電時序：觸發來源選單顯示實際使用的來源（來源列改成非電源軌時改回「達標後」、複製可回落列時回落指向副本、找不到時顯示「（找不到的列）」） | `legacy/patches/49o-seq-trigger-source.js` | editor: `.layout` |
-| PQ10 | 殼層 | 上電時序：數字欄接受全形數字；不是數字時保留原值並說明（aria-invalid）；「1e3」存成 1000 後格子也顯示 1000 | `legacy/patches/49p-seq-number-input.js` | editor: `.layout` |
-| PQ12 | 殼層 | 上電時序：焦點在按鈕、分段鈕、選單或對話框時，Enter／方向鍵／Delete 交給該元素，不再改到選取的列 | `legacy/patches/49q-seq-widget-keys.js` | editor: `.layout` |
-| PQ15 | 殼層 | 上電時序：列色票的選色框可用 Esc 或點外面關閉並把焦點還給色票；選項以顏色名稱命名；色票有 aria-expanded／aria-haspopup | `legacy/patches/49r-seq-swatch.js` | editor: `.layout` |
-| PQ16 | 殼層 | 上電時序：刪除列、上移到頂／下移到底、圖上改名結束後，焦點留在合理的位置，不再掉到頁面 | `legacy/patches/49s-seq-focus-keep.js` | editor: `.layout` |
-| PQ17 | 殼層 | 上電時序表的文字欄（名稱、備註、步驟標籤）滑鼠停留時顯示完整內容（title）；類型欄最小寬改為放得下最長選項（49d） | `legacy/patches/49t-seq-cell-title.js` | editor: `.layout` |
-| PQ4 | 殼層 | 上電時序：刪除一列時，依賴它的列（觸發來源與回落條件）改接到它的上一個條件並把它的延遲與上升時間併入，時間不變 | `legacy/patches/49u-seq-delete-relink.js` | editor: `.layout` |
-| PQ9 | 殼層 | 上電時序：時間顯示到 0.001 ms（微秒）；雙擊標籤只改名稱時不再改到延遲；方向鍵不捨掉微秒；複製時序表的負電壓用「−」 | `legacy/patches/49v-seq-time-precision.js` | editor: `.layout` |
+| PQ6 | 殼層 | 上電時序：自動縮放不再有 0.5 px/ms 下限，長時序的圖面、適合寬度與匯出都放得進寬度 | `legacy/patches/49m-seq-fit-width.js` | sequence: `#af2-seq-frame` |
+| PQ7 | 殼層 | 上電時序：名稱等文字的控制字元（Word 表格的手動換行 U+000B）在輸入時換成空白或移除，匯出的 SVG／PNG 不再失敗 | `legacy/patches/49n-seq-control-chars.js` | sequence: `#af2-seq-frame` |
+| PQ8 | 殼層 | 上電時序：觸發來源選單顯示實際使用的來源（來源列改成非電源軌時改回「達標後」、複製可回落列時回落指向副本、找不到時顯示「（找不到的列）」） | `legacy/patches/49o-seq-trigger-source.js` | sequence: `#af2-seq-frame` |
+| PQ10 | 殼層 | 上電時序：數字欄接受全形數字；不是數字時保留原值並說明（aria-invalid）；「1e3」存成 1000 後格子也顯示 1000 | `legacy/patches/49p-seq-number-input.js` | sequence: `#af2-seq-frame` |
+| PQ12 | 殼層 | 上電時序：焦點在按鈕、分段鈕、選單或對話框時，Enter／方向鍵／Delete 交給該元素，不再改到選取的列 | `legacy/patches/49q-seq-widget-keys.js` | sequence: `#af2-seq-frame` |
+| PQ15 | 殼層 | 上電時序：列色票的選色框可用 Esc 或點外面關閉並把焦點還給色票；選項以顏色名稱命名；色票有 aria-expanded／aria-haspopup | `legacy/patches/49r-seq-swatch.js` | sequence: `#af2-seq-frame` |
+| PQ16 | 殼層 | 上電時序：刪除列、上移到頂／下移到底、圖上改名結束後，焦點留在合理的位置，不再掉到頁面 | `legacy/patches/49s-seq-focus-keep.js` | sequence: `#af2-seq-frame` |
+| PQ17 | 殼層 | 上電時序表的文字欄（名稱、備註、步驟標籤）滑鼠停留時顯示完整內容（title）；類型欄最小寬改為放得下最長選項（49d） | `legacy/patches/49t-seq-cell-title.js` | sequence: `#af2-seq-frame` |
+| PQ4 | 殼層 | 上電時序：刪除一列時，依賴它的列（觸發來源與回落條件）改接到它的上一個條件並把它的延遲與上升時間併入，時間不變 | `legacy/patches/49u-seq-delete-relink.js` | sequence: `#af2-seq-frame` |
+| PQ9 | 殼層 | 上電時序：時間顯示到 0.001 ms（微秒）；雙擊標籤只改名稱時不再改到延遲；方向鍵不捨掉微秒；複製時序表的負電壓用「−」 | `legacy/patches/49v-seq-time-precision.js` | sequence: `#af2-seq-frame` |
 | PQ11 | 引擎 | 上電時序：開檔時對時序資料的每一處修補都計入「已自動修補 N 處」；不合法或重複的列 id 改產生新 id（不再丟列）；顏色 #abc 展開；名稱預設依語系 | `legacy/patches/49w-seq-repairs.js` | — |
 | PQ14 | 殼層 | 上電時序：快速鍵清單只列時序有效的鍵並補上 F2、Esc；A／T／B／P／G／F 與 Ctrl＋A／C／X／V／D 在時序會說明而不是沒反應（Ctrl＋D 不再打開瀏覽器書籤） | `legacy/patches/49x-seq-keys.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl` |
-| PQ2 | 殼層 | 上電時序：編輯器套用與存檔相同的上限（名稱 100、標籤 40、備註 500 字，電壓 ±10000，時間 0–10⁷ ms，最多 200 列），超過時調整並說明；滿 200 列時新增與複製標示停用；匯入回報略過與修正的列（49k） | `legacy/patches/49y-seq-limits.js` | editor: `.layout` |
-| PQ18 | 殼層 | 上電時序：觸發來源選單把會造成循環依賴的列停用並標「（會造成循環）」 | `legacy/patches/49z-seq-no-loop.js` | editor: `.layout` |
-| PQ19 | 殼層 | 上電時序：狀態列的完成時間與項數只算圖上顯示的列（與匯出圖一致），隱藏列使總時間更長時另註含隱藏列的時間 | `legacy/patches/49za-seq-status-shown.js` | editor: `.layout` |
-| PQ20 | 殼層 | 上電時序：「維持 H／L」的列按 ← → 不再改到看不見的延遲 | `legacy/patches/49zb-seq-hold-arrows.js` | editor: `.layout` |
-| PQ21 | 殼層 | 上電時序：最後一個事件後的補白不再被畫成壓縮區、不再標「≈ 30 ms」 | `legacy/patches/49zc-seq-tail.js` | editor: `.layout` |
-| PQ22 | 殼層 | 上電時序：下載的 SVG 與架構圖一樣經過 afSvgFonts（內嵌字型，匯出視窗的設定）與 <title>；字型清單補上 PingFang TC | `legacy/patches/49zd-seq-svg-fonts.js` | editor: `.layout` |
-| PQ25 | 殼層 | 上電時序：匯出檔名與架構圖一致（「專案 - 設計（上電時序）.svg」）；下載後匯出視窗保持開啟 | `legacy/patches/49ze-seq-export-name.js` | editor: `.layout` |
-| PQ27 | 殼層 | 上電時序圖的刻度數字、步驟標籤、「≈ N ms」、「運作中」由 10.5 px、「可能回落」由 10 px 改為字級表的 11 px（AU7） | `legacy/patches/49zf-seq-type-scale.js` | editor: `.layout` |
-| PQ28 | 殼層 | 上電時序匯出圖的副標「上電時序 · N 項 · 日期」改用 muted-ink #5F6C77（原 #7A8694 對白底 3.71:1） | `legacy/patches/49zg-seq-export-subtitle.js` | editor: `.layout` |
-| PQ29 | 殼層 | 上電時序用詞：英文單複數（1 row）、底部「Add control signal」、觸發欄標題與選單一致為「觸發來源」、匯入的說明不再提「示範版」 | `legacy/patches/49zi-seq-wording.js` | editor: `.layout` |
-| PQ32 | 殼層 | 上電時序的鍵盤與報讀：圖表之間的分隔線可聚焦並用 ↑↓ 調高度（aria-valuenow）；圖表外框有 role 與名稱；「新增訊號／顯示／範本」選單可用方向鍵進出 | `legacy/patches/49zj-seq-keyboard-a11y.js` | editor: `.layout` |
+| PQ2 | 殼層 | 上電時序：編輯器套用與存檔相同的上限（名稱 100、標籤 40、備註 500 字，電壓 ±10000，時間 0–10⁷ ms，最多 200 列），超過時調整並說明；滿 200 列時新增與複製標示停用；匯入回報略過與修正的列（49k） | `legacy/patches/49y-seq-limits.js` | sequence: `#af2-seq-frame` |
+| PQ18 | 殼層 | 上電時序：觸發來源選單把會造成循環依賴的列停用並標「（會造成循環）」 | `legacy/patches/49z-seq-no-loop.js` | sequence: `#af2-seq-frame` |
+| PQ19 | 殼層 | 上電時序：狀態列的完成時間與項數只算圖上顯示的列（與匯出圖一致），隱藏列使總時間更長時另註含隱藏列的時間 | `legacy/patches/49za-seq-status-shown.js` | sequence: `#af2-seq-frame` |
+| PQ20 | 殼層 | 上電時序：「維持 H／L」的列按 ← → 不再改到看不見的延遲 | `legacy/patches/49zb-seq-hold-arrows.js` | sequence: `#af2-seq-frame` |
+| PQ21 | 殼層 | 上電時序：最後一個事件後的補白不再被畫成壓縮區、不再標「≈ 30 ms」 | `legacy/patches/49zc-seq-tail.js` | sequence: `#af2-seq-frame` |
+| PQ22 | 殼層 | 上電時序：下載的 SVG 與架構圖一樣經過 afSvgFonts（內嵌字型，匯出視窗的設定）與 <title>；字型清單補上 PingFang TC | `legacy/patches/49zd-seq-svg-fonts.js` | sequence: `#af2-seq-frame` |
+| PQ25 | 殼層 | 上電時序：匯出檔名與架構圖一致（「專案 - 設計（上電時序）.svg」）；下載後匯出視窗保持開啟 | `legacy/patches/49ze-seq-export-name.js` | sequence: `#af2-seq-frame` |
+| PQ27 | 殼層 | 上電時序圖的刻度數字、步驟標籤、「≈ N ms」、「運作中」由 10.5 px、「可能回落」由 10 px 改為字級表的 11 px（AU7） | `legacy/patches/49zf-seq-type-scale.js` | sequence: `#af2-seq-frame` |
+| PQ28 | 殼層 | 上電時序匯出圖的副標「上電時序 · N 項 · 日期」改用 muted-ink #5F6C77（原 #7A8694 對白底 3.71:1） | `legacy/patches/49zg-seq-export-subtitle.js` | sequence: `#af2-seq-frame` |
+| PQ29 | 殼層 | 上電時序用詞：英文單複數（1 row）、底部「Add control signal」、觸發欄標題與選單一致為「觸發來源」、匯入的說明不再提「示範版」 | `legacy/patches/49zi-seq-wording.js` | sequence: `#af2-seq-frame` |
+| PQ32 | 殼層 | 上電時序的鍵盤與報讀：圖表之間的分隔線可聚焦並用 ↑↓ 調高度（aria-valuenow）；圖表外框有 role 與名稱；「新增訊號／顯示／範本」選單可用方向鍵進出 | `legacy/patches/49zj-seq-keyboard-a11y.js` | sequence: `#af2-seq-frame` |
 | PQ33 | 殼層 | 上電時序：空白設計的狀態列顯示「尚無項目」而不是「0 ms · 0 項」；起始畫面的預覽依選的範本顯示列名稱與電壓 | `legacy/patches/49zk-seq-empty-preview.js` | start: `.af2-board-stage` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |

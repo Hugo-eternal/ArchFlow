@@ -2,7 +2,7 @@
  * @patch AC2
  * @title 上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px）
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* AC2 (critique 2026-12-09, P2): the power-sequence editor's table hint used --faint (#97A2AD, 2.6:1 on white), below
  * the WCAG AA target in PRODUCT.md and lighter than DESIGN.md's lightest text grey (hint-ink). The editor's stylesheet

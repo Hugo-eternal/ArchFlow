@@ -2,7 +2,7 @@
  * @patch CT5
  * @title 上電時序圖面的小字對比：軌名下方電壓／上升時間、壓縮區段「≈ N ms」、「運作中」#7A8694（3.57:1）→ muted-ink #5F6C77；「可能回落」不再 80% 透明
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* CT5 (design review 2026-12-11): the power-sequence chart drew its secondary SVG text in #7A8694 (3.57:1 on white) at
  * 10.5–11 px, and the "may drop" note at 80 % opacity. These are the lines that carry values (12 V · tr 2 ms, the

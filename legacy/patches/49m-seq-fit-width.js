@@ -2,7 +2,7 @@
  * @patch PQ6
  * @title 上電時序：自動縮放不再有 0.5 px/ms 下限，長時序的圖面、適合寬度與匯出都放得進寬度
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ6 (power-sequence audit 2026-12-14): the automatic scale (Zs) was at least 0.5 px/ms, so a sequence longer than
  * the width allowed (two 5000 ms delays with 壓縮長間隔 off; 60 steps 20 ms apart) was wider than the page: the Word

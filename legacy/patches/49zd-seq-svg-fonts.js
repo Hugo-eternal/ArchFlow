@@ -2,7 +2,7 @@
  * @patch PQ22
  * @title 上電時序：下載的 SVG 與架構圖一樣經過 afSvgFonts（內嵌字型，匯出視窗的設定）與 <title>；字型清單補上 PingFang TC
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ22 (power-sequence audit 2026-12-14): the power-sequence SVG named its fonts but did not carry them (the architecture
  * export does, AU5 afSvgFonts), so on a computer without Source Han Sans TC its widths changed; its font list also left

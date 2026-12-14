@@ -2,7 +2,7 @@
  * @patch PQ3
  * @title 上電時序：匯入的列先經與開檔相同的清理；編輯器若仍發生錯誤，自動以最後的內容重新載入，不再整頁空白
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ3 (power-sequence audit 2026-12-14): 匯入 a JSON whose row had no on／off object blanked the whole editor (React:
  * "Cannot read properties of undefined (reading 'hold')"); Ctrl+Z, a new sequence design and switching designs did not

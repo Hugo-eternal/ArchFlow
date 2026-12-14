@@ -2,7 +2,7 @@
  * @patch PQ2
  * @title 上電時序：編輯器套用與存檔相同的上限（名稱 100、標籤 40、備註 500 字，電壓 ±10000，時間 0–10⁷ ms，最多 200 列），超過時調整並說明；滿 200 列時新增與複製標示停用；匯入回報略過與修正的列（49k）
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ2 (power-sequence audit 2026-12-14; user 2026-12-14: A, keep 200 rows): the editor and the saved file were not the
  * same document. The shell cleans the sequence only when it stores it in the model (jf: 200 rows, ids, name 100, label

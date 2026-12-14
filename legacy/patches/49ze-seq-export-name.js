@@ -2,7 +2,7 @@
  * @patch PQ25
  * @title 上電時序：匯出檔名與架構圖一致（「專案 - 設計（上電時序）.svg」）；下載後匯出視窗保持開啟
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ25 (power-sequence audit 2026-12-14; user 2026-12-14: A): the editor named its files
  * 「入門 MCU 系統_上電時序_Word_A4 頁寬.svg」: no project name, 「上電時序_上電時序」 for a blank design, and "Word _ A4" in

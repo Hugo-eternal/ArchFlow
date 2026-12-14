@@ -3,6 +3,7 @@
  * @title 上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下
  * @layer shell
  * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* EX1: the shell creates the power-sequence and flowchart editors as srcdoc iframes with allow="clipboard-read;
  * clipboard-write". Without an origin that allowlist means "the frame's src origin", which a srcdoc frame opened from

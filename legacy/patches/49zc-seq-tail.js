@@ -2,7 +2,7 @@
  * @patch PQ21
  * @title 上電時序：最後一個事件後的補白不再被畫成壓縮區、不再標「≈ 30 ms」
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ21 (power-sequence audit 2026-12-14): the axis ends with a padding after the last event (8 % of the total, 4–30 ms).
  * With 壓縮長間隔 on and a total past about 312 ms that padding is longer than the 25 ms threshold, so it was drawn as

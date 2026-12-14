@@ -2,7 +2,7 @@
  * @patch PQ9
  * @title 上電時序：時間顯示到 0.001 ms（微秒）；雙擊標籤只改名稱時不再改到延遲；方向鍵不捨掉微秒；複製時序表的負電壓用「−」
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ9 (power-sequence audit 2026-12-14; user 2026-12-14: A, stay in ms with up to 3 decimals): times were rounded to
  * 0.01 ms, so 0.004 ms showed as 0 on the labels, in the table and in 複製時序表; renaming a step in its popover (double

@@ -2,7 +2,7 @@
  * @patch PQ7
  * @title 上電時序：名稱等文字的控制字元（Word 表格的手動換行 U+000B）在輸入時換成空白或移除，匯出的 SVG／PNG 不再失敗
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ7 (power-sequence audit 2026-12-14): a name holding U+000B (Word's manual line break, which comes along when a table
  * cell is pasted) made the SVG export invalid XML, and PNG and 複製圖片 failed (「匯出失敗，請改用 SVG」, the SVG was

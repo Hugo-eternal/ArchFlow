@@ -2,7 +2,7 @@
  * @patch PQ32
  * @title 上電時序的鍵盤與報讀：圖表之間的分隔線可聚焦並用 ↑↓ 調高度（aria-valuenow）；圖表外框有 role 與名稱；「新增訊號／顯示／範本」選單可用方向鍵進出
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ32 (power-sequence audit 2026-12-14): keyboard and screen-reader details of the editor.
  * - The splitter between the chart and the table was role=separator but could not be focused and had no value, so the

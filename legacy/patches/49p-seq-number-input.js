@@ -2,7 +2,7 @@
  * @patch PQ10
  * @title 上電時序：數字欄接受全形數字；不是數字時保留原值並說明（aria-invalid）；「1e3」存成 1000 後格子也顯示 1000
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ10 (power-sequence audit 2026-12-14): wrong input in the number cells went unexplained. The voltage cell dropped
  * full-width 「５」「－7」, 「3,3」 and 「3.3 mV」 back to the old value without a word and read 「0x10」 as 16; the delay

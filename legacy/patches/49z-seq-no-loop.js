@@ -2,7 +2,7 @@
  * @patch PQ18
  * @title 上電時序：觸發來源選單把會造成循環依賴的列停用並標「（會造成循環）」
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ18 (power-sequence audit 2026-12-14; user 2026-12-14: A): the trigger menu let a row wait on a row that (through
  * its own sources) waits on it. Only one row was then marked 「循環」; the others of the loop kept showing times, the

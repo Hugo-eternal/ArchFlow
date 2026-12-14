@@ -2,7 +2,7 @@
  * @patch PQ8
  * @title 上電時序：觸發來源選單顯示實際使用的來源（來源列改成非電源軌時改回「達標後」、複製可回落列時回落指向副本、找不到時顯示「（找不到的列）」）
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ8 (power-sequence audit 2026-12-14): the trigger menus showed another source than the one used.
  * - A row waiting on a rail's start (同時起點, edge "start") kept that edge when the rail became a control signal; only

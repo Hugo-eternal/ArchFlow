@@ -2,7 +2,7 @@
  * @patch PQ20
  * @title 上電時序：「維持 H／L」的列按 ← → 不再改到看不見的延遲
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ20 (power-sequence audit 2026-12-14): ← → on a row that stays H／L changed its delay, which such a row does not use:
  * nothing moved on screen, an undo step was added, and the time showed up only once the row got a trigger again. The

@@ -2,7 +2,7 @@
  * @patch VS11
  * @title 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／156（PQ17）／232／68 px；表格本來就會橫向捲動）
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* VS10 form-control scan (2026-12-10): at a 1024 px window the power-sequence table (auto layout, 1180 px wide, scrolls
  * sideways) squeezed its preferred widths and cut 「控制訊號 ↑」 / "Signal ↑" (type, 88 px), "Peripheral enable" (name) and

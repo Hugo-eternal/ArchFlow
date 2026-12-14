@@ -61,7 +61,7 @@ test('every shell patch finds its anchors in each state', async ({ page }) => {
   seen.push('keys');
 
   // every state used by an anchor was visited (schedule and task: the next test)
-  expect([...states].filter(s => !seen.includes(s) && !SCHEDULE_STATES.includes(s))).toEqual([]);
+  expect([...states].filter(s => !seen.includes(s) && !SCHEDULE_STATES.includes(s) && s !== 'sequence')).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -78,6 +78,27 @@ test('every schedule patch finds its anchors', async ({ page }) => {
   await app.locator('#' + id).click({ position: { x: 60, y: 20 } });
   await expect.poll(() => missing(page, 'task')).toEqual([]);
   expect(SCHEDULE_STATES.filter(s => !states.has(s))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// PQ35: the power-sequence patches change the editor frame's source (FRAME_SRC_FIXES) or hook its document: in both
+// languages the frame is there and every fix found its text exactly once
+test('every power-sequence patch finds its frame, and all its source fixes apply in both languages', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  const f = engine(page);
+  const states = new Set((await f.evaluate(() => window.afPatches.list())).flatMap(p => p.anchors.map(a => a.when)));
+  expect(states.has('sequence')).toBe(true);
+  await createProject(page, app, { type: '上電時序設計', start: '範本' });
+  await expect.poll(() => missing(page, 'sequence')).toEqual([]);
+  const notApplied = () => engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(x => x.frame === 'af2-seq-frame' && x.state !== 'applied').map(x => x.id + ': ' + x.state));
+  await expect.poll(notApplied).toEqual([]);
+  await app.getByRole('radio', { name: 'EN' }).first().click();
+  await expect(app.getByRole('button', { name: 'Save', exact: true })).toBeVisible({ timeout: 20000 });
+  await expect.poll(() => page.frame({ name: 'af2-seq-frame' })?.evaluate(() => !!window.afSeqApi).catch(() => false)).toBe(true);
+  await expect.poll(() => missing(page, 'sequence')).toEqual([]);
+  await expect.poll(notApplied).toEqual([]);
+  // the app restarted for the language: read the new engine frame
+  expect(await engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(x => x.frame === 'af2-seq-frame').length)).toBeGreaterThan(60);
   expect(errors).toEqual([]);
 });
 

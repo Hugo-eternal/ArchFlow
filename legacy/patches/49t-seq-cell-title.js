@@ -2,7 +2,7 @@
  * @patch PQ17
  * @title 上電時序表的文字欄（名稱、備註、步驟標籤）滑鼠停留時顯示完整內容（title）；類型欄最小寬改為放得下最長選項（49d）
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ17 (power-sequence audit 2026-12-14): at common widths the table still cut text that VS11 did not cover: the name
  * 「面板 AVDD／VGH／VGL」 at 1366, and the notes, which are 150 px wide by design (a note such as 「點火開／關，觸發上電與

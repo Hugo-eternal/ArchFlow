@@ -2,7 +2,7 @@
  * @patch PQ15
  * @title 上電時序：列色票的選色框可用 Esc 或點外面關閉並把焦點還給色票；選項以顏色名稱命名；色票有 aria-expanded／aria-haspopup
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ15 (power-sequence audit 2026-12-14): a row's colour popover (M5) closed only when the mouse left it or the swatch
  * was pressed again: Esc and a click elsewhere left it open; a colour picked with the keyboard dropped the focus to

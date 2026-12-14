@@ -3,6 +3,7 @@
  * @title 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1）
  * @layer shell
  * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* VS7 audit (2026-12-10): the editors embedded as srcdoc frames were outside the type-scale E2E. Their stylesheets
  * are part of the shell's source, so they are fixed as the frame is inserted (FRAME_SRC_FIXES, as AC2 49b). The flow

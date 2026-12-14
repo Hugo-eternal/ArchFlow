@@ -2,7 +2,7 @@
  * @patch PQ16
  * @title 上電時序：刪除列、上移到頂／下移到底、圖上改名結束後，焦點留在合理的位置，不再掉到頁面
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ16 (power-sequence audit 2026-12-14): the focus fell to the editor's <body> after a row was deleted with its 刪除
  * button (the row is gone), after 上移 moved a row to the top (the button became disabled) and after renaming on the

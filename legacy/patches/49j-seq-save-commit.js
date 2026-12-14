@@ -2,7 +2,7 @@
  * @patch PQ1
  * @title 上電時序：在時序表欄位打字後直接按 Ctrl+S，存檔包含正在輸入的值，焦點留在原欄位
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* PQ1 (power-sequence audit 2026-12-14): a value typed in the timing table and saved with Ctrl+S before Enter was not
  * in the file (TYPED-NAME was saved as 「VBAT（KL30）」, 77 as 1) although the notice said it was saved, and the focus

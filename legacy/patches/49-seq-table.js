@@ -2,7 +2,7 @@
  * @patch UX12
  * @title 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* UX12 (critique 2026-12-08 P1): editing happens in the timing table, but it opened 200 px tall (about 3 of 12 rows),
  * the splitter above it had no visible grip, and clicking a waveform selected its row without scrolling the table to
