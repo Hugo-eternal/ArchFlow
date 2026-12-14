@@ -110,6 +110,7 @@
 | FQ30 | 殼層 | 流程圖：沒有改到內容的動作不再佔一步復原；點目前的圖形種類不會重設大小；連續按方向鍵移動合併成一步 | `legacy/patches/54za-flow-noop-undo.js` | flow: `#af2-flow-frame` |
 | FQ31 | 殼層 | 流程圖：開啟或新建流程圖後，專案資料立即與編輯器顯示的版面一致（範本存的是畫面上的版面、空白圖第一次存檔就有線條預設） | `legacy/patches/54zb-flow-model-sync.js` | flow: `#af2-flow-frame` |
 | FQ32 | 殼層 | 流程圖匯出檔名與其他設計一致：「專案 - 設計.png／.svg／.mmd／.flow.json」 | `legacy/patches/54zc-flow-file-name.js` | flow: `#af2-flow-frame` |
+| FQ37 | 殼層 | 流程圖：步驟顏色的名稱（提示與螢幕閱讀器）改為中英翻譯，與連線顏色一致 | `legacy/patches/54zd-flow-colour-names.js` | flow: `#af2-flow-frame` |
 | TL1 | 殼層 | 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限 | `legacy/patches/55a-tool-pages.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | HX0 | 殼層 | Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
