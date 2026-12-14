@@ -51,7 +51,9 @@ let users = 0;
 export async function openApp({ locale = 'zh-Hant', viewport = { width: 1500, height: 950 }, now = null } = {}) {
   if (!browser) browser = await chromium.launch();
   users++;
-  const page = await browser.newPage({ viewport });
+  // reduced motion, as the E2E config: the start screen's drifting icons (the shell's canvas) are drawn about 30 times a
+  // second while it shows, and most unit files stay on the start screen (2026-12-14 speed work)
+  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
   if (now) await page.clock.setFixedTime(now);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
