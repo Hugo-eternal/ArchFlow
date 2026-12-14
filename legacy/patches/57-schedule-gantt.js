@@ -205,7 +205,7 @@ function gtDraw() {
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${r.h}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
-    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
+    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null, fk = gtFocusKey(box);
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
     <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'D'), tr('日', 'Day')], ['week', tr('週', 'W'), tr('週', 'Week')], ['month', tr('月', 'M'), tr('月', 'Month')], ['quarter', tr('季', 'Q'), tr('季', 'Quarter')]].map(([z, t, full]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}" aria-label="${full}" data-tip="${full}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
@@ -310,7 +310,7 @@ function gtSeg() {
     const t = b.dataset.view === 'gantt' ? tr('甘特', 'Gantt') : b.dataset.view === 'events' ? tr('事件', 'Events') : tr('時間軸', 'Timeline'), on = String(view === b.dataset.view);
     if (b.textContent !== t) b.textContent = t;
     if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
-    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : b.dataset.view === 'events' ? tr('事件：關鍵日期依類別分列，可切換成清單', 'Events: key dates by category, or as a list') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
+    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : b.dataset.view === 'events' ? tr('事件：關鍵日期依案子或類別分列，可切換成清單', 'Events: key dates by project or category, or as a list') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
     if (b.dataset.tip !== tip) b.dataset.tip = tip;
   }
 }

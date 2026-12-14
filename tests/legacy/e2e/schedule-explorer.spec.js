@@ -25,7 +25,7 @@ test('SD5: the task list is grouped by work stream with status dots; search keep
   await expect.poll(() => dot('電路設計')).toEqual(['doing', 'rgb(43, 92, 138)']);
   // search: only the matching task and its group header
   // (the shell can still replace the search box for a moment after the project opens: type again until it holds)
-  const search = app.getByRole('searchbox', { name: '搜尋任務或元件' });
+  const search = app.getByRole('searchbox', { name: '搜尋任務' });
   await expect(async () => { await search.fill('驅動'); await expect(list.locator(':scope > :visible')).toHaveCount(2, { timeout: 1000 }); }).toPass();
   await expect(list.locator('.schedule-navgroup:visible')).toHaveText([rows.find(r => r.titles.includes('驅動程式開發')).name]);
   await search.fill('');

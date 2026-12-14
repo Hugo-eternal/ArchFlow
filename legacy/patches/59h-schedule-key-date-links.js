@@ -47,7 +47,7 @@ window.afKeyDateIssues = n => {
 function kdHitsHtml(k) {
   const h = kdHits(k);
   if (!h.length) return '';
-  return `<div class="v2f-kd-f"><span>${tr('會受影響的任務', 'Tasks running across it')}</span><div class="v2f-kd-hits">${h.map(x => `<button type="button" data-task="${gtEsc(x.n.id)}">${gtEsc(x.n.title || tr('（未命名）', '(untitled)'))}<small>${tr('結束於 ' + x.n.endDate.slice(5).replace('-', '/') + '，晚 ' + x.late + ' 天', 'ends ' + x.n.endDate.slice(5).replace('-', '/') + ', ' + x.late + ' days later')}</small></button>`).join('')}</div></div>`;
+  return `<div class="v2f-kd-f"><span>${tr('會受影響的任務', 'Tasks running across it')}</span><div class="v2f-kd-hits">${h.map(x => `<button type="button" data-task="${gtEsc(x.n.id)}">${gtEsc(x.n.title || tr('未命名任務', 'Untitled task'))}<small>${tr('結束於 ' + x.n.endDate.slice(5).replace('-', '/') + '，晚 ' + x.late + ' 天', 'ends ' + x.n.endDate.slice(5).replace('-', '/') + ', ' + x.late + ' days later')}</small></button>`).join('')}</div></div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest?.('#inspector .v2f-kd-hits [data-task]');

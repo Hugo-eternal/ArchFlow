@@ -75,7 +75,7 @@ function afGanttSvg(transparent = false) {
     if (r.sum) { names += `<line x1="${M}" x2="${M + NW}" y1="${y + c.RH}" y2="${y + c.RH}" stroke="#EEF1F5"/><text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" font-style="italic" fill="#4F6175">${gtEsc(tr(r.sum.tasks.length + ' 個任務', r.sum.tasks.length + ' tasks'))}</text>`; continue; }   // GT8
     const st = GT_COL[r.n.afStatus] ? r.n.afStatus : 'none';
     names += `<line x1="${M}" x2="${M + NW}" y1="${y + c.RH}" y2="${y + c.RH}" stroke="#EEF1F5"/><circle cx="${M + 16}" cy="${y + c.RH / 2}" r="4" fill="${GT_COL[st]}"/>`
-      + `<text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" fill="#14202C">${gtEsc(gtxFit(r.n.title || tr('（未命名）', '(untitled)'), NW - 40))}</text>`;
+      + `<text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" fill="#14202C">${gtEsc(gtxFit(r.n.title || tr('未命名任務', 'Untitled task'), NW - 40))}</text>`;
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${gtxFont()}">`
     + `<defs>${c.defs}</defs>`

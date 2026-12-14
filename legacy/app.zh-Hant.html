@@ -583,7 +583,7 @@ function scheduleChrome(){
  const emptyAdd=byId('emptyAdd');if(emptyAdd)emptyAdd.textContent=on?'＋ 新增任務':'＋ 新增方塊';
  const emptyStrong=document.querySelector('#emptyCanvas strong');if(emptyStrong)emptyStrong.textContent=on?'建立專案時程':'建立你的架構圖';
  const emptySpan=document.querySelector('#emptyCanvas > span');if(emptySpan)emptySpan.textContent=on?'橫向節點與連線，不以距離表示天數。':'新增第一個方塊，或載入可編輯範例。';
- const nav=document.querySelector('.navigator .navsection');if(nav&&nav.firstChild)nav.firstChild.textContent=on?'任務節點 ':'方塊 ';
+ const nav=document.querySelector('.navigator .navsection');if(nav&&nav.firstChild)nav.firstChild.textContent=on?'任務 ':'方塊 ';
  const junction=byId('junctionList');if(junction){if(junction.previousElementSibling)junction.previousElementSibling.hidden=junction.hidden=on||!(model.junctions||[]).length}
  const stats=byId('stats');if(on&&stats)stats.textContent=model.nodes.length+' 個任務 · '+model.edges.length+' 條連線 · 位置固定，非日期比例';
 }
@@ -829,7 +829,7 @@ const resetGroup=appearanceGroup('05  自訂風格','appearanceCustom');resetGro
 engineeringCustom.remove();const oldBody=appearanceRegion.querySelector('.st-body');if(oldBody)oldBody.remove();
 let appearanceTarget='';
 function currentLineWidth(){const value=model.engineeringStyle?.lineWidth;return Number.isFinite(value)?Math.min(6,Math.max(1,value)):2}
-function updateUnifiedBranches(){if(!isSchedule())return;const prior=appearanceTarget;branchTarget.replaceChildren();const option=(value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;branchTarget.append(o)};option('','選擇任務分支或單條連線');for(const n of model.nodes)option('node:'+n.id,'分支：'+(n.title||'未命名任務'));for(const e of model.edges)option('edge:'+e.id,'連線：'+(node(e.a.node)?.title||'')+' → '+(node(e.b.node)?.title||''));if([...branchTarget.options].some(o=>o.value===prior))branchTarget.value=prior;else appearanceTarget='';branchEditor.replaceChildren();if(!appearanceTarget)return;const [type,id]=appearanceTarget.split(':'),n=type==='node'?node(id):null,e=type==='edge'?edge(id):null;if(!n&&!e)return;engineeringColorField(branchEditor,n?'分支顏色':'連線顏色',(n||e).branchColor||engineeringPalette().line,value=>{if(n)setBranchColor(n.id,value);else{e.branchColor=value;render();commit()}});const hint=document.createElement('p');hint.className='engineering-scope';hint.textContent=n?'影響此任務、後續任務框與路線；其他分支不變。':'只影響所選連線。';branchEditor.append(hint);const reset=document.createElement('button');reset.textContent='恢復此範圍預設色';reset.onclick=()=>{if(n)setBranchColor(n.id,null,true);else{delete e.branchColor;render();commit()}};branchEditor.append(reset)}
+function updateUnifiedBranches(){if(!isSchedule())return;const prior=appearanceTarget;branchTarget.replaceChildren();const option=(value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;branchTarget.append(o)};option('','選擇工作流或單條連線');for(const n of model.nodes)option('node:'+n.id,'從「'+(n.title||'未命名任務')+'」起的工作流');for(const e of model.edges)option('edge:'+e.id,'連線：'+(node(e.a.node)?.title||'')+' → '+(node(e.b.node)?.title||''));if([...branchTarget.options].some(o=>o.value===prior))branchTarget.value=prior;else appearanceTarget='';branchEditor.replaceChildren();if(!appearanceTarget)return;const [type,id]=appearanceTarget.split(':'),n=type==='node'?node(id):null,e=type==='edge'?edge(id):null;if(!n&&!e)return;engineeringColorField(branchEditor,n?'分支顏色':'連線顏色',(n||e).branchColor||engineeringPalette().line,value=>{if(n)setBranchColor(n.id,value);else{e.branchColor=value;render();commit()}});const hint=document.createElement('p');hint.className='engineering-scope';hint.textContent=n?'影響此任務、後續任務框與路線；其他分支不變。':'只影響所選連線。';branchEditor.append(hint);const reset=document.createElement('button');reset.textContent='恢復此範圍預設色';reset.onclick=()=>{if(n)setBranchColor(n.id,null,true);else{delete e.branchColor;render();commit()}};branchEditor.append(reset)}
 branchTarget.onchange=()=>{appearanceTarget=branchTarget.value;updateUnifiedBranches()};
 const unifiedBaseSelect=select;select=function(s){if(isSchedule()&&(s?.type==='node'||s?.type==='edge'))appearanceTarget=s.type+':'+s.id;unifiedBaseSelect(s);if(isSchedule())updateUnifiedBranches()};
 // Bypass the older branch-only inspector extension; all color controls live in this region.
@@ -864,7 +864,7 @@ openScheduleTemplates=function(){appearanceMainFold.open();appearanceRegion.scro
  q('#createProject').textContent='建立專案';
  const compactActions=[['newProject','建立新專案'],['load','開啟 JSON 專案'],['saveProject','儲存 JSON'],['renameDesign','重新命名設計'],['duplicateDesign','複製目前設計'],['deleteDesign','刪除目前設計']];
  for(const [id,label] of compactActions){const b=document.createElement('button');b.type='button';b.className='compact-menu-action';b.textContent=label;b.onclick=()=>{q('.project-tools').open=false;q('#'+id).click()};q('.project-tools-panel').append(b)}
- const originalStatus=status;status=function(){originalStatus();if(isSchedule())q('#stats').textContent=model.nodes.length+' 個任務 · '+model.edges.length+' 條連線'};
+ const originalStatus=status;status=function(){originalStatus();if(isSchedule())q('#stats').textContent=window.afScheduleView?.()==='events'?(model.keyDates||[]).length+' 個關鍵日期':model.nodes.length+' 個任務 · '+model.edges.length+' 條連線';/* v2-fix SQ27: the list search says what it searches */const sb=document.querySelector('.nav-search input');if(sb){const t=isSchedule()?['搜尋任務','搜尋任務']:['搜尋任務或元件','搜尋任務或元件'];if(sb.placeholder!==t[0]){sb.placeholder=t[0];sb.setAttribute('aria-label',t[1])}}};
  const cardLabels=['功能與電源','電源與負載','專案與任務'];
  document.querySelectorAll('.type-card .card-number').forEach((el,i)=>{if(cardLabels[i])el.textContent=cardLabels[i]});
  const names={'#undo':'復原 (Ctrl / Cmd + Z)','#redo':'重做 (Ctrl / Cmd + Shift + Z)','#saveProject':'儲存可編輯專案 (Ctrl / Cmd + S)','#fit':'顯示完整設計','#remove':'刪除選取項目 (Delete)'};
@@ -992,7 +992,7 @@ if(AF_LOCALE==='en'){
  document.querySelector('#examplesDialog .dialog-head strong').textContent='Professional templates';
  document.querySelector('#examplesDialog .example-description').textContent='Replace only this design with an editable template. Other designs are unchanged. You can undo the replacement.';
 }
-const afBaseStatus=status;status=function(){afBaseStatus();if(AF_LOCALE==='en'){const plural=(n,w)=>n+' '+w+(n===1?'':'s');document.querySelector('#stats').textContent=isSchedule()?[plural(model.nodes.length,'task'),plural(model.edges.length,'connection'),'Not a date scale'].join(' / '):[plural(model.nodes.filter(n=>!n.afSym).length,'block'),...(model.nodes.some(n=>n.afSym)?[plural(model.nodes.filter(n=>n.afSym).length,'part')]:[]),plural(model.edges.length,'connection'),...((model.junctions||[]).length?[plural(model.junctions.length,'junction')]:[])].join(' / ');}};
+const afBaseStatus=status;status=function(){afBaseStatus();if(AF_LOCALE==='en'){const plural=(n,w)=>n+' '+w+(n===1?'':'s');document.querySelector('#stats').textContent=isSchedule()?(window.afScheduleView?.()==='events'?plural((model.keyDates||[]).length,'key date'):[plural(model.nodes.length,'task'),plural(model.edges.length,'connection')].join(' · ')):[plural(model.nodes.filter(n=>!n.afSym).length,'block'),...(model.nodes.some(n=>n.afSym)?[plural(model.nodes.filter(n=>n.afSym).length,'part')]:[]),plural(model.edges.length,'connection'),...((model.junctions||[]).length?[plural(model.junctions.length,'junction')]:[])].join(' / ');}};
 syncProjectChrome();status();
 
 // Carry bindings through language changes and project files.
@@ -3305,7 +3305,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   ['load5',450,150,190,110,'io','周邊負載','Peripheral load','5 V','5 V',[['VDD','l',40/110,'power']],{v:'5',i:'1'}],
   ['mcu',720,0,190,110,'compute','微控制器','Microcontroller','3.3 V','3.3 V',[['VDD','l',40/110,'power']],{v:'3.3',i:'0.2'}],
  ],edges:[['in','OUT','buck','VIN','12 V','power'],['buck','OUT','ldo','VIN','5V0','power'],['buck','OUT','load5','VDD','5V0','power'],['ldo','OUT','mcu','VDD','3V3','power']]};
- const DESC={function:[T('5 個方塊 · 一級降壓','5 blocks · one buck stage'),T('10 個方塊 · 電源與訊號並行','10 blocks · power and signals together')],power:[T('4 個方塊 · 最容易上手','4 blocks · easiest to start'),T('10 個方塊 · 電源與訊號並行','10 blocks · power and signals together')],schedule:[T('12 個任務 · 三條工作線','12 tasks · three work streams'),T('8 個任務 · 變更審查到發行','8 tasks · review to release')]};
+ const DESC={function:[T('5 個方塊 · 一級降壓','5 blocks · one buck stage'),T('10 個方塊 · 電源與訊號並行','10 blocks · power and signals together')],power:[T('4 個方塊 · 最容易上手','4 blocks · easiest to start'),T('10 個方塊 · 電源與訊號並行','10 blocks · power and signals together')],schedule:[T('12 個任務 · 三條工作流','12 tasks · three work streams'),T('8 個任務 · 變更審查到發行','8 tasks · review to release')]};
  function variant(){const b=document.querySelector('.af-template-choices .af-template-choice[aria-pressed=true]:not(.af16-simple)');return b?[...b.parentElement.querySelectorAll('.af-template-choice:not(.af16-simple)')].indexOf(b):0}
  function build(base,kind){
   const simple=window.afTemplateMode==='simple',tpl=simple?null:(TEMPLATES[window.afTemplateList?.()||'function'][variant()]||TEMPLATES.function[0]),key=simple?(kind==='current'?'current_s':'function_s'):tpl.key,lib=LIB[key];if(!lib||!base.nodes?.length)return base;
@@ -3663,9 +3663,9 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   for(const x of [time,panel.querySelector('.af16-setdates'),startL,endL,panel.querySelector('.af16-dur'),progress,note]){if(x&&cur&&x!==cur){cur.after(x);cur=x}else if(x)cur=x}
   const posTitle=[...panel.querySelectorAll('.section-title')].find(t=>/位置與大小|Position and size|^位置$|^Position$/.test(t.textContent.trim()));if(side&&posTitle)posTitle.after(side);
   // conflict fix
-  const k=conflictsBelow(parentOf(n)||n);if(progress&&k&&!progress.querySelector('.af16-fix')){progress.append(el('button',{type:'button',class:'af16-fix',text:T('↦ 順延後續任務以解除衝突','↦ Shift following tasks to clear conflicts'),title:T('只移動日期，保留每個任務的工期','Moves dates only; each task keeps its duration'),onclick:()=>fixConflicts(n)}))}
+  const k=conflictsBelow(parentOf(n)||n);if(progress&&k&&!progress.querySelector('.af16-fix')){progress.append(el('button',{type:'button',class:'af16-fix',text:T('↦ 一鍵順延後續任務，解除衝突','↦ Shift following tasks to clear conflicts'),title:T('只移動日期，保留每個任務的工期','Moves dates only; each task keeps its duration'),onclick:()=>fixConflicts(n)}))}
  }
- function overviewFix(panel){const box=panel.querySelector('.af16-overview');if(!box||box.querySelector('.af16-fix'))return;const k=model.nodes.filter(x=>!parentOf(x)).reduce((a,r)=>a+conflictsBelow(r),0);if(!k)return;box.append(el('button',{type:'button',class:'af16-fix',text:T('↦ 一鍵順延，解除 '+k+' 個日期衝突','↦ Shift tasks to clear '+k+' date conflicts'),onclick:()=>fixConflicts(null)}))}
+ function overviewFix(panel){const box=panel.querySelector('.af16-overview');if(!box||box.querySelector('.af16-fix'))return;const k=model.nodes.filter(x=>!parentOf(x)).reduce((a,r)=>a+conflictsBelow(r),0);if(!k)return;box.append(el('button',{type:'button',class:'af16-fix',text:T('↦ 一鍵順延，解除 '+k+' 個日期衝突','↦ Shift tasks to clear '+k+' date conflict'+(k===1?'':'s')),onclick:()=>fixConflicts(null)}))}
  function enhance(){if(!sched())return;const panel=document.getElementById('inspector');if(!panel)return;try{if(selection?.type==='node'){const n=node(selection.id);if(n)arrange(panel,n)}else if(!selection)overviewFix(panel)}catch(err){console.warn('ArchFlow V1.6 schedule editing skipped:',err)}}
  afInspectorLayers[afInspectorLayers.length]=function baseInspectorL3703(baseInspector,...a){const panel=document.getElementById('inspector');if(panel)delete panel.dataset.af16Arranged;const r=baseInspector(...a);enhance();return r};afSettle(40,enhance);afSettle(120,enhance);
 
@@ -8500,7 +8500,7 @@ function gtDraw() {
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${r.h}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
-    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('（未命名）', '(untitled)'))}</span></div>`).join('');
+    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null, fk = gtFocusKey(box);
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
     <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'D'), tr('日', 'Day')], ['week', tr('週', 'W'), tr('週', 'Week')], ['month', tr('月', 'M'), tr('月', 'Month')], ['quarter', tr('季', 'Q'), tr('季', 'Quarter')]].map(([z, t, full]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}" aria-label="${full}" data-tip="${full}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
@@ -8605,7 +8605,7 @@ function gtSeg() {
     const t = b.dataset.view === 'gantt' ? tr('甘特', 'Gantt') : b.dataset.view === 'events' ? tr('事件', 'Events') : tr('時間軸', 'Timeline'), on = String(view === b.dataset.view);
     if (b.textContent !== t) b.textContent = t;
     if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
-    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : b.dataset.view === 'events' ? tr('事件：關鍵日期依類別分列，可切換成清單', 'Events: key dates by category, or as a list') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
+    const tip = b.dataset.view === 'gantt' ? tr('甘特：每個任務一列，色條長度是工期', 'Gantt: one row per task, bar length is the duration') : b.dataset.view === 'events' ? tr('事件：關鍵日期依案子或類別分列，可切換成清單', 'Events: key dates by project or category, or as a list') : tr('時間軸：任務沿時間軸排列', 'Timeline: tasks along a time axis');
     if (b.dataset.tip !== tip) b.dataset.tip = tip;
   }
 }
@@ -8943,7 +8943,7 @@ function gtOffMarks(box) {
   for (const r of c.layout) {
     const sp = r.n && gtSpan(r.n);
     if (!sp) continue;
-    const s = c.X(sp[0]), e = c.X(sp[1] + 1), y = r.y + c.RH / 2, t = gtEsc(r.n.title || tr('（未命名）', '(untitled)'));
+    const s = c.X(sp[0]), e = c.X(sp[1] + 1), y = r.y + c.RH / 2, t = gtEsc(r.n.title || tr('未命名任務', 'Untitled task'));
     if (s >= x1 - 6) html += `<button type="button" class="v2f-gt-off r" data-go="${s}" style="left:${x1 - 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">→ ${gtMD(sp[0])}</button>`;
     else if (e <= x0 + 6) html += `<button type="button" class="v2f-gt-off" data-go="${s}" style="left:${x0 + 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">← ${gtMD(sp[1])}</button>`;
   }
@@ -9334,7 +9334,7 @@ function afGanttSvg(transparent = false) {
     if (r.sum) { names += `<line x1="${M}" x2="${M + NW}" y1="${y + c.RH}" y2="${y + c.RH}" stroke="#EEF1F5"/><text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" font-style="italic" fill="#4F6175">${gtEsc(tr(r.sum.tasks.length + ' 個任務', r.sum.tasks.length + ' tasks'))}</text>`; continue; }   // GT8
     const st = GT_COL[r.n.afStatus] ? r.n.afStatus : 'none';
     names += `<line x1="${M}" x2="${M + NW}" y1="${y + c.RH}" y2="${y + c.RH}" stroke="#EEF1F5"/><circle cx="${M + 16}" cy="${y + c.RH / 2}" r="4" fill="${GT_COL[st]}"/>`
-      + `<text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" fill="#14202C">${gtEsc(gtxFit(r.n.title || tr('（未命名）', '(untitled)'), NW - 40))}</text>`;
+      + `<text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" fill="#14202C">${gtEsc(gtxFit(r.n.title || tr('未命名任務', 'Untitled task'), NW - 40))}</text>`;
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${gtxFont()}">`
     + `<defs>${c.defs}</defs>`
@@ -10035,7 +10035,7 @@ window.afKeyDateIssues = n => {
 function kdHitsHtml(k) {
   const h = kdHits(k);
   if (!h.length) return '';
-  return `<div class="v2f-kd-f"><span>${tr('會受影響的任務', 'Tasks running across it')}</span><div class="v2f-kd-hits">${h.map(x => `<button type="button" data-task="${gtEsc(x.n.id)}">${gtEsc(x.n.title || tr('（未命名）', '(untitled)'))}<small>${tr('結束於 ' + x.n.endDate.slice(5).replace('-', '/') + '，晚 ' + x.late + ' 天', 'ends ' + x.n.endDate.slice(5).replace('-', '/') + ', ' + x.late + ' days later')}</small></button>`).join('')}</div></div>`;
+  return `<div class="v2f-kd-f"><span>${tr('會受影響的任務', 'Tasks running across it')}</span><div class="v2f-kd-hits">${h.map(x => `<button type="button" data-task="${gtEsc(x.n.id)}">${gtEsc(x.n.title || tr('未命名任務', 'Untitled task'))}<small>${tr('結束於 ' + x.n.endDate.slice(5).replace('-', '/') + '，晚 ' + x.late + ' 天', 'ends ' + x.n.endDate.slice(5).replace('-', '/') + ', ' + x.late + ' days later')}</small></button>`).join('')}</div></div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest?.('#inspector .v2f-kd-hits [data-task]');
@@ -10500,7 +10500,7 @@ function kdSoonItems() {
   const t = gtToday(), out = [];
   for (const k of window.afScheduleView?.() === 'timeline' ? [] : kdList()) { const d = gtDay(k.date);   // KD9: milestones only in the timeline view
  if (k.status !== 'done' && d >= t && d - t <= KD_SOON) out.push({ d, kd: k.id, t: k.title || tr('（未命名）', '(untitled)'), col: kdCat(k).color, sub: kdCat(k).name + (k.status === 'moved' ? tr(' · 已延期', ' · moved') : '') }); }
-  for (const n of model.nodes) { const sp = n.afMilestone && n.afStatus !== 'done' ? gtSpan(n) : null; if (sp && sp[1] >= t && sp[1] - t <= KD_SOON) out.push({ d: sp[1], task: n.id, t: n.title || tr('（未命名）', '(untitled)'), col: '#14202C', sub: tr('里程碑', 'Milestone') }); }
+  for (const n of model.nodes) { const sp = n.afMilestone && n.afStatus !== 'done' ? gtSpan(n) : null; if (sp && sp[1] >= t && sp[1] - t <= KD_SOON) out.push({ d: sp[1], task: n.id, t: n.title || tr('未命名任務', 'Untitled task'), col: '#14202C', sub: tr('里程碑', 'Milestone') }); }
   return out.sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
 }
 function kdSoon() {
@@ -10517,7 +10517,7 @@ function kdSoon() {
   sec.className = 'v2f-kd-soon'; sec.dataset.sig = sig;
   sec.innerHTML = `<p class="af15-sub">${tr('未來 14 天', 'Next 14 days')} · ${items.length}</p>`
     + (items.length ? `<div class="af16-list">${items.map(i => `<button type="button" ${i.kd ? `data-kd="${gtEsc(i.kd)}"` : `data-task="${gtEsc(i.task)}"`}><span><b style="color:${gtEsc(i.col)}">◆</b> ${gtEsc(i.t)}</span><small>${kdIso(i.d).replace(/-/g, '/')} · ${i.d === t ? tr('今天', 'today') : tr('剩 ' + (i.d - t) + ' 天', i.d - t + ' days left')} · ${gtEsc(i.sub)}</small></button>`).join('')}</div>`
-      : `<p class="v2f-kd-none">${tr('未來兩週沒有關鍵日期或里程碑。', 'No key dates or milestones in the next two weeks.')}</p>`);
+      : `<p class="v2f-kd-none">${(window.afScheduleView?.() === 'timeline' ? tr('未來兩週沒有里程碑。', 'No milestones in the next two weeks.') : tr('未來兩週沒有關鍵日期或里程碑。', 'No key dates or milestones in the next two weeks.'))   /* SQ27: the timeline lists milestones only (KD9) */}</p>`);
   if (at) at.before(sec); else ov.append(sec);
 }
 document.addEventListener('click', e => {
@@ -11429,7 +11429,8 @@ function liveRegion() {
 function announce(text) { const el = liveRegion(); if (el.textContent === text) el.textContent = ''; el.textContent = text; }
 function selectionText() {
   const s = selection; if (!s) return '';
-  if (s.type === 'node') { const n = model.nodes.find(n => n.id === s.id); return n ? T('已選取方塊 ', 'Selected block ') + (n.partNumber || n.title || '') + (n.ports.length ? T('，' + n.ports.length + ' 個接腳', ', ' + n.ports.length + (n.ports.length === 1 ? ' pin' : ' pins')) : '') : ''; }
+  if (s.type === 'node') { const n = model.nodes.find(n => n.id === s.id); if (n && isSchedule()) return T('已選取任務 ', 'Selected task ') + (n.title || T('未命名任務', 'Untitled task'));   // SQ27: a task is not a block
+    return n ? T('已選取方塊 ', 'Selected block ') + (n.partNumber || n.title || '') + (n.ports.length ? T('，' + n.ports.length + ' 個接腳', ', ' + n.ports.length + (n.ports.length === 1 ? ' pin' : ' pins')) : '') : ''; }
   if (s.type === 'edge') { const e = model.edges.find(e => e.id === s.id); if (!e) return ''; const { name, path } = wireNavLabel(e); return T('已選取線路 ', 'Selected wire ') + name + T('，', ', ') + path; }
   if (s.type === 'junction') return T('已選取分支接點', 'Selected junction');
   if (s.type === 'text') return T('已選取文字框', 'Selected text box');
