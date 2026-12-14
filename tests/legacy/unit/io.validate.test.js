@@ -149,7 +149,7 @@ describe('schedule theme (D5)', () => {
       d.scheduleAppearance = { ...d.scheduleAppearance, theme: 'amber' };
       delete d.customStyleActive; delete d.savedEngineeringStyle; delete d.engineeringStyle;
       const v = validateDiagram(d);
-      return { theme: v.scheduleAppearance.theme, custom: v.customStyleActive, saved: v.savedEngineeringStyle ?? null };
+      return { theme: v.scheduleAppearance.theme, custom: !!v.customStyleActive /* SQ39: left out when off */, saved: v.savedEngineeringStyle ?? null };
     });
     expect(r).toEqual({ theme: 'amber', custom: false, saved: null });
   });

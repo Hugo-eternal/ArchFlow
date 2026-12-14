@@ -447,7 +447,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] SQ36 名稱長度不一：屬性面板截 100 字、卡片改名截 80 字、存檔上限 200，都沒有提示。建議統一並設 maxlength。 完成：完成：屬性面板任務名稱欄 maxLength=100（L733）；卡片上改名上限 80 → 100，超過時提示「任務名稱最多 100 字，已截斷。」（L3580）；開檔仍接受到 200（舊檔）。測試 schedule.name-length.test.js。
 - [x] SQ37（決定）開檔處理不一致：一個錯誤值（2026-02-30、字級 11、`#abc`、`manualDays -1`）就整份拒絕，錯誤的關鍵日期卻默默丟掉。建議：時程開檔走修補提示，能修就修並計數，只有結構錯誤才拒絕。 完成：完成：時程開檔改為修補：錯誤日期截成日期或清空（L599）、錯誤連線天數清空並改回依日期（L626）、未知配色改經典藍與字級夾到範圍（L729）、顏色 #abc 展開為 #aabbcc 其餘丟棄、外框數值夾到範圍（L790 afRepairColor）、日期錯誤的關鍵日期計入修補（59f）；全部計入「已自動修補 N 處」。只有結構錯誤（id、連線、匯合、閉環、超過 100 個任務）仍拒絕。測試 schedule.open-repairs.test.js。
 - [x] SQ38 複製事件檢視的設計，副本以時間軸開啟（L549 只複製 gantt）。 完成：完成：L549 複製設計時，原設計在甘特或事件檢視就沿用該檢視。測試 schedule.duplicate-view.test.js。
-- [ ] SQ39 時程存檔第一次重開多出架構圖欄位（連線 `currentUnit`／`afShowElectrical`／`afLabelSize`，diagram `afGrid` 等；第二次存檔位元相同，無功能影響）。
+- [x] SQ39 時程存檔第一次重開多出架構圖欄位（連線 `currentUnit`／`afShowElectrical`／`afLabelSize`，diagram `afGrid` 等；第二次存檔位元相同，無功能影響）。 完成：完成：開檔驗證對時程不再加入架構圖欄位：presentationStep（L1421 連線 currentUnit／afShowElectrical／afLabelSize）、lineFormatStep（L1381 afLinePresets）、gridStep（L1517 afGrid）；預設值不再寫出：customStyleActive 只在 true 時保留（L809）、scheduleSnapEnabled／Range 只在有設定時保留（L2316）。新建時程存檔→開啟→存檔逐字相同（audit p01 diff 0）。io.validate D5 的期待改為「不是自訂風格」（false 或省略）。測試 schedule.roundtrip-clean.test.js。
 - [ ] SQ40 維護：時程專用殼層元素沒有 anchor（`patch-anchors` 只在架構圖檢查，`.af2-tsec.*`、`[data-cmd=auto/branch]`、`.schedule-navitem` 等）；`52` 閒置時每 0.5 s 重寫相同 data 屬性；死碼 L593 `scheduleInfo`（覆蓋率確認從未執行）。
 - 另問（不是缺陷）：時程的匯出只有 PNG／SVG／JSON，要不要也提供 .pptx（AX7 只做了架構圖）？
 
