@@ -115,7 +115,7 @@ function flowExportInstall(w) {
     } else {
       const t = fmt === 'mermaid' ? f.mermaid() : JSON.stringify({ app: 'archflow-flow', version: 1, ...f.doc() }, null, 2);
       pre.textContent = t.length > 6000 ? t.slice(0, 6000) + '\n…' : t; pre.hidden = false; img.hidden = true; img.removeAttribute('src');
-      size.textContent = fmt === 'mermaid' ? tr(`${t.split('\n').length} 行`, `${t.split('\n').length} lines`) : tr(`${f.doc().nodes.length} 個步驟、${f.doc().edges.length} 條連線`, `${f.doc().nodes.length} steps, ${f.doc().edges.length} connections`);
+      size.textContent = fmt === 'mermaid' ? tr(`${t.split('\n').length} 行`, `${t.split('\n').length} lines`) : tr(`${f.doc().nodes.length} 個圖形、${f.doc().edges.length} 條連線`, `${f.doc().nodes.length} shapes, ${f.doc().edges.length} connections`);
     }
     flowExportRemember({ format: fmt, scale: Number(val('afxScale')), bg: val('afxBg'), pics: $('[name=afxPics]').checked });
   };

@@ -52,7 +52,7 @@ test('export dialog: Mermaid and JSON show their text first; the choices are rem
   await fl.getByRole('radio', { name: /JSON/ }).check();
   await expect(fl.locator('#afFlowExport .afx-stage pre')).toContainText('"app": "archflow-flow"');
   await expect(fl.locator('#afFlowExport .afx-note')).toContainText('只含這張流程圖');
-  await expect(fl.locator('#afFlowExport .afx-size')).toContainText('個步驟');
+  await expect(fl.locator('#afFlowExport .afx-size')).toContainText('個圖形');   // FQ41: shapes, as the status bar (notes and pictures count)
   // Escape closes; the next 匯出 opens on JSON again
   await page.keyboard.press('Escape');
   await expect(fl.getByRole('dialog', { name: '匯出與預覽' })).toBeHidden();
