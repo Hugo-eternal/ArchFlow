@@ -39,7 +39,8 @@ function evGhost(at) {
   if (!at) { g?.remove(); return; }
   if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'v2f-ev-ghost'); svg.append(g); }
   const t = tr('雙擊新增 · ', 'Double-click to add · ') + gtMD(at.day);
-  g.innerHTML = `<path d="M${at.x} ${at.y - 8}L${at.x + 8} ${at.y}L${at.x} ${at.y + 8}L${at.x - 8} ${at.y}Z" fill="${gtEsc(at.color)}" fill-opacity=".35" stroke="${gtEsc(at.color)}" stroke-dasharray="2 2"/>`
+  const col = safeCssColor(at.color, '#4F6175');
+  g.innerHTML = `<path d="M${at.x} ${at.y - 8}L${at.x + 8} ${at.y}L${at.x} ${at.y + 8}L${at.x - 8} ${at.y}Z" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-dasharray="2 2"/>`
     + `<text x="${at.x + 12}" y="${at.y + 4}" font-size="12" fill="#33414F" stroke="#ffffff" stroke-width="4" paint-order="stroke">${gtEsc(t)}</text>`;
 }
 document.addEventListener('pointermove', e => {
@@ -143,8 +144,8 @@ function evOverview() {
   ov.innerHTML = `<div class="v2f-ev-ovhead"><span>${tr('事件時程', 'Event schedule')}</span><strong>${gtEsc(currentDesign()?.name || '')}</strong></div>`
     + `<p class="v2f-ev-count"><b>${all.length}</b> ${tr('個關鍵日期', all.length === 1 ? 'key date' : 'key dates')}<span>${tr('未到 ', 'Upcoming ')}${n('todo')} · ${tr('已延期 ', 'Moved ')}${n('moved')} · ${tr('已完成 ', 'Done ')}${n('done')}</span>${late.length ? `<em>${tr(late.length + ' 個已過日期還沒完成', late.length + ' past and not done')}</em>` : ''}</p>`
     + `<p class="af15-sub">${tr('未來 14 天', 'Next 14 days')} · ${soon.length}</p>`
-    + (soon.length ? `<div class="af16-list">${soon.map(k => `<button type="button" data-kd="${gtEsc(k.id)}"><span><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${k.date.replace(/-/g, '/')} · ${left(k)} · ${gtEsc(kdCat(k).name)}</small></button>`).join('')}</div>` : `<p class="v2f-kd-none">${tr('未來兩週沒有關鍵日期。', 'No key dates in the next two weeks.')}</p>`)
-    + `<p class="af15-sub">${tr('類別', 'Categories')}</p><ul class="v2f-ev-cats">${cats.map(c => { const cnt = all.filter(k => kdCat(k).id === c.id).length, hid = KD_HIDDEN.has(c.id); return `<li><i style="background:${gtEsc(c.color)}"></i><span>${gtEsc(c.name)}</span><small>${cnt}</small><button type="button" data-evcat="${gtEsc(c.id)}" aria-pressed="${!hid}" title="${hid ? tr('在圖上顯示', 'Show on the chart') : tr('在圖上隱藏', 'Hide on the chart')}">${hid ? tr('已隱藏', 'Hidden') : tr('顯示中', 'Shown')}</button></li>`; }).join('')}</ul>`
+    + (soon.length ? `<div class="af16-list">${soon.map(k => `<button type="button" data-kd="${gtEsc(k.id)}"><span><b style="color:${safeCssColor(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${escHtml(String(k.date || '').replace(/-/g, '/'))} · ${escHtml(left(k))} · ${gtEsc(kdCat(k).name)}</small></button>`).join('')}</div>` : `<p class="v2f-kd-none">${tr('未來兩週沒有關鍵日期。', 'No key dates in the next two weeks.')}</p>`)
+    + `<p class="af15-sub">${tr('類別', 'Categories')}</p><ul class="v2f-ev-cats">${cats.map(c => { const cnt = all.filter(k => kdCat(k).id === c.id).length, hid = KD_HIDDEN.has(c.id); return `<li><i style="background:${safeCssColor(c.color)}"></i><span>${gtEsc(c.name)}</span><small>${cnt}</small><button type="button" data-evcat="${gtEsc(c.id)}" aria-pressed="${!hid}" title="${hid ? tr('在圖上顯示', 'Show on the chart') : tr('在圖上隱藏', 'Hide on the chart')}">${hid ? tr('已隱藏', 'Hidden') : tr('顯示中', 'Shown')}</button></li>`; }).join('')}</ul>`
     + `<button type="button" class="v2f-ev-catbtn" data-act="cats" aria-haspopup="dialog">${tr('管理類別（新增、改名、改色）', 'Manage categories (add, rename, recolour)')}</button>`
     // KD11: the projects, in their order
     + `<p class="af15-sub">${tr('案子', 'Projects')} · ${kdProjs().length}</p>` + (kdProjs().length ? `<ul class="v2f-ev-cats">${kdProjs().map(p => `<li><i style="background:#4F6175"></i><span>${gtEsc(p.name)}${p.sub ? `<em>${gtEsc(p.sub)}</em>` : ''}</span><small>${kdProjUsed(p.id)}</small><b></b></li>`).join('')}</ul>` : `<p class="v2f-kd-none">${tr('還沒有案子：事件都列在「未分案」。', 'No projects yet: every date is under "No project".')}</p>`)

@@ -109,11 +109,11 @@ function evGridData() {
 }
 function evGridHtml() {
   const { months, rows } = evGridData(), cur = kdIso(gtToday()).slice(0, 7), { a, b } = evRange();
-  const chip = k => `<button type="button" class="v2f-ev-chip v2f-ev-kd ${evKind(k)}" data-kd="${gtEsc(k.id)}" title="${gtEsc(evTip(k))}"><i style="background:${gtEsc(kdCat(k).color)}"></i><b>${Number(k.date.slice(8))}</b><span>${gtEsc(evName(k))}</span></button>`;
+  const chip = k => `<button type="button" class="v2f-ev-chip v2f-ev-kd ${evKind(k)}" data-kd="${gtEsc(k.id)}" title="${gtEsc(evTip(k))}"><i style="background:${safeCssColor(kdCat(k).color)}"></i><b>${Number(k.date.slice(8))}</b><span>${gtEsc(evName(k))}</span></button>`;
   let h = `<div class="v2f-ev-grid" style="grid-template-columns:minmax(150px,210px) repeat(${months.length},minmax(${EV.span > 6 ? 92 : 120}px,1fr))"><div class="h rn">${EV.rows === 'cat' ? tr('類別', 'Category') : tr('案子', 'Project')}</div>`
     + months.map((m, i) => `<div class="h${m === cur ? ' now' : ''}">${gtEsc(evMonthName(m, i === 0 || m.endsWith('-01')))}</div>`).join('');
   for (const r of rows) {
-    h += `<div class="rn">${r.color ? `<strong><i style="background:${gtEsc(r.color)}"></i>${gtEsc(r.name)}</strong>` : `<strong${r.key ? '' : ' class="none"'}>${gtEsc(r.name)}</strong>${r.sub ? `<span>${gtEsc(r.sub)}</span>` : ''}`}</div>`;
+    h += `<div class="rn">${r.color ? `<strong><i style="background:${safeCssColor(r.color)}"></i>${gtEsc(r.name)}</strong>` : `<strong${r.key ? '' : ' class="none"'}>${gtEsc(r.name)}</strong>${r.sub ? `<span>${gtEsc(r.sub)}</span>` : ''}`}</div>`;
     h += r.cells.map((ks, i) => `<div class="c v2f-ev-cell${months[i] === cur ? ' now' : ''}" data-row="${gtEsc(r.key)}" data-month="${months[i]}">${ks.map(chip).join('')}</div>`).join('');
   }
   const out = kdShown().filter(k => { const d = gtDay(k.date); return d < a || d >= b; }).length;
@@ -162,11 +162,11 @@ function evListHtml() {
     const d = gtDay(k.date) - today, late = d < 0 && k.status !== 'done', left = k.status === 'done' ? '' : d === 0 ? tr('今天', 'today') : d > 0 ? tr('剩 ' + d + ' 天', d + ' days left') : tr('已過 ' + -d + ' 天', -d + ' days ago');
     const nm = k.title || tr('（未命名）', '(untitled)'), pj = kdProj(k) ? k.proj : '';
     return `<tr data-kd="${gtEsc(k.id)}" class="${k.id === KDE.sel ? 'sel' : ''}${late ? ' late' : ''}">`
-      + `<td><input type="date" name="evDate" value="${k.date}" aria-label="${gtEsc(tr('「' + nm + '」的日期', 'Date of "' + nm + '"'))}"></td>`
+      + `<td><input type="date" name="evDate" value="${escHtml(k.date)}" aria-label="${gtEsc(tr('「' + nm + '」的日期', 'Date of "' + nm + '"'))}"></td>`
       + `<td><input name="evTitle" maxlength="60" value="${gtEsc(k.title)}" placeholder="${tr('名稱', 'Name')}" aria-label="${tr('名稱', 'Name')}"></td>`
       + `<td><select name="evProj" aria-label="${gtEsc(tr('「' + nm + '」的案子', 'Project of "' + nm + '"'))}"><option value=""${pj ? '' : ' selected'}>${tr('未分案', 'No project')}</option>${ps.map(p => `<option value="${gtEsc(p.id)}"${pj === p.id ? ' selected' : ''}>${gtEsc(p.name)}</option>`).join('')}</select></td>`
-      + `<td><span class="v2f-ev-sw" style="background:${gtEsc(kdCat(k).color)}"></span><select name="evCat" aria-label="${gtEsc(tr('「' + nm + '」的類別', 'Category of "' + nm + '"'))}">${cats.map(c => `<option value="${gtEsc(c.id)}"${kdCat(k).id === c.id ? ' selected' : ''}>${gtEsc(c.name)}</option>`).join('')}</select></td>`
-      + `<td><select name="evStatus" aria-label="${gtEsc(tr('「' + nm + '」的狀態', 'Status of "' + nm + '"'))}">${st.map(([v, t]) => `<option value="${v}"${k.status === v ? ' selected' : ''}>${t}</option>`).join('')}</select>${kdWas(k) !== null ? `<small>${tr('原 ', 'was ')}${k.was.slice(5).replace('-', '/')}</small>` : ''}</td>`
+      + `<td><span class="v2f-ev-sw" style="background:${safeCssColor(kdCat(k).color)}"></span><select name="evCat" aria-label="${gtEsc(tr('「' + nm + '」的類別', 'Category of "' + nm + '"'))}">${cats.map(c => `<option value="${gtEsc(c.id)}"${kdCat(k).id === c.id ? ' selected' : ''}>${gtEsc(c.name)}</option>`).join('')}</select></td>`
+      + `<td><select name="evStatus" aria-label="${gtEsc(tr('「' + nm + '」的狀態', 'Status of "' + nm + '"'))}">${st.map(([v, t]) => `<option value="${v}"${k.status === v ? ' selected' : ''}>${t}</option>`).join('')}</select>${kdWas(k) !== null ? `<small>${tr('原 ', 'was ')}${escHtml(String(k.was || '').slice(5).replace('-', '/'))}</small>` : ''}</td>`
       + `<td class="v2f-ev-left">${gtEsc(left)}</td>`
       + `<td><button type="button" class="v2f-ev-del" data-evact="del" aria-label="${gtEsc(tr('刪除「' + nm + '」', 'Delete "' + nm + '"'))}" title="${tr('刪除', 'Delete')}">${KD_TRASH}</button></td></tr>`;
   };

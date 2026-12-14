@@ -17,9 +17,9 @@ const KD_SOON = 14;
 function kdWasHtml(k) {
   if (k.status !== 'moved' && kdWas(k) === null) return '';
   const w = kdWas(k);
-  if (w === null) return `<div class="v2f-kd-f"><span>${tr('原日期', 'Original date')}</span><small>${k.date.replace(/-/g, '/')} · ${tr('改日期後，這一天會留下空心 ◆', 'change the date and this day keeps a hollow ◆')}</small></div>`;
+  if (w === null) return `<div class="v2f-kd-f"><span>${tr('原日期', 'Original date')}</span><small>${escHtml(String(k.date || '').replace(/-/g, '/'))} · ${tr('改日期後，這一天會留下空心 ◆', 'change the date and this day keeps a hollow ◆')}</small></div>`;
   const n = gtDay(k.date) - w;
-  return `<div class="v2f-kd-f v2f-kd-wasf"><span>${tr('原日期', 'Original date')}</span><div><small>${k.was.replace(/-/g, '/')} · ${n > 0 ? tr('延後 ' + n + ' 天', n + ' days later') : tr('提前 ' + -n + ' 天', -n + ' days earlier')}</small><button type="button" data-act="restore">${tr('改回原日期', 'Back to the original date')}</button></div></div>`;
+  return `<div class="v2f-kd-f v2f-kd-wasf"><span>${tr('原日期', 'Original date')}</span><div><small>${escHtml(String(k.was || '').replace(/-/g, '/'))} · ${n > 0 ? tr('延後 ' + n + ' 天', n + ' days later') : tr('提前 ' + -n + ' 天', -n + ' days earlier')}</small><button type="button" data-act="restore">${tr('改回原日期', 'Back to the original date')}</button></div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest?.('#inspector .v2f-kd-panel [data-act="restore"]'), k = b && kdFind(KDE.sel);
@@ -46,7 +46,7 @@ function kdSoon() {
   sec = document.createElement('div');
   sec.className = 'v2f-kd-soon'; sec.dataset.sig = sig;
   sec.innerHTML = `<p class="af15-sub">${tr('未來 14 天', 'Next 14 days')} · ${items.length}</p>`
-    + (items.length ? `<div class="af16-list">${items.map(i => `<button type="button" ${i.kd ? `data-kd="${gtEsc(i.kd)}"` : `data-task="${gtEsc(i.task)}"`}><span><b style="color:${gtEsc(i.col)}">◆</b> ${gtEsc(i.t)}</span><small>${kdIso(i.d).replace(/-/g, '/')} · ${i.d === t ? tr('今天', 'today') : tr('剩 ' + (i.d - t) + ' 天', i.d - t + ' days left')} · ${gtEsc(i.sub)}</small></button>`).join('')}</div>`
+    + (items.length ? `<div class="af16-list">${items.map(i => `<button type="button" ${i.kd ? `data-kd="${gtEsc(i.kd)}"` : `data-task="${gtEsc(i.task)}"`}><span><b style="color:${safeCssColor(i.col)}">◆</b> ${gtEsc(i.t)}</span><small>${kdIso(i.d).replace(/-/g, '/')} · ${i.d === t ? tr('今天', 'today') : tr('剩 ' + (i.d - t) + ' 天', i.d - t + ' days left')} · ${gtEsc(i.sub)}</small></button>`).join('')}</div>`
       : `<p class="v2f-kd-none">${(window.afScheduleView?.() === 'timeline' ? tr('未來兩週沒有里程碑。', 'No milestones in the next two weeks.') : tr('未來兩週沒有關鍵日期或里程碑。', 'No key dates or milestones in the next two weeks.'))   /* SQ27: the timeline lists milestones only (KD9) */}</p>`);
   if (at) at.before(sec); else ov.append(sec);
 }

@@ -9,7 +9,7 @@
  * the same action does not wipe it), and the action that follows writes its own message as before. Typing in a field
  * does not clear it. A message written earlier in the same event (the observer has not seen it yet) is kept. */
 let noticeAt=0,noticeSeen='';
-{const n=document.getElementById('notice');if(n)new MutationObserver(()=>{if(n.textContent!==noticeSeen){noticeSeen=n.textContent;noticeAt=performance.now()}}).observe(n,{childList:true,characterData:true,subtree:true})}
+{const n=document.getElementById('notice');if(n){noticeSeen=n.textContent;noticeAt=noticeSeen.trim()?performance.now():0;new MutationObserver(()=>{if(n.textContent!==noticeSeen){noticeSeen=n.textContent;noticeAt=performance.now()}}).observe(n,{childList:true,characterData:true,subtree:true})}}
 function clearStaleNotice(ev){const n=document.getElementById('notice');if(!n||!n.textContent.trim()||n.textContent!==noticeSeen||performance.now()-noticeAt<600)return; // not yet seen by the observer = written by this same event
  if(ev?.target?.closest?.('.af2-status,#notice'))return;n.textContent='';noticeSeen=''}
 window.addEventListener('pointerdown',clearStaleNotice,true);

@@ -6,6 +6,11 @@
  */
 const EN=()=>document.documentElement.lang==='en',T=(z,e)=>EN()?e:z;
 const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
+// OPT7: shared XSS / CSS-injection sanitizers for untrusted project JSON fields rendered into HTML or SVG strings
+const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const safeCssColor=(v,fb='#2B5C8A')=>{const s=String(v??'').trim();return /^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\(\s*[\d.\s%,/]+\s*\)|var\(--af[a-z0-9-]+\))$/i.test(s)?s:fb;};
+const safeHref=v=>{const s=String(v??'').trim();return /^(?:https?:|mailto:|#)/i.test(s)?s:'';};
+window.afSanitize={html:escHtml,color:safeCssColor,href:safeHref};
 function blockDesign(){const d=typeof currentDesign==='function'?currentDesign():null;return !!d&&['function','power'].includes(d.type)&&!(typeof isSchedule==='function'&&isSchedule())}
 // AQ8: a key that lands in a menu, list, tab row, radio group or dialog belongs to that widget (arrow keys move its focus), not to the canvas; an open menu counts even when focus stayed on its trigger
 function widgetKeys(ev){const t=ev.target;return !!t?.closest?.('[role=menu],[role=menubar],[role=listbox],[role=tablist],[role=radiogroup],[role=tree],[role=grid],[role=slider],[role=dialog]')||[...document.querySelectorAll('[role=menu],[role=listbox]')].some(m=>m.getClientRects().length>0)}
