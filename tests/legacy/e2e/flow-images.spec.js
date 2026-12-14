@@ -24,6 +24,9 @@ test('flowchart pictures are saved with the project and come back when it is ope
   const imgs = saved.designs[0].diagram.afFlowImages;
   expect(Object.keys(imgs)).toHaveLength(1);
   expect(Object.values(imgs)[0].url).toMatch(/^data:image\/png;base64,/);
+  // FQ22: the shell's old toast said the pictures were not saved (it is closed as it appears, 400 ms after the click)
+  await engine(page).evaluate(() => new Promise(r => setTimeout(r, 900)));
+  expect(await engine(page).evaluate(() => [...document.querySelectorAll('.af2-toast')].filter(t => t.textContent.includes('沒有存進專案檔') && getComputedStyle(t).visibility !== 'hidden').length)).toBe(0);
   // open it in a fresh browser profile: the picture is drawn again
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
   const p2 = await ctx.newPage();
