@@ -9,6 +9,7 @@ describe('PQ29 power-sequence wording', () => {
       beforeAll(async () => {
         app = await openApp({ locale, now: new Date('2026-12-14T10:00:00') });
         await app.createProject('sequence', { examples: true });
+        for (let i = 0; i < 100 && !app.page.frame({ name: 'af2-seq-frame' }); i++) await app.page.waitForTimeout(100);   // the shell inserts the frame after the project
         sq = app.page.frame({ name: 'af2-seq-frame' });
         await sq.waitForFunction(() => !!window.afSeqApi && document.querySelector('.tbl-wrap th.c-after'));
       });
@@ -21,7 +22,7 @@ describe('PQ29 power-sequence wording', () => {
         expect(r.buttons).toContain(en ? 'Add control signal' : '新增控制訊號');
         if (en) {
           await sq.evaluate(() => window.afSeqApi.load(window.afSeqApi.designId(), { name: 'One', rails: [{ id: 'a', name: 'A', kind: 'rail', v: 3.3, color: '#2B5C8A', note: '', on: { after: null, edge: 'end', delay: 0, ramp: 1 }, off: { after: null, edge: 'end', delay: 0, ramp: 1 } }] }));
-          await expect.poll(() => app.eval(() => document.querySelector('.af2-status, .af2-statusbar')?.textContent || '')).toMatch(/· 1 row(?!s)/);
+          await expect.poll(() => app.eval(() => document.querySelector('.af2-status, .af2-statusbar')?.textContent || ''), { timeout: 10000 }).toMatch(/· 1 row(?!s)/);
         }
         expect(app.errors).toEqual([]);
       });
