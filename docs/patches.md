@@ -75,6 +75,7 @@
 | PQ28 | 殼層 | 上電時序匯出圖的副標「上電時序 · N 項 · 日期」改用 muted-ink #5F6C77（原 #7A8694 對白底 3.71:1） | `legacy/patches/49zg-seq-export-subtitle.js` | editor: `.layout` |
 | PQ29 | 殼層 | 上電時序用詞：英文單複數（1 row）、底部「Add control signal」、觸發欄標題與選單一致為「觸發來源」、匯入的說明不再提「示範版」 | `legacy/patches/49zi-seq-wording.js` | editor: `.layout` |
 | PQ32 | 殼層 | 上電時序的鍵盤與報讀：圖表之間的分隔線可聚焦並用 ↑↓ 調高度（aria-valuenow）；圖表外框有 role 與名稱；「新增訊號／顯示／範本」選單可用方向鍵進出 | `legacy/patches/49zj-seq-keyboard-a11y.js` | editor: `.layout` |
+| PQ33 | 殼層 | 上電時序：空白設計的狀態列顯示「尚無項目」而不是「0 ms · 0 項」；起始畫面的預覽依選的範本顯示列名稱與電壓 | `legacy/patches/49zk-seq-empty-preview.js` | start: `.af2-board-stage` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
