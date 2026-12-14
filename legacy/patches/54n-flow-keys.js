@@ -32,6 +32,7 @@ function fillFlowSheet(sheet) {
     keyRow(['Ctrl', 'C'], tr('複製選取的圖形（Ctrl＋V 貼上）', 'Copy the selected shapes (Ctrl+V pastes)')),
     keyRow(['Ctrl', 'D'], tr('原地複製選取的圖形', 'Duplicate the selected shapes')),
     keyRow(['Ctrl', 'A'], tr('選取全部圖形', 'Select every shape')),
+    keyRow(['Ctrl', 'Z'], tr('復原流程圖的修改；每個流程圖各自保留，切換設計再切回來仍可復原，切換語系後會清空（資料不變）', 'Undo a flowchart change; each flowchart keeps its own history across design switches, a language switch clears it (the data stays)')),
     keyRow([tr('步驟清單', 'Steps')], tr('沒有選取時，右側面板的步驟清單可用鍵盤選取步驟', 'With nothing selected, the Steps list in the side panel picks a step from the keyboard')));
 }
 const FLOW_KEY_TEXT = {
