@@ -3,6 +3,7 @@
  * @title 關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在甘特日期列雙擊新增；點選標記開啟專屬屬性（名稱、日期 ±1 天、類別、狀態、範圍、刪除）；在時間軸與甘特拖曳 ◆ 改日期（即時提示、Esc 取消、一次一個復原步驟）；Del 刪除、Esc 取消選取
  * @layer shell
  * @anchor editor .af2-cmdbar [data-cmd="text"]
+ * @anchor editor #af2-insp .af2-insp-head
  */
 /* KD2 (使用者 2026-12-10; proposal docs/demo/schedule-key-dates.html). KD1 (59f) keeps and draws key dates; this puts
  * them in the user's hands, the way tasks are: 「新增關鍵日期」 on the toolbar after 新增文字, the K key (next to A for
@@ -43,6 +44,7 @@ function kdPanel() {
   if (!insp) return;
   const k = KDE.sel && !selection && isSchedule() ? kdFind(KDE.sel) : null;
   insp.classList.toggle('v2f-kd-mode', !!k);
+  kdHead(k);
   let p = insp.querySelector(':scope > .v2f-kd-panel');
   if (!k) { p?.remove(); return; }
   const sig = JSON.stringify(k) + JSON.stringify(kdCats()) + JSON.stringify(kdProjs()) + model.nodes.length;
@@ -65,6 +67,28 @@ function kdPanel() {
     + `<button type="button" class="v2f-kd-del" data-act="delete">${tr('刪除關鍵日期', 'Delete key date')}</button>`;
   insp.prepend(p);
   kdPanelExtra(p, k);
+}
+/* SQ28 (schedule audit 2026-12-13): with a key date selected the panel header still said 「未選取」 and offered the
+   屬性｜外觀 tabs (the key date is not the engine selection the header follows). The header now names the key date, the
+   tabs and the appearance section are hidden, and the 屬性 tab is the one shown. The shell renders the header, so the
+   name is a sibling it does not manage, and its own title is only hidden. */
+function kdHead(k) {
+  const head = document.querySelector('#af2-insp .af2-insp-head');
+  document.getElementById('inspector')?.closest('aside')?.classList.toggle('v2f-kd-aside', !!k);
+  if (!head) return;
+  let t = head.querySelector(':scope > .v2f-kd-ttl');
+  if (!k) { t?.remove(); head.classList.remove('v2f-kd-headmode'); return; }
+  if (!t) {
+    t = document.createElement('div'); t.className = 'af2-insp-title v2f-kd-ttl';
+    t.innerHTML = '<span class="af2-insp-kind"></span><strong class="af2-insp-name"></strong>';
+    head.insertBefore(t, head.querySelector(':scope > button'));
+  }
+  const kind = tr('關鍵日期', 'Key date'), name = k.title || tr('（未命名）', '(untitled)'), [a, b] = t.children;
+  if (a.textContent !== kind) a.textContent = kind;
+  if (b.textContent !== name) { b.textContent = name; b.title = name; }
+  head.classList.add('v2f-kd-headmode');
+  const tab = document.getElementById('studio-tab-properties');
+  if (tab && tab.getAttribute('aria-selected') === 'false') tab.click();
 }
 // statuses (KD5 adds 已延期) and anything else that sits under 範圍 (KD3, KD5)
 function kdStatusOptions() { return [['todo', tr('未到', 'Upcoming')], ['moved', tr('已延期', 'Moved')], ['done', tr('已完成', 'Done')]]; }
@@ -181,11 +205,13 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 {
   let q = 0;
   const run = () => { q = 0; if (KDE.sel && (selection || !kdFind(KDE.sel) || !isSchedule())) KDE.sel = null; kdToolbar(); kdPanel(); kdMarkSel(); };
-  new MutationObserver(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-kd-panel')))) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-panel') || n.classList?.contains('v2f-kd-ttl'))))) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
   run();
   const css = document.createElement('style');
   css.textContent = `.af2-cmdbar .v2f-kd-add[hidden]{display:none!important}
 #inspector.v2f-kd-mode>:not(.v2f-kd-panel){display:none!important}
+.af2-insp-head.v2f-kd-headmode>.af2-insp-title:not(.v2f-kd-ttl){display:none!important}
+aside.v2f-kd-aside .inspector-tabs,aside.v2f-kd-aside #scheduleAppearanceRegion{display:none!important}
 .v2f-kd-panel{display:flex;flex-direction:column;gap:12px}
 .v2f-kd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.v2f-kd-head span{display:block;font-size:12px;color:#4F6175}.v2f-kd-head strong{display:block;font-size:15px;color:#14202C}
 .v2f-kd-x{border:0!important;background:none!important;width:32px!important;height:32px!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:6px!important;color:#4F6175!important;cursor:pointer}.v2f-kd-x:hover{background:#EEF2F6!important}
