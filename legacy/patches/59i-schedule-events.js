@@ -3,6 +3,9 @@
  * @title 事件總表（KD11 起）：左側每列一個案子（或類別），上方是時間；「時間刻度｜月份格｜清單」三種畫法，一次看 3／6／12 個月、範圍外在列尾提示；日期粗體、名稱最多 5 個字、太近的錯開三層再合併「+N」；匯出圖片照目前範圍與畫法、CSV；沒有事件時可「載入車用範例」（KD12）
  * @layer shell
  * @anchor editor #view
+ * @anchor schedule .af2-cmdbar [data-cmd="add"]
+ * @anchor schedule .af2-cmdbar [data-cmd="auto"]
+ * @anchor schedule .af2-cmdbar [data-cmd="branch"]
  */
 /* KD4 (使用者 2026-12-10) gave the schedule a third view, 事件 (the view segment, 57; kept in the design like 甘特: engine
  * L547 / L555 / L559, 56). KD11 (使用者 2026-12-10: 事件可能是左側是各案子，上方是時間軸; 按照 demo 修改; demo

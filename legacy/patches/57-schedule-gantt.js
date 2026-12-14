@@ -4,6 +4,7 @@
  * @layer shell
  * @anchor editor .af2-cmdbar
  * @anchor editor #view
+ * @anchor schedule .af2-cmdbar [data-cmd="auto"]
  */
 /* GT2 (2026-12-09, user: 使用者可以選擇用甘特圖／時間軸來起始時程規劃，自由切換顯示; demo docs/demo/schedule-gantt-fishbone.html).
  * The schedule's own canvas is a horizontal timeline. 「時間軸｜甘特」 at the start of the toolbar switches the design's

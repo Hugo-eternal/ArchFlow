@@ -3,6 +3,10 @@
  * @title 專案時程的任務屬性整理：順序改為名稱→進度（狀態、類型）→時間→任務說明→前後關係，位置與對齊、刪除在底；狀態／類型／工期的標籤改到上方；第一區不再重複「任務」標題；換選另一個任務時面板回到頂端
  * @layer shell
  * @anchor selected #inspector
+ * @anchor task #inspector > .af2-arranged-mark
+ * @anchor task #inspector > .af2-tsec.is-task
+ * @anchor task #inspector > .af2-tsec.is-time
+ * @anchor task #inspector > .af2-tsec.is-progress
  */
 /* SD1 (時程設計評審 2026-12-10, user: 先做屬性面板整理). The shell (no source) groups the engine's task fields into
  * sections (fy in the bundle): 任務 (name, notes) → 時間 → 進度 → 前後關係 → 位置與對齊 → 刪除. The field changed most

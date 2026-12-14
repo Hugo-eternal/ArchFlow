@@ -60,8 +60,24 @@ test('every shell patch finds its anchors in each state', async ({ page }) => {
   expect(await missing(page, 'keys')).toEqual([]);
   seen.push('keys');
 
-  // every state used by an anchor was visited
-  expect([...states].filter(s => !seen.includes(s))).toEqual([]);
+  // every state used by an anchor was visited (schedule and task: the next test)
+  expect([...states].filter(s => !seen.includes(s) && !SCHEDULE_STATES.includes(s))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// SQ40: the schedule patches depend on shell parts that only a schedule shows
+const SCHEDULE_STATES = ['schedule', 'task'];
+test('every schedule patch finds its anchors', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  const f = engine(page);
+  const states = new Set((await f.evaluate(() => window.afPatches.list())).flatMap(p => p.anchors.map(a => a.when)));
+  await createProject(page, app, { type: '專案時程設計', start: '範本' });
+  await f.evaluate(() => { localStorage.setItem('archflow-v2-tips-seen', '1'); select(null); });
+  await expect.poll(() => missing(page, 'schedule')).toEqual([]);
+  const id = await f.evaluate(() => model.nodes[1].id);
+  await app.locator('#' + id).click({ position: { x: 60, y: 20 } });
+  await expect.poll(() => missing(page, 'task')).toEqual([]);
+  expect(SCHEDULE_STATES.filter(s => !states.has(s))).toEqual([]);
   expect(errors).toEqual([]);
 });
 

@@ -3,6 +3,7 @@
  * @title 關鍵日期延期紀錄：狀態「已延期」保留原日期，原日期畫空心 ◆、箭頭指到新日期（時間軸、甘特、事件與匯出都有，圖例註明）；屬性顯示原日期與延後天數、可改回原日期；總覽加「未來 14 天」（關鍵日期與里程碑）
  * @layer shell
  * @anchor editor #inspector
+ * @anchor schedule #inspector .af16-overview
  */
 /* KD5 (使用者 2026-12-10: 延期保留原日期). 已延期 is a status of its own (59g): choosing it remembers the date the key
  * date had (was; once, so moving it again keeps the first date); 未到 forgets it, 已完成 keeps it. While was differs

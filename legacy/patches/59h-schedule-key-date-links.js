@@ -3,6 +3,8 @@
  * @title 關鍵日期與任務的關係：任務在某個關鍵日期當天仍在進行（越過 Gate）時列入「需注意」、該關鍵日期標籤加紅框、屬性列出受影響的任務（只提醒、不阻擋）；總覽加「關鍵日期」一節（倒數、依類別顯示／隱藏）；左欄清單加「關鍵日期」組
  * @layer shell
  * @anchor editor #inspector
+ * @anchor schedule #nodeList .schedule-navitem
+ * @anchor schedule #inspector .af16-overview
  */
 /* KD3 (使用者 2026-12-10: 任務越過 Gate 只提醒). A key date that applies to the whole schedule (or to a task's work
  * stream) and is still upcoming is a gate: a task that has started but not ended by that day (start < day < end) runs
