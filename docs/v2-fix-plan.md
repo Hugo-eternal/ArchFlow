@@ -321,7 +321,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **已完成系列**（細節查清單各段與 `docs/archive/`）：VS1–VS39（VS7 稽核總項持續開著，新稽核先看那裡）、RV／CT／DV（`/code-review`，已隨 V2.21.1 發佈）、RT1–RT5（自動配線）、DC1–DC7（死碼，剩約 550 個未執行函式多半是沒測到）、AX1–AX7（AX7 可編輯 .pptx，`79c-pptx-export.js`、`node tools/pptx-check.mjs`；AX8 不做）、AQ1–AQ40（架構圖稽核，`aq-audit-2026-12-13.md`）、SQ1–SQ40（時程稽核）。
 - **FQ 系列（流程圖稽核，2026-12-14）**：FQ1–FQ42 **全部完成**（使用者「先做第一批」「完成剩下的 按照你的建議」；FQ28 B 列為已知限制）。補丁 `53`、`54`、`54b`、`86`、`00-core`、`39c`～`39g`、`45`、`47` 修改，新增 `54c`～`54zh`；`54g` 是引擎層 `afFlowClean`／`afFlowOpen`；引擎 L556、L557（開檔）、en L472（存檔通知）。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 - **PQ 系列（上電時序稽核，2026-12-14）**：PQ1–PQ36 全部完成（補丁 `49j`～`49zk`、`84d`；anchor 狀態 `sequence`；紀錄 `docs/archive/pq-audit-2026-12-14.md`）。
-- **最後通過的驗證**：V2.23.0 版本 commit 的 **完整驗證**：unit＋golden 172 檔 624 個（310 s）、E2E 442 個（368 s）全部通過。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。`patch-anchors` 的狀態另有 `schedule`、`task`（SQ40）、`sequence`（PQ35）與 `flow`（FQ33）。互相依賴的 frameSrcFix 用第 5 個參數 group（FQ34）。時序與流程圖編輯器在 srcdoc 框架內用連結下載，Playwright 的 `suggestedFilename` 只報 download，要讀連結的 `download` 屬性（PQ25）。
+- **最後通過的驗證**：驗證加速後 **完整驗證**（55d5c06）：unit＋golden 172 檔 624 個（236 s）、E2E 442 個（235 s，6 個 worker），共 471 s。V2.23.0 版本 commit 也通過完整驗證。
 
 **下一步**：V2.23.0 發版 PR（`v2-fix` → `release`）等使用者合併（未打 git 標籤）。AQ、SQ、PQ、FQ 稽核清單都已完成；新工作等使用者指示。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄（FQ23，快速鍵清單註明）；流程圖拖曳改接連線端點沒有 E2E（FQ42）。AX7 尚未用真正的 PowerPoint 開過。
 
@@ -334,7 +334,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **工具備註**
 - `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
-- 驗證（2026-12-11 實測，4 核心）：unit＋golden 約 135 s、E2E 約 190 s（235 個），兩段 CPU 都 87–94% 忙碌，所以減少等待不會縮短完整驗證。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
+- 驗證（2026-12-14 實測，4 核心）：完整驗證 471 s（unit＋golden 236 s、E2E 235 s／442 個、6 個 worker；加速前 678 s）。單元與 E2E 都用 reduced motion（起始畫面的飄動圖示 canvas 每秒畫約 30 次，約半顆核心）；要檢查動畫的 spec 用 `test.use({ reducedMotion: 'no-preference' })`（start-screen、fishbone-start）。單元與 E2E 同時跑不會更快（418 s 且逾時失敗）。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
 - 改到 `baseValidateDiagram`／`gridStep`（開檔驗證）時，`--changed` 不一定挑到 `io.validate`、`io.roundtrip`，要手動加跑（AQ2 漏掉、AQ3 才發現）。
 - 找死碼：`AF_COVERAGE=<目錄> npm run v2:check` 記錄每個頁面跑過哪些函式（`tests/helpers/coverage.js`，平常不啟用），再 `node tools/coverage-report.mjs <目錄> --out 報告.md` 列出全部測試都沒跑過的引擎函式（行號、大小、名稱在檔內其他出現次數；`--layers` 列重複定義而有一層沒跑過的名稱）。沒跑過不等於死碼（可能只是沒測到的介面路徑），刪前要讀呼叫端。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
