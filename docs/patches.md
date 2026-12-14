@@ -60,6 +60,7 @@
 | PQ15 | 殼層 | 上電時序：列色票的選色框可用 Esc 或點外面關閉並把焦點還給色票；選項以顏色名稱命名；色票有 aria-expanded／aria-haspopup | `legacy/patches/49r-seq-swatch.js` | editor: `.layout` |
 | PQ16 | 殼層 | 上電時序：刪除列、上移到頂／下移到底、圖上改名結束後，焦點留在合理的位置，不再掉到頁面 | `legacy/patches/49s-seq-focus-keep.js` | editor: `.layout` |
 | PQ17 | 殼層 | 上電時序表的文字欄（名稱、備註、步驟標籤）滑鼠停留時顯示完整內容（title）；類型欄最小寬改為放得下最長選項（49d） | `legacy/patches/49t-seq-cell-title.js` | editor: `.layout` |
+| PQ4 | 殼層 | 上電時序：刪除一列時，依賴它的列（觸發來源與回落條件）改接到它的上一個條件並把它的延遲與上升時間併入，時間不變 | `legacy/patches/49u-seq-delete-relink.js` | editor: `.layout` |
 | PQ11 | 引擎 | 上電時序：開檔時對時序資料的每一處修補都計入「已自動修補 N 處」；不合法或重複的列 id 改產生新 id（不再丟列）；顏色 #abc 展開；名稱預設依語系 | `legacy/patches/49w-seq-repairs.js` | — |
 | PQ2 | 殼層 | 上電時序：編輯器套用與存檔相同的上限（名稱 100、標籤 40、備註 500 字，電壓 ±10000，時間 0–10⁷ ms，最多 200 列），超過時調整並說明；滿 200 列時新增與複製標示停用；匯入回報略過與修正的列（49k） | `legacy/patches/49y-seq-limits.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
