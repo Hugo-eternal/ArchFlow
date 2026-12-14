@@ -215,6 +215,8 @@ function gtDraw() {
   if (keep) [box.scrollLeft, box.scrollTop] = keep;
   else { box.dataset.drawn = '1'; box.scrollLeft = 0; }
   gtKeyboard(box, fk);   // SQ21: one Tab stop for the task rows and for the scale; the focus stays where it was
+  gtStickyMonths(box);
+  if (!box.dataset.stickyMonths) { box.dataset.stickyMonths = '1'; box.addEventListener('scroll', () => gtStickyMonths(box), { passive: true }); }
   GT.geo = { a: c.a, b: c.b, dw: c.dw, X: c.X, inv: c.inv, folds: c.folds };
   gtLongAfter(box, c);   // CR3 (57d): marks for bars outside the view, the empty-state card
 }
@@ -236,6 +238,22 @@ function gtKeyboard(box, fk) {
   if (fk) (fk === 'row' ? cur : box.querySelector(fk))?.focus({ preventScroll: true });
 }
 // a task picked with the mouse (row or bar) takes the keyboard too, its row, so ← → ↑ ↓ act on it whatever had the focus
+/* SQ30 (schedule audit 2026-12-13): scrolled to the right, the month (or year) the left edge is in lost the start of its
+   label (「年 10 月」) or had none in view. The label of that month now stays at the left edge until the next label pushes
+   it away, as in a calendar. */
+function gtStickyMonths(box) {
+  const svg = box.querySelector('.v2f-gt-head svg');
+  if (!svg) return;
+  const ts = [...svg.querySelectorAll('text[y="15"]')];
+  for (const t of ts) if (!t.dataset.x0) t.dataset.x0 = t.getAttribute('x');
+  ts.sort((p, q) => p.dataset.x0 - q.dataset.x0);
+  const L = box.scrollLeft + 4;
+  ts.forEach((t, i) => {
+    const x0 = +t.dataset.x0, next = ts[i + 1] ? +ts[i + 1].dataset.x0 : Infinity;
+    const x = x0 >= L ? x0 : Math.max(x0, Math.min(L, next - t.getComputedTextLength() - 12));
+    if (+t.getAttribute('x') !== x) t.setAttribute('x', x);
+  });
+}
 const gtFocusSel = () => document.querySelector('#view > .v2f-gantt .v2f-gt-names .v2f-gt-task.row.sel')?.focus({ preventScroll: true });
 function gtKeys(e) {
   const box = e.currentTarget, row = e.target.closest?.('.v2f-gt-names .v2f-gt-task.row');

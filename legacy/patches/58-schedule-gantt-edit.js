@@ -86,8 +86,15 @@ function gteTip(text, x, y) {
   if (!tip) { tip = document.createElement('div'); tip.className = 'v2f-gt-tip'; tip.setAttribute('role', 'status'); box.append(tip); }
   const r = box.getBoundingClientRect();
   tip.textContent = text;
-  tip.style.left = (x - r.left + box.scrollLeft + 14) + 'px';
-  tip.style.top = (y - r.top + box.scrollTop - 34) + 'px';
+  // SQ30: kept inside the visible part of the chart: left of the pointer near the right edge, below it near the top
+  const px = x - r.left + box.scrollLeft, py = y - r.top + box.scrollTop, w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = px + 14, top = py - 34;
+  if (left + w > box.scrollLeft + box.clientWidth - 8) left = px - 14 - w;
+  left = Math.max(box.scrollLeft + 4, left);
+  if (top < box.scrollTop + 4) top = py + 20;
+  top = Math.min(top, box.scrollTop + box.clientHeight - h - 4);
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
 }
 // which part of a bar the pointer is on
 function gteMode(g, n, x) {
