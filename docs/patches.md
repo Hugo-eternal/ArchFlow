@@ -95,6 +95,7 @@
 | FQ11 | 殼層 | 流程圖：視窗寬度 1100 px 以下時，右側面板的按鈕（分欄、附加圖片、複製、刪除、反轉方向、重新繞線…）保留文字，不再變成沒有名稱的圖示 | `legacy/patches/54l-flow-narrow-panel.js` | editor: `.layout` |
 | FQ12 | 殼層 | 流程圖：編輯器與匯出改用 App 內嵌的 Source Han Sans TC（換行與寬度不再依電腦而異）；SVG 下載內嵌字型並加 <title>，PNG 也帶字型；匯出的圖是 role=img | `legacy/patches/54m-flow-fonts.js` | editor: `.layout` |
 | FQ13 | 殼層 | 流程圖：快速鍵清單只列流程圖有效的鍵（方向鍵 10 px、Shift 1 px、Enter／F2、Esc、Delete、Ctrl＋C／V／D／A、步驟清單）；Ctrl＋X 與 A／T／B／P／G／F 在流程圖會說明而不是沒反應 | `legacy/patches/54n-flow-keys.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl` |
+| FQ14 | 殼層 | 流程圖：很長、沒有空白的字（訊號名稱）在步驟內逐字換行（優先在 _ 後），不再超出圖形；文字變多步驟長高時，把正下方同一欄的步驟往下推，不再互相蓋住 | `legacy/patches/54o-flow-wrap.js` | editor: `.layout` |
 | TL1 | 殼層 | 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限 | `legacy/patches/55a-tool-pages.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | HX0 | 殼層 | Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |
