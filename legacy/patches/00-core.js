@@ -19,6 +19,11 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // group: the group is applied at its first member, all members in order, only when every one finds its text once;
 // otherwise none is applied and each reads 'missing' or 'ambiguous', or 'group' when it was found but a partner was not.
 const FRAME_SRC_FIXES = [];
+// FQ35: one observer of the page body for the patches that wait for the shell's editor frames (39c, 53, 86c; each had
+// its own), its watchers called in file order as their observers were; an error in one still reaches the page
+const BODY_WATCHERS = [];
+const onBodyChange = fn => { BODY_WATCHERS.push(fn); };
+new MutationObserver(() => { for (const fn of BODY_WATCHERS) try { fn(); } catch (e) { setTimeout(() => { throw e; }); } }).observe(document.body, { childList: true, subtree: true });
 function frameSrcFix(frame, id, find, replace, group) { FRAME_SRC_FIXES.push({ frame, id, find, replace, group, state: 'pending' }); }
 // PQ36: the editors' sources write every non-ASCII character as a \uXXXX escape; U(text) writes a find or replace text
 // the same way (it was copied into 47, 47b, 48, 49h and the PQ patches)

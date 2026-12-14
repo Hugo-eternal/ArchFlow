@@ -6009,6 +6009,11 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // group: the group is applied at its first member, all members in order, only when every one finds its text once;
 // otherwise none is applied and each reads 'missing' or 'ambiguous', or 'group' when it was found but a partner was not.
 const FRAME_SRC_FIXES = [];
+// FQ35: one observer of the page body for the patches that wait for the shell's editor frames (39c, 53, 86c; each had
+// its own), its watchers called in file order as their observers were; an error in one still reaches the page
+const BODY_WATCHERS = [];
+const onBodyChange = fn => { BODY_WATCHERS.push(fn); };
+new MutationObserver(() => { for (const fn of BODY_WATCHERS) try { fn(); } catch (e) { setTimeout(() => { throw e; }); } }).observe(document.body, { childList: true, subtree: true });
 function frameSrcFix(frame, id, find, replace, group) { FRAME_SRC_FIXES.push({ frame, id, find, replace, group, state: 'pending' }); }
 // PQ36: the editors' sources write every non-ASCII character as a \uXXXX escape; U(text) writes a find or replace text
 // the same way (it was copied into 47, 47b, 48, 49h and the PQ patches)
@@ -6544,7 +6549,7 @@ function frameClipboard(f) {
   const src = f.getAttribute('srcdoc'), fixed = src == null ? src : applyFrameSrcFixes(f.id, src);
   if (src != null && (!allowOk || fixed !== src)) f.srcdoc = fixed;
 }
-new MutationObserver(() => { for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f); });
 // PQ36: no pass over frames that exist at start: the shell always inserts its editor frames after the patches ran (a
 // pass here would also have applied only the source fixes registered before this file)
 window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state, ...(f.group ? { group: f.group } : {}) })),
@@ -6610,7 +6615,7 @@ frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (2)', '"Untitle
  * (- or −) before the number, and knows those units. */
 frameSrcFix('af2-flow-frame', 'FC3 number and unit', 'let o=i.match(/',
   'let o=i.match(/[(\\[（「]?(?:[≥≤<>=~≈±−-]\\s?)?(?<![A-Za-z0-9_.])\\d[\\d.,]*(?:\\s?(?:ms|µs|us|ns|s|mV|kV|V|µA|mA|A|mW|W|kHz|MHz|GHz|Hz|kΩ|MΩ|Ω|nF|µF|uF|pF|dB|kbps|Mbps|bps|°C|%|mm|mil|ppm|fps|bit|bytes|KB|MB|次|幀|秒|分鐘|小時|個))?(?![A-Za-z0-9_])|');
-window.afFlowUnits = { re: /[(\[（「]?(?:[≥≤<>=~≈±−-]\s?)?(?<![A-Za-z0-9_.])\d[\d.,]*(?:\s?(?:ms|µs|us|ns|s|mV|kV|V|µA|mA|A|mW|W|kHz|MHz|GHz|Hz|kΩ|MΩ|Ω|nF|µF|uF|pF|dB|kbps|Mbps|bps|°C|%|mm|mil|ppm|fps|bit|bytes|KB|MB|次|幀|秒|分鐘|小時|個))?(?![A-Za-z0-9_])/ };
+// FQ35: window.afFlowUnits (a copy of this expression no one read) removed
 // ── 39g-flow-export-title.js ──
 /**
  * @patch FC4
@@ -7039,7 +7044,6 @@ ux6('panel note', 'r("只在這次開啟期間保留，關掉頁面就消失，�
 ux6('missing picture', 'r("這張附圖沒有保存（圖片只在開啟期間保留）。請重新放入。","This picture was not saved (pictures last only while the page is open). Add it again.")',
   'r("這張附圖沒有保存（舊版檔案不含圖片）。請重新放入。","This picture was not saved (older files do not include pictures). Add it again.")');
 ux6('footer note', 'Hr>0&&(0,c.jsxs)("span",{className:"fl-imgnote"', '!1&&(0,c.jsxs)("span",{className:"fl-imgnote"');
-window.afFlowImages = { count: () => { try { return parent.__afFlowImages?.size || 0; } catch { return 0; } } };
 // ── 46-export-foot.js ──
 /**
  * @patch UX8
@@ -7084,8 +7088,8 @@ window.afExportFoot = { placed: () => !!document.querySelector('#exportDialog .e
  * Now the architecture dialog has the same two-pane layout as the schedule: options on the left, a live preview on the
  * right that follows every option (format, layout, resolution, transparency, legend, slide frame, the adjust buttons);
  * 「放大預覽」 still opens the large preview. The engine's labels are aligned (L251 匯出與預覽 / 匯出格式, L700
- * 輸出版面 / 1× 2× 3× / JSON 專案（所有設計）), and the flowchart menu's JSON entry reads 「只含這張流程圖、不含圖片；
- * 整個專案請用「儲存」」. Below 900 px the dialog stays one column without the pane. The power sequence keeps its
+ * 輸出版面 / 1× 2× 3× / JSON 專案（所有設計）). (The flowchart menu's JSON entry was reworded here too; since UX19 the
+ * flowchart has its own 匯出與預覽 dialog and that menu cannot be opened, FQ35 removed the fix.) Below 900 px the dialog stays one column without the pane. The power sequence keeps its
  * destination presets (its own editor). */
 function exportPane() {
   const dlg = document.getElementById('exportDialog'); if (!dlg || dlg.querySelector('.v2f-xp-pane')) return;
@@ -7140,11 +7144,6 @@ const queueExportPane = () => { clearTimeout(exportPaneQ); exportPaneQ = setTime
     if (rb) new MutationObserver(queueExportPane).observe(rb, { childList: true });
     dlg.addEventListener('close', () => { if (exportPaneUrl) { URL.revokeObjectURL(exportPaneUrl); exportPaneUrl = null; } dlg.querySelector('.v2f-xp-pane img')?.removeAttribute('src'); });
   }
-}
-// flowchart export menu: the JSON entry is this flowchart only
-{
-  frameSrcFix('af2-flow-frame', 'UX9 flowchart JSON entry', U('r("可再開啟編輯（Ctrl+S）；不含圖片","Reopen to edit (Ctrl+S); no pictures")'),
-    U('r("只含這張流程圖、不含圖片；整個專案請用「儲存」","This flowchart only, no pictures; use Save for the whole project")'));
 }
 window.afExportPane = { update: exportPaneUpdate, src: () => document.querySelector('#exportDialog .v2f-xp-pane img')?.getAttribute('src') || '', size: () => document.querySelector('#exportDialog .v2f-xp-size')?.textContent || '' };
 // ── 47b-export-consistent.js ──
@@ -8484,8 +8483,8 @@ function flowFrameHook(f) {
   f.addEventListener('load', run);
   try { if (f.contentDocument?.readyState === 'complete' && f.contentWindow.__flow) run(); } catch { /* */ }
 }
-new MutationObserver(() => flowFrameHook(document.getElementById('af2-flow-frame'))).observe(document.body, { childList: true, subtree: true });
-flowFrameHook(document.getElementById('af2-flow-frame'));
+// FQ35: no pass at start (the shell inserts the frame after the patches ran, as PQ36 found for 39c)
+onBodyChange(() => flowFrameHook(document.getElementById('af2-flow-frame')));
 // ── 54-flow-export.js ──
 /**
  * @patch UX19
@@ -8644,8 +8643,7 @@ function flowExportInstall(w) {
   };
   w.afFlowExport = { open, close: () => dlg.close(), update, state: () => ({ open: dlg.open, format: val('afxFormat'), scale: Number(val('afxScale')), bg: val('afxBg'), size: $('.afx-size').textContent, src: $('.afx-stage img').getAttribute('src') || '', svg: last?.text || '' }) };
 }
-FLOW_FRAME_INSTALLS.push(flowExportInstall);
-{ const f = document.getElementById('af2-flow-frame'); try { if (f?.contentDocument?.readyState === 'complete' && f.contentWindow.__flow) flowExportInstall(f.contentWindow); } catch { /* */ } }
+FLOW_FRAME_INSTALLS.push(flowExportInstall);   // FQ35: no pass at start (the frame never exists then)
 // ── 54b-flow-polish.js ──
 /**
  * @patch CR4
@@ -15450,7 +15448,7 @@ function watchModalFrames() {
     installFrameModalTab(f);
   }
 }
-new MutationObserver(watchModalFrames).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchModalFrames);
 window.afFrameModalTab = { install: watchModalFrames, tabbables: frameModalTabbables };
 // ── 86d-shell-modal-tab.js ──
 /**

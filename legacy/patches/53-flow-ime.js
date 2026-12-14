@@ -100,5 +100,5 @@ function flowFrameHook(f) {
   f.addEventListener('load', run);
   try { if (f.contentDocument?.readyState === 'complete' && f.contentWindow.__flow) run(); } catch { /* */ }
 }
-new MutationObserver(() => flowFrameHook(document.getElementById('af2-flow-frame'))).observe(document.body, { childList: true, subtree: true });
-flowFrameHook(document.getElementById('af2-flow-frame'));
+// FQ35: no pass at start (the shell inserts the frame after the patches ran, as PQ36 found for 39c)
+onBodyChange(() => flowFrameHook(document.getElementById('af2-flow-frame')));

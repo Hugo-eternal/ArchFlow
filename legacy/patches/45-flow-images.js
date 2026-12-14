@@ -26,4 +26,4 @@ ux6('panel note', 'r("只在這次開啟期間保留，關掉頁面就消失，�
 ux6('missing picture', 'r("這張附圖沒有保存（圖片只在開啟期間保留）。請重新放入。","This picture was not saved (pictures last only while the page is open). Add it again.")',
   'r("這張附圖沒有保存（舊版檔案不含圖片）。請重新放入。","This picture was not saved (older files do not include pictures). Add it again.")');
 ux6('footer note', 'Hr>0&&(0,c.jsxs)("span",{className:"fl-imgnote"', '!1&&(0,c.jsxs)("span",{className:"fl-imgnote"');
-window.afFlowImages = { count: () => { try { return parent.__afFlowImages?.size || 0; } catch { return 0; } } };
+

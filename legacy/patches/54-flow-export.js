@@ -155,5 +155,4 @@ function flowExportInstall(w) {
   };
   w.afFlowExport = { open, close: () => dlg.close(), update, state: () => ({ open: dlg.open, format: val('afxFormat'), scale: Number(val('afxScale')), bg: val('afxBg'), size: $('.afx-size').textContent, src: $('.afx-stage img').getAttribute('src') || '', svg: last?.text || '' }) };
 }
-FLOW_FRAME_INSTALLS.push(flowExportInstall);
-{ const f = document.getElementById('af2-flow-frame'); try { if (f?.contentDocument?.readyState === 'complete' && f.contentWindow.__flow) flowExportInstall(f.contentWindow); } catch { /* */ } }
+FLOW_FRAME_INSTALLS.push(flowExportInstall);   // FQ35: no pass at start (the frame never exists then)

@@ -14,4 +14,4 @@
  * (- or −) before the number, and knows those units. */
 frameSrcFix('af2-flow-frame', 'FC3 number and unit', 'let o=i.match(/',
   'let o=i.match(/[(\\[（「]?(?:[≥≤<>=~≈±−-]\\s?)?(?<![A-Za-z0-9_.])\\d[\\d.,]*(?:\\s?(?:ms|µs|us|ns|s|mV|kV|V|µA|mA|A|mW|W|kHz|MHz|GHz|Hz|kΩ|MΩ|Ω|nF|µF|uF|pF|dB|kbps|Mbps|bps|°C|%|mm|mil|ppm|fps|bit|bytes|KB|MB|次|幀|秒|分鐘|小時|個))?(?![A-Za-z0-9_])|');
-window.afFlowUnits = { re: /[(\[（「]?(?:[≥≤<>=~≈±−-]\s?)?(?<![A-Za-z0-9_.])\d[\d.,]*(?:\s?(?:ms|µs|us|ns|s|mV|kV|V|µA|mA|A|mW|W|kHz|MHz|GHz|Hz|kΩ|MΩ|Ω|nF|µF|uF|pF|dB|kbps|Mbps|bps|°C|%|mm|mil|ppm|fps|bit|bytes|KB|MB|次|幀|秒|分鐘|小時|個))?(?![A-Za-z0-9_])/ };
+// FQ35: window.afFlowUnits (a copy of this expression no one read) removed
