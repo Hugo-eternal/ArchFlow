@@ -93,3 +93,38 @@ describe('PQ7 control characters in the power sequence', () => {
     expect(app.errors).toEqual([]);
   });
 });
+
+// FQ5 (flowchart audit 2026-12-14): the flowchart kept control characters too: the SVG export was invalid XML and the PNG
+// failed without a word. The editor now cleans every document it takes (U+000B and U+000C become a space, other control
+// characters go) and opening a file cleans the flowchart in the engine (L556, L557).
+describe('FQ5 control characters in the flowchart', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('flowchart', { examples: true }); });
+  afterAll(async () => { await app?.close(); });
+
+  it('a pasted step name with U+000B is cleaned in the editor and the model, and the export is valid XML', async () => {
+    const fl = app.page.frame({ name: 'af2-flow-frame' });
+    await fl.waitForFunction(() => !!window.__flow && !!document.querySelector('.fl-node[data-node="n3"]'));
+    await fl.evaluate(() => { const r = document.querySelector('.fl-node[data-node="n3"]').getBoundingClientRect(); document.querySelector('.fl-node[data-node="n3"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); });
+    await fl.waitForFunction(() => document.activeElement?.classList.contains('fl-edit'));
+    const edit = fl.locator('.fl-edit');
+    await edit.fill('');
+    await app.page.keyboard.insertText('VDD\u000bON\u0007');
+    await edit.press('Enter');
+    await expect.poll(() => app.eval(() => model.flowchart.nodes.find(n => n.id === 'n3').text)).toBe('VDD ON');
+    const r = await fl.evaluate(() => {
+      const svg = window.__flow.svg();
+      return { doc: window.__flow.doc().nodes.find(n => n.id === 'n3').text, valid: !new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror') };
+    });
+    expect(r).toEqual({ doc: 'VDD ON', valid: true });
+  });
+
+  it('opening a file whose flowchart holds control characters cleans them', async () => {
+    const saved = await app.eval(() => { const p = projectData(); const f = p.designs[0].diagram.flowchart; f.title = 'T\u000bQ'; f.nodes[0].text = 'A\u0001B'; f.edges[0].label = 'y\u0002'; return p; });
+    app.page.once('dialog', d => d.accept());
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await expect.poll(() => app.eval(() => model.flowchart.nodes[0].text)).toBe('AB');
+    expect(await app.eval(() => [model.flowchart.title, model.flowchart.edges[0].label])).toEqual(['TQ', 'y']);
+    expect(app.errors).toEqual([]);
+  });
+});

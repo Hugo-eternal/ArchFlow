@@ -122,6 +122,7 @@ function flowExportInstall(w) {
       const g = c.getContext('2d'); g.scale(s, s); g.drawImage(im, 0, 0);
       c.toBlob(b => { dlg.close(); f.saveFile(name + '.png', b); f.note(tr(`已匯出 PNG（${s}×，${c.width} × ${c.height} px${clear ? '，透明背景' : ''}）。`, `Exported PNG (${s}×, ${c.width} × ${c.height} px${clear ? ', transparent background' : ''}).`)); }, 'image/png');
     };
+    im.onerror = () => f.note(tr('匯出失敗，請改用 SVG。', 'Export failed. Try SVG instead.'));   // FQ5: was silent
     im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.text);
   };
   dlg.addEventListener('change', e => {
