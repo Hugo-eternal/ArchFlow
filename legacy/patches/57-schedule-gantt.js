@@ -22,12 +22,16 @@
  * are hidden while the Gantt chart is shown; the inspector keeps every task action.
  * Dragging to change dates is GT3. window.afGantt: { active(), rows(), zoom(z?), draw() }. */
 const GT = { q: 0 };
+const GT_TAIL = 56;   // SQ35: room under the last row, so the 「操作提示」 button (81) does not cover it
 const GT_DW = { day: 22, week: 9, month: 3, quarter: 1 };   // px per day (GT6: month and quarter)
 const gtZoom = () => window.afGanttSettings?.()?.zoom || 'week';
 const GT_COL = { done: '#2E6E62', doing: '#2B5C8A', todo: '#5F6C77', none: '#8794A3', mile: '#9A6A26', bad: '#B8321F', late: '#B26A00', sel: '#1E4A73', today: '#33414F' };   // SD6: today is graphite; red is for conflicts
-const gtDay = s => { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+// SQ35: parsed as an ISO date, so the years 0000-0099 are not read as 1900-1999 (Date.UTC does that), and a day that
+// does not exist is no date, as on the timeline (scheduleDay)
+const gtDay = s => { if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const v = Date.parse(s + 'T00:00:00Z'); return Number.isFinite(v) && new Date(v).toISOString().slice(0, 10) === s ? v / 864e5 : null; };
 const gtToday = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / 864e5; };
 const gtMD = n => { const t = new Date(n * 864e5); return String(t.getUTCMonth() + 1).padStart(2, '0') + '/' + String(t.getUTCDate()).padStart(2, '0'); };
+const gtYMD = n => (new Date(n * 864e5).getUTCFullYear() !== new Date(gtToday() * 864e5).getUTCFullYear() ? new Date(n * 864e5).getUTCFullYear() + '/' : '') + gtMD(n);   // SQ35: the year when it is not this year
 const gtEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function gtActive() {
   return typeof isSchedule === 'function' && isSchedule() && window.afScheduleView?.() === 'gantt' && !document.querySelector('#startScreen:not([hidden])');
@@ -202,11 +206,11 @@ function gtDraw() {
   // GT8: a task selected inside a folded branch opens that branch
   const st = window.afGanttSettings?.(), selN = selection?.type === 'node' ? model.nodes.find(n => n.id === selection.id) : null;
   if (selN && selN.graphLane && st?.collapsed.includes(selN.graphLane)) { gtToggleLane(selN.graphLane); return; }
-  const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2, minW: (box.clientWidth || 900) - NAMES - 2, lock: GT.lock });
+  const zoom = gtZoom(), c = gtChart({ zoom, fold: st?.fold, collapsed: st?.collapsed, sel: selection?.type === 'node' ? selection.id : null, minH: (box.clientHeight || 400) - 44 - 2 - GT_TAIL, minW: (box.clientWidth || 900) - NAMES - 2, lock: GT.lock });
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${r.h}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
-    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span>${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}</span></div>`).join('');
+    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span title="${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}">${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null, fk = gtFocusKey(box);
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
     <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'D'), tr('日', 'Day')], ['week', tr('週', 'W'), tr('週', 'Week')], ['month', tr('月', 'M'), tr('月', 'Month')], ['quarter', tr('季', 'Q'), tr('季', 'Quarter')]].map(([z, t, full]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}" aria-label="${full}" data-tip="${full}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
@@ -346,7 +350,7 @@ function gtSetView(v) {
 .af2-cmdbar .v2f-viewseg{margin:0 6px;flex:none}
 html[data-af-gantt] #view>.v2f-gantt{display:block!important;position:absolute;inset:0;z-index:6;overflow:auto;background:#fff;font-size:13px;color:#14202C}
 html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cmd="text"],.v2f-datescale),html[data-af-gantt] #view>.zoomtools,html[data-af-gantt] #af2-layer .af2-selbar{display:none!important}
-.v2f-gt-grid{display:grid;min-width:100%;width:max-content}
+.v2f-gt-grid{display:grid;min-width:100%;width:max-content;padding-bottom:56px}
 .v2f-gt-corner{position:sticky;top:0;left:0;z-index:3;background:#fff;border-right:1px solid #DCE3EC;border-bottom:1px solid #DCE3EC;display:flex;align-items:center;padding:0 10px}
 .v2f-gt-head{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #DCE3EC}
 .v2f-gt-names{position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #DCE3EC}
