@@ -62,7 +62,12 @@ describe('golden: flowchart design', () => {
   it('loads into the editor without page errors and keeps every saved value', async () => {
     expect(app.errors).toEqual([]);
     const doc = await app.eval(() => model.flowchart);
-    expect(missingFrom(project.designs[0].diagram.flowchart, doc)).toEqual([]);
+    // FQ31: the project holds what the editor shows; the fixture is the untouched start-screen example, which the editor
+    // lays out again (FC2), so its positions and widths are the editor's: every other saved value is kept
+    const shown = await app.page.evaluate(() => [...document.querySelectorAll('iframe')].find(x => x.contentWindow?.__flow).contentWindow.__flow.doc());
+    expect(missingFrom(project.designs[0].diagram.flowchart, doc)).toEqual(missingFrom(project.designs[0].diagram.flowchart, shown));
+    expect(missingFrom(project.designs[0].diagram.flowchart, doc).every(k => /^\.nodes\.\d+\.[xyw]$/.test(k))).toBe(true);
+    expect(doc.nodes.map(n => [n.x, n.y, n.w])).toEqual(shown.nodes.map(n => [n.x, n.y, n.w]));
   });
 
   it('the rendered canvas matches the golden structurally', async () => {
