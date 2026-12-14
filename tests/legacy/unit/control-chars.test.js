@@ -60,3 +60,36 @@ describe('AQ4 control characters in names', () => {
     expect(r).toEqual({ pin: 'x'.repeat(39), title: 'y'.repeat(199), wire: 'z', loaded: [199, ''], json: false, any: false, cut: 'ab' });
   });
 });
+
+// PQ7 (power-sequence audit 2026-12-14): the power-sequence editor kept U+000B in a row name (pasted from a Word table),
+// so its SVG export was invalid XML and PNG / 複製圖片 failed. Every change cleans the document (U+000B and U+000C become a
+// space, other control characters go), and opening a file cleans the sequence as AQ4 does for the other designs.
+describe('PQ7 control characters in the power sequence', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('sequence', { examples: true }); });
+  afterAll(async () => { await app?.close(); });
+
+  it('a typed name with U+000B is cleaned in the editor and the model, and the chart serializes to valid XML', async () => {
+    const sq = app.page.frame({ name: 'af2-seq-frame' });
+    await sq.waitForFunction(() => !!window.afSeqApi && document.querySelector('.tbl-wrap tbody tr'));
+    const name = sq.locator('.tbl-wrap tbody tr:not(.sub)').nth(1).locator('input.cell').first();
+    await name.click(); await name.fill('');
+    await app.page.keyboard.insertText('KL15\u000bIGN\u0001');
+    await name.press('Enter');
+    await expect.poll(() => app.eval(() => model.sequence.rails[1].name)).toBe('KL15 IGN');
+    const r = await sq.evaluate(() => {
+      const svg = new XMLSerializer().serializeToString(document.querySelector('.canvas svg.tl'));
+      return { doc: window.afSeqApi.getDoc().rails[1].name, valid: !new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('parsererror') };
+    });
+    expect(r).toEqual({ doc: 'KL15 IGN', valid: true });
+  });
+
+  it('opening a file whose sequence holds control characters cleans them', async () => {
+    const saved = await app.eval(() => { const p = projectData(); const s = p.designs[0].diagram.sequence; s.name = 'S\u000bQ'; s.rails[0].name = 'A\u000bB'; s.rails[0].note = 'n\u0002o'; return p; });
+    app.page.once('dialog', d => d.accept());
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await expect.poll(() => app.eval(() => model.sequence.rails[0].name)).toBe('AB');
+    expect(await app.eval(() => [model.sequence.name, model.sequence.rails[0].note])).toEqual(['SQ', 'no']);
+    expect(app.errors).toEqual([]);
+  });
+});
