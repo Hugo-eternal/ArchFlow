@@ -4,6 +4,7 @@
  * @layer shell
  * @anchor editor .af2-cmdbar [data-cmd="text"]
  * @anchor editor #af2-insp .af2-insp-head
+ * @anchor editor .af2-toasts
  */
 /* KD2 (使用者 2026-12-10; proposal docs/demo/schedule-key-dates.html). KD1 (59f) keeps and draws key dates; this puts
  * them in the user's hands, the way tasks are: 「新增關鍵日期」 on the toolbar after 新增文字, the K key (next to A for
@@ -90,6 +91,26 @@ function kdHead(k) {
   const tab = document.getElementById('studio-tab-properties');
   if (tab && tab.getAttribute('aria-selected') === 'false') tab.click();
 }
+/* SQ32 (schedule audit 2026-12-13): deleting a task shows the shell notice with 「復原」; deleting a key date only wrote the
+   status line. The shell makes its notice from a change in the number of tasks or links, so a key date gets the same
+   notice here, in the shell's list and with its look: 「復原」 presses Undo, it closes after 6 s like the shell's, and an
+   undo or redo closes it (39h, as for the shell's). */
+function kdDeleted(title) {
+  const name = title || tr('（未命名）', '(untitled)');
+  notify(tr('已刪除關鍵日期「' + name + '」；可復原。', 'Deleted the key date "' + name + '"; you can undo.'));
+  const box = document.querySelector('.af2-toasts');
+  if (!box) return;
+  box.querySelector(':scope > .v2f-toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'af2-toast v2f-toast'; t.dataset.tone = 'info'; t.dataset.state = 'open';
+  t.innerHTML = `<svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" height="1em" width="1em"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><span></span><button type="button" class="af2-toast-action">${tr('復原', 'Undo')}</button><button type="button" class="af2-toast-close" aria-label="${tr('關閉通知', 'Dismiss')}"><svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" height="1em" width="1em"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>`;
+  t.querySelector('span').textContent = tr('已刪除 1 個關鍵日期', 'Deleted 1 key date');
+  const close = () => { clearTimeout(timer); t.dataset.state = 'closed'; setTimeout(() => t.remove(), 180); };
+  const timer = setTimeout(close, 6000);
+  t.querySelector('.af2-toast-action').onclick = () => { document.getElementById('undo')?.click(); close(); };
+  t.querySelector('.af2-toast-close').onclick = close;
+  box.append(t);
+}
 // statuses (KD5 adds 已延期) and anything else that sits under 範圍 (KD3, KD5)
 function kdStatusOptions() { return [['todo', tr('未到', 'Upcoming')], ['moved', tr('已延期', 'Moved')], ['done', tr('已完成', 'Done')]]; }
 function kdPanelExtra(p, k) { p.querySelector('.v2f-kd-extra').innerHTML = kdWasHtml(k) + kdHitsHtml(k); }   // KD5 (59j): where a moved date was; KD3 (59h): the tasks that run across it
@@ -99,7 +120,7 @@ document.addEventListener('click', e => {
   const k = kdFind(KDE.sel), act = e.target.closest('[data-act]')?.dataset.act;
   if (!k) return;
   if (act === 'close') kdSelect(null);
-  else if (act === 'delete') { const t = k.title; kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + t + '」；可復原。', 'Deleted the key date "' + t + '"; you can undo.')); }
+  else if (act === 'delete') { const t = k.title; kdRemove(k.id); kdSelect(null); kdDeleted(t); }
   else if (act === 'prev' || act === 'next') kdUpdate(k.id, { date: kdIso(gtDay(k.date) + (act === 'prev' ? -1 : 1)) });
   else if (e.target.closest('[data-cat]')) kdUpdate(k.id, { cat: e.target.closest('[data-cat]').dataset.cat });
   else if (e.target.closest('.v2f-kd-seg [data-v]')) kdSetStatus(k, e.target.closest('[data-v]').dataset.v);
@@ -142,7 +163,7 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'a' || e.key === 'A') && window.afScheduleView?.() === 'events') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
   if (!KDE.sel) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdSelect(null); }
-  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + k.title + '」；可復原。', 'Deleted the key date "' + k.title + '"; you can undo.')); } }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); kdDeleted(k.title); } }
 }, true);
 // a double-click on the Gantt date header, counted from two presses: the chart may redraw between them (a click
 // elsewhere ends a key-date selection), and the browser does not send dblclick when the element under it changed

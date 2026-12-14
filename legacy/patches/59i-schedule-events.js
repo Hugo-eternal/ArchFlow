@@ -233,7 +233,7 @@ function evBox() {
       if (act === 'csv') { downloadBlob(new Blob([evCsv()], { type: 'text/csv;charset=utf-8' }), evFile() + '.csv'); notify(tr('已匯出事件清單（CSV）。', 'Exported the event list (CSV).')); return; }
       if (act === 'add') { kdNew(); return; }
       if (act === 'addrow') { evAddRow(); return; }
-      if (act === 'del') { const id = e.target.closest('[data-kd]')?.dataset.kd, k = kdFind(id); if (k && kdRemove(id)) { if (KDE.sel === id) kdSelect(null); notify(tr('已刪除「' + (k.title || tr('（未命名）', '(untitled)')) + '」；可復原。', 'Deleted "' + (k.title || '(untitled)') + '"; you can undo.')); } return; }
+      if (act === 'del') { const id = e.target.closest('[data-kd]')?.dataset.kd, k = kdFind(id); if (k && kdRemove(id)) { if (KDE.sel === id) kdSelect(null); kdDeleted(k.title); } return; }
       if (act === 'sample') { evSample(); return; }
       // a date outside the window: move the window there and select it
       const j = e.target.closest('.v2f-ev-jump'); if (j) { const k = kdFind(j.dataset.kd); if (k) { evShow(k); kdSelect(k.id); } return; }
