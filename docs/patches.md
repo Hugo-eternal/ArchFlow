@@ -50,6 +50,7 @@
 | CT5 | 殼層 | 上電時序圖面的小字對比：軌名下方電壓／上升時間、壓縮區段「≈ N ms」、「運作中」#7A8694（3.57:1）→ muted-ink #5F6C77；「可能回落」不再 80% 透明 | `legacy/patches/49h-seq-svg-contrast.js` | editor: `.layout` |
 | CT6 | 殼層 | 上電時序表的「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（白底約 2:1）→ 80%（約 3.4:1，非文字元件 3:1）；鍵盤焦點在該列時也顯示完整 | `legacy/patches/49i-seq-eye-contrast.js` | editor: `.layout` |
 | PQ1 | 殼層 | 上電時序：在時序表欄位打字後直接按 Ctrl+S，存檔包含正在輸入的值，焦點留在原欄位 | `legacy/patches/49j-seq-save-commit.js` | editor: `.layout` |
+| PQ3 | 殼層 | 上電時序：匯入的列先經與開檔相同的清理；編輯器若仍發生錯誤，自動以最後的內容重新載入，不再整頁空白 | `legacy/patches/49k-seq-import-clean.js` | editor: `.layout` |
 | N8 | 引擎 | 未選取時右側面板的「圖面檢查」；AC4 起也檢查電氣規則：負載超過額定電流、電源接腳沒有連線、電壓不符 | `legacy/patches/50-diagram-check.js` | — |
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
