@@ -34,8 +34,9 @@ test('a step moved into the next column with the arrow keys belongs to that colu
   // Mermaid lists it in the second column
   const mm = await fl.evaluate(() => window.__flow.mermaid());
   let cur = null, where = null;
-  for (const line of mm.split('\n')) { const m = /subgraph (\w+)/.exec(line); if (m) cur = m[1]; else if (/^\s+end$/.test(line)) cur = null; else if (new RegExp('^\\s+n' + n.id + '[\\[\\(\\{>]').test(line)) where = cur; }
-  expect(where).toBe('L' + d.lanes[1].id);
+  const ni = d.nodes.findIndex(x => x.id === n.id);                         // FQ27: Mermaid ids by position (n0…, L0…)
+  for (const line of mm.split('\n')) { const m = /subgraph (\w+)/.exec(line); if (m) cur = m[1]; else if (/^\s+end$/.test(line)) cur = null; else if (new RegExp('^\\s+n' + ni + '[\\[\\(\\{>]').test(line)) where = cur; }
+  expect(where).toBe('L1');
   await fl.getByRole('button', { name: '整理版面' }).first().click();
   await expect.poll(async () => { const t = await fl.evaluate(() => window.__flow.doc()); return visual(t)[n.id]; }).toBe(d.lanes[1].id);
   expect(errors).toEqual([]);
