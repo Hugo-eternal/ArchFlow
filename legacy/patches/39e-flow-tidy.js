@@ -19,5 +19,5 @@ frameSrcFix('af2-flow-frame', 'FC2 equal widths', 'function D2(t){let a=t.nodes.
 frameSrcFix('af2-flow-frame', 'FC2 rank gap', 'X+=W+60}', 'X+=W+32}');
 // U2 reads every chart the editor opens (the design, a loaded file); an untouched start-screen example is laid out again
 frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (1)', 'U2=(t,a)=>Ug(',
-  `U2=(t,a)=>(g=>g.nodes.length===16&&g.nodes.map(n=>n.x+","+n.y).join(";")==="${FC2_OLD_LCD}"?D2(g):g)(Ug(`);
-frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (2)', '"Untitled flowchart"));function Yg(', '"Untitled flowchart")));function Yg(');
+  `U2=(t,a)=>(g=>g.nodes.length===16&&g.nodes.map(n=>n.x+","+n.y).join(";")==="${FC2_OLD_LCD}"?D2(g):g)(Ug(`, 'FC2 example');   // FQ34: (1) opens a bracket (2) closes
+frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (2)', '"Untitled flowchart"));function Yg(', '"Untitled flowchart")));function Yg(', 'FC2 example');

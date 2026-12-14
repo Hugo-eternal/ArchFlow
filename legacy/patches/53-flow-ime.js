@@ -15,10 +15,10 @@
  * window.afFlowIme.state() in the flowchart frame reports what the input holds. */
 frameSrcFix('af2-flow-frame', 'UX18 keys reach the shortcuts from the input proxy',
   'if(/INPUT|TEXTAREA|SELECT/.test(g)||u.target.isContentEditable)return;let L=u.ctrlKey||u.metaKey',
-  'if((/INPUT|TEXTAREA|SELECT/.test(g)||u.target.isContentEditable)&&!(u.target.dataset?.afIme&&!u.isComposing&&u.keyCode!==229))return;let L=u.ctrlKey||u.metaKey');
+  'if((/INPUT|TEXTAREA|SELECT/.test(g)||u.target.isContentEditable)&&!(u.target.dataset?.afIme&&!u.isComposing&&u.keyCode!==229))return;let L=u.ctrlKey||u.metaKey', 'UX18');   // FQ34: with the next one
 frameSrcFix('af2-flow-frame', 'UX18 committed text opens the rename box',
   'B&&u.key.length===1&&!L&&!u.altKey&&u.key!==" "&&(u.preventDefault(),w({kind:"node",id:B,value:u.key}))',
-  'B&&u.key.length===1&&!L&&!u.altKey&&u.key!==" "&&(u.preventDefault(),w({kind:"node",id:B,value:u.afText||u.key,fresh:!!u.afText}))');
+  'B&&u.key.length===1&&!L&&!u.altKey&&u.key!==" "&&(u.preventDefault(),w({kind:"node",id:B,value:u.afText||u.key,fresh:!!u.afText}))', 'UX18');
 frameSrcFix('af2-flow-frame', 'UX18 paste reaches the editor from the input proxy',
   'let l=u=>{if(/INPUT|TEXTAREA|SELECT/.test(u.target.tagName)||u.target.isContentEditable)return;let g=[...u.clipboardData',
   'let l=u=>{if((/INPUT|TEXTAREA|SELECT/.test(u.target.tagName)||u.target.isContentEditable)&&!u.target.dataset?.afIme)return;let g=[...u.clipboardData');

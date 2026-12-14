@@ -6005,17 +6005,28 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // applies them when the frame is inserted, before its first document runs. Each find must occur exactly once; a fix
 // whose text is not there is skipped and listed by window.afFrameClipboard.fixes() (the E2E test checks it), so a
 // changed shell is noticed instead of silently half-patched.
+// FQ34: fixes that only work together (one opens a bracket the next closes, one declares a name the next uses) share a
+// group: the group is applied at its first member, all members in order, only when every one finds its text once;
+// otherwise none is applied and each reads 'missing' or 'ambiguous', or 'group' when it was found but a partner was not.
 const FRAME_SRC_FIXES = [];
-function frameSrcFix(frame, id, find, replace) { FRAME_SRC_FIXES.push({ frame, id, find, replace, state: 'pending' }); }
+function frameSrcFix(frame, id, find, replace, group) { FRAME_SRC_FIXES.push({ frame, id, find, replace, group, state: 'pending' }); }
 // PQ36: the editors' sources write every non-ASCII character as a \uXXXX escape; U(text) writes a find or replace text
 // the same way (it was copied into 47, 47b, 48, 49h and the PQ patches)
 const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
-function applyFrameSrcFixes(frameId, src) {
-  for (const f of FRAME_SRC_FIXES) {
-    if (f.frame !== frameId) continue;
-    const i = src.indexOf(f.find);
-    if (i < 0 || src.indexOf(f.find, i + 1) >= 0) { f.state = i < 0 ? 'missing' : 'ambiguous'; continue; }
-    src = src.slice(0, i) + (typeof f.replace === 'function' ? f.replace(f.find) : f.replace) + src.slice(i + f.find.length); f.state = 'applied';
+function applyFrameSrcFix(f, src) {
+  const i = src.indexOf(f.find);
+  if (i < 0 || src.indexOf(f.find, i + 1) >= 0) return { state: i < 0 ? 'missing' : 'ambiguous', src };
+  return { state: 'applied', src: src.slice(0, i) + (typeof f.replace === 'function' ? f.replace(f.find) : f.replace) + src.slice(i + f.find.length) };
+}
+function applyFrameSrcFixes(frameId, src, list = FRAME_SRC_FIXES) {
+  const done = new Set();
+  for (const f of list) {
+    if (f.frame !== frameId || done.has(f)) continue;
+    const members = f.group ? list.filter(g => g.frame === frameId && g.group === f.group) : [f];
+    let out = src; const states = members.map(g => { const r = applyFrameSrcFix(g, out); out = r.src; return r.state; });
+    const ok = states.every(s => s === 'applied');
+    members.forEach((g, k) => { done.add(g); g.state = ok || states[k] !== 'applied' ? states[k] : 'group'; });
+    if (ok) src = out;
   }
   return src;
 }
@@ -6536,9 +6547,11 @@ function frameClipboard(f) {
 new MutationObserver(() => { for (const f of document.querySelectorAll(CLIP_FRAMES)) frameClipboard(f); }).observe(document.body, { childList: true, subtree: true });
 // PQ36: no pass over frames that exist at start: the shell always inserts its editor frames after the patches ran (a
 // pass here would also have applied only the source fixes registered before this file)
-window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state })),
+window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribute('allow') || null, fixes: () => FRAME_SRC_FIXES.map(f => ({ frame: f.frame, id: f.id, state: f.state, ...(f.group ? { group: f.group } : {}) })),
   // the vendor test compares the iframe with vendor/ plus these fixes
-  apply: (frameId, src) => applyFrameSrcFixes(frameId, src) };
+  apply: (frameId, src) => applyFrameSrcFixes(frameId, src),
+  // FQ34: a list of fixes given here (the unit test) is applied as the frames' are, groups included; their states are set on them
+  trial: (frameId, src, list) => { const l = list.map(f => ({ ...f, state: 'pending' })); return { src: applyFrameSrcFixes(frameId, src, l), states: l.map(f => f.state) }; } };
 // ── 39d-flow-zoom.js ──
 /**
  * @patch FC1
@@ -6550,10 +6563,10 @@ window.afFrameClipboard = { allow: id => document.getElementById(id)?.getAttribu
  * 13 px labels read as about 7 px. Opening, loading an example and 整理版面 now keep at least 80% and show the top of the
  * chart (it scrolls from there); only the explicit 適合畫面 button (and window.__flow.fit) still fits the whole chart.
  * The editor's fit function Sr gets a second argument "full" that only those two callers pass. */
-frameSrcFix('af2-flow-frame', 'FC1 fit signature', 'Sr=(l=d.current)=>{', 'Sr=(l=d.current,af2Full)=>{');
+frameSrcFix('af2-flow-frame', 'FC1 fit signature', 'Sr=(l=d.current)=>{', 'Sr=(l=d.current,af2Full)=>{', 'FC1');   // FQ34: af2Full is read by the next fix
 frameSrcFix('af2-flow-frame', 'FC1 readable zoom',
   'R=Math.max(.3,Math.min(1.25,g.width/(b-y),g.height/(H-B)));M({',
-  'R=Math.max(.3,Math.min(1.25,g.width/(b-y),g.height/(H-B)));if(!af2Full&&R<.8){R=.8;M({z:R,x:Math.max(16,(g.width-(b-y)*R)/2)-y*R,y:16-B*R});return}M({');
+  'R=Math.max(.3,Math.min(1.25,g.width/(b-y),g.height/(H-B)));if(!af2Full&&R<.8){R=.8;M({z:R,x:Math.max(16,(g.width-(b-y)*R)/2)-y*R,y:16-B*R});return}M({', 'FC1');
 frameSrcFix('af2-flow-frame', 'FC1 fit button', 'onClick:()=>Sr(),children:', 'onClick:()=>Sr(void 0,1),children:');
 frameSrcFix('af2-flow-frame', 'FC1 fit api', 'fit:()=>Sr(),', 'fit:()=>Sr(void 0,1),');
 // ── 39e-flow-tidy.js ──
@@ -6578,8 +6591,8 @@ frameSrcFix('af2-flow-frame', 'FC2 equal widths', 'function D2(t){let a=t.nodes.
 frameSrcFix('af2-flow-frame', 'FC2 rank gap', 'X+=W+60}', 'X+=W+32}');
 // U2 reads every chart the editor opens (the design, a loaded file); an untouched start-screen example is laid out again
 frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (1)', 'U2=(t,a)=>Ug(',
-  `U2=(t,a)=>(g=>g.nodes.length===16&&g.nodes.map(n=>n.x+","+n.y).join(";")==="${FC2_OLD_LCD}"?D2(g):g)(Ug(`);
-frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (2)', '"Untitled flowchart"));function Yg(', '"Untitled flowchart")));function Yg(');
+  `U2=(t,a)=>(g=>g.nodes.length===16&&g.nodes.map(n=>n.x+","+n.y).join(";")==="${FC2_OLD_LCD}"?D2(g):g)(Ug(`, 'FC2 example');   // FQ34: (1) opens a bracket (2) closes
+frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (2)', '"Untitled flowchart"));function Yg(', '"Untitled flowchart")));function Yg(', 'FC2 example');
 // ── 39f-flow-units.js ──
 /**
  * @patch FC3
@@ -6611,9 +6624,9 @@ window.afFlowUnits = { re: /[(\[（「]?(?:[≥≤<>=~≈±−-]\s?)?(?<![A-Za-z
  * longer than the drawing. A chart without a name exports as before. */
 frameSrcFix('af2-flow-frame', 'FC4 title band',
   'let B=Math.min(...y.map(z=>z.x))-24,b=Math.min(...y.map(z=>z.y))-24,H=Math.max(...y.map(z=>z.x+z.w))+24,R=Math.max(...y.map(z=>z.y+z.h))+24;',
-  'let af2Ti=String(Bt&&Bt.title()||u.title||"").trim(),B=Math.min(...y.map(z=>z.x))-24,b=Math.min(...y.map(z=>z.y))-24-(af2Ti?56:0),H=Math.max(...y.map(z=>z.x+z.w))+24,R=Math.max(...y.map(z=>z.y+z.h))+24;af2Ti&&(H=Math.max(H,B+No(af2Ti,18,700)+48));');
+  'let af2Ti=String(Bt&&Bt.title()||u.title||"").trim(),B=Math.min(...y.map(z=>z.x))-24,b=Math.min(...y.map(z=>z.y))-24-(af2Ti?56:0),H=Math.max(...y.map(z=>z.x+z.w))+24,R=Math.max(...y.map(z=>z.y+z.h))+24;af2Ti&&(H=Math.max(H,B+No(af2Ti,18,700)+48));', 'FC4');   // FQ34: af2Ti is read by the next fix
 frameSrcFix('af2-flow-frame', 'FC4 title text', 'g.insertBefore(D,g.firstChild),{text:',
-  'g.insertBefore(D,g.firstChild),af2Ti&&(()=>{let N="http://www.w3.org/2000/svg",q=new Date(),E=(t,x,y,s,w,f)=>{let e=document.createElementNS(N,"text");for(let[k,v]of Object.entries({x,y,"font-size":s,"font-weight":w,fill:f,"font-family":de}))e.setAttribute(k,v);e.textContent=t;return e},G=document.createElementNS(N,"g");G.setAttribute("class","fl-export-title");G.append(E(af2Ti,B+24,b+30,18,700,"#14202C"),E(r("\\u6D41\\u7A0B\\u5716","Flowchart")+" \\xB7 "+q.getFullYear()+"/"+String(q.getMonth()+1).padStart(2,"0")+"/"+String(q.getDate()).padStart(2,"0"),B+24,b+48,12,500,"#5B6B7C"));g.insertBefore(G,D.nextSibling)})(),{text:');
+  'g.insertBefore(D,g.firstChild),af2Ti&&(()=>{let N="http://www.w3.org/2000/svg",q=new Date(),E=(t,x,y,s,w,f)=>{let e=document.createElementNS(N,"text");for(let[k,v]of Object.entries({x,y,"font-size":s,"font-weight":w,fill:f,"font-family":de}))e.setAttribute(k,v);e.textContent=t;return e},G=document.createElementNS(N,"g");G.setAttribute("class","fl-export-title");G.append(E(af2Ti,B+24,b+30,18,700,"#14202C"),E(r("\\u6D41\\u7A0B\\u5716","Flowchart")+" \\xB7 "+q.getFullYear()+"/"+String(q.getMonth()+1).padStart(2,"0")+"/"+String(q.getDate()).padStart(2,"0"),B+24,b+48,12,500,"#5B6B7C"));g.insertBefore(G,D.nextSibling)})(),{text:', 'FC4');
 // ── 39h-toast-undo.js ──
 /**
  * @patch AQ19
@@ -8386,10 +8399,10 @@ window.afScheduleToolbar = { update: scheduleToolbar, toggleDateScale, dateScale
  * window.afFlowIme.state() in the flowchart frame reports what the input holds. */
 frameSrcFix('af2-flow-frame', 'UX18 keys reach the shortcuts from the input proxy',
   'if(/INPUT|TEXTAREA|SELECT/.test(g)||u.target.isContentEditable)return;let L=u.ctrlKey||u.metaKey',
-  'if((/INPUT|TEXTAREA|SELECT/.test(g)||u.target.isContentEditable)&&!(u.target.dataset?.afIme&&!u.isComposing&&u.keyCode!==229))return;let L=u.ctrlKey||u.metaKey');
+  'if((/INPUT|TEXTAREA|SELECT/.test(g)||u.target.isContentEditable)&&!(u.target.dataset?.afIme&&!u.isComposing&&u.keyCode!==229))return;let L=u.ctrlKey||u.metaKey', 'UX18');   // FQ34: with the next one
 frameSrcFix('af2-flow-frame', 'UX18 committed text opens the rename box',
   'B&&u.key.length===1&&!L&&!u.altKey&&u.key!==" "&&(u.preventDefault(),w({kind:"node",id:B,value:u.key}))',
-  'B&&u.key.length===1&&!L&&!u.altKey&&u.key!==" "&&(u.preventDefault(),w({kind:"node",id:B,value:u.afText||u.key,fresh:!!u.afText}))');
+  'B&&u.key.length===1&&!L&&!u.altKey&&u.key!==" "&&(u.preventDefault(),w({kind:"node",id:B,value:u.afText||u.key,fresh:!!u.afText}))', 'UX18');
 frameSrcFix('af2-flow-frame', 'UX18 paste reaches the editor from the input proxy',
   'let l=u=>{if(/INPUT|TEXTAREA|SELECT/.test(u.target.tagName)||u.target.isContentEditable)return;let g=[...u.clipboardData',
   'let l=u=>{if((/INPUT|TEXTAREA|SELECT/.test(u.target.tagName)||u.target.isContentEditable)&&!u.target.dataset?.afIme)return;let g=[...u.clipboardData');

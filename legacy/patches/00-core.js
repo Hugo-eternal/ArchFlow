@@ -15,17 +15,28 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // applies them when the frame is inserted, before its first document runs. Each find must occur exactly once; a fix
 // whose text is not there is skipped and listed by window.afFrameClipboard.fixes() (the E2E test checks it), so a
 // changed shell is noticed instead of silently half-patched.
+// FQ34: fixes that only work together (one opens a bracket the next closes, one declares a name the next uses) share a
+// group: the group is applied at its first member, all members in order, only when every one finds its text once;
+// otherwise none is applied and each reads 'missing' or 'ambiguous', or 'group' when it was found but a partner was not.
 const FRAME_SRC_FIXES = [];
-function frameSrcFix(frame, id, find, replace) { FRAME_SRC_FIXES.push({ frame, id, find, replace, state: 'pending' }); }
+function frameSrcFix(frame, id, find, replace, group) { FRAME_SRC_FIXES.push({ frame, id, find, replace, group, state: 'pending' }); }
 // PQ36: the editors' sources write every non-ASCII character as a \uXXXX escape; U(text) writes a find or replace text
 // the same way (it was copied into 47, 47b, 48, 49h and the PQ patches)
 const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
-function applyFrameSrcFixes(frameId, src) {
-  for (const f of FRAME_SRC_FIXES) {
-    if (f.frame !== frameId) continue;
-    const i = src.indexOf(f.find);
-    if (i < 0 || src.indexOf(f.find, i + 1) >= 0) { f.state = i < 0 ? 'missing' : 'ambiguous'; continue; }
-    src = src.slice(0, i) + (typeof f.replace === 'function' ? f.replace(f.find) : f.replace) + src.slice(i + f.find.length); f.state = 'applied';
+function applyFrameSrcFix(f, src) {
+  const i = src.indexOf(f.find);
+  if (i < 0 || src.indexOf(f.find, i + 1) >= 0) return { state: i < 0 ? 'missing' : 'ambiguous', src };
+  return { state: 'applied', src: src.slice(0, i) + (typeof f.replace === 'function' ? f.replace(f.find) : f.replace) + src.slice(i + f.find.length) };
+}
+function applyFrameSrcFixes(frameId, src, list = FRAME_SRC_FIXES) {
+  const done = new Set();
+  for (const f of list) {
+    if (f.frame !== frameId || done.has(f)) continue;
+    const members = f.group ? list.filter(g => g.frame === frameId && g.group === f.group) : [f];
+    let out = src; const states = members.map(g => { const r = applyFrameSrcFix(g, out); out = r.src; return r.state; });
+    const ok = states.every(s => s === 'applied');
+    members.forEach((g, k) => { done.add(g); g.state = ok || states[k] !== 'applied' ? states[k] : 'group'; });
+    if (ok) src = out;
   }
   return src;
 }
