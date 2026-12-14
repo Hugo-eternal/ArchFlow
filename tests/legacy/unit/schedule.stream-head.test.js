@@ -8,7 +8,7 @@ import { openApp } from '../../helpers/load-app.js';
 
 describe('SQ6 deleting the first task of a work stream', () => {
   let app;
-  beforeAll(async () => { app = await openApp(); await app.createProject('schedule'); app.page.on('dialog', d => d.accept()); });   // 「刪除此任務？」
+  beforeAll(async () => { app = await openApp(); await app.createProject('schedule'); app.page.on('dialog', d => d.accept().catch(() => {})); });   // 「刪除此任務？」
   afterAll(async () => { await app?.close(); });
 
   // a branch from 設計 with two tasks; the second runs across a gate limited to the branch

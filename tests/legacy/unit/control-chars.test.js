@@ -86,7 +86,7 @@ describe('PQ7 control characters in the power sequence', () => {
 
   it('opening a file whose sequence holds control characters cleans them', async () => {
     const saved = await app.eval(() => { const p = projectData(); const s = p.designs[0].diagram.sequence; s.name = 'S\u000bQ'; s.rails[0].name = 'A\u000bB'; s.rails[0].note = 'n\u0002o'; return p; });
-    app.page.once('dialog', d => d.accept());
+    app.page.once('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await expect.poll(() => app.eval(() => model.sequence.rails[0].name)).toBe('AB');
     expect(await app.eval(() => [model.sequence.name, model.sequence.rails[0].note])).toEqual(['SQ', 'no']);
@@ -121,7 +121,7 @@ describe('FQ5 control characters in the flowchart', () => {
 
   it('opening a file whose flowchart holds control characters cleans them', async () => {
     const saved = await app.eval(() => { const p = projectData(); const f = p.designs[0].diagram.flowchart; f.title = 'T\u000bQ'; f.nodes[0].text = 'A\u0001B'; f.edges[0].label = 'y\u0002'; return p; });
-    app.page.once('dialog', d => d.accept());
+    app.page.once('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await expect.poll(() => app.eval(() => model.flowchart.nodes[0].text)).toBe('AB');
     expect(await app.eval(() => [model.flowchart.title, model.flowchart.edges[0].label])).toEqual(['TQ', 'y']);

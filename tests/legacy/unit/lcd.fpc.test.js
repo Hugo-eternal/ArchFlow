@@ -92,7 +92,7 @@ describe('LCD module FPC, LVDS ports and cascade (LM3)', () => {
   it('is saved and reopened with the FPC, LVDS and cascade settings and the wires', async () => {
     const before = { a: await app.eval(() => JSON.parse(JSON.stringify(model.nodes.find(x => x.afSym === 'lcd').afLcd))), e: await ends(app) };
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     expect(await app.eval(() => JSON.parse(JSON.stringify(model.nodes.find(x => x.afSym === 'lcd').afLcd)))).toEqual(before.a);

@@ -7,7 +7,7 @@ const TYPES = ['function', 'power', 'schedule', 'sequence', 'flowchart', 'fishbo
 async function saveAndReload(app) {
   const saved = await app.eval(() => projectData());
   const dialogs = [];
-  const onDialog = async d => { dialogs.push(d.message()); await d.accept(); };
+  const onDialog = async d => { dialogs.push(d.message()); await d.accept().catch(() => {}); };
   app.page.on('dialog', onDialog);
   await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
   await app.page.waitForTimeout(800);

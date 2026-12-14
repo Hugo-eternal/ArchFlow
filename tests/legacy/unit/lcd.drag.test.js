@@ -63,7 +63,7 @@ describe('LCD module: drag the connectors and the backlight module (LM9b)', () =
 
   it('"align with the ICs" puts them all back; the offsets are saved and reopened', async () => {
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     const s = await state(app); expect(Object.keys(s.off).sort()).toEqual(['blu0', 'cn0', 'cn1']); expect(s.edges).toBe(1);

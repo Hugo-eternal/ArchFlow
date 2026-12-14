@@ -13,7 +13,7 @@ describe('PQ11 power-sequence repairs on opening a file', () => {
   afterAll(async () => { await app?.close(); });
   const open = async p => {
     await app.eval(() => { document.querySelector('#notice').textContent = ''; });
-    app.page.once('dialog', d => d.accept());
+    app.page.once('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(p)) });
     await expect.poll(() => app.eval(() => document.querySelector('#notice')?.textContent || '')).toMatch(/已開啟/);
     return app.eval(() => ({ notice: document.querySelector('#notice').textContent, rails: model.sequence.rails }));
@@ -46,7 +46,7 @@ describe('PQ11 power-sequence repairs on opening a file', () => {
   it('a file the app saved opens without repairs', async () => {
     const saved = await app.eval(() => projectData());
     await app.eval(() => { document.querySelector('#notice').textContent = ''; });
-    app.page.once('dialog', d => d.accept());
+    app.page.once('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await expect.poll(() => app.eval(() => document.querySelector('#notice').textContent)).not.toBe('');
     expect(await app.eval(() => [afRepairs, model.sequence.rails.length])).toEqual([0, 200]);
