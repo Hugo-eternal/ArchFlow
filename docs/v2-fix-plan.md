@@ -322,9 +322,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **PQ 系列（上電時序稽核，2026-12-14）**：使用者「全部按照建議做」，**PQ1–PQ36 全部完成**（三批；補丁 `49j`～`49zk`、`84d`，多為 `frameSrcFix` 改編輯器原始碼；`49w` 是引擎層 `afSeqClean`／`afSeqOpen`；引擎 L526 `freshDesignState`、L552 `projectData`（時序只存 `sequence`）、L556 開檔、L562 `afDownloadBase` 有改）。PQ22、PQ27、PQ28 有意更新 golden `sequence`（字型清單、11 px 字級、副標顏色）。時序補丁的 anchor 改為新狀態 `sequence #af2-seq-frame`（PQ35），`U` 移到 `00-core`（PQ36）。紀錄 `docs/archive/pq-audit-2026-12-14.md` 檔尾。
 - **最後通過的驗證**：PQ 第三批（全部完成）之後 **完整驗證**：unit＋golden 162 檔 601 個（263 s）、E2E 412 個（328 s）全部通過。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。`patch-anchors` 的狀態另有 `schedule`、`task`（SQ40）與 `sequence`（PQ35）。時序編輯器在 srcdoc 框架內用連結下載，Playwright 的 `suggestedFilename` 只報 download，要讀連結的 `download` 屬性（PQ25）。
 
-**下一步**：沒有排定的稽核項目；等使用者指示。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ、SQ、PQ 修正未發佈（`CHANGELOG-V2.md`「未發佈」），可再發一版。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
+**下一步**：**FQ 系列（流程圖設計稽核，2026-12-14）等使用者挑選與排序**（FQ1–FQ42，清單「流程圖設計完整稽核」段落；標「（決定）」的先問），未經同意不要開始修。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ、SQ、PQ 修正未發佈，可再發一版。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
+- FQ1–FQ42（流程圖設計稽核）：挑選與排序；決定項 FQ3、FQ9、FQ12、FQ13、FQ18、FQ20、FQ22、FQ23、FQ28。
 - AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
 - DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
@@ -391,6 +392,58 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] AQ39（決定；2026-12-13 修 AQ10 時發現）格線關閉時，整理預覽的「整理線路」候選會讓線貼著方塊邊走並經過別的接腳：`tests/golden/layout/scrambled.project.json` 關閉格線 → 整理預覽，候選有 4 處（x=320 的線沿兩個方塊右緣、經過 UART 接腳；y=400 沿方塊上緣）。目前仍可套用（`frames` F7 依此套用）。可用 AQ10 的 `uiPinHits` 擋下或加成本，但會改變格線關閉時能否套用與 golden `layout` 的候選數據；要不要改、改成擋下還是降低排名，等使用者決定。圖面檢查加「線經過別的接腳」也一起決定 **使用者 2026-12-13 決定：B（不擋，降低排名）＋圖面檢查加「線經過別的接腳」** 完成：B：整理預覽（L1817）算出各候選的 `uiPinHits`（貼邊或經過別的網路接腳），比原圖多的候選照樣可套用，但預設選取依（處數, 分數）排在後面，按鈕加「貼邊／經過接腳 N」標記（`.v4-note`）；可否套用與 golden 不變。圖面檢查：`50-diagram-check.js` 加「線經過別的接腳」（`wiresOverPins`：畫面路線的線段經過其他網路的接腳；`window.afDiagramCheck.overPins`）。三個範本 × 格線開／關 × 兩種檢視都是 0 項。測試：`diagram-check-overpin.test.js`（偵測；亂排圖格線關閉的「整理線路」仍可套用並有標記）
 
 **沒有測試的路徑**（覆蓋率；修到相關項目時順便補）：非格線線段拖曳（`moveSegment`、`insertDogleg`，見 AQ1）、`junctionInspector`、`afAddFunctionPort`、線路電壓電流面板（L1430–L1435）、LCD 連接器分頁 `lcdCnTab`、`lcdRemapPins` 原地改名、背光數值欄與腳位 textarea 按鍵、88 的「整張圖」選項、86 緊湊排列的手動路徑、62 靠右對齊與水平置中。
+
+### 流程圖設計完整稽核（FQ 系列；使用者 2026-12-14：「接續稽核 在 v2-fix 上開始稽核流程圖設計。 可以開啟子代理」；**全部等使用者挑選與排序，未經同意不要開始修**）
+做法（只讀，未改程式；v2-fix 84fa8ff）：四個子代理平行——UI／UX（完整 App，1024–1920 × 中英 × 範本／空白）、探索測試（存開檔來回、29 種壞檔、19 種操作的復原／重做、多設計、語系切換、50–500 步、40 組隨機資料、自動暫存、EX2 `.flow.json`）、引擎邏輯（把已套補丁的編輯器原始碼抽出格式化後讀，14 組案例 × 原樣／整理後量端點、穿越、標籤重疊、超框、viewBox；用 mermaid 11 實際 parse／render；AF_COVERAGE：492 個函式執行過 229 個）、補丁（30 個 `af2-flow-frame` frameSrcFix 在中、英、重新整理、切換設計後都是 applied）。主 session 親自重現 FQ1、FQ2、FQ3、FQ4、FQ6、FQ7（edges 缺少→整張清空）、FQ8、FQ22。證據與重現腳本見 `docs/archive/fq-audit-2026-12-14.md`。
+位置：流程圖編輯器的 minified 原始碼是殼層 bundle 內的字串（app HTML **L5532**，`$f=`；可搜 `function Q2(){`、`className:"fl-edit"`），CSS 在 L5533–5733；宿主（資料清理 `Pf`／`uu`、`window.afFlowHost`）在 L5734；中英行號相同。修改方式多半是 `frameSrcFix`（00-core）。標「（決定）」的要先問。
+
+**P1 資料改錯、無聲遺失、功能結果錯**
+- [ ] FQ1 選了一個步驟時，UX18 的輸入法代理欄位會把焦點從殼層搶回流程圖：點專案名稱按 End、Backspace → 選取的步驟被刪（16→15），專案名稱不變；打 XYZ → 步驟被改名；「重新命名設計」對話框、Ctrl+K 指令面板、設計選單（↓ 不動）都一樣；匯出 → Esc 焦點回到代理欄位（VS24 失效），在「匯出」上按 Space 打不開。根因：`53-flow-ime.js` `sync()` 在框架 `focusout` 時只看框架的 `activeElement===body` 就 `p.focus()`。建議：只在框架真的有焦點（`d.hasFocus()`／`frameElement===parent.document.activeElement`）時才取焦，移除 focusout 觸發；86 把 `#afImeProxy` 視同 body；E2E：選步驟後點專案名稱按 Backspace，步驟數不變。
+- [ ] FQ2 在改名框、右側「文字」欄、寬高或 select 裡按 Ctrl+S 不存檔、不提交，也沒有 preventDefault（實機跳「另存網頁」）；架構圖欄位的 Ctrl+S 會存（同 PQ1）。位置：編輯器 keydown 遇到 INPUT／TEXTAREA／SELECT 先 return（53 只放行代理欄位）。建議：比照 49j，Ctrl／⌘+S 在任何欄位都 preventDefault、先提交（`Ar(!0)`／blur）、下一個 task 再 `Bt.save()`，焦點回原欄位。
+- [ ] FQ3（決定）編輯器允許的範圍比宿主 `Pf` 寬，存檔時無聲截掉：步驟 1024→500、連線 1024→499（501 步再 Ctrl+D 新的消失）、欄 14→12、欄寬 990→800（重開後步驟的 lane 與畫面不符）、文字 360→300 字；標籤輸入「是」宿主改成「Y」而編輯器仍顯示「是」。A：編輯器套用同樣上限（改名框 maxLength 300、滿 12 欄停用「新增一欄」、欄寬上限 800、到 500 步停止新增並提示、標籤正規化同步）；B：放寬 `Pf`。建議 A（原則：`Pf` 不比編輯器嚴）。
+- [ ] FQ4 新 id 由 `Date.now()%1e5` 加計數器產生（編輯器 `Bf`／`jr`、宿主 `h4`），不檢查既有 id：隔天在同一個 100 秒週期開檔新增 3 步，原本的 n2、n3 被改名、出現 2 組重複 id；貼上也會撞；重複 id 的步驟一起改名、一起刪、一起移動，同 id 的兩條線只畫一條。建議：`jr` 跳過 `d.current` 已有的 id；`Pf`／`Ug` 把重複 id 改成新 id（連線依第一個對應）並計入 `afRepairs`。
+- [ ] FQ5 文字、標籤、欄名、標題含控制字元（U+0000–U+001F 除 \t\n\r、U+FFFE；從 Word 貼上常見 U+000B）時，SVG 是不合法的 XML 卻顯示「已匯出 SVG。」，PNG 預覽「0 × 0 px」、下載無聲失敗；開檔也原樣保留（同 PQ7）。建議：比照 49n／`afStripControl`，在 `Pf`、`Ug`、改名提交 `Ar`、「文字」欄移除；開檔的移除計入 `afRepairs`；匯出 `go()` 加 onerror 提示。
+- [ ] FQ6 用方向鍵（或拖欄寬）把步驟移到別欄時 `node.lane` 不更新：畫面在第 2 欄、資料仍是 l1，Mermaid 放在 `subgraph Ll1`，按「整理版面」被搬回第 1 欄。位置：只有拖曳結束會 `Ve(ir,Tt.lanes)`。建議：在 `kt` 前統一用 `Ve` 依位置重算 lane。
+- [ ] FQ7 開檔清理（L556 `afFlowDiagram`、L557 EX2、宿主 `Pf`）：**edges 缺少或為 null 時 `Pf` 丟例外，整張流程圖被換成空白**（節點都合法）；`x:1e15` 原樣保留（匯出預覽 2000000000000416 × … px，`1e308` 時 console 錯誤、預覽 Infinity）；重複的步驟／連線／欄 id 保留並寫回；id 超過 80 字時節點被截短、連到它的線全部消失；截斷與丟棄一律只提示「已開啟 1 張設計。」（同 PQ11）。建議：寫 `afFlowOpen`（比照 49w `afSeqOpen`）：edges 不是陣列當 `[]`、座標夾在 ±999990、重複 id 改名、edges 的 from／to 同樣截 80 字，修補數計入 `afRepairs`。
+
+**P2 明顯 UX／無障礙問題**
+- [ ] FQ8 選了步驟時，焦點在工具列、調色盤、縮放按鈕上按 Tab 會新增一步（17→18）、Enter 開步驟改名框而不是按下按鈕、方向鍵移動步驟、Delete 刪步驟；只用鍵盤時要先 Esc 才走得出畫布（同 PQ12）。建議：比照 49q，`frameSrcFix` 讓編輯器 keydown 在目標是 button、`[role=radio]`、menuitem 或在對話框內時把 Enter／方向鍵／Delete／Tab 交給該元素。
+- [ ] FQ9（決定）只用鍵盤無法選取既有的步驟或連線（畫布沒有可聚焦的東西；刪除後 Ctrl+Z 選取就消失），報讀器只讀到攤平的文字「Y N Y N 上電開始…」（`svg role="application"` 不可聚焦，節點沒有 role／名稱）。A：右側面板加「步驟清單」（按鈕，點了選取並捲到該步）當鍵盤入口，`role=application` 改 `group`＋說明；B：畫布可聚焦，方向鍵在步驟間移動並以 live region 唸出「步驟 名稱，形狀，下一步…」（與現有方向鍵移動衝突，要另設按鍵）；C：維持。建議 A。
+- [ ] FQ10 懸停出現的「＋」把手（點擊區 29×29）蓋住判斷的 Y／N 標示與出線起點：點 Y 想選連線，結果新增一步（16→17），判斷變成三個出口、Y／N 改走兩側。建議：該側已有出線時不畫那一側的「＋」，或把手移到標示外並縮小點擊區。
+- [ ] FQ11 視窗寬度 ≤ 1100 px 時 `.fl-btn span{display:none}` 讓右側面板 7 顆按鈕（依負責單位分欄、附加圖片、複製一份、刪除、反轉方向、重新繞線、刪除連線）變成沒有名稱也沒有提示的圖示（L5655 media query）。建議：只隱藏 `.fl-bar .fl-btn span`（面板 250 px 放得下文字），或補 `aria-label`／`title`。
+- [ ] FQ12（決定）流程圖編輯器沒有用內嵌的 Source Han Sans TC（`document.fonts` 一直 unloaded；字型清單 `"Noto Sans TC",…`），文字寬度與換行依電腦而不同（同一段 239.9 px 對 229.7 px）；SVG 匯出沒有 `@font-face`、沒有 `<title>`，根元素還是 `role="application" aria-label="流程圖畫布"`（同 PQ22）。A：字型清單最前面加 Source Han Sans TC，SVG 經 `afSvgDownload`，PNG 繪製前內嵌字型，匯出時 role 改 img 並以圖名作 `<title>`（會改現有排版高度）；B：只改 SVG 匯出，畫面維持系統字型。建議 A。
+- [ ] FQ13（決定）在流程圖打開殼層「鍵盤快速鍵」，列的大多是架構圖的鍵（Ctrl+X、Alt 拖曳、A/T/B/P/G/F、右鍵）與時序、魚骨圖、時程段落；「Shift ↑ 一次移動 10 px」與流程圖實際（方向鍵 10 px、Shift 1 px）相反；Ctrl+X、F 在流程圖沒作用也沒提示。建議：流程圖開啟時只顯示「一般」（去掉不適用的列）與「流程圖」兩段，補方向鍵 10／1 px、F2、Esc、Delete、Tab／Shift+Tab。不支援的鍵：A 照 PQ14 在狀態列說明；B 維持靜默。建議 A。
+- [ ] FQ14 文字換行 `ec` 不斷第一個字詞：`PANEL_VDD_ENABLE_TIMEOUT_CHECK` 在 160 寬的方塊一行 247 px，匯出被 viewBox 裁掉；50 字的訊號名文字框寬 387 px；文字長高（60→120）後蓋住正下方的步驟 20 px，流程檢查沒報。建議：單一字詞超過寬度時逐字切（`_` 後優先）；長高時把正下方同欄步驟往下推，或流程檢查加「步驟重疊」。
+- [ ] FQ15 FC3「數值與單位同一行」在半形括號前失效：英文範本本身就顯示「Turn on panel VDD (3.3 | V)」「Wait 2 frames (~35 | ms)」；「-40 °C」負號、「100 nF」「115200 bps」也會斷。位置：`39f-flow-units.js`（`[^\s…]+` 先把「(3.3」吃成一個詞）。建議：開括號（`(（[「~`）自成一詞並黏住下一個詞，符號加 `-−`，單位補 nF／µF／uF／pF／dB／bps／kbps／Mbps／小時；測試補英文範本。
+- [ ] FQ16 連線標籤不避開圖形、其他標籤與其他線：長的回頭線標籤壓在判斷菱形與 Y 標示上；範本 N 改成「N：ID 錯誤」後被回頭線穿過、長標籤蓋住菱形尖端；中英範本原樣也有 e28 的 N 被 e30 穿過；匯出的 viewBox 只算路由點 ±30／±12，長標籤被裁掉 37 px。建議：Q2 外框納入每個標籤矩形；判斷標籤距離改 `max(30, 寬/2+8)`；一般標籤與圖形或其他標籤重疊時沿路徑前後找空位。
+- [ ] FQ17 Mermaid 匯出只把 `"` 換成 `#quot;`：「a <f> & g」變「a  & g」、「N <no>」變「N 」、`<b>bold</b>` 只剩 bold、「#35;」變「#」（mermaid 11 實際 render）。建議：依序 `#`→`#35;`、`<`→`#lt;`、`>`→`#gt;`、`"`→`#quot;`（已驗證 `#lt;f#gt;` 顯示為 `<f>`）。
+- [ ] FQ18（決定）「整理版面」不移動註解與圖片（D2 只排其他類型），步驟會被排到註解上面（重疊）。A：註解與圖片跟著最近的步驟保持相對位移；B：註解不動，步驟避開。建議 A。
+- [ ] FQ19 編輯器 render 出錯時永久空白（注入錯誤模擬；Ctrl+Z、切換設計、新增流程圖都還是空白、沒有提示；model 保留最後正確內容），沒有錯誤邊界（同 PQ3；40 組隨機資料未自然觸發，屬預防）。建議：比照 49k，`createRoot` 加 `onUncaughtError`：提示並用 `afFlowHost.getDoc()` 重新載入（10 秒內第二次不再重載）。
+- [ ] FQ20（決定）步驟多時編輯延遲：「文字」欄每打一字 100 步 52 ms、200 步 139 ms、500 步 794 ms；方向鍵 500 步 1223 ms。原因：文件每變一次就重算全部連線路徑（`br` useMemo 逐條 `Tg`），只改文字也重算。A：路徑依兩端步驟的位置與尺寸快取，只改文字不重算；B：上限降到 200 並在接近時提示。建議 A，做不到時先 B。
+- [ ] FQ21 大圖 PNG：預覽尺寸寫倍率前的大小（120 步 2× 顯示 456 × 22224，實際 228 × 11112）；500 步（高約 51000 px）降到 1× 仍超過瀏覽器畫布上限，`toBlob` 給 null → page error `createObjectURL`，沒有下載、沒有提示，對話框也關了。位置：`54-flow-export.js` `while (s > 1 && …16000)`、`c.toBlob(b => { dlg.close(); f.saveFile(…)`。建議：依瀏覽器上限（邊長 ≤ 32767、面積 ≤ 2.68 億 px）先算實際倍率並顯示在預覽；1× 仍超過時提示改用 SVG 並停用 PNG；`b` 為 null 時提示。
+- [ ] FQ22（決定）插入圖片後按「儲存」或 Ctrl+S，殼層彈出「提醒：流程圖裡的圖片只在本次開啟期間保留，沒有存進專案檔。」，但檔案裡有圖（UX6 之後就不對了；L5734 殼層 effect 監聽 `#saveProject`，toast id `flow-img`）。A：45 加 MutationObserver 移除這則 toast（殼層沒有原始碼，依 CLAUDE.md 加在殼層之後）；B：直接改 L5734 bundle 字串刪掉這個 effect。建議 A。
+- [ ] FQ23（決定）流程圖的復原紀錄在切換設計或切換語系後清空（`afFlowApi.load` 設 `past:[]`；架構圖依設計保留）。A：依設計 id 保留 past／future；B：接受並記在說明（同 PQ34 A）。建議 A（至少切換設計）。
+- [ ] FQ24 輸入法組字中點了另一個步驟，送出的字改到新選的步驟（組字框還畫在原步驟上）。建議：`compositionstart` 記住步驟 id，`commit()` 改那一個；或選取改變時結束組字並清空。
+
+**P3 細節、一致性、維護**
+- [ ] FQ25 連線端點沒落在圖形邊上：文件圖形下方出線離波浪底邊 9 px、輸入／輸出圖形左右側離斜邊 8.5 px、等待圖形頂邊對齊時離圓弧 7 px；`zg` 的 `t.type==="delay"&&a!=="t"&&a!=="b"` 在只會是 t／b 的分支裡，永遠不成立。建議：io 左右端點內移 e/2、document 底端點 y=h−0.12h、修正 zg 條件。
+- [ ] FQ26 改圖形種類不重算高度：3 行的「處理」改成「判斷」有 1 行超出菱形、改成「連接點」8 行全在 40×40 外；開檔也不補高（13 行文字留在 60 高）。建議：改形狀時 `h: Jo(...)`；開檔時 h 小於 `Jo` 的補高。
+- [ ] FQ27 Mermaid id 用 `replace(/[^\w]/g,"")` 清理會撞名（a-1 與 a1 都變 `na1` 產生自環、中文 id 全變 `n`、欄 L2 與 L-2 撞；只發生在外部 JSON）；匯出不含圖名與方塊顏色。建議：用索引產生 id（n0…），加 `title` 與 `style`。
+- [ ] FQ28（決定）路由器不避開方塊（FC2 已記錄）：隨機 30 步整理後仍有線穿過方塊。A：候選路徑都被扣分時加繞外側的候選；B：列為已知限制。建議 B。
+- [ ] FQ29 系統剪貼簿是文字時按 Ctrl+V，貼出的是先前內部複製的圖形（多 3 個舊圖形）。位置：`Zo.current&&(u.preventDefault(),Ko())`。建議：`clipboardData` 有 text/plain 且不是剛才內部複製的內容時不貼 Zo。
+- [ ] FQ30 不改資料的動作也產生復原步驟：點已選的同一顏色佔一步；點已選的同一圖形把寬度 180→160、x 40→50（FC2 或手動尺寸被重設）；連續方向鍵每按一次一步。建議：`It`／`kt` 新舊相同時不推入 past；`O.type===l` 時直接 return；500 ms 內連續方向鍵合併成一步。
+- [ ] FQ31 新建範本或空白圖後，編輯器與 `model.flowchart` 不一致直到第一次編輯：範本立即存檔存成 FC2 之前的版面（n3 w160 y260 對畫面 w180 y200）；空白圖第一次存檔沒有 `lineDefault`、第二次才有；`model.title` 是 ""、畫面顯示「未命名流程圖」。建議：新建範本在宿主端直接套用整理後版面、`Qi()` 補 `lineDefault`，或 `afFlowHost.ready` 時回寫一次正規化後的文件（不標記未儲存）。
+- [ ] FQ32 匯出檔名只有設計名稱「LCD 面板上電流程.png」，其他設計是「專案 - 設計」（同 PQ25）。位置：`$o=()=>(Bt&&Bt.title()||…)`。建議：改用 `parent.afDownloadBase`。
+- [ ] FQ33 維護：流程圖補丁（39d–39g、45、47、53、54、54b）的 anchor 都是 `editor .layout`（架構圖就有，永遠通過），STATES 沒有 flow；英文的流程圖 frameSrcFix 沒有 E2E 檢查（同 PQ35）。建議：STATES 加 `flow #af2-flow-frame`，`patch-anchors` 加一項：中文與切英文後 `af2-flow-frame` 的 fix 全部 applied。
+- [ ] FQ34 維護（讀程式）：互相依賴的 frameSrcFix 沒綁在一起——FC2 (1)／(2) 括號成對（只套到 (2) 會語法錯誤、編輯器空白）、FC1 `af2Full`、FC4 `af2Ti`、UX18 第 1、2 個。建議：`frameSrcFix` 支援群組，全部找得到才一起套用。
+- [ ] FQ35 維護：死碼與重複（同 PQ36）：53 啟動時的 `flowFrameHook(...)`、54 啟動時的 `flowExportInstall` 空轉；47 的 `UX9 flowchart JSON entry` 只改舊匯出選單（UX19 後到不了，編輯器的 `Cc`／`Ig`／`Pg` 也到不了）；`afFlowUnits.re` 是 39f 正規式的複本、`afFlowImages.count` 沒人用；39c、53、86c 各掛一個 body subtree MutationObserver。建議：刪死碼（先用測試確認）、合併觀察器。
+- [ ] FQ36 匯出對話框細節：「包含圖片」沒有被記住，取消勾選會改到編輯器這次開啟期間的狀態；遮罩只蓋流程圖 iframe，殼層頂列與狀態列沒變暗仍可點（其他設計的匯出蓋住整個 App；DR5 相關）。建議：記住「包含圖片」且不改編輯器狀態；開啟時殼層 `.af2-appbar`、`.af2-status` 加 `inert` 與遮罩。
+- [ ] FQ37 步驟顏色的 title／aria-label 是英文小寫 slate、teal、blue…（中英介面都是），連線顏色已翻譯。建議：用連線顏色同一張中英名稱表。
+- [ ] FQ38 Tab 順序與畫面順序不一致：CR4 用 CSS `order` 把復原／重做移到後面，DOM 仍在最前，Tab 從「整理版面」開始，復原／重做只能 Shift+Tab 到。建議：安裝時用 DOM 搬移並以 MutationObserver 維持。
+- [ ] FQ39 流程檢查與縮放的無障礙細節：「n 個問題」用 `aria-pressed` 但開的是 dialog（應 `aria-expanded`＋`aria-haspopup`）；在問題項目按 Esc 焦點掉到 body；「80%」按鈕名稱看不出動作（title 是「回到 100%」）；縮放四顆按鈕用瀏覽器預設 1 px 焦點外框。建議逐項修（百分比 aria-label「縮放 80%，按一下回到 100%」）。
+- [ ] FQ40 1024 寬時連線面板「粗細」的「標準」斷成兩行；「線型」radiogroup 沒有名稱。建議：`.fl-seg button{white-space:nowrap}`、補 aria-label。
+- [ ] FQ41 用詞：右側「16 步驟／2 判斷」（步驟已含判斷，易讀成 18）、狀態列「16 個圖形」、JSON「16 個步驟」、左側「16 步」；英文 Links 與 connections 混用；英文存檔通知「Editable project exported JSON Project.」文法不通。建議：統一「步驟（含判斷）」或「圖形」、英文用 connections、改寫英文通知。
+- [ ] FQ42 測試缺口：AF_COVERAGE 顯示到得了但沒測到的有分欄（`vc`、`xc`、`Ve`、D2 分欄分支、Mermaid subgraph）、「整理版面」按鈕、拖曳連線與改接、複製貼上、雙擊新增、重做、面板文字 onBlur 重算高度（FQ6、FQ18、FQ4、FQ25、FQ29 就出在這些地方）。建議：修各項時一併補 E2E。
 
 ### 上電時序設計完整稽核（PQ 系列；使用者 2026-12-14：「接續稽核 在 v2-fix 上開始稽核上電時序設計。 可以開啟子代理」；**全部等使用者挑選與排序，未經同意不要開始修**）
 **使用者 2026-12-14 決定：「全部按照建議做」**——順序：第一批 PQ1、PQ3、PQ5、PQ6、PQ7、PQ8、PQ10、PQ12、PQ13、PQ15、PQ16、PQ17 → 第二批決定項 PQ2 A（列數上限維持 200，與 PQ11 同根因一起做）、PQ4 B、PQ9 A、PQ11 A、PQ14 A → 第三批其餘 P3（PQ18 A、PQ19 B、PQ24 B、PQ25 A；清單沒標建議的取變動最小的選項：PQ30 A 維持、PQ31 B 維持並在快速鍵清單註明、PQ34 A 接受並記在說明）。
