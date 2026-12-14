@@ -69,17 +69,20 @@ function evScale(W, edit = false) {
     if (edit && !r.ks.length) body += `<text class="v2f-ev-hint" x="${LW + 12}" y="${y + H / 2 + 4}" font-size="12" fill="${EV_C.hint}">${tr('雙擊這一列，在該日新增事件', 'Double-click this row to add a date')}</text>`;
     if (before.length) body += `<g class="v2f-ev-jump" data-kd="${gtEsc(before[0].id)}"><title>${gtEsc(before.map(evTip).join('\n'))}</title><text x="${LW + 6}" y="${y + H - 5}" font-size="12" font-weight="600" fill="${EV_C.blue}">${gtEsc('← ' + evMd(before[0].date) + ' ' + evName(before[0]) + (before.length > 1 ? ' +' + (before.length - 1) : ''))}</text></g>`;
     if (after.length) body += `<g class="v2f-ev-jump" data-kd="${gtEsc(after[0].id)}"><title>${gtEsc(after.map(evTip).join('\n'))}</title><text x="${W - R}" y="${y + H - 5}" text-anchor="end" font-size="12" font-weight="600" fill="${EV_C.blue}">${gtEsc('→ ' + evMd(after[0].date) + ' ' + evName(after[0]) + (after.length > 1 ? ' +' + (after.length - 1) : ''))}</text></g>`;
-    let under = '', pins = '', labs = '';
+    let under = '', backs = '', pins = '', labs = '';
     for (const it of items) {
       const k = it.k, c = gtEsc(kdCat(k).color), kind = evKind(k), op = kind === 'done' ? ' opacity="0.7"' : '', tip = `<title>${gtEsc(evTip(k))}</title>`;
       if (it.merged) { pins += `<g class="v2f-ev-kd" data-kd="${gtEsc(k.id)}"${op}>${tip}<path d="M${it.x} ${y + H - 14}l4 4l-4 4l-4 -4z" fill="${c}"/></g>`; continue; }
       const py = cy(it.lv), w = kdWas(k);
       if (w !== null && w >= a) under += `<g${op}>${kdMoveSvg(X(w), it.x, py, c)}</g>`;   // KD5
       pins += `<g class="v2f-ev-kd" data-kd="${gtEsc(k.id)}"${op}>${tip}<path d="M${it.x} ${py - 7}l7 7l-7 7l-7 -7z" fill="${kind === 'done' ? '#ffffff' : c}" stroke="${kind === 'late' ? EV_C.red : c}" stroke-width="1.5"/></g>`;
+      // SQ34: a white band behind the label, so the month lines and the today line pass under it
+      const tw = (it.lab === 'full' ? evMeasure(evMd(k.date), 700) + 4 + evMeasure(evName(k)) : evMeasure(evMd(k.date), 700)) + (it.more.length ? evMeasure(' +' + it.more.length, 700) : 0);
+      backs += `<rect x="${(it.left ? it.x - 11 - tw : it.x + 11) - 2}" y="${py - 8}" width="${tw + 4}" height="17" fill="#ffffff"/>`;
       const date = `<tspan font-weight="700" fill="${kind === 'late' ? EV_C.red : EV_C.ink}"${kind === 'soon' ? ' text-decoration="underline"' : ''}>${evMd(k.date)}</tspan>`, more = it.more.length ? `<tspan fill="${EV_C.blue}" font-weight="700"> +${it.more.length}</tspan>` : '';
       labs += `<g class="v2f-ev-kd" data-kd="${gtEsc(k.id)}"${op}>${it.more.length ? `<title>${gtEsc([k, ...it.more].map(evTip).join('\n'))}</title>` : tip}<text x="${it.left ? it.x - 11 : it.x + 11}" y="${py + 4.5}"${it.left ? ' text-anchor="end"' : ''} font-size="13" fill="${EV_C.ink}" stroke="#ffffff" stroke-width="4" paint-order="stroke">${date}${it.lab === 'full' ? ' ' + gtEsc(evName(k)) : ''}${more}</text></g>`;
     }
-    body += under + pins + labs;
+    body += under + backs + pins + labs;
     y += H;
   }
   // the months across the top and their lines; today
@@ -90,8 +93,10 @@ function evScale(W, edit = false) {
     head += `<line x1="${x}" x2="${x}" y1="${HH - 18}" y2="${y}" stroke="${EV_C.rule}"/>${first ? `<text x="${x + 6}" y="${HH - 26}" font-size="12" font-weight="700" fill="${EV_C.muted}">${ym.slice(0, 4)}</text>` : ''}<text x="${x + 6}" y="${HH - 8}" font-size="13" font-weight="700" fill="${EV_C.ink}">${gtEsc(evMonthName(ym, false))}</text>`;
   }
   const tx = today >= a && today < b ? X(today) : null;
-  const tl = tx === null ? '' : `<line x1="${tx}" x2="${tx}" y1="4" y2="${y}" stroke="${EV_C.today}" stroke-dasharray="3 3"/><text x="${tx + 4}" y="14" font-size="12" font-weight="700" fill="${EV_C.today}" stroke="#ffffff" stroke-width="4" paint-order="stroke">${tr('今天', 'Today')} ${gtMD(today)}</text>`;
-  const svg = head + `<line x1="0" x2="${W}" y1="${HH}" y2="${HH}" stroke="${EV_C.rule}"/><line x1="${LW}" x2="${LW}" y1="0" y2="${y}" stroke="${EV_C.rule}"/>` + body + tl;
+  // SQ34: the today line goes under the rows (their labels hide it), its label stays on top
+  const tline = tx === null ? '' : `<line x1="${tx}" x2="${tx}" y1="4" y2="${y}" stroke="${EV_C.today}" stroke-dasharray="3 3"/>`;
+  const tl = tx === null ? '' : `<text x="${tx + 4}" y="14" font-size="12" font-weight="700" fill="${EV_C.today}" stroke="#ffffff" stroke-width="4" paint-order="stroke">${tr('今天', 'Today')} ${gtMD(today)}</text>`;
+  const svg = head + `<line x1="0" x2="${W}" y1="${HH}" y2="${HH}" stroke="${EV_C.rule}"/><line x1="${LW}" x2="${LW}" y1="0" y2="${y}" stroke="${EV_C.rule}"/>` + tline + body + tl;
   return { svg, W, H: y + 1, geo: { a, b, LW, R, HH, W, X, inv: x => a + (x - LW) / (W - LW - R) * (b - a), rows: geoRows } };
 }
 // 月份格: the screen (HTML) and the picture (SVG) list the same cells
@@ -117,6 +122,7 @@ function evGridSvg(W) {
   const LW = 210, HH = 34, cw = (W - LW) / months.length, cur = kdIso(gtToday()).slice(0, 7);
   let s = '', y = HH;
   months.forEach((m, i) => { const x = LW + i * cw; s += (m === cur ? `<rect x="${x}" y="0" width="${cw}" height="${HH}" fill="${EV_C.now}"/>` : '') + `<text x="${x + 8}" y="22" font-size="13" font-weight="700" fill="${EV_C.ink}">${gtEsc(evMonthName(m, i === 0 || m.endsWith('-01')))}</text>`; });
+  let lines = '';   // SQ34: the month lines go under the names that run into the next month
   for (const r of rows) {
     const H = Math.max(44, 14 + Math.max(1, ...r.cells.map(c => c.length)) * 22);
     s += r.color ? `<path d="M19 ${y + 15}l6 6l-6 6l-6 -6z" fill="${gtEsc(r.color)}"/><text x="32" y="${y + 26}" font-size="14" font-weight="700" fill="${EV_C.ink}">${gtEsc(gtxFit(r.name, LW - 44))}</text>`
@@ -131,8 +137,8 @@ function evGridSvg(W) {
     y += H;
     s += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="${EV_C.rule}"/>`;
   }
-  months.forEach((m, i) => { s += `<line x1="${LW + i * cw}" x2="${LW + i * cw}" y1="0" y2="${y}" stroke="${EV_C.rule}"/>`; });
-  return { svg: `<line x1="0" x2="${W}" y1="${HH}" y2="${HH}" stroke="${EV_C.rule}"/>` + s, W, H: y + 1 };
+  months.forEach((m, i) => { lines += `<line x1="${LW + i * cw}" x2="${LW + i * cw}" y1="0" y2="${y}" stroke="${EV_C.rule}"/>`; });
+  return { svg: `<line x1="0" x2="${W}" y1="${HH}" y2="${HH}" stroke="${EV_C.rule}"/>` + lines + s, W, H: y + 1 };
 }
 // the table of every key date (CSV): date, name, project, category, status, from today (SQ7: hidden categories too)
 const evRows = () => kdList().slice().sort((a, b) => a.date.localeCompare(b.date)).map(k => {
