@@ -82,6 +82,6 @@ function designAddButton() {
   trig.after(b);
 }
 function designAddTexts() { for (const b of document.querySelectorAll('.af2-design-add')) { b.setAttribute('aria-label', tr('新增設計', 'Add a design')); b.title = tr('新增設計（加入目前專案）', 'Add a design to this project'); } }
-new MutationObserver(() => { designAddButton(); designAddTexts(); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { designAddButton(); designAddTexts(); });
 designAddButton(); designAddTexts();
 window.afDesignAdd = { button: () => document.querySelector('.af2-design-add'), addFromStart: addDesignFromStart };

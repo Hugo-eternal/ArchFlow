@@ -52,5 +52,5 @@ function seqStartPreview() {
     if (sub && sub.textContent !== v) sub.textContent = v;
   });
 }
-new MutationObserver(() => requestAnimationFrame(seqStartPreview)).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked'] });
+onBodyToggle(() => requestAnimationFrame(seqStartPreview));
 window.afSeqStartPreview = { update: seqStartPreview, templates: seqTemplates };

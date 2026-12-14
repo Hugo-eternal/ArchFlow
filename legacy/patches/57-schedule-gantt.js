@@ -373,11 +373,11 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
   let world = null;
   const watchWorld = new MutationObserver(queue);
   // the engine redraws #world on every edit, undo and selection; the shell rebuilds the toolbar
-  new MutationObserver(() => {
+  onBodyChange(() => {
     const w = document.getElementById('world');
     if (w && w !== world) { world = w; watchWorld.disconnect(); watchWorld.observe(w, { childList: true, subtree: true, attributes: true, characterData: true }); }
     if (!document.querySelector('.af2-cmdbar .v2f-viewseg') || !!gtActive() !== ('afGantt' in document.documentElement.dataset)) queue();
-  }).observe(document.body, { childList: true, subtree: true });
+  });
   document.addEventListener('af-schedule-view', queue);
   document.addEventListener('af-gantt-settings', queue);   // GT6–GT8: scale and folds
   queue();

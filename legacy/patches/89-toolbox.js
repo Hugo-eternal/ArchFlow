@@ -232,7 +232,7 @@ function toolboxEntries() {
   for (const t of document.querySelectorAll('.af2-tool-tile.is-toolbox')) { const st = t.querySelector('strong'), n = tr(...TOOLBOX.name); if (st && st.textContent !== n) { st.textContent = n; const lg = t.querySelector('.af2-tool-long'), sh = t.querySelector('.af2-tool-short'); if (lg) lg.textContent = tr(...TOOLBOX.long); if (sh) sh.textContent = tr(...TOOLBOX.desc); } }
   for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.dataset.tip = n + ' — ' + tr(...TOOLBOX.desc); } }
 }
-new MutationObserver(toolboxEntries).observe(document.body, { childList: true, subtree: true });
+onBodyChange(toolboxEntries);
 new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) { toolboxTexts(); showToolboxApp(toolboxApp); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 toolboxEntries();
 { const css = document.createElement('style'); css.textContent =

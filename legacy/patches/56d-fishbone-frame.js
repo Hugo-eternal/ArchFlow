@@ -131,7 +131,7 @@ svg.v2f-fpv{font-family:var(--af-ui,inherit)}
 }
 {
   let q = 0; const queue = () => { if (!q) q = requestAnimationFrame(() => { q = 0; fishSync(); }); };
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-checked'] });
+  onBodyToggle(queue);
   document.addEventListener('change', e => { if (e.target?.name === 'projectType' || e.target?.id === 'startExamples') queue(); }, true);
   document.addEventListener('af-fish-change', queue);
   queue();

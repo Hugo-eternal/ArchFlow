@@ -10,4 +10,4 @@ function openTool(){const s=document.querySelector('.af2-tool-scrim:not([hidden]
 function closeToolOnEsc(ev){if(ev.key!=='Escape'||ev.defaultPrevented)return;const t=openTool();if(!t?.host?.close)return;ev.preventDefault();ev.stopPropagation();t.host.close()}
 window.addEventListener('keydown',closeToolOnEsc);
 function watchToolFrames(){for(const f of document.querySelectorAll('.af2-tool-scrim iframe')){try{const w=f.contentWindow;if(w&&!w.__v2fEsc){w.__v2fEsc=true;w.addEventListener('keydown',closeToolOnEsc)}}catch(e){}}}
-new MutationObserver(watchToolFrames).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+onBodyToggle(watchToolFrames);

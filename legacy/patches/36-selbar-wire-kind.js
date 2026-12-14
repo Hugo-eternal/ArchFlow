@@ -14,6 +14,6 @@ function kindButton(){const bar=document.querySelector('.af2-selbar');if(!bar)re
  if(b&&b.dataset.kind===k&&b.dataset.edge===e.id)return;
  if(!b){b=document.createElement('button');b.type='button';b.className='af2-sb-btn has-label v2f-sb-kind';b.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const id=b.dataset.edge,cur=model.edges.find(x=>x.id===id)?.kind;window.afSetWireKind?.(id,KIND_NEXT[cur]||'power');requestAnimationFrame(kindButton)});(bar.querySelector('.af2-sb-btn.has-label')||bar.firstElementChild)?.after(b)}
  b.dataset.kind=k;b.dataset.edge=e.id;b.setAttribute('aria-label',tip);b.dataset.tip=tip;b.innerHTML='<i class="v2f-sb-kind-mark" aria-hidden="true"></i><span></span>';b.querySelector('span').textContent=label;b.querySelector('i').style.background=styles[k]?.color||'#334e70'}
-new MutationObserver(()=>requestAnimationFrame(kindButton)).observe(document.body,{childList:true,subtree:true});
+onBodyFrame(kindButton);
 if(typeof afSettle==='function')afSettle(1070,kindButton);
 {const css=document.createElement('style');css.textContent='.v2f-sb-kind-mark{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}';document.head.append(css)}

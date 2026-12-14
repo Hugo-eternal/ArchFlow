@@ -17,5 +17,5 @@ function dropFlowImageToast() {
     t.querySelector('.af2-toast-close')?.click();
   }
 }
-new MutationObserver(dropFlowImageToast).observe(document.body, { childList: true, subtree: true });
+onBodyChange(dropFlowImageToast);
 window.afFlowImageToast = { drop: dropFlowImageToast };

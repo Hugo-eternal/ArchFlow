@@ -43,7 +43,7 @@ function kindColorRow() {
   row.append(head, grid, hint);
   const view = document.getElementById('v2fViewRow'); if (view && view.parentElement === insp) view.after(row); else insp.prepend(row);
 }
-{ const insp = document.getElementById('inspector'); if (insp) new MutationObserver(kindColorRow).observe(insp, { childList: true }); }
+onInspectorChange(kindColorRow);
 afRenderLayers[afRenderLayers.length] = function kindColorRowLayer(next, ...a) { const r = next(...a); kindColorRow(); return r; };
 { const css = document.createElement('style'); css.textContent = '.v2f-kcol{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB)}' +
   '.v2f-kcol-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#inspector .v2f-kcol-head .section-title{margin:0!important;border:0!important;padding:0!important;flex:1 0 auto;min-width:max-content;white-space:nowrap}#inspector .v2f-kcol-reset{flex:none!important;width:auto!important;min-width:0!important;height:auto!important;min-height:24px!important;margin:0!important;padding:3px 6px!important}' +

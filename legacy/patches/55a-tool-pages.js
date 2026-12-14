@@ -40,7 +40,7 @@ function toolPage(f) {
   if (cached != null) { f.srcdoc = formatToolHtml(cfg, cached); return; }
   afLoadEmbed(cfg.embed).then(html => { if (f.isConnected) f.srcdoc = formatToolHtml(cfg, html); });
 }
-new MutationObserver(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title]')) toolPage(f); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title]')) toolPage(f); });
 window.afToolPages = {
   titles: () => Object.keys(TOOL_PAGES),
   page: t => { const c = TOOL_PAGES[t]; if (!c) return null; const h = window.afEmbeds?.get(c.embed); return h == null ? '' : formatToolHtml(c, h); },

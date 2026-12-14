@@ -117,7 +117,7 @@ html[data-af-gantt] .af2-cmdbar .v2f-gt-foldwk:not([hidden]){display:inline-flex
 }
 {
   let q = 0; const queue = () => { if (!q) q = requestAnimationFrame(() => { q = 0; gtFoldTools(); }); };
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(queue);
   document.addEventListener('af-gantt-settings', queue);
   document.addEventListener('af-schedule-view', queue);
   queue();

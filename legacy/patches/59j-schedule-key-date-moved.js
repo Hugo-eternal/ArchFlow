@@ -59,7 +59,7 @@ document.addEventListener('click', e => {
 {
   let q = 0;
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-kd-soon'));
-  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(() => { q = 0; kdSoon(); }); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(() => { q = 0; kdSoon(); }); });
   kdSoon();
   const css = document.createElement('style');
   css.textContent = `.v2f-kd-none{margin:0 0 8px;font-size:12px;color:#607386}

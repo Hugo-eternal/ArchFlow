@@ -173,7 +173,7 @@ document.addEventListener('click', e => {
     evOverview();
   };
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-ev-ov'));
-  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); });
   document.addEventListener('af-schedule-view', () => { if (!q) q = requestAnimationFrame(run); });
   run();
   const css = document.createElement('style');

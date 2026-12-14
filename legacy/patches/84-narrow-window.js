@@ -29,7 +29,7 @@ function narrowSync() {
   // the shell hides the button labels when the bar is narrow, which also removed their accessible names
   for (const btn of document.querySelectorAll('.af2-appbar .af2-actions button')) { const label = btn.textContent.trim(); if (label && btn.getAttribute('aria-label') !== label) { btn.setAttribute('aria-label', label); if (!btn.title) btn.title = label; } }
 }
-new MutationObserver(narrowSync).observe(document.body, { childList: true, subtree: true });
+onBodyChange(narrowSync);
 addEventListener('resize', narrowSync);
 {
   const css = document.createElement('style'); css.id = 'v2f-narrow-css';

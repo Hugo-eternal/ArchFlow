@@ -25,7 +25,7 @@ function closeWireColour(focus){if(!wireColourOpen)return;wireColourOpen=null;wi
 document.addEventListener('click',ev=>{if(ev.target.closest?.('.af2-selbar .af2-sb-swatches .af2-sb-sw')&&wireColourOpen)setTimeout(()=>closeWireColour(true),0)});
 document.addEventListener('pointerdown',ev=>{if(wireColourOpen&&!ev.target.closest?.('.af2-selbar'))closeWireColour(false)},true);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&wireColourOpen&&ev.target.closest?.('.af2-selbar')){ev.preventDefault();ev.stopPropagation();closeWireColour(true)}},true);
-new MutationObserver(()=>requestAnimationFrame(wireColourButton)).observe(document.body,{childList:true,subtree:true});
+onBodyFrame(wireColourButton);
 if(typeof afSettle==='function')afSettle(1075,wireColourButton);
 {const css=document.createElement('style');css.textContent='.af2-selbar .af2-sb-swatches:is([aria-label="線路顏色"],[aria-label="Wire colour"]):not([data-v2f-open]){display:none!important}'+
  '.v2f-sb-colour i{display:block;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}.af2-selbar .v2f-sb-colour[aria-expanded=true]{background:rgba(255,255,255,.14)!important}';document.head.append(css)}

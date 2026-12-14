@@ -226,7 +226,7 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 {
   let q = 0;
   const run = () => { q = 0; if (KDE.sel && (selection || !kdFind(KDE.sel) || !isSchedule())) KDE.sel = null; kdToolbar(); kdPanel(); kdMarkSel(); };
-  new MutationObserver(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-panel') || n.classList?.contains('v2f-kd-ttl'))))) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-panel') || n.classList?.contains('v2f-kd-ttl'))))) return; if (!q) q = requestAnimationFrame(run); });
   run();
   const css = document.createElement('style');
   css.textContent = `.af2-cmdbar .v2f-kd-add[hidden]{display:none!important}

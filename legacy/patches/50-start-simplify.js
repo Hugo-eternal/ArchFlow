@@ -38,7 +38,7 @@ function startTopSeparators() {
     if (last.nextElementSibling !== b) last.after(b);
   }
 }
-new MutationObserver(startTopSeparators).observe(document.body, { childList: true, subtree: true });
+onBodyChange(startTopSeparators);
 startTopSeparators();
 const starterPicked = new Set();   // types whose example the user chose by hand
 function starterTemplate() {

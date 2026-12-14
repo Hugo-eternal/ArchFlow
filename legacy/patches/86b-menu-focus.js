@@ -17,8 +17,8 @@ function menuFocusFirst(menu) {
   if (!trigger || trigger.getAttribute('aria-controls') !== menu.id) return;
   menu.querySelector('[role^=menuitem]:not([aria-disabled=true])')?.focus({ preventScroll: true });
 }
-new MutationObserver(recs => {
+onBodyChange(recs => {
   for (const r of recs) for (const n of r.addedNodes)
     if (n.nodeType === 1 && n.matches('.af2-menu[role=menu]')) menuFocusFirst(n);
-}).observe(document.body, { childList: true, subtree: true });   // the menu renders next to its trigger, not under <body>
+});   // the menu renders next to its trigger, not under <body>
 window.afMenuFocusFirst = menuFocusFirst;

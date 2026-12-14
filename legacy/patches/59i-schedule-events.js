@@ -323,7 +323,7 @@ function evDraw(force = false) {
 {
   const queue = () => { if (!EV.q) EV.q = requestAnimationFrame(() => evDraw()); };
   const ours = m => m.target.closest?.('.v2f-events') || [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-events'));
-  new MutationObserver(ms => { if (ms.every(ours)) return; queue(); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; queue(); });
   document.addEventListener('af-schedule-view', queue);
   window.addEventListener('resize', queue);
   queue();

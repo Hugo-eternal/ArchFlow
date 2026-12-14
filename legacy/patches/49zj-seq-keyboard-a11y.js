@@ -51,5 +51,5 @@ function watchSeqMenus() {
   f.addEventListener('load', () => seqMenuKeys(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqMenuKeys(f);
 }
-new MutationObserver(watchSeqMenus).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchSeqMenus);
 window.afSeqMenuKeys = { attach: watchSeqMenus };

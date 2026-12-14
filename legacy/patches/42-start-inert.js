@@ -25,10 +25,10 @@ function syncStartInert() {
   }
 }
 let startInertQueued = false;
-new MutationObserver(() => {
+onBodyChange(() => {
   if (startInertQueued) return; startInertQueued = true;
   // the shell mounts the start screen in one render; one check per frame is enough (the editor redraws often)
   requestAnimationFrame(() => { startInertQueued = false; syncStartInert(); });
-}).observe(document.body, { childList: true, subtree: true });
+});
 syncStartInert();
 window.afStartInert = { sync: syncStartInert, inert: () => [...startInert].map(e => e.id || e.className || e.tagName) };

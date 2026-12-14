@@ -6023,11 +6023,29 @@ function editingText(ev){const t=ev.target;return !!t&&(t.isContentEditable||/^(
 // group: the group is applied at its first member, all members in order, only when every one finds its text once;
 // otherwise none is applied and each reads 'missing' or 'ambiguous', or 'group' when it was found but a partner was not.
 const FRAME_SRC_FIXES = [];
-// FQ35: one observer of the page body for the patches that wait for the shell's editor frames (39c, 53, 86c; each had
-// its own), its watchers called in file order as their observers were; an error in one still reaches the page
-const BODY_WATCHERS = [];
+// FQ35 + OPT5: unified MutationObserver hub so ~50 patch watchers share 3 observers (body childList, body toggle attrs,
+// and #inspector childList) plus one coalesced rAF queue instead of creating dozens of redundant subtree observers.
+const BODY_WATCHERS = [], BODY_FRAME_WATCHERS = [], BODY_TOGGLE_WATCHERS = [], INSP_WATCHERS = [];
+let bodyFrameQueued = false;
 const onBodyChange = fn => { BODY_WATCHERS.push(fn); };
-new MutationObserver(() => { for (const fn of BODY_WATCHERS) try { fn(); } catch (e) { setTimeout(() => { throw e; }); } }).observe(document.body, { childList: true, subtree: true });
+const onBodyFrame = fn => { BODY_FRAME_WATCHERS.push(fn); };
+const onBodyToggle = fn => { BODY_TOGGLE_WATCHERS.push(fn); };
+const onInspectorChange = fn => { INSP_WATCHERS.push(fn); };
+new MutationObserver(recs => {
+  for (const fn of BODY_WATCHERS) try { fn(recs); } catch (e) { setTimeout(() => { throw e; }); }
+  if (BODY_FRAME_WATCHERS.length && !bodyFrameQueued) {
+    bodyFrameQueued = true;
+    requestAnimationFrame(() => {
+      bodyFrameQueued = false;
+      for (const fn of BODY_FRAME_WATCHERS) try { fn(); } catch (e) { setTimeout(() => { throw e; }); }
+    });
+  }
+}).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(recs => {
+  for (const fn of BODY_TOGGLE_WATCHERS) try { fn(recs); } catch (e) { setTimeout(() => { throw e; }); }
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-checked'] });
+{ const insp = document.getElementById('inspector'); if (insp) new MutationObserver(recs => { for (const fn of INSP_WATCHERS) try { fn(recs); } catch (e) { setTimeout(() => { throw e; }); } }).observe(insp, { childList: true }); }
+window.afObserverHub = { body: () => BODY_WATCHERS.length, bodyFrame: () => BODY_FRAME_WATCHERS.length, bodyToggle: () => BODY_TOGGLE_WATCHERS.length, inspector: () => INSP_WATCHERS.length };
 function frameSrcFix(frame, id, find, replace, group) { FRAME_SRC_FIXES.push({ frame, id, find, replace, group, state: 'pending' }); }
 // PQ36: the editors' sources write every non-ASCII character as a \uXXXX escape; U(text) writes a find or replace text
 // the same way (it was copied into 47, 47b, 48, 49h and the PQ patches)
@@ -6086,7 +6104,7 @@ function viewRow(){
  const txt=document.createElement('span');txt.textContent=T('同時顯示電源與功能','Show power and function together');sw.append(cb,txt);
  row.append(title,seg,sw,hint);insp.prepend(row);
 }
-{const insp=document.getElementById('inspector');if(insp)new MutationObserver(viewRow).observe(insp,{childList:true});}
+onInspectorChange(viewRow);
 window.addEventListener('keydown',ev=>{const t=ev.target;if(t?.closest?.('input,textarea,select,[contenteditable="true"]'))return;if(ev.key==='V'&&ev.shiftKey&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){const d=typeof currentDesign==='function'?currentDesign():null;if(d&&['function','power'].includes(d.type)){ev.preventDefault();ev.stopImmediatePropagation();switchView(d.type==='power'?'function':'power')}}},true);
 const css=document.createElement('style');css.textContent='.v2f-view{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB)}#inspector .v2f-view .af15-seg{display:flex;gap:0;padding:0;border:1px solid var(--af-rule);border-radius:7px;overflow:hidden;background:var(--af-sheet)}#inspector .v2f-view .af15-seg button{height:35px!important;border-left:1px solid var(--af-rule-2)!important;border-radius:0!important;color:var(--af-text)!important;font-weight:500!important}#inspector .v2f-view .af15-seg button:first-child{border-left:0!important}#inspector .v2f-view .af15-seg button[aria-pressed=true]{background:var(--af-trace)!important;color:#fff!important;box-shadow:none}.v2f-view .af15-seg button{flex:1;justify-content:center;text-align:center}.v2f-both{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;cursor:pointer}.v2f-both input{margin:0;width:16px;height:16px;accent-color:var(--af-primary,#2B5C8A)}.v2f-hint{margin:8px 0 0;font-size:12px;color:var(--af-muted,#647080);line-height:1.5}';document.head.append(css);
 window.afView={switchTo:switchView,setBoth:setViewBoth,both:()=>!!model.afViewBoth};
@@ -6104,7 +6122,7 @@ function openTool(){const s=document.querySelector('.af2-tool-scrim:not([hidden]
 function closeToolOnEsc(ev){if(ev.key!=='Escape'||ev.defaultPrevented)return;const t=openTool();if(!t?.host?.close)return;ev.preventDefault();ev.stopPropagation();t.host.close()}
 window.addEventListener('keydown',closeToolOnEsc);
 function watchToolFrames(){for(const f of document.querySelectorAll('.af2-tool-scrim iframe')){try{const w=f.contentWindow;if(w&&!w.__v2fEsc){w.__v2fEsc=true;w.addEventListener('keydown',closeToolOnEsc)}}catch(e){}}}
-new MutationObserver(watchToolFrames).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+onBodyToggle(watchToolFrames);
 // ── 30-clipboard.js ──
 /**
  * @patch N2
@@ -6270,7 +6288,7 @@ function placeSelbar(){const bar=document.querySelector('.af2-selbar');if(!bar||
  const next=`${Math.round(best.x-offX)}px ${Math.round(best.y-offY)}px`;bar.dataset.v2fPlaced=next;if(next!==cur)bar.style.translate=next}
 const selbarWatch=new MutationObserver(()=>requestAnimationFrame(placeSelbar));let watchedBar=null;
 function watchSelbar(){const bar=document.querySelector('.af2-selbar');if(bar===watchedBar)return;selbarWatch.disconnect();watchedBar=bar;if(bar){selbarWatch.observe(bar,{attributes:true,attributeFilter:['style']});requestAnimationFrame(placeSelbar)}}
-new MutationObserver(watchSelbar).observe(document.body,{childList:true,subtree:true});watchSelbar();
+onBodyChange(watchSelbar);watchSelbar();
 window.afPlaceSelbar=placeSelbar;
 // U4: the floating bar steps aside while a context menu is open (two menus for one item at once)
 {const css=document.createElement('style');css.textContent='body:has(.af2-ctx[data-state=open]) .af2-selbar{visibility:hidden}';document.head.append(css)}
@@ -6285,9 +6303,12 @@ window.afPlaceSelbar=placeSelbar;
 // The shell builds the context menu when it opens; the items are added to it then, with the shell's own
 // classes, before the delete group. Right-clicking a block outside a multi-selection clears it; inside one,
 // the menu works on all selected blocks and the multi-selection is restored when the menu closes.
-let ctxTarget=null,ctxShown=false; // ctxShown: the menu for ctxTarget has been seen open (IS5 fix, see watchContextMenus)
+let ctxTarget=null,ctxShown=false,lastRight=null; // ctxShown: the menu for ctxTarget has been seen open (IS5 fix, see watchContextMenus)
 const CTX_ICONS={cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',paste:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',del:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'};
-function onContextMenu(ev){if(!blockDesign())return;const block=ev.target.closest?.('#blocks .block'),text=ev.target.closest?.('.free-text');
+window.addEventListener('pointerdown',ev=>{if(ev.button!==2||!blockDesign()){lastRight=null;return}const b=ev.target.closest?.('#blocks .block');lastRight=b?{id:b.id,t:performance.now()}:null},true);
+function onContextMenu(ev){if(!blockDesign())return;let block=ev.target.closest?.('#blocks .block');const text=ev.target.closest?.('.free-text');
+ if(!block&&!text&&(ev.target===view||ev.target.id==='world')&&lastRight&&performance.now()-lastRight.t<400)block=document.getElementById(lastRight.id);
+ lastRight=null;
  ctxShown=false;ctxTarget=block?{kind:'block',id:block.id}:text?{kind:'text',id:text.dataset.textId}:(ev.target===view||ev.target.id==='world')?{kind:'canvas'}:null;
  if(ctxTarget?.kind==='block'&&multi.size>1){if(!multi.has(ctxTarget.id))clearMulti();else ctxTarget.multi=multiIds()}else if(multi.size&&ctxTarget)clearMulti()}
 // The shell closes its menu on Esc, and Esc also clears the selection: run the action first, then close,
@@ -6330,7 +6351,7 @@ function menuKeys(ev){const m=document.querySelector('[role=menu].af2-ctx');if(!
  if((ev.key==='Enter'||ev.key===' ')&&document.activeElement?.classList.contains('v2f-ctx-item')){ev.preventDefault();ev.stopImmediatePropagation();document.activeElement.click()}}
 window.addEventListener('keydown',menuKeys,true);
 window.addEventListener('contextmenu',onContextMenu,true);
-new MutationObserver(watchContextMenus).observe(document.body,{childList:true,subtree:true});
+onBodyChange(watchContextMenus);
 {const css=document.createElement('style');css.textContent='[role=menu] .v2f-ctx-hidden{display:none!important}';document.head.append(css)}
 window.afContextMenu={fill:fillContextMenu,fit:fitMenuInView};
 // ── 34-shortcut-sheet.js ──
@@ -6350,7 +6371,7 @@ function fillShortcutSheet(sheet){if(sheet.dataset.v2fKeys)return;const grid=she
  const sec=document.createElement('section');sec.className='v2f-keys-section';const h=document.createElement('h3');h.textContent=tr('多選與移動','Multiple blocks');const dl=document.createElement('dl');
  dl.append(keyRow(['Shift',tr('點選','Click')],tr('把方塊加入或移出多選（Ctrl 也可以）','Add a block to the selection or remove it (Ctrl works too)')),keyRow(['Shift',tr('拖曳','Drag')],tr('在空白處框選方塊','Draw a box on empty canvas to select blocks')),keyRow(['←','→','↑','↓'],tr('移動選取的方塊或文字框一格（加 Shift 一次五格）','Move the selected blocks or text box one grid cell (Shift: five)')),keyRow(['Shift','V'],tr('切換功能方塊／電源架構檢視','Switch between the function and power views')));
  sec.append(h,dl);const canvas=[...grid.querySelectorAll('section')].find(x=>/^(畫布|Canvas)$/.test(x.querySelector('h3')?.textContent.trim()||''));if(canvas)canvas.after(sec);else grid.append(sec)}
-new MutationObserver(()=>{const s=document.querySelector('[role=dialog].af2-keys');if(s)fillShortcutSheet(s)}).observe(document.body,{childList:true,subtree:true});
+onBodyChange(()=>{const s=document.querySelector('[role=dialog].af2-keys');if(s)fillShortcutSheet(s)});
 window.afShortcutSheet={fill:fillShortcutSheet};
 // ── 34b-schedule-keys.js ──
 /**
@@ -6393,10 +6414,10 @@ function scheduleMenu(menu) {
   menu.dataset.v2fSched = '1';
   for (const it of menu.querySelectorAll('[role=menuitem]')) if (/^(格線與對齊|Grid)/.test(it.querySelector('.af2-menu-label')?.textContent.trim() || it.textContent.trim())) it.classList.add('v2f-ctx-hidden');
 }
-new MutationObserver(() => {
+onBodyChange(() => {
   const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillScheduleSheet(s);
   const m = document.querySelector('[role=menu].af2-ctx'); if (m) scheduleMenu(m);
-}).observe(document.body, { childList: true, subtree: true });
+});
 window.addEventListener('keydown', e => {
   if (!schedOn() || e.altKey || editingText(e) || document.querySelector('dialog[open], [role=dialog]:not([hidden]):not(.af2-keys)')) return;
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -6438,7 +6459,7 @@ function dualPreviewSvg(){const NS='http://www.w3.org/2000/svg',fn=tr('功能檢
  return svg}
 function syncStartPreview(){const stage=document.querySelector('.af2-board .af2-board-stage');if(!stage)return;const type=document.querySelector('#startScreen [name=projectType]:checked')?.value,on=type==='function'&&!document.getElementById('startScreen')?.hidden;
  const mine=stage.querySelector(':scope > svg.v2f-pv');stage.classList.toggle('v2f-dual',on);if(!on){mine?.remove();return}if(!mine)stage.append(dualPreviewSvg())}
-new MutationObserver(()=>requestAnimationFrame(syncStartPreview)).observe(document.body,{childList:true,subtree:true});
+onBodyFrame(syncStartPreview);
 document.addEventListener('change',ev=>{if(ev.target?.name==='projectType')requestAnimationFrame(syncStartPreview)},true);
 {const css=document.createElement('style');css.textContent=`.af2-board-stage.v2f-dual>svg:not(.v2f-pv){display:none!important}
 svg.v2f-pv{font-family:var(--af-ui,inherit)}
@@ -6472,7 +6493,7 @@ function kindButton(){const bar=document.querySelector('.af2-selbar');if(!bar)re
  if(b&&b.dataset.kind===k&&b.dataset.edge===e.id)return;
  if(!b){b=document.createElement('button');b.type='button';b.className='af2-sb-btn has-label v2f-sb-kind';b.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();const id=b.dataset.edge,cur=model.edges.find(x=>x.id===id)?.kind;window.afSetWireKind?.(id,KIND_NEXT[cur]||'power');requestAnimationFrame(kindButton)});(bar.querySelector('.af2-sb-btn.has-label')||bar.firstElementChild)?.after(b)}
  b.dataset.kind=k;b.dataset.edge=e.id;b.setAttribute('aria-label',tip);b.dataset.tip=tip;b.innerHTML='<i class="v2f-sb-kind-mark" aria-hidden="true"></i><span></span>';b.querySelector('span').textContent=label;b.querySelector('i').style.background=styles[k]?.color||'#334e70'}
-new MutationObserver(()=>requestAnimationFrame(kindButton)).observe(document.body,{childList:true,subtree:true});
+onBodyFrame(kindButton);
 if(typeof afSettle==='function')afSettle(1070,kindButton);
 {const css=document.createElement('style');css.textContent='.v2f-sb-kind-mark{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}';document.head.append(css)}
 // ── 37-status-kind.js ──
@@ -7105,7 +7126,7 @@ function watchStartTop() {
   document.head.append(css);
 }
 // the shell renders the bar again when it returns to the start screen: look for new bars (cheap: no layout read)
-new MutationObserver(watchStartTop).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchStartTop);
 watchStartTop();
 window.afStartTop = { fit: () => document.querySelectorAll('.af2-start-top').forEach(fitStartTop), clipped: () => [...document.querySelectorAll('.af2-start-top>*')].filter(e => { const b = e.getBoundingClientRect(), r = e.parentElement.getBoundingClientRect(); return b.width && b.right > r.right + 1; }).map(e => e.textContent.trim()) };
 // ── 42-project-choice.js ──
@@ -7193,7 +7214,7 @@ function designAddButton() {
   trig.after(b);
 }
 function designAddTexts() { for (const b of document.querySelectorAll('.af2-design-add')) { b.setAttribute('aria-label', tr('新增設計', 'Add a design')); b.title = tr('新增設計（加入目前專案）', 'Add a design to this project'); } }
-new MutationObserver(() => { designAddButton(); designAddTexts(); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { designAddButton(); designAddTexts(); });
 designAddButton(); designAddTexts();
 window.afDesignAdd = { button: () => document.querySelector('.af2-design-add'), addFromStart: addDesignFromStart };
 // ── 42-start-inert.js ──
@@ -7224,11 +7245,11 @@ function syncStartInert() {
   }
 }
 let startInertQueued = false;
-new MutationObserver(() => {
+onBodyChange(() => {
   if (startInertQueued) return; startInertQueued = true;
   // the shell mounts the start screen in one render; one check per frame is enough (the editor redraws often)
   requestAnimationFrame(() => { startInertQueued = false; syncStartInert(); });
-}).observe(document.body, { childList: true, subtree: true });
+});
 syncStartInert();
 window.afStartInert = { sync: syncStartInert, inert: () => [...startInert].map(e => e.id || e.className || e.tagName) };
 // ── 43-editor-tools.js ──
@@ -7336,7 +7357,7 @@ document.addEventListener('input', e => { if (e.target.closest?.('.af2-palette')
     '.v2f-pal-tools{padding:0 8px 8px}.v2f-pal-tool:hover,.v2f-pal-tool.is-active{background:#EEF2F6}';
   document.head.append(css);
 }
-new MutationObserver(() => { grabShellTools(); toolsButton(); toolsTexts(); paletteTools(); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { grabShellTools(); toolsButton(); toolsTexts(); paletteTools(); });
 grabShellTools(); toolsButton();
 window.afEditorTools = { list: () => EDITOR_TOOLS.filter(toolAvailable).map(t => t.id), open: openToolsMenu, close: closeToolsMenu };
 // ── 44-wire-hint.js ──
@@ -7618,7 +7639,7 @@ function watchSeqFrame() {
   f.addEventListener('load', () => seqTableFollow(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqTableFollow(f);
 }
-new MutationObserver(watchSeqFrame).observe(document.body, { childList: true, subtree: true });   // PQ36: the frame is always inserted later, so no call at start
+onBodyChange(watchSeqFrame);   // PQ36: the frame is always inserted later, so no call at start
 // ── 49b-seq-hint-contrast.js ──
 /**
  * @patch AC2
@@ -8020,7 +8041,7 @@ function watchSeqFocus() {
   f.addEventListener('load', () => seqFocusKeep(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqFocusKeep(f);
 }
-new MutationObserver(watchSeqFocus).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchSeqFocus);
 window.afSeqFocusKeep = { attach: watchSeqFocus };
 // ── 49t-seq-cell-title.js ──
 /**
@@ -8209,7 +8230,7 @@ const SEQ_KEY_TEXT = {
   key: () => tr('上電時序沒有 A、T、B、P、G、F 單鍵；新增列請用工具列的「新增電源軌」或「新增訊號」，適合寬度在右上角。',
     'A power sequence has no A, T, B, P, G or F keys; add rows with Add rail or Add signal on the toolbar; Fit width is at the top right.'),
 };
-new MutationObserver(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillSequenceSheet(s); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillSequenceSheet(s); });
 window.addEventListener('keydown', e => {
   if (!seqOn() || e.altKey || e.shiftKey || editingText(e) || widgetKeys(e) || document.querySelector('dialog[open], [role=dialog]:not([hidden]):not(.af2-keys)')) return;
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -8280,7 +8301,7 @@ function watchSeqLimit() {
   f.addEventListener('load', () => seqRowLimit(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqRowLimit(f);
 }
-new MutationObserver(watchSeqLimit).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchSeqLimit);
 window.afSeqRowLimit = { attach: watchSeqLimit };
 // ── 49z-seq-no-loop.js ──
 /**
@@ -8494,7 +8515,7 @@ function watchSeqMenus() {
   f.addEventListener('load', () => seqMenuKeys(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqMenuKeys(f);
 }
-new MutationObserver(watchSeqMenus).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchSeqMenus);
 window.afSeqMenuKeys = { attach: watchSeqMenus };
 // ── 49zk-seq-empty-preview.js ──
 /**
@@ -8551,7 +8572,7 @@ function seqStartPreview() {
     if (sub && sub.textContent !== v) sub.textContent = v;
   });
 }
-new MutationObserver(() => requestAnimationFrame(seqStartPreview)).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-checked'] });
+onBodyToggle(() => requestAnimationFrame(seqStartPreview));
 window.afSeqStartPreview = { update: seqStartPreview, templates: seqTemplates };
 // ── 50-diagram-check.js ──
 /**
@@ -8617,7 +8638,7 @@ function checkRow(){const insp=document.getElementById('inspector');if(!insp)ret
  groups.push(...hints.map((g,i)=>({...g,hint:true,first:i===0})));
  for(const g of groups){if(g.first){const t=document.createElement('p');t.className='v2f-check-sub';t.textContent=tr('建議','Suggestions');row.append(t)}const h=document.createElement('p');h.className='v2f-check-head'+(g.hint?' v2f-check-hint':'');h.textContent=g.label+' '+g.items.length;row.append(h);const list=document.createElement('div');list.className='v2f-check-list';for(const it of g.items.slice(0,8)){const b=document.createElement('button');b.type='button';b.textContent=it.text;b.title=tr('選取並顯示','Select and show');b.onclick=()=>showIssue(it.sel);list.append(b);if(it.act){const x=document.createElement('button');x.type='button';x.className='v2f-check-act';x.textContent=it.act.label;x.title=it.act.title||'';x.onclick=()=>it.act.run();list.append(x)}}if(g.items.length>8){const more=document.createElement('span');more.textContent=tr('另 '+(g.items.length-8)+' 項','+'+(g.items.length-8)+' more');list.append(more)}row.append(list)}
  insp.append(row)}
-{const insp=document.getElementById('inspector');if(insp)new MutationObserver(checkRow).observe(insp,{childList:true})}
+onInspectorChange(checkRow);
 if(typeof afSettle==='function')afSettle(1100,checkRow);
 /* v2-fix VA2: the check also follows the wires: after a redraw (wire names moved by AX3, routes changed) it is worked out again, once the drawing is quiet (a covered name listed before the names were placed stayed listed) */
 let checkQ=0;afDrawPost.push(function checkAfterDraw(r){clearTimeout(checkQ);checkQ=setTimeout(checkRow,200);return r});
@@ -8664,7 +8685,7 @@ function startTopSeparators() {
     if (last.nextElementSibling !== b) last.after(b);
   }
 }
-new MutationObserver(startTopSeparators).observe(document.body, { childList: true, subtree: true });
+onBodyChange(startTopSeparators);
 startTopSeparators();
 const starterPicked = new Set();   // types whose example the user chose by hand
 function starterTemplate() {
@@ -9441,7 +9462,7 @@ const FLOW_KEY_TEXT = {
   key: () => tr('流程圖沒有 A、T、B、P、G、F 單鍵；新增步驟請從左側「圖形」點選或拖曳，整理在工具列的「整理版面」，適合畫面在右下角。',
     'A flowchart has no A, T, B, P, G or F keys; add steps from Shapes on the left, use Tidy layout on the toolbar; Fit is at the bottom right.'),
 };
-new MutationObserver(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillFlowSheet(s); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillFlowSheet(s); });
 window.addEventListener('keydown', e => {
   if (!flowOn() || e.altKey || e.shiftKey || editingText(e) || widgetKeys(e) || document.querySelector('dialog[open], [role=dialog]:not([hidden]):not(.af2-keys)')) return;
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -9580,7 +9601,7 @@ function dropFlowImageToast() {
     t.querySelector('.af2-toast-close')?.click();
   }
 }
-new MutationObserver(dropFlowImageToast).observe(document.body, { childList: true, subtree: true });
+onBodyChange(dropFlowImageToast);
 window.afFlowImageToast = { drop: dropFlowImageToast };
 // ── 54v-flow-undo-keep.js ──
 /**
@@ -9957,7 +9978,7 @@ function toolPage(f) {
   if (cached != null) { f.srcdoc = formatToolHtml(cfg, cached); return; }
   afLoadEmbed(cfg.embed).then(html => { if (f.isConnected) f.srcdoc = formatToolHtml(cfg, html); });
 }
-new MutationObserver(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title]')) toolPage(f); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title]')) toolPage(f); });
 window.afToolPages = {
   titles: () => Object.keys(TOOL_PAGES),
   page: t => { const c = TOOL_PAGES[t]; if (!c) return null; const h = window.afEmbeds?.get(c.embed); return h == null ? '' : formatToolHtml(c, h); },
@@ -10333,7 +10354,7 @@ svg.v2f-fpv{font-family:var(--af-ui,inherit)}
 }
 {
   let q = 0; const queue = () => { if (!q) q = requestAnimationFrame(() => { q = 0; fishSync(); }); };
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-checked'] });
+  onBodyToggle(queue);
   document.addEventListener('change', e => { if (e.target?.name === 'projectType' || e.target?.id === 'startExamples') queue(); }, true);
   document.addEventListener('af-fish-change', queue);
   queue();
@@ -10400,12 +10421,12 @@ function fishKeys(sheet) {
   const flow = [...grid.querySelectorAll('section')].find(x => /^(流程圖|Flowchart)$/.test(x.querySelector('h3')?.textContent.trim() || ''));
   if (fishActive()) grid.prepend(sec); else if (flow) flow.after(sec); else grid.append(sec);
 }
-new MutationObserver(() => {
+onBodyChange(() => {
   const menu = document.querySelector('[role=menu].af2-menu');
   if (menu && menu.querySelector('[role=menuitemradio]')) fishMenu(menu);
   const sheet = document.querySelector('[role=dialog].af2-keys');
   if (sheet) fishKeys(sheet);
-}).observe(document.body, { childList: true, subtree: true });
+});
 window.afFishPolish = { menu: fishMenu, keys: fishKeys };
 // ── 57-schedule-gantt.js ──
 /**
@@ -10783,11 +10804,11 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
   let world = null;
   const watchWorld = new MutationObserver(queue);
   // the engine redraws #world on every edit, undo and selection; the shell rebuilds the toolbar
-  new MutationObserver(() => {
+  onBodyChange(() => {
     const w = document.getElementById('world');
     if (w && w !== world) { world = w; watchWorld.disconnect(); watchWorld.observe(w, { childList: true, subtree: true, attributes: true, characterData: true }); }
     if (!document.querySelector('.af2-cmdbar .v2f-viewseg') || !!gtActive() !== ('afGantt' in document.documentElement.dataset)) queue();
-  }).observe(document.body, { childList: true, subtree: true });
+  });
   document.addEventListener('af-schedule-view', queue);
   document.addEventListener('af-gantt-settings', queue);   // GT6–GT8: scale and folds
   queue();
@@ -10919,7 +10940,7 @@ html[data-af-gantt] .af2-cmdbar .v2f-gt-foldwk:not([hidden]){display:inline-flex
 }
 {
   let q = 0; const queue = () => { if (!q) q = requestAnimationFrame(() => { q = 0; gtFoldTools(); }); };
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(queue);
   document.addEventListener('af-gantt-settings', queue);
   document.addEventListener('af-schedule-view', queue);
   queue();
@@ -11397,7 +11418,7 @@ svg.v2f-gpv{font-family:var(--af-ui,inherit)}
 }
 {
   let q = 0; const queue = () => { if (!q) q = requestAnimationFrame(() => { q = 0; startViewSync(); }); };
-  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-checked'] });
+  onBodyToggle(queue);
   document.addEventListener('change', e => { if (e.target?.name === 'projectType') queue(); }, true);
   queue();
 }
@@ -11562,7 +11583,7 @@ function sdArrange() {
   let watched = null;
   const mo = new MutationObserver(sdArrange);
   const hook = () => { const i = document.getElementById('inspector'); if (i && i !== watched) { watched = i; mo.disconnect(); mo.observe(i, { childList: true }); sdArrange(); } };
-  new MutationObserver(hook).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(hook);
   hook();
 }
 window.afScheduleInspector = { order: () => [...(document.getElementById('inspector')?.querySelectorAll(':scope > .af2-tsec, :scope > .af2-tfold, :scope > .af2-tdanger') || [])].map(s => s.className.replace(/^af2-t\w+\s*/, '').trim() || s.className) };
@@ -11610,7 +11631,7 @@ function sdMilestone() {
   let watched = null;
   const mo = new MutationObserver(sdMilestone);
   const hook = () => { const i = document.getElementById('inspector'); if (i && i !== watched) { watched = i; mo.disconnect(); mo.observe(i, { childList: true }); sdMilestone(); } };
-  new MutationObserver(hook).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(hook);
   hook();
 }
 // ── 59e-schedule-stream.js ──
@@ -11651,7 +11672,7 @@ function sdStream() {
   let watched = null;
   const mo = new MutationObserver(sdStream);
   const hook = () => { const i = document.getElementById('inspector'); if (i && i !== watched) { watched = i; mo.disconnect(); mo.observe(i, { childList: true }); sdStream(); } };
-  new MutationObserver(hook).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(hook);
   hook();
 }
 // ── 59f-schedule-key-dates.js ──
@@ -12161,7 +12182,7 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 {
   let q = 0;
   const run = () => { q = 0; if (KDE.sel && (selection || !kdFind(KDE.sel) || !isSchedule())) KDE.sel = null; kdToolbar(); kdPanel(); kdMarkSel(); };
-  new MutationObserver(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-panel') || n.classList?.contains('v2f-kd-ttl'))))) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-panel') || n.classList?.contains('v2f-kd-ttl'))))) return; if (!q) q = requestAnimationFrame(run); });
   run();
   const css = document.createElement('style');
   css.textContent = `.af2-cmdbar .v2f-kd-add[hidden]{display:none!important}
@@ -12295,7 +12316,7 @@ function kdNav() {
   let q = 0;
   const run = () => { q = 0; kdOverview(); kdNav(); };
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-ov') || n.classList?.contains('v2f-kd-navpart')));
-  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); });
   // VS17: the first run waits until every patch has run. When the app starts with a schedule already open (a language
   // switch reloads it with the project), run() drew the task list at once and kdNav's `typeof evActive` threw: evActive
   // and EV are consts of 59i, still uninitialised at this point (typeof does not guard a const before its line runs).
@@ -12634,7 +12655,7 @@ function evDraw(force = false) {
 {
   const queue = () => { if (!EV.q) EV.q = requestAnimationFrame(() => evDraw()); };
   const ours = m => m.target.closest?.('.v2f-events') || [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-events'));
-  new MutationObserver(ms => { if (ms.every(ours)) return; queue(); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; queue(); });
   document.addEventListener('af-schedule-view', queue);
   window.addEventListener('resize', queue);
   queue();
@@ -12741,7 +12762,7 @@ document.addEventListener('click', e => {
 {
   let q = 0;
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-kd-soon'));
-  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(() => { q = 0; kdSoon(); }); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(() => { q = 0; kdSoon(); }); });
   kdSoon();
   const css = document.createElement('style');
   css.textContent = `.v2f-kd-none{margin:0 0 8px;font-size:12px;color:#607386}
@@ -13101,7 +13122,7 @@ document.addEventListener('click', e => {
     evOverview();
   };
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-ev-ov'));
-  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); });
   document.addEventListener('af-schedule-view', () => { if (!q) q = requestAnimationFrame(run); });
   run();
   const css = document.createElement('style');
@@ -13238,7 +13259,7 @@ document.addEventListener('blur', e => {
   // every schedule date field carries its range as soon as it is drawn
   let q = 0;
   const run = () => { q = 0; if (!(typeof isSchedule === 'function' && isSchedule())) return; for (const el of document.querySelectorAll('input[type=date]')) sdPrepare(el); };
-  new MutationObserver(() => { if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(() => { if (!q) q = requestAnimationFrame(run); });
   run();
   const css = document.createElement('style');
   css.textContent = `input[type=date].v2f-sd-invalid,#inspector input[type=date].v2f-sd-invalid:focus,#view input[type=date].v2f-sd-invalid:focus,body input.af16-date-edit.v2f-sd-invalid{border-color:#B4362B!important;box-shadow:0 0 0 2px rgba(180,54,43,.16)!important;color:#B4362B!important}
@@ -13452,7 +13473,7 @@ function multiRow(){const insp=document.getElementById('inspector');if(!insp)ret
  const names=document.createElement('p');names.className='v2f-hint';names.textContent=ids.map(id=>{const n=model.nodes.find(n=>n.id===id);return (n.partNumber||n.title||n.ref||'').trim()||tr('未命名','unnamed')}).join('、');
  const acts=document.createElement('div');acts.className='v2f-multi-acts';for(const[zh,en,run]of[['複製','Copy',copySelection],['加區域框','Frame',()=>window.afFrames?.startDraw?.()],['刪除','Delete',deleteMulti],['取消選取','Clear',clearMulti]]){const b=document.createElement('button');b.type='button';b.textContent=tr(zh,en);b.onclick=()=>run();acts.append(b)}
  row.append(t,names,acts);alignRow(row);insp.prepend(row)}
-{const insp=document.getElementById('inspector');if(insp)new MutationObserver(multiRow).observe(insp,{childList:true})}
+onInspectorChange(multiRow);
 if(typeof afSettle==='function')afSettle(1050,multiRow);
 afRenderLayers[afRenderLayers.length]=function multiSelectLayer(next,...a){const r=next(...a);paintMulti();return r};
 let marquee=null;
@@ -13956,7 +13977,7 @@ function powerGroupFirst(){const ins=document.getElementById('inspector');
  const p=groups.find(g=>/^(電源設定|Power)/i.test(g.querySelector(':scope > summary')?.textContent.trim()||''));
  if(!p||groups[0]===p)return false;
  p.after(...groups.slice(0,groups.indexOf(p)));p.classList.add('v2f-power-first');return true}  // move the groups above it, not the group itself: a focused field in it keeps focus
-{const ins=document.getElementById('inspector');if(ins)new MutationObserver(powerGroupFirst).observe(ins,{childList:true})}
+onInspectorChange(powerGroupFirst);
 window.afPowerFirst=powerGroupFirst;
 // ── 74-export-legend.js ──
 /**
@@ -14045,7 +14066,7 @@ function partsTop(){const p=document.querySelector('.af2-parts');if(!p)return;co
    panel is there (one query, no layout; styles of the canvas no longer count), and only the panel's own style is watched. */
 let partsSeen=null;const partsStyle=new MutationObserver(partsTop);
 function partsWatch(){const p=document.querySelector('.af2-parts');if(p===partsSeen)return;partsStyle.disconnect();if(p)partsStyle.observe(p,{attributes:true,attributeFilter:['style']});partsSeen=p;partsTop()}
-new MutationObserver(partsWatch).observe(document.body,{childList:true,subtree:true});partsWatch();
+onBodyChange(partsWatch);partsWatch();
 window.addEventListener('resize',partsTop);
 {const css=document.createElement('style');css.textContent='.af2-parts{max-height:calc(100vh - var(--v2f-parts-top,96px) - 12px)}.af2-parts>.af2-parts-search{flex:none}.af2-parts>.af2-parts-grid{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}';document.head.append(css)}
 window.afPartsScroll=partsTop;window.afPartsWatch=partsWatch;
@@ -14095,7 +14116,7 @@ function kindColorRow() {
   row.append(head, grid, hint);
   const view = document.getElementById('v2fViewRow'); if (view && view.parentElement === insp) view.after(row); else insp.prepend(row);
 }
-{ const insp = document.getElementById('inspector'); if (insp) new MutationObserver(kindColorRow).observe(insp, { childList: true }); }
+onInspectorChange(kindColorRow);
 afRenderLayers[afRenderLayers.length] = function kindColorRowLayer(next, ...a) { const r = next(...a); kindColorRow(); return r; };
 { const css = document.createElement('style'); css.textContent = '.v2f-kcol{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line,#E3E7EB)}' +
   '.v2f-kcol-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#inspector .v2f-kcol-head .section-title{margin:0!important;border:0!important;padding:0!important;flex:1 0 auto;min-width:max-content;white-space:nowrap}#inspector .v2f-kcol-reset{flex:none!important;width:auto!important;min-width:0!important;height:auto!important;min-height:24px!important;margin:0!important;padding:3px 6px!important}' +
@@ -15252,7 +15273,7 @@ function gammaTiles() {
    room (plus its 28 px offset and a 20 px gap) and the preview shrinks to the height that is left. */
 const toolsRO = new ResizeObserver(es => { for (const e of es) { const b = e.target.closest('.af2-board'); if (!b) continue; const h = Math.ceil(e.target.getBoundingClientRect().height) + 'px'; if (b.style.getPropertyValue('--v2f-tools-h') !== h) b.style.setProperty('--v2f-tools-h', h); } });
 function watchToolsPanel() { for (const p of document.querySelectorAll('.af2-board .af2-tools-home.is-board')) if (!p.dataset.v2fRo) { p.dataset.v2fRo = '1'; toolsRO.observe(p); } }
-new MutationObserver(() => { gammaTiles(); watchToolsPanel(); }).observe(document.body, { childList: true, subtree: true }); gammaTiles(); watchToolsPanel();
+onBodyChange(() => { gammaTiles(); watchToolsPanel(); }); gammaTiles(); watchToolsPanel();
 { const css = document.createElement('style'); css.textContent =
   '.af2-tool-entry.is-gamma svg{color:#1F7A6B!important}.af2-tool-tile.is-gamma .af2-tool-tile-icon{background:#E3F2EF;color:#1F7A6B}.af2-tool-tile.is-gamma:hover{border-color:#9CCFC4!important;box-shadow:0 4px 14px -6px rgba(31,122,107,.28)!important}' +
   // tools on the start board: compact cards (icon above the name); names never break inside a word
@@ -15291,7 +15312,7 @@ function tipsSync(){
 }
 function tipsCollapse(){if(tipsMini)return;tipsMini=true;tipsSync()}
 window.addEventListener('pointerdown',e=>{if(document.querySelector('.af2-tips')&&document.getElementById('view')?.contains(e.target))tipsCollapse()},true);
-new MutationObserver(tipsSync).observe(document.body,{childList:true,subtree:true});
+onBodyChange(tipsSync);
 {const css=document.createElement('style');css.textContent='.af2-tips .af2-link{min-height:24px;display:inline-flex;align-items:center}/* AU12 */.af2-tips:not(.v2f-tips-mini)>.v2f-tips-pill{display:none!important}.af2-tips.v2f-tips-mini{width:auto;padding:3px;border-radius:999px}.af2-tips.v2f-tips-mini>:not(.v2f-tips-pill){display:none!important}.af2-tips .v2f-tips-pill{height:28px!important;border-radius:999px!important;padding:0 12px!important;color:var(--af-text)!important}.af2-tips .v2f-tips-pill::before{content:"?";display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1.5px solid currentColor;font:700 10px/1 var(--af-ui);margin-right:2px}';document.head.append(css)}
 window.afTips={collapse:tipsCollapse,expand:()=>{tipsMini=false;tipsSync()},collapsed:()=>tipsMini};
 // ── 81b-tips-place.js ──
@@ -15436,7 +15457,7 @@ function closeWireColour(focus){if(!wireColourOpen)return;wireColourOpen=null;wi
 document.addEventListener('click',ev=>{if(ev.target.closest?.('.af2-selbar .af2-sb-swatches .af2-sb-sw')&&wireColourOpen)setTimeout(()=>closeWireColour(true),0)});
 document.addEventListener('pointerdown',ev=>{if(wireColourOpen&&!ev.target.closest?.('.af2-selbar'))closeWireColour(false)},true);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&wireColourOpen&&ev.target.closest?.('.af2-selbar')){ev.preventDefault();ev.stopPropagation();closeWireColour(true)}},true);
-new MutationObserver(()=>requestAnimationFrame(wireColourButton)).observe(document.body,{childList:true,subtree:true});
+onBodyFrame(wireColourButton);
 if(typeof afSettle==='function')afSettle(1075,wireColourButton);
 {const css=document.createElement('style');css.textContent='.af2-selbar .af2-sb-swatches:is([aria-label="線路顏色"],[aria-label="Wire colour"]):not([data-v2f-open]){display:none!important}'+
  '.v2f-sb-colour i{display:block;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.6)}.af2-selbar .v2f-sb-colour[aria-expanded=true]{background:rgba(255,255,255,.14)!important}';document.head.append(css)}
@@ -15473,7 +15494,7 @@ function narrowSync() {
   // the shell hides the button labels when the bar is narrow, which also removed their accessible names
   for (const btn of document.querySelectorAll('.af2-appbar .af2-actions button')) { const label = btn.textContent.trim(); if (label && btn.getAttribute('aria-label') !== label) { btn.setAttribute('aria-label', label); if (!btn.title) btn.title = label; } }
 }
-new MutationObserver(narrowSync).observe(document.body, { childList: true, subtree: true });
+onBodyChange(narrowSync);
 addEventListener('resize', narrowSync);
 {
   const css = document.createElement('style'); css.id = 'v2f-narrow-css';
@@ -15541,7 +15562,7 @@ function appbarTipEdge() {
   }
 }
 { const css = document.createElement('style'); css.textContent = '.af2-appbar .v2f-tip-end[data-tip]::before{left:auto;right:0;translate:0 -3px}.af2-appbar .v2f-tip-end[data-tip]:hover::before,.af2-appbar .v2f-tip-end[data-tip]:focus-visible::before{translate:0 0}'; document.head.append(css); }
-new MutationObserver(() => requestAnimationFrame(appbarTipEdge)).observe(document.body, { childList: true, subtree: true });
+onBodyFrame(appbarTipEdge);
 addEventListener('resize', appbarTipEdge);
 requestAnimationFrame(appbarTipEdge);
 window.afAppbarTipEdge = appbarTipEdge;
@@ -15760,7 +15781,7 @@ function slideRow(force) {
   const after = document.getElementById('v2fKindColors') || document.getElementById('v2fViewRow');
   if (after && after.parentElement === insp) after.after(row); else insp.prepend(row);
 }
-{ const insp = document.getElementById('inspector'); if (insp) new MutationObserver(() => slideRow()).observe(insp, { childList: true }); }
+onInspectorChange(() => slideRow());
 
 /* export dialog: a "Slide frame" page option, chosen by default while the frame is on */
 function syncSlideExport(pick) {
@@ -15961,10 +15982,10 @@ function menuFocusFirst(menu) {
   if (!trigger || trigger.getAttribute('aria-controls') !== menu.id) return;
   menu.querySelector('[role^=menuitem]:not([aria-disabled=true])')?.focus({ preventScroll: true });
 }
-new MutationObserver(recs => {
+onBodyChange(recs => {
   for (const r of recs) for (const n of r.addedNodes)
     if (n.nodeType === 1 && n.matches('.af2-menu[role=menu]')) menuFocusFirst(n);
-}).observe(document.body, { childList: true, subtree: true });   // the menu renders next to its trigger, not under <body>
+});   // the menu renders next to its trigger, not under <body>
 window.afMenuFocusFirst = menuFocusFirst;
 // ── 86c-frame-modal-tab.js ──
 /**
@@ -16072,7 +16093,7 @@ function watchShellModalFrames() {
   }
 }
 window.addEventListener('keydown', shellModalTab, true);
-new MutationObserver(watchShellModalFrames).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchShellModalFrames);
 window.afShellModalTab = { top: topShellModal, install: watchShellModalFrames };
 // ── 86e-design-notice-name.js ──
 /**
@@ -16156,7 +16177,7 @@ function pinsButton() {
   b.addEventListener('click', () => { const ids = window.afMulti?.size?.() > 1 ? window.afMulti.ids() : [n.id]; pinsRelayout(ids.map(id => model.nodes.find(x => x.id === id)).filter(Boolean)); });
   box.append(b);
 }
-{ const insp = document.getElementById('inspector'); if (insp) new MutationObserver(() => pinsButton()).observe(insp, { childList: true, subtree: false }); }
+onInspectorChange(() => pinsButton());
 window.afBlocks = { repitch: pinsRelayout, pitch: pinsPitch };
 // ── 88-slide-export-guard.js ──
 /**
@@ -16450,7 +16471,7 @@ function toolboxEntries() {
   for (const t of document.querySelectorAll('.af2-tool-tile.is-toolbox')) { const st = t.querySelector('strong'), n = tr(...TOOLBOX.name); if (st && st.textContent !== n) { st.textContent = n; const lg = t.querySelector('.af2-tool-long'), sh = t.querySelector('.af2-tool-short'); if (lg) lg.textContent = tr(...TOOLBOX.long); if (sh) sh.textContent = tr(...TOOLBOX.desc); } }
   for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.dataset.tip = n + ' — ' + tr(...TOOLBOX.desc); } }
 }
-new MutationObserver(toolboxEntries).observe(document.body, { childList: true, subtree: true });
+onBodyChange(toolboxEntries);
 new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) { toolboxTexts(); showToolboxApp(toolboxApp); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 toolboxEntries();
 { const css = document.createElement('style'); css.textContent =

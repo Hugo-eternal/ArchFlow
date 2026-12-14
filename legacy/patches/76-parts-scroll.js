@@ -13,7 +13,7 @@ function partsTop(){const p=document.querySelector('.af2-parts');if(!p)return;co
    panel is there (one query, no layout; styles of the canvas no longer count), and only the panel's own style is watched. */
 let partsSeen=null;const partsStyle=new MutationObserver(partsTop);
 function partsWatch(){const p=document.querySelector('.af2-parts');if(p===partsSeen)return;partsStyle.disconnect();if(p)partsStyle.observe(p,{attributes:true,attributeFilter:['style']});partsSeen=p;partsTop()}
-new MutationObserver(partsWatch).observe(document.body,{childList:true,subtree:true});partsWatch();
+onBodyChange(partsWatch);partsWatch();
 window.addEventListener('resize',partsTop);
 {const css=document.createElement('style');css.textContent='.af2-parts{max-height:calc(100vh - var(--v2f-parts-top,96px) - 12px)}.af2-parts>.af2-parts-search{flex:none}.af2-parts>.af2-parts-grid{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}';document.head.append(css)}
 window.afPartsScroll=partsTop;window.afPartsWatch=partsWatch;

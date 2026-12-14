@@ -107,7 +107,7 @@ function kdNav() {
   let q = 0;
   const run = () => { q = 0; kdOverview(); kdNav(); };
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-ov') || n.classList?.contains('v2f-kd-navpart')));
-  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); });
   // VS17: the first run waits until every patch has run. When the app starts with a schedule already open (a language
   // switch reloads it with the project), run() drew the task list at once and kdNav's `typeof evActive` threw: evActive
   // and EV are consts of 59i, still uninitialised at this point (typeof does not guard a const before its line runs).

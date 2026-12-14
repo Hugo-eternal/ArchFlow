@@ -46,5 +46,5 @@ function watchSeqFocus() {
   f.addEventListener('load', () => seqFocusKeep(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqFocusKeep(f);
 }
-new MutationObserver(watchSeqFocus).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchSeqFocus);
 window.afSeqFocusKeep = { attach: watchSeqFocus };
