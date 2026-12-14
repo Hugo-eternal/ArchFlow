@@ -434,7 +434,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] PQ21 總時間超過約 312 ms 時，最後一個事件後的補白被畫成壓縮區並標「≈ 30 ms」。建議：尾端補白不壓縮、不加標籤。 完成：完成（49zc）：vd 的最後一段（尾端補白）不壓縮。E2E seq-tail.spec.js。
 - [x] PQ22 時序圖 SVG 匯出不內嵌字型（架構圖經 AU5 `afSvgFonts` 會），字型清單沒有 PingFang TC。建議：經過 `afSvgFonts`，清單補上 PingFang TC（比照 SQ17）。 完成：完成（49zd）：SVG 下載經 window.parent.afSvgDownload（內嵌字型＝匯出視窗設定、AU14 的 <title>）；字型清單 zo 在 Microsoft JhengHei 前補 PingFang TC。有意更新 golden sequence export-preview.svg（只有 font-family 多 PingFang TC）。E2E seq-svg-fonts.spec.js。
 - [x] PQ23 從範本建立的時序，第一次和第二次存檔不同（24 處 `edge: undefined → "end"`），因為建立時沒經過 `jf`。建議：建立時改 `Ld(jf(範本))`。 完成：完成（引擎 L526）：freshDesignState 遇到 sequence 先經 afSeqClean（49w），範本建立的時序與開檔後相同；殼層 Ld(l) 不用改。單元 seq.template-save.test.js；io.roundtrip、io.validate、golden 通過。
-- [ ] PQ24（決定）時序設計存檔帶著架構圖欄位：`afGrid`、空的 `nodes`／`edges`／`junctions`。A：維持；B（建議，優先度低）：時序只存 `sequence`，開檔再補空陣列（同 SQ39 的做法）。
+- [x] PQ24（決定）時序設計存檔帶著架構圖欄位：`afGrid`、空的 `nodes`／`edges`／`junctions`。A：維持；B（建議，優先度低）：時序只存 `sequence`，開檔再補空陣列（同 SQ39 的做法）。 完成：完成（B；引擎 L552）：projectData 對時序設計只存 {sequence}，afCleanJunctions 跳過時序；開檔經 afSeqDiagram 補回空的 nodes／edges／junctions。單元 seq.template-save.test.js 加一項；io.roundtrip、io.validate、golden 通過。
 - [ ] PQ25（決定）時序匯出檔名與架構圖不同：「入門 MCU 系統_上電時序_Word_A4 頁寬.svg」（沒有專案名、空白設計時名稱重複「上電時序_上電時序」、英文多出「Word _ A4」）；下載後對話框會關閉（架構圖保持開啟）。A（建議）：改「專案 - 設計（模式）.svg」，與 M7／B15 一致，下載後對話框行為與架構圖相同；B：維持，只修重複與「 / 」。
 - [ ] PQ26 右上「說明與快速鍵（?）」的提示被視窗右緣切掉、蓋住編輯器的「適合寬度」；透明的 `::before` 提示讓 app 比視窗寬 33–43 px，點到「顯示 → 壓縮長間隔」時整個 App 左移 33 px（「新增電源軌」、表格第一欄被切掉）。建議：提示靠右對齊（同 AQ33 的存檔狀態鈕）或上方列 `overflow-x:clip`。
 - [ ] PQ27 時序圖 SVG 的刻度數字、步驟標籤、「≈」是 10.5 px，「可能回落」10 px，不在字級表。建議：改 11 px（AU7）。
