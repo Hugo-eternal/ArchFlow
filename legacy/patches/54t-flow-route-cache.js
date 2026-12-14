@@ -2,7 +2,7 @@
  * @patch FQ20
  * @title 流程圖：只改文字（打字、改名、改顏色）時不再重算全部連線路徑，步驟多時打字不再卡頓
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ20 (flowchart audit 2026-12-14; user: A): every change of the document recomputed the route of every link (br:
  * one Tg call per link, with every step and every route drawn so far as obstacles), also when only text changed: each

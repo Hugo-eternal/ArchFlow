@@ -2,7 +2,7 @@
  * @patch FQ16
  * @title 流程圖：連線標籤避開步驟與其他連線（沿著連線找空位），判斷的長標籤不再蓋住菱形；匯出範圍包含標籤，不再被裁掉
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ16 (flowchart audit 2026-12-14): a link label sat at a fixed place: a decision's at 30 px from the exit, any other
  * at the middle of its link, wherever that was. A long label on a decision's side exit covered the diamond's tip, a

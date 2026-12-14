@@ -2,7 +2,7 @@
  * @patch CR4
  * @title 流程圖編輯器與殼層一致：工具列主要動作（整理版面、插入圖片、分欄）在左，復原／重做改為圖示放在後面；選取框、＋把手、拖曳連線與改名框由亮藍改為藍曬圖墨色 #1E4A73
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* CR4 (新功能評審 P1, 2026-12-09): the flowchart editor (a bundle without source, in its own frame) looked like another
  * app next to the shell. Its toolbar began with 復原 / 重做 as text buttons; the shell's begins with the main actions and

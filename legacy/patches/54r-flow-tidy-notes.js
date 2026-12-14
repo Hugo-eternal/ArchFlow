@@ -2,7 +2,7 @@
  * @patch FQ18
  * @title 流程圖：「整理版面」時註解與圖片跟著最近的步驟移動（保持相對位置），不再被重新排好的步驟蓋住
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ18 (flowchart audit 2026-12-14; user: A): 整理版面 (D2) places only the steps (not notes, not pictures); those stayed
  * where they were while the steps moved, so a step could land on a note (a note at 40,120 was covered by step A moved

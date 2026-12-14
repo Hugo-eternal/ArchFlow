@@ -2,7 +2,7 @@
  * @patch FQ2
  * @title 流程圖：在改名框或右側欄位打字後直接按 Ctrl+S，先提交正在輸入的文字再存檔（不再跳出瀏覽器的另存網頁）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ2 (flowchart audit 2026-12-14, as PQ1 for the power sequence): Ctrl+S in the step's rename box, the panel's 文字
  * box, 寬／高 or a select did nothing in the app and was not cancelled, so a real browser offered to save the web page;

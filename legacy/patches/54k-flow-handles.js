@@ -2,7 +2,7 @@
  * @patch FQ10
  * @title 流程圖：步驟某一側已有標了 Y／N 等標示的出線時，那一側不再顯示「＋」把手（原本把手蓋住標示，點標示卻新增了一步）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ10 (flowchart audit 2026-12-14): pointing at a step shows a 「＋」 on each side (a 29 px target) to add the next step
  * there. On a decision the bottom and right ones lay over the Y and N labels and the start of their links: a click on

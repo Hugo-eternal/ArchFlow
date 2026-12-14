@@ -2,7 +2,7 @@
  * @patch FQ12
  * @title 流程圖：編輯器與匯出改用 App 內嵌的 Source Han Sans TC（換行與寬度不再依電腦而異）；SVG 下載內嵌字型並加 <title>，PNG 也帶字型；匯出的圖是 role=img
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ12 (flowchart audit 2026-12-14; user: A, as PQ22): the flowchart editor measured and drew its text with
  * "Noto Sans TC", Microsoft JhengHei, PingFang TC … and never used the Source Han Sans TC the app embeds (its face in

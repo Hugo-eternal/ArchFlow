@@ -23,11 +23,11 @@
 | R17i | 殼層 | 作者姓名從狀態列移到「使用說明」底部的「關於」（狀態列不再顯示） | `legacy/patches/38-credit-help.js` | editor: `.af2-status .af2-status-who` |
 | CQ5 | 引擎 | 狀態列訊息只說明上一個動作：下一次在畫面上操作（點按、按鍵）時清除，之後的動作再寫自己的訊息 | `legacy/patches/38b-notice-clear.js` | — |
 | DS4 | 殼層 | 架構圖的狀態列不再重複方塊、接腳、線路數量（左側「專案內容」已列出） | `legacy/patches/39-status-quiet.js` | editor: `.af2-status .af2-status-stats` |
-| EX1 | 殼層 | 上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下 | `legacy/patches/39c-frame-clipboard.js` | editor: `.layout`<br>sequence: `#af2-seq-frame` |
-| FC1 | 殼層 | 流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見 | `legacy/patches/39d-flow-zoom.js` | editor: `.layout` |
-| FC2 | 殼層 | 流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180） | `legacy/patches/39e-flow-tidy.js` | editor: `.layout` |
-| FC3 | 殼層 | 流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」 | `legacy/patches/39f-flow-units.js` | editor: `.layout` |
-| FC4 | 殼層 | 流程圖匯出的 PNG／SVG 上方加標題（流程圖名稱）與「流程圖 · 日期」 | `legacy/patches/39g-flow-export-title.js` | editor: `.layout` |
+| EX1 | 殼層 | 上電時序與流程圖編輯器可以使用剪貼簿：「複製圖片」「複製時序表」「Mermaid」不再被瀏覽器擋下 | `legacy/patches/39c-frame-clipboard.js` | editor: `.layout`<br>sequence: `#af2-seq-frame`<br>flow: `#af2-flow-frame` |
+| FC1 | 殼層 | 流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見 | `legacy/patches/39d-flow-zoom.js` | flow: `#af2-flow-frame` |
+| FC2 | 殼層 | 流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180） | `legacy/patches/39e-flow-tidy.js` | flow: `#af2-flow-frame` |
+| FC3 | 殼層 | 流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」 | `legacy/patches/39f-flow-units.js` | flow: `#af2-flow-frame` |
+| FC4 | 殼層 | 流程圖匯出的 PNG／SVG 上方加標題（流程圖名稱）與「流程圖 · 日期」 | `legacy/patches/39g-flow-export-title.js` | flow: `#af2-flow-frame` |
 | AQ19 | 殼層 | 復原或重做之後，關閉殼層通知裡帶「復原」按鈕的通知（例如「已刪除 1 個方塊［復原］」） | `legacy/patches/39h-toast-undo.js` | editor: `.af2-toasts` |
 | N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
 | UX1 | 殼層 | 起始畫面上方列放不下時，先藏標語、再把小工具改成只顯示圖示；「開啟 JSON 專案」「返回編輯」永遠完整可見 | `legacy/patches/41-start-top-fit.js` | start: `.af2-start-top .af2-tool-entry` |
@@ -35,18 +35,18 @@
 | AC1 | 殼層 | 起始畫面顯示時，被蓋住的編輯器上方列、工具列與狀態列設為 inert：Tab 與螢幕閱讀器不再走進 25 個看不見的按鈕 | `legacy/patches/42-start-inert.js` | start: `#af2-layer .af2-start`<br>start: `#af2-appbar`<br>start: `#af2-cmdbar` |
 | UX3 | 殼層 | 編輯畫面也能開小工具：上方列「小工具」選單（Tool Box 的小應用與其他工具），Ctrl+K 搜「PCB」「分壓」「EDID」等也找得到 | `legacy/patches/43-editor-tools.js` | editor: `.af2-appbar .af2-actions`<br>start: `.af2-start-top .af2-tool-entry` |
 | UX4 | 引擎 | 架構圖怎麼連線一看就懂：滑過或選取方塊時接點加上外圈；有兩個以上方塊但還沒有線路時，畫布上方提示「從接點拖曳到另一個接點」（可關閉，連出第一條線後不再出現）；接點提示文字寫明連線方式 | `legacy/patches/44-wire-hint.js` | — |
-| UX6 | 殼層 | 流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」 | `legacy/patches/45-flow-images.js` | editor: `.layout` |
+| UX6 | 殼層 | 流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」 | `legacy/patches/45-flow-images.js` | flow: `#af2-flow-frame` |
 | UX8 | 引擎 | 架構圖匯出對話框：「預覽輸出」與匯出結果移到底部按鈕列，不必捲動就看得到；匯出後顯示「已匯出…」 | `legacy/patches/46-export-foot.js` | — |
 | UX9 | 殼層 | 匯出介面一致：架構圖匯出改為「左邊選項、右邊即時預覽」（與專案時程、上電時序相同）；各設計的匯出用同樣的名稱（匯出格式、輸出版面、1×／2×、JSON 專案（所有設計））；流程圖選單的 JSON 註明只含這張流程圖 | `legacy/patches/47-export-unify.js` | editor: `.layout` |
 | AC3 | 殼層 | 四種設計的匯出對話框一致：標題「匯出與預覽」、右下「取消」＋「下載 PNG／SVG／JSON」；架構圖預設 2×，會修改設計的按鈕移到「版面與字體」（匯出裡改為連結）；時程匯出按鈕移到頁尾；本檔只改上電時序對話框的標題 | `legacy/patches/47b-export-consistent.js` | sequence: `#af2-seq-frame` |
 | UX11 | 殼層 | 上電時序新增的電源軌與訊號自動編號（新電源軌、新電源軌 2、新電源軌 3…），相依選單不再出現兩個一樣的名稱 | `legacy/patches/48-seq-rail-names.js` | sequence: `#af2-seq-frame` |
 | UX12 | 殼層 | 上電時序：時序表預設較高（約編輯區的 42%），分隔線有可拖曳的把手；在圖上點選一列時，時序表自動捲到那一列並短暫標示 | `legacy/patches/49-seq-table.js` | sequence: `#af2-seq-frame` |
 | AC2 | 殼層 | 上電時序表的提示文字（「新的一列會接在選取列之後…」）改用 muted 色，白底對比 2.6:1 → 約 5:1（AC2 另兩處直接改在引擎 CSS：主要工具列按鈕懸停白字、時程左欄日期 11 px） | `legacy/patches/49b-seq-hint-contrast.js` | sequence: `#af2-seq-frame` |
-| VS7d | 殼層 | 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1） | `legacy/patches/49c-frame-type-scale.js` | editor: `.layout`<br>sequence: `#af2-seq-frame` |
+| VS7d | 殼層 | 流程圖與上電時序編輯器的字級與對比：統計數字 20 → 24 px、提示與縮放百分比 12.5 → 12 px、時序表標題旁「上電／斷電」改用 muted 色（2.6:1 → 約 5:1） | `legacy/patches/49c-frame-type-scale.js` | editor: `.layout`<br>sequence: `#af2-seq-frame`<br>flow: `#af2-flow-frame` |
 | VS11 | 殼層 | 上電時序表在窄視窗時名稱、類型、觸發條件與數值欄不再被壓到截字（最小 136／156（PQ17）／232／68 px；表格本來就會橫向捲動） | `legacy/patches/49d-seq-table-cols.js` | sequence: `#af2-seq-frame` |
 | VS23 | 殼層 | 上電時序匯出對話框：尺寸選項說明 11.5 → 12 px、預覽下方說明改用 muted-ink（4.25:1 → 約 5:1） | `legacy/patches/49e-seq-export-type.js` | sequence: `#af2-seq-frame` |
 | VS26 | 殼層 | 上電時序工具列選單：「範本」按 Esc 會關閉；從選單項目按 Esc 時焦點回到開啟它的按鈕 | `legacy/patches/49f-seq-menu-esc.js` | sequence: `#af2-seq-frame` |
-| VS31 | 殼層 | 流程圖與上電時序的空白畫面：標題 18 px（流程圖 17 px 不在字級表；上電時序 15 px 標題比下面 16 px 的說明還小），說明 13 px | `legacy/patches/49g-empty-state-type.js` | editor: `.layout`<br>sequence: `#af2-seq-frame` |
+| VS31 | 殼層 | 流程圖與上電時序的空白畫面：標題 18 px（流程圖 17 px 不在字級表；上電時序 15 px 標題比下面 16 px 的說明還小），說明 13 px | `legacy/patches/49g-empty-state-type.js` | editor: `.layout`<br>sequence: `#af2-seq-frame`<br>flow: `#af2-flow-frame` |
 | CT5 | 殼層 | 上電時序圖面的小字對比：軌名下方電壓／上升時間、壓縮區段「≈ N ms」、「運作中」#7A8694（3.57:1）→ muted-ink #5F6C77；「可能回落」不再 80% 透明 | `legacy/patches/49h-seq-svg-contrast.js` | sequence: `#af2-seq-frame` |
 | CT6 | 殼層 | 上電時序表的「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（白底約 2:1）→ 80%（約 3.4:1，非文字元件 3:1）；鍵盤焦點在該列時也顯示完整 | `legacy/patches/49i-seq-eye-contrast.js` | sequence: `#af2-seq-frame` |
 | PQ1 | 殼層 | 上電時序：在時序表欄位打字後直接按 Ctrl+S，存檔包含正在輸入的值，焦點留在原欄位 | `legacy/patches/49j-seq-save-commit.js` | sequence: `#af2-seq-frame` |
@@ -80,36 +80,36 @@
 | UX13 | 殼層 | 起始畫面精簡：上方列的小工具固定只顯示圖示（名稱在提示與 aria-label；UX20），右下「小工具」卡片列名稱；卡片依右側面板寬度排成 6／3／2 欄，1024 px 不再被截斷；上電時序等有「入門」範本的類型預設選入門範本 | `legacy/patches/50-start-simplify.js` | start: `.af2-start-top`<br>start: `.af2-tools-home .af2-tool-tile` |
 | UX14 | 引擎 | 「整理預覽」的「確認套用」「保留原圖」固定在視窗底部，不必捲動就看得到 | `legacy/patches/51-arrange-apply.js` | — |
 | UX17 | 殼層 | 專案時程：工具列多一個「依日期比例」（任務位置依開始日期，21 天的間隔是 7 天的三倍寬；隨專案儲存、可復原）；空白時程的主要按鈕叫「新增任務」；「新增分支」停用時提示要先選取任務 | `legacy/patches/52-schedule-toolbar.js` | editor: `.af2-cmdbar` |
-| UX18 | 殼層 | 流程圖「選取步驟後直接打字命名」也能用中文輸入法：選取一個步驟時有一個看不見的輸入框接住輸入法的文字（組字時顯示在步驟上），選好字後開啟命名並帶入 | `legacy/patches/53-flow-ime.js` | editor: `.layout` |
-| UX19 | 殼層 | 流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖 | `legacy/patches/54-flow-export.js` | editor: `.layout` |
-| CR4 | 殼層 | 流程圖編輯器與殼層一致：工具列主要動作（整理版面、插入圖片、分欄）在左，復原／重做改為圖示放在後面；選取框、＋把手、拖曳連線與改名框由亮藍改為藍曬圖墨色 #1E4A73 | `legacy/patches/54b-flow-polish.js` | editor: `.layout` |
-| FQ2 | 殼層 | 流程圖：在改名框或右側欄位打字後直接按 Ctrl+S，先提交正在輸入的文字再存檔（不再跳出瀏覽器的另存網頁） | `legacy/patches/54c-flow-save-commit.js` | editor: `.layout` |
-| FQ4 | 殼層 | 流程圖：新步驟、連線與分欄的 id 不再和圖上已有的 id 相同（原本可能撞到，改名或刪除時兩個一起動） | `legacy/patches/54d-flow-unique-ids.js` | editor: `.layout` |
-| FQ5 | 殼層 | 流程圖：文字裡的控制字元（Word 貼上的手動換行 U+000B）在輸入與開檔時換成空白或移除，匯出的 SVG／PNG 不再失敗 | `legacy/patches/54e-flow-control-chars.js` | editor: `.layout` |
-| FQ6 | 殼層 | 流程圖：用方向鍵或拖欄寬讓步驟換到別欄時，步驟的負責單位跟著畫面更新（原本仍記在原欄，整理版面後被搬回去） | `legacy/patches/54f-flow-lane-follow.js` | editor: `.layout` |
+| UX18 | 殼層 | 流程圖「選取步驟後直接打字命名」也能用中文輸入法：選取一個步驟時有一個看不見的輸入框接住輸入法的文字（組字時顯示在步驟上），選好字後開啟命名並帶入 | `legacy/patches/53-flow-ime.js` | flow: `#af2-flow-frame` |
+| UX19 | 殼層 | 流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖 | `legacy/patches/54-flow-export.js` | flow: `#af2-flow-frame` |
+| CR4 | 殼層 | 流程圖編輯器與殼層一致：工具列主要動作（整理版面、插入圖片、分欄）在左，復原／重做改為圖示放在後面；選取框、＋把手、拖曳連線與改名框由亮藍改為藍曬圖墨色 #1E4A73 | `legacy/patches/54b-flow-polish.js` | flow: `#af2-flow-frame` |
+| FQ2 | 殼層 | 流程圖：在改名框或右側欄位打字後直接按 Ctrl+S，先提交正在輸入的文字再存檔（不再跳出瀏覽器的另存網頁） | `legacy/patches/54c-flow-save-commit.js` | flow: `#af2-flow-frame` |
+| FQ4 | 殼層 | 流程圖：新步驟、連線與分欄的 id 不再和圖上已有的 id 相同（原本可能撞到，改名或刪除時兩個一起動） | `legacy/patches/54d-flow-unique-ids.js` | flow: `#af2-flow-frame` |
+| FQ5 | 殼層 | 流程圖：文字裡的控制字元（Word 貼上的手動換行 U+000B）在輸入與開檔時換成空白或移除，匯出的 SVG／PNG 不再失敗 | `legacy/patches/54e-flow-control-chars.js` | flow: `#af2-flow-frame` |
+| FQ6 | 殼層 | 流程圖：用方向鍵或拖欄寬讓步驟換到別欄時，步驟的負責單位跟著畫面更新（原本仍記在原欄，整理版面後被搬回去） | `legacy/patches/54f-flow-lane-follow.js` | flow: `#af2-flow-frame` |
 | FQ7 | 引擎 | 流程圖開檔：缺少連線清單不再清空整張流程圖；重複或過長的 id 改產生新 id；座標夾在範圍內；每一處修補或略過都計入「已自動修補 N 處」 | `legacy/patches/54g-flow-repairs.js` | — |
-| FQ8 | 殼層 | 流程圖：焦點在按鈕、色票、分段鈕或對話框時，Tab／Enter／空白鍵／方向鍵／Delete／打字交給該元素，不再新增、改名、移動或刪除選取的步驟 | `legacy/patches/54h-flow-widget-keys.js` | editor: `.layout` |
-| FQ3 | 殼層 | 流程圖：編輯器套用與存檔相同的上限（500 個圖形、1000 條連線、12 欄、欄寬 800、文字 300 字），超過時擋下並提示，不再存檔時無聲截掉 | `legacy/patches/54i-flow-limits.js` | editor: `.layout` |
-| FQ9 | 殼層 | 流程圖：右側面板加「步驟清單」，只用鍵盤也能選取既有的步驟（選取後可直接改名、移動、刪除）；畫布不再標成 application | `legacy/patches/54j-flow-step-list.js` | editor: `.layout` |
-| FQ10 | 殼層 | 流程圖：步驟某一側已有標了 Y／N 等標示的出線時，那一側不再顯示「＋」把手（原本把手蓋住標示，點標示卻新增了一步） | `legacy/patches/54k-flow-handles.js` | editor: `.layout` |
-| FQ11 | 殼層 | 流程圖：視窗寬度 1100 px 以下時，右側面板的按鈕（分欄、附加圖片、複製、刪除、反轉方向、重新繞線…）保留文字，不再變成沒有名稱的圖示 | `legacy/patches/54l-flow-narrow-panel.js` | editor: `.layout` |
-| FQ12 | 殼層 | 流程圖：編輯器與匯出改用 App 內嵌的 Source Han Sans TC（換行與寬度不再依電腦而異）；SVG 下載內嵌字型並加 <title>，PNG 也帶字型；匯出的圖是 role=img | `legacy/patches/54m-flow-fonts.js` | editor: `.layout` |
+| FQ8 | 殼層 | 流程圖：焦點在按鈕、色票、分段鈕或對話框時，Tab／Enter／空白鍵／方向鍵／Delete／打字交給該元素，不再新增、改名、移動或刪除選取的步驟 | `legacy/patches/54h-flow-widget-keys.js` | flow: `#af2-flow-frame` |
+| FQ3 | 殼層 | 流程圖：編輯器套用與存檔相同的上限（500 個圖形、1000 條連線、12 欄、欄寬 800、文字 300 字），超過時擋下並提示，不再存檔時無聲截掉 | `legacy/patches/54i-flow-limits.js` | flow: `#af2-flow-frame` |
+| FQ9 | 殼層 | 流程圖：右側面板加「步驟清單」，只用鍵盤也能選取既有的步驟（選取後可直接改名、移動、刪除）；畫布不再標成 application | `legacy/patches/54j-flow-step-list.js` | flow: `#af2-flow-frame` |
+| FQ10 | 殼層 | 流程圖：步驟某一側已有標了 Y／N 等標示的出線時，那一側不再顯示「＋」把手（原本把手蓋住標示，點標示卻新增了一步） | `legacy/patches/54k-flow-handles.js` | flow: `#af2-flow-frame` |
+| FQ11 | 殼層 | 流程圖：視窗寬度 1100 px 以下時，右側面板的按鈕（分欄、附加圖片、複製、刪除、反轉方向、重新繞線…）保留文字，不再變成沒有名稱的圖示 | `legacy/patches/54l-flow-narrow-panel.js` | flow: `#af2-flow-frame` |
+| FQ12 | 殼層 | 流程圖：編輯器與匯出改用 App 內嵌的 Source Han Sans TC（換行與寬度不再依電腦而異）；SVG 下載內嵌字型並加 <title>，PNG 也帶字型；匯出的圖是 role=img | `legacy/patches/54m-flow-fonts.js` | flow: `#af2-flow-frame` |
 | FQ13 | 殼層 | 流程圖：快速鍵清單只列流程圖有效的鍵（方向鍵 10 px、Shift 1 px、Enter／F2、Esc、Delete、Ctrl＋C／V／D／A、步驟清單）；Ctrl＋X 與 A／T／B／P／G／F 在流程圖會說明而不是沒反應 | `legacy/patches/54n-flow-keys.js` | keys: `[role=dialog].af2-keys .af2-keys-grid section dl` |
-| FQ14 | 殼層 | 流程圖：很長、沒有空白的字（訊號名稱）在步驟內逐字換行（優先在 _ 後），不再超出圖形；文字變多步驟長高時，把正下方同一欄的步驟往下推，不再互相蓋住 | `legacy/patches/54o-flow-wrap.js` | editor: `.layout` |
-| FQ16 | 殼層 | 流程圖：連線標籤避開步驟與其他連線（沿著連線找空位），判斷的長標籤不再蓋住菱形；匯出範圍包含標籤，不再被裁掉 | `legacy/patches/54p-flow-labels.js` | editor: `.layout` |
-| FQ17 | 殼層 | 流程圖：Mermaid 匯出的文字中 < > # 改用 Mermaid 的字元碼，「a <f> & g」「N <no>」「#35;」不再遺失或變形 | `legacy/patches/54q-flow-mermaid-escape.js` | editor: `.layout` |
-| FQ18 | 殼層 | 流程圖：「整理版面」時註解與圖片跟著最近的步驟移動（保持相對位置），不再被重新排好的步驟蓋住 | `legacy/patches/54r-flow-tidy-notes.js` | editor: `.layout` |
-| FQ19 | 殼層 | 流程圖：編輯器繪圖出錯時不再永久空白——提示並用最後一次的內容重新載入（10 秒內第二次就只提示，不重複重載） | `legacy/patches/54s-flow-crash-reload.js` | editor: `.layout` |
-| FQ20 | 殼層 | 流程圖：只改文字（打字、改名、改顏色）時不再重算全部連線路徑，步驟多時打字不再卡頓 | `legacy/patches/54t-flow-route-cache.js` | editor: `.layout` |
-| FQ22 | 殼層 | 流程圖：插入圖片後存檔，不再跳出錯誤的提醒「流程圖裡的圖片只在本次開啟期間保留，沒有存進專案檔」（UX6 起圖片已存進專案檔） | `legacy/patches/54u-flow-image-toast.js` | editor: `.layout` |
-| FQ23 | 殼層 | 流程圖：切換到別的設計再切回來（或編輯器重建）後，該流程圖的復原紀錄仍在；切換語系會重新載入程式，仍清空（快速鍵清單註明） | `legacy/patches/54v-flow-undo-keep.js` | editor: `.layout` |
-| FQ25 | 殼層 | 流程圖：連線端點落在圖形邊上（輸入／輸出的斜邊、文件的波浪底邊、等待圖形的圓弧旁） | `legacy/patches/54w-flow-endpoints.js` | editor: `.layout` |
-| FQ26 | 殼層 | 流程圖：改圖形種類時依文字重算高度（連接點只放 1–2 個字），開啟設計或檔案時補足放不下文字的高度 | `legacy/patches/54x-flow-shape-height.js` | editor: `.layout` |
-| FQ27 | 殼層 | 流程圖 Mermaid 匯出：圖形與欄的 id 依順序產生（不再撞名），加上圖名與圖形顏色 | `legacy/patches/54y-flow-mermaid-ids.js` | editor: `.layout` |
-| FQ29 | 殼層 | 流程圖：系統剪貼簿是別處複製的文字時，Ctrl＋V 不再貼出先前在流程圖裡複製的圖形 | `legacy/patches/54z-flow-paste-text.js` | editor: `.layout` |
-| FQ30 | 殼層 | 流程圖：沒有改到內容的動作不再佔一步復原；點目前的圖形種類不會重設大小；連續按方向鍵移動合併成一步 | `legacy/patches/54za-flow-noop-undo.js` | editor: `.layout` |
-| FQ31 | 殼層 | 流程圖：開啟或新建流程圖後，專案資料立即與編輯器顯示的版面一致（範本存的是畫面上的版面、空白圖第一次存檔就有線條預設） | `legacy/patches/54zb-flow-model-sync.js` | editor: `.layout` |
-| FQ32 | 殼層 | 流程圖匯出檔名與其他設計一致：「專案 - 設計.png／.svg／.mmd／.flow.json」 | `legacy/patches/54zc-flow-file-name.js` | editor: `.layout` |
+| FQ14 | 殼層 | 流程圖：很長、沒有空白的字（訊號名稱）在步驟內逐字換行（優先在 _ 後），不再超出圖形；文字變多步驟長高時，把正下方同一欄的步驟往下推，不再互相蓋住 | `legacy/patches/54o-flow-wrap.js` | flow: `#af2-flow-frame` |
+| FQ16 | 殼層 | 流程圖：連線標籤避開步驟與其他連線（沿著連線找空位），判斷的長標籤不再蓋住菱形；匯出範圍包含標籤，不再被裁掉 | `legacy/patches/54p-flow-labels.js` | flow: `#af2-flow-frame` |
+| FQ17 | 殼層 | 流程圖：Mermaid 匯出的文字中 < > # 改用 Mermaid 的字元碼，「a <f> & g」「N <no>」「#35;」不再遺失或變形 | `legacy/patches/54q-flow-mermaid-escape.js` | flow: `#af2-flow-frame` |
+| FQ18 | 殼層 | 流程圖：「整理版面」時註解與圖片跟著最近的步驟移動（保持相對位置），不再被重新排好的步驟蓋住 | `legacy/patches/54r-flow-tidy-notes.js` | flow: `#af2-flow-frame` |
+| FQ19 | 殼層 | 流程圖：編輯器繪圖出錯時不再永久空白——提示並用最後一次的內容重新載入（10 秒內第二次就只提示，不重複重載） | `legacy/patches/54s-flow-crash-reload.js` | flow: `#af2-flow-frame` |
+| FQ20 | 殼層 | 流程圖：只改文字（打字、改名、改顏色）時不再重算全部連線路徑，步驟多時打字不再卡頓 | `legacy/patches/54t-flow-route-cache.js` | flow: `#af2-flow-frame` |
+| FQ22 | 殼層 | 流程圖：插入圖片後存檔，不再跳出錯誤的提醒「流程圖裡的圖片只在本次開啟期間保留，沒有存進專案檔」（UX6 起圖片已存進專案檔） | `legacy/patches/54u-flow-image-toast.js` | flow: `#af2-flow-frame` |
+| FQ23 | 殼層 | 流程圖：切換到別的設計再切回來（或編輯器重建）後，該流程圖的復原紀錄仍在；切換語系會重新載入程式，仍清空（快速鍵清單註明） | `legacy/patches/54v-flow-undo-keep.js` | flow: `#af2-flow-frame` |
+| FQ25 | 殼層 | 流程圖：連線端點落在圖形邊上（輸入／輸出的斜邊、文件的波浪底邊、等待圖形的圓弧旁） | `legacy/patches/54w-flow-endpoints.js` | flow: `#af2-flow-frame` |
+| FQ26 | 殼層 | 流程圖：改圖形種類時依文字重算高度（連接點只放 1–2 個字），開啟設計或檔案時補足放不下文字的高度 | `legacy/patches/54x-flow-shape-height.js` | flow: `#af2-flow-frame` |
+| FQ27 | 殼層 | 流程圖 Mermaid 匯出：圖形與欄的 id 依順序產生（不再撞名），加上圖名與圖形顏色 | `legacy/patches/54y-flow-mermaid-ids.js` | flow: `#af2-flow-frame` |
+| FQ29 | 殼層 | 流程圖：系統剪貼簿是別處複製的文字時，Ctrl＋V 不再貼出先前在流程圖裡複製的圖形 | `legacy/patches/54z-flow-paste-text.js` | flow: `#af2-flow-frame` |
+| FQ30 | 殼層 | 流程圖：沒有改到內容的動作不再佔一步復原；點目前的圖形種類不會重設大小；連續按方向鍵移動合併成一步 | `legacy/patches/54za-flow-noop-undo.js` | flow: `#af2-flow-frame` |
+| FQ31 | 殼層 | 流程圖：開啟或新建流程圖後，專案資料立即與編輯器顯示的版面一致（範本存的是畫面上的版面、空白圖第一次存檔就有線條預設） | `legacy/patches/54zb-flow-model-sync.js` | flow: `#af2-flow-frame` |
+| FQ32 | 殼層 | 流程圖匯出檔名與其他設計一致：「專案 - 設計.png／.svg／.mmd／.flow.json」 | `legacy/patches/54zc-flow-file-name.js` | flow: `#af2-flow-frame` |
 | TL1 | 殼層 | 內建工具頁由 legacy/tools/ 的原始檔提供（EDID Generator、Hex/Bin Editor & Compare、Pattern Generator），直接修改頁面即可；工具 iframe 給剪貼簿權限 | `legacy/patches/55a-tool-pages.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | HX0 | 殼層 | Hex/Bin Editor & Compare：工具內有未匯出的修改時，從工具外關閉（點背景、App 的 Esc）或重新整理 ArchFlow 前先詢問（HX3） | `legacy/patches/55b-hex-tool.js` | tool: `.af2-tool-scrim:not([hidden]) [role=dialog]` |
 | GT1 | 引擎 | 專案時程記住目前的檢視（時間軸／甘特）：存在設計層（與畫面位置同層），存檔、開檔、自動暫存、複製設計都保留；切換不進復原紀錄 | `legacy/patches/56-schedule-view.js` | — |

@@ -2,7 +2,7 @@
  * @patch FC4
  * @title 流程圖匯出的 PNG／SVG 上方加標題（流程圖名稱）與「流程圖 · 日期」
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FC4: the power-sequence export has a title and a date; the flowchart export was only the drawing. The export (Q2 in
  * the flowchart editor, used for both SVG and PNG) now adds a 56 px band above the drawing: the chart's name in 18 px

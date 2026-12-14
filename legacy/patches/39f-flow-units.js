@@ -2,7 +2,7 @@
  * @patch FC3
  * @title 流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FC3: the flowchart wraps a label by tokens (one CJK character, one run of other characters, or spaces), so
  * 「等待 VDD 穩定 ≥ 10 ms」 broke into 「… ≥ 10 / ms」. A number with an optional comparison sign before it and an optional

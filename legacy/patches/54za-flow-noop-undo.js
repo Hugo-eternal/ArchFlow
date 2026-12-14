@@ -2,7 +2,7 @@
  * @patch FQ30
  * @title 流程圖：沒有改到內容的動作不再佔一步復原；點目前的圖形種類不會重設大小；連續按方向鍵移動合併成一步
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ30 (flowchart audit 2026-12-14): every action went into the undo history, changed or not: a click on the colour a
  * step already had took one Ctrl+Z, a click on the shape it already had reset its size (180 wide back to 160, its x

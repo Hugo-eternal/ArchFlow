@@ -2,7 +2,7 @@
  * @patch FC2
  * @title 流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FC2: the layout behind 整理版面 and the examples (D2 in the flowchart editor) left 60 px between ranks of 60 px boxes,
  * kept each shape's own default width (process 160, input/output 180, delay 140), and let the router pick the side of a

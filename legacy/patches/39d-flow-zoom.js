@@ -2,7 +2,7 @@
  * @patch FC1
  * @title 流程圖開啟時用可讀的縮放（至少 80%，從最上方開始）；「適合畫面」按鈕仍縮到整張可見
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FC1: the flowchart editor fitted every opened chart into the window, so the 16-step example opened at 52% and its
  * 13 px labels read as about 7 px. Opening, loading an example and 整理版面 now keep at least 80% and show the top of the

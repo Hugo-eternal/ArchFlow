@@ -2,7 +2,7 @@
  * @patch FQ9
  * @title 流程圖：右側面板加「步驟清單」，只用鍵盤也能選取既有的步驟（選取後可直接改名、移動、刪除）；畫布不再標成 application
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ9 (flowchart audit 2026-12-14; user: A): nothing on the canvas could take the focus, so from the keyboard an
  * existing step could not be selected (after Delete and Ctrl+Z the selection was gone too: only Ctrl+A was left), and a

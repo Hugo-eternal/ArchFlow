@@ -2,7 +2,7 @@
  * @patch FQ23
  * @title 流程圖：切換到別的設計再切回來（或編輯器重建）後，該流程圖的復原紀錄仍在；切換語系會重新載入程式，仍清空（快速鍵清單註明）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ23 (flowchart audit 2026-12-14; user: A): the flowchart editor kept one undo history and emptied it whenever a design
  * was loaded (afFlowApi.load), so after switching to another design and back Ctrl+Z did nothing (the architecture keeps

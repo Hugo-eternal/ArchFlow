@@ -61,7 +61,7 @@ test('every shell patch finds its anchors in each state', async ({ page }) => {
   seen.push('keys');
 
   // every state used by an anchor was visited (schedule and task: the next test)
-  expect([...states].filter(s => !seen.includes(s) && !SCHEDULE_STATES.includes(s) && s !== 'sequence')).toEqual([]);
+  expect([...states].filter(s => !seen.includes(s) && !SCHEDULE_STATES.includes(s) && s !== 'sequence' && s !== 'flow')).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -99,6 +99,27 @@ test('every power-sequence patch finds its frame, and all its source fixes apply
   await expect.poll(notApplied).toEqual([]);
   // the app restarted for the language: read the new engine frame
   expect(await engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(x => x.frame === 'af2-seq-frame').length)).toBeGreaterThan(60);
+  expect(errors).toEqual([]);
+});
+
+// FQ33: the flowchart patches change the editor frame's source (FRAME_SRC_FIXES) or hook its document (their anchor was
+// the architecture's .layout, which every state has): in both languages the frame is there and every fix applied
+test('every flowchart patch finds its frame, and all its source fixes apply in both languages', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  const f = engine(page);
+  const states = new Set((await f.evaluate(() => window.afPatches.list())).flatMap(p => p.anchors.map(a => a.when)));
+  expect(states.has('flow')).toBe(true);
+  await createProject(page, app, { type: '流程圖設計', start: '範本' });
+  await expect.poll(() => missing(page, 'flow')).toEqual([]);
+  const notApplied = () => engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(x => x.frame === 'af2-flow-frame' && x.state !== 'applied').map(x => x.id + ': ' + x.state));
+  await expect.poll(notApplied).toEqual([]);
+  await app.getByRole('radio', { name: 'EN' }).first().click();
+  await expect(app.getByRole('button', { name: 'Save', exact: true })).toBeVisible({ timeout: 20000 });
+  await expect.poll(() => page.frame({ name: 'af2-flow-frame' })?.evaluate(() => !!window.afFlowApi && !!window.__flow).catch(() => false)).toBe(true);
+  await expect.poll(() => missing(page, 'flow')).toEqual([]);
+  await expect.poll(notApplied).toEqual([]);
+  // the app restarted for the language: read the new engine frame
+  expect(await engine(page).evaluate(() => window.afFrameClipboard.fixes().filter(x => x.frame === 'af2-flow-frame').length)).toBeGreaterThan(60);
   expect(errors).toEqual([]);
 });
 

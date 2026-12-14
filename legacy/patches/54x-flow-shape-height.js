@@ -2,7 +2,7 @@
  * @patch FQ26
  * @title 流程圖：改圖形種類時依文字重算高度（連接點只放 1–2 個字），開啟設計或檔案時補足放不下文字的高度
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ26 (flowchart audit 2026-12-14): changing a step's shape gave it the new shape's default size whatever its text:
  * a 3-line process made a decision had a line outside the diamond, made a connector (a 40 x 40 circle) all 8 lines lay

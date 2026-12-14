@@ -2,7 +2,7 @@
  * @patch FQ25
  * @title 流程圖：連線端點落在圖形邊上（輸入／輸出的斜邊、文件的波浪底邊、等待圖形的圓弧旁）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ25 (flowchart audit 2026-12-14): a link ended where the shape's box has its side, not where the shape has its edge:
  * - an input/output (parallelogram, slant k = min(18, w/6)) has its left and right edges k/2 inside the box at mid height:

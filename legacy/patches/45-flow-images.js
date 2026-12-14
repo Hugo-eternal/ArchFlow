@@ -2,7 +2,7 @@
  * @patch UX6
  * @title 流程圖插入或附在步驟上的圖片會跟著專案 JSON（與自動暫存）一起儲存，重新開啟時還在；編輯器裡「只在這次開啟期間保留」的說明改為「隨專案儲存」
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* UX6 (critique 2026-12-08 F1): pictures pasted into a flowchart (Ctrl+V, 插入圖片, 附加圖片) lived only in the shell's
  * memory (parent.__afFlowImages): the project JSON kept their place and caption, and after reopening the step showed

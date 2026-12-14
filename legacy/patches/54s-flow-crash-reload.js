@@ -2,7 +2,7 @@
  * @patch FQ19
  * @title 流程圖：編輯器繪圖出錯時不再永久空白——提示並用最後一次的內容重新載入（10 秒內第二次就只提示，不重複重載）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ19 (flowchart audit 2026-12-14, as PQ3): a render error in the flowchart editor (React has no error boundary there)
  * left #root empty for good: undo, switching designs and a new flowchart design all stayed blank, with no word; the

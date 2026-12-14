@@ -2,7 +2,7 @@
  * @patch FQ14
  * @title 流程圖：很長、沒有空白的字（訊號名稱）在步驟內逐字換行（優先在 _ 後），不再超出圖形；文字變多步驟長高時，把正下方同一欄的步驟往下推，不再互相蓋住
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ14 (flowchart audit 2026-12-14): the editor's line wrap (ec) broke a word that did not fit only when it was not the
  * first on its line, so PANEL_VDD_ENABLE_TIMEOUT_CHECK stayed one 247 px line in a 160 px box (cut off in the export),

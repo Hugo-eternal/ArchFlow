@@ -2,7 +2,7 @@
  * @patch FQ29
  * @title 流程圖：系統剪貼簿是別處複製的文字時，Ctrl＋V 不再貼出先前在流程圖裡複製的圖形
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ29 (flowchart audit 2026-12-14): Ctrl+C in the flowchart kept the shapes in the editor only (the key was taken, the
  * system clipboard was left as it was), and Ctrl+V pasted those shapes whatever the clipboard held: after copying a list

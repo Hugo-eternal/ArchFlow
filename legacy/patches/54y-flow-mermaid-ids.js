@@ -2,7 +2,7 @@
  * @patch FQ27
  * @title 流程圖 Mermaid 匯出：圖形與欄的 id 依順序產生（不再撞名），加上圖名與圖形顏色
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ27 (flowchart audit 2026-12-14): the Mermaid ids were the step ids with everything but letters, digits and _ removed:
  * from a JSON file a-1 and a1 both became na (a link between them turned into a loop), Chinese ids all became n, lanes

@@ -4,6 +4,7 @@
  * @layer shell
  * @anchor editor .layout
  * @anchor sequence #af2-seq-frame
+ * @anchor flow #af2-flow-frame
  */
 /* VS7 audit (2026-12-10): the editors embedded as srcdoc frames were outside the type-scale E2E. Their stylesheets
  * are part of the shell's source, so they are fixed as the frame is inserted (FRAME_SRC_FIXES, as AC2 49b). The flow

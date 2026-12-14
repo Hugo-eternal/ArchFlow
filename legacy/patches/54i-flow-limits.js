@@ -2,7 +2,7 @@
  * @patch FQ3
  * @title 流程圖：編輯器套用與存檔相同的上限（500 個圖形、1000 條連線、12 欄、欄寬 800、文字 300 字），超過時擋下並提示，不再存檔時無聲截掉
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ3 (flowchart audit 2026-12-14; user: A, the editor enforces the limits): the editor allowed more than the host keeps
  * (Pf, L5734 cleans every change it is given), so a save cut it without a word: 1024 shapes became 500 and 1024 links

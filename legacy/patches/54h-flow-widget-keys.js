@@ -2,7 +2,7 @@
  * @patch FQ8
  * @title 流程圖：焦點在按鈕、色票、分段鈕或對話框時，Tab／Enter／空白鍵／方向鍵／Delete／打字交給該元素，不再新增、改名、移動或刪除選取的步驟
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ8 (flowchart audit 2026-12-14, as PQ12): the editor's keys acted on the selected step wherever the focus was. With a
  * step selected and the focus on 放大, Tab added a step (17 → 18) instead of moving on; Enter on 快捷鍵 opened the step's

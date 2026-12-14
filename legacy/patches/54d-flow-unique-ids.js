@@ -2,7 +2,7 @@
  * @patch FQ4
  * @title 流程圖：新步驟、連線與分欄的 id 不再和圖上已有的 id 相同（原本可能撞到，改名或刪除時兩個一起動）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ4 (flowchart audit 2026-12-14): the editor made ids from a counter that starts at Date.now() % 100000 in each
  * session (n + base 36) and never looked at the chart. A file saved in one session and reopened later in the same

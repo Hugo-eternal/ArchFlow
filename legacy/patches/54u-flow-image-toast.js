@@ -2,7 +2,7 @@
  * @patch FQ22
  * @title 流程圖：插入圖片後存檔，不再跳出錯誤的提醒「流程圖裡的圖片只在本次開啟期間保留，沒有存進專案檔」（UX6 起圖片已存進專案檔）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ22 (flowchart audit 2026-12-14; user: A): since UX6 (patch 45) the pictures of a flowchart are saved with the project
  * (diagram.afFlowImages), but the shell still answers a click on 儲存 (or Ctrl+S) in a project whose flowchart holds

@@ -2,7 +2,7 @@
  * @patch UX18
  * @title 流程圖「選取步驟後直接打字命名」也能用中文輸入法：選取一個步驟時有一個看不見的輸入框接住輸入法的文字（組字時顯示在步驟上），選好字後開啟命名並帶入
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* UX18 (critique 2026-12-08 F2): the flowchart starts renaming the selected step when a key is typed (the keydown's
  * one-character key). With a Chinese input method nothing is focused but the page, so there is nowhere for the input

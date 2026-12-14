@@ -2,7 +2,7 @@
  * @patch UX19
  * @title 流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* UX19 (critique 2026-12-08 F3): the flowchart's 匯出 was a four-item menu (PNG 2×, SVG, Mermaid, JSON) with no preview
  * and no size or background choice, unlike the other designs' 匯出與預覽 dialogs.

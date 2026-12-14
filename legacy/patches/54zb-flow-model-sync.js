@@ -2,7 +2,7 @@
  * @patch FQ31
  * @title 流程圖：開啟或新建流程圖後，專案資料立即與編輯器顯示的版面一致（範本存的是畫面上的版面、空白圖第一次存檔就有線條預設）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FQ31 (flowchart audit 2026-12-14): the editor shows a design after its own cleaning (the template after its layout
  * fixes, a blank chart with its line defaults, steps grown to their text by FQ26), but the project kept what the shell

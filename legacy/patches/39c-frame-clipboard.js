@@ -4,6 +4,7 @@
  * @layer shell
  * @anchor editor .layout
  * @anchor sequence #af2-seq-frame
+ * @anchor flow #af2-flow-frame
  */
 /* EX1: the shell creates the power-sequence and flowchart editors as srcdoc iframes with allow="clipboard-read;
  * clipboard-write". Without an origin that allowlist means "the frame's src origin", which a srcdoc frame opened from
