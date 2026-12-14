@@ -58,7 +58,8 @@ function gtRows() {
 }
 // text styles as attributes, so an exported SVG looks the same without the page's CSS
 const GT_TXT = {
-  date: 'font-size="12" fill="#607386"', month: 'font-size="12" font-weight="600" fill="#14202C"',
+  // SQ33: dates in #4F6175 reach 4.5:1 also on the shaded weekend and group bands
+  date: 'font-size="12" fill="#4F6175"', month: 'font-size="12" font-weight="600" fill="#14202C"',
   lab: 'class="lab" font-size="12" font-weight="500" fill="#14202C"', in: 'class="in" font-size="12" font-weight="600" fill="#fff"',
   unset: 'class="unset" font-size="12" font-style="italic" fill="#607386"',
   today: 'class="today" font-size="12" font-weight="600" fill="#33414F" paint-order="stroke" stroke="#fff" stroke-width="4"',

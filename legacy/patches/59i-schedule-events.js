@@ -71,7 +71,7 @@ function evScale(W, edit = false) {
     if (after.length) body += `<g class="v2f-ev-jump" data-kd="${gtEsc(after[0].id)}"><title>${gtEsc(after.map(evTip).join('\n'))}</title><text x="${W - R}" y="${y + H - 5}" text-anchor="end" font-size="12" font-weight="600" fill="${EV_C.blue}">${gtEsc('→ ' + evMd(after[0].date) + ' ' + evName(after[0]) + (after.length > 1 ? ' +' + (after.length - 1) : ''))}</text></g>`;
     let under = '', pins = '', labs = '';
     for (const it of items) {
-      const k = it.k, c = gtEsc(kdCat(k).color), kind = evKind(k), op = kind === 'done' ? ' opacity="0.5"' : '', tip = `<title>${gtEsc(evTip(k))}</title>`;
+      const k = it.k, c = gtEsc(kdCat(k).color), kind = evKind(k), op = kind === 'done' ? ' opacity="0.7"' : '', tip = `<title>${gtEsc(evTip(k))}</title>`;
       if (it.merged) { pins += `<g class="v2f-ev-kd" data-kd="${gtEsc(k.id)}"${op}>${tip}<path d="M${it.x} ${y + H - 14}l4 4l-4 4l-4 -4z" fill="${c}"/></g>`; continue; }
       const py = cy(it.lv), w = kdWas(k);
       if (w !== null && w >= a) under += `<g${op}>${kdMoveSvg(X(w), it.x, py, c)}</g>`;   // KD5
@@ -124,7 +124,7 @@ function evGridSvg(W) {
     r.cells.forEach((ks, i) => {
       const x = LW + i * cw;
       ks.forEach((k, j) => {
-        const cy = y + 20 + j * 22, kind = evKind(k), op = kind === 'done' ? ' opacity="0.5"' : '';
+        const cy = y + 20 + j * 22, kind = evKind(k), op = kind === 'done' ? ' opacity="0.7"' : '';
         s += `<g${op}><path d="M${x + 13} ${cy - 5}l5 5l-5 5l-5 -5z" fill="${gtEsc(kdCat(k).color)}"/><text x="${x + 24}" y="${cy + 4.5}" font-size="13" fill="${EV_C.ink}"><tspan font-weight="700" fill="${kind === 'late' ? EV_C.red : EV_C.ink}">${Number(k.date.slice(8))}</tspan> ${gtEsc(evName(k))}</text></g>`;
       });
     });
@@ -335,7 +335,7 @@ html[data-af-events] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-c
 .v2f-ev-grid .c{border-left:1px solid #EEF1F5;display:flex;flex-direction:column;gap:3px;min-height:44px;cursor:copy}
 .v2f-ev-chip{display:flex;align-items:baseline;gap:6px;border:0;background:none;padding:2px 4px;margin:0 -4px;border-radius:5px;font:13px var(--af-ui);color:#14202C;text-align:left;cursor:pointer}
 .v2f-ev-chip:hover{background:#F3F6FA}.v2f-ev-chip i{flex:none;width:8px;height:8px;transform:rotate(45deg) translateY(-1px)}.v2f-ev-chip b{font-variant-numeric:tabular-nums;min-width:1.6em}
-.v2f-ev-chip.done{opacity:.5}.v2f-ev-chip.late b{color:#B4362B}.v2f-ev-chip.soon b{text-decoration:underline;text-underline-offset:3px}.v2f-ev-chip.sel{background:#E9F0F7}
+.v2f-ev-chip.done{opacity:.7}.v2f-ev-chip.late b{color:#B4362B}.v2f-ev-chip.soon b{text-decoration:underline;text-underline-offset:3px}.v2f-ev-chip.sel{background:#E9F0F7}
 .v2f-ev-chip:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}
 .v2f-ev-out{margin:8px 10px;font-size:12px;color:#4F6175}
 .v2f-ev-list{max-width:1100px}.v2f-ev-list table{border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}
