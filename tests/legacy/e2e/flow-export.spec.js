@@ -24,6 +24,9 @@ test('export dialog: preview and size follow the options; a transparent 3× PNG 
   expect(s.src).toMatch(/^blob:/);
   const [w2, h2] = s.size.match(/\d+/g).map(Number);
   expect(s.svg).toMatch(/<svg[^>]*>\s*<rect[^>]*fill="#fff"/);            // white background first
+  // FQ32: 專案 - 設計, as the other designs (the download goes through a link in the srcdoc frame, whose name Playwright
+  // does not report: read the editor's file name)
+  expect(await fl.evaluate(() => window.__flow.fileName())).toBe('E2E 專案 - LCD 面板上電流程');
   await fl.getByRole('radio', { name: '3×' }).check();
   await fl.getByRole('radio', { name: '透明' }).check();
   await expect.poll(async () => (await st()).size).toBe(`${w2 / 2 * 3} × ${h2 / 2 * 3} px`);
