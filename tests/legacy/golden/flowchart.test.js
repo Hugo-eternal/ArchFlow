@@ -77,7 +77,8 @@ describe('golden: flowchart design', () => {
     const d = await download('SVG');
     expect(d.name).toMatch(/\.svg$/);
     await expect(json(await svgStructure(app, d.text))).toMatchFileSnapshot(snap('export.svg.json'));
-    await expect(d.text).toMatchFileSnapshot(snap('export.svg'));
+    // FQ12: the download carries the app's font (afSvgFonts); its test URL depends on the machine's temp folder
+    await expect(d.text.replace(/url\("file:[^"]*"\)/g, 'url("<embedded font>")')).toMatchFileSnapshot(snap('export.svg'));
   });
 
   it('.flow.json export matches the golden', async () => {

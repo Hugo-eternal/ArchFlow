@@ -114,7 +114,7 @@ function flowExportInstall(w) {
     if (fmt === 'mermaid') { dlg.close(); f.mermaidCopy(); return; }
     const p = picture(); if (!p) return;
     const name = f.fileName(), clear = val('afxBg') === 'clear';
-    if (fmt === 'svg') { dlg.close(); f.saveFile(name + '.svg', new w.Blob([p.text], { type: 'image/svg+xml' })); f.note(tr(`已匯出 SVG${clear ? '（透明背景）' : ''}。`, `Exported SVG${clear ? ' (transparent background)' : ''}.`)); return; }
+    if (fmt === 'svg') { dlg.close(); f.saveFile(name + '.svg', new w.Blob([w.parent.afSvgDownload?.(p.text) ?? p.text], { type: 'image/svg+xml' })); f.note(tr(`已匯出 SVG${clear ? '（透明背景）' : ''}。`, `Exported SVG${clear ? ' (transparent background)' : ''}.`)); return; }
     let s = Number(val('afxScale')) || 2; while (s > 1 && (p.w * s > 16000 || p.h * s > 16000)) s--;   // the browser's largest canvas
     const im = new w.Image();
     im.onload = () => {
@@ -123,7 +123,8 @@ function flowExportInstall(w) {
       c.toBlob(b => { dlg.close(); f.saveFile(name + '.png', b); f.note(tr(`已匯出 PNG（${s}×，${c.width} × ${c.height} px${clear ? '，透明背景' : ''}）。`, `Exported PNG (${s}×, ${c.width} × ${c.height} px${clear ? ', transparent background' : ''}).`)); }, 'image/png');
     };
     im.onerror = () => f.note(tr('匯出失敗，請改用 SVG。', 'Export failed. Try SVG instead.'));   // FQ5: was silent
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.text);
+    // FQ12: an SVG drawn as an image cannot use the page's fonts: the PNG carries them (afSvgFonts, as the SVG download)
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(w.parent.afSvgFonts?.(p.text) ?? p.text);
   };
   dlg.addEventListener('change', e => {
     if (e.target.name === 'afxPics') { w.__flow?.setPics?.(e.target.checked); w.setTimeout(update, 60); return; }   // the editor redraws first
