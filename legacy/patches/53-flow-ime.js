@@ -58,16 +58,25 @@ function flowImeInstall(w) {
   p.addEventListener('compositionend', () => { composing = false; w.setTimeout(commit, 0); });
   p.addEventListener('input', e => { if (composing || e.isComposing) { p.style.width = Math.max(boxW, p.value.length * 16 + 20) + 'px'; return; } commit(); });
   p.addEventListener('blur', () => { if (!composing) { p.value = ''; p.classList.remove('is-composing'); } });
-  // hold the focus while one step is selected and nothing else has it; let go when that ends
+  // hold the focus while one step is selected and nothing else has it; let go when that ends.
+  // FQ1: only while the editor frame itself has the focus: when the person moves to the shell (project name, a menu,
+  // a dialog, the command palette) the frame's own activeElement is its body, and taking the focus back from there
+  // sent their typing (and Backspace) to the selected step
+  // A press in the canvas counts as well: the editor cancels pointerdown there, so the click alone does not focus the
+  // frame; any focus that lands outside the frame afterwards ends that claim.
+  let pressed = false;
+  w.addEventListener('pointerdown', () => { pressed = true; }, true);
+  try { w.parent.document.addEventListener('focusin', e => { if (e.target !== w.frameElement) pressed = false; }, true); } catch { /* */ }
+  const frameFocused = () => { try { return pressed || w.parent.document.activeElement === w.frameElement; } catch { return d.hasFocus(); } };
   const sync = () => {
     const n = step(), a = d.activeElement, editing = d.querySelector('.fl-edit');
-    if (n && !editing && (a === p || a === d.body || a === d.documentElement || !a)) {
+    if (n && !editing && frameFocused() && (a === p || a === d.body || a === d.documentElement || !a)) {
       if (a !== p) { place(n); p.focus({ preventScroll: true }); }
     } else if (a === p && !composing) p.blur();
   };
   let q = 0; const queue = () => { if (!q) q = w.requestAnimationFrame(() => { q = 0; sync(); }); };
   new w.MutationObserver(queue).observe(d.body, { childList: true, subtree: true });
-  for (const t of ['pointerup', 'keyup', 'focusout']) w.addEventListener(t, queue, true);
+  for (const t of ['pointerup', 'keyup', 'focusout', 'focus']) w.addEventListener(t, queue, true);
   queue();
   w.afFlowIme = { state: () => ({ focused: d.activeElement === p, composing, value: p.value, last }), sync };
 }
