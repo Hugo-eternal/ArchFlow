@@ -8402,7 +8402,7 @@ function flowImeInstall(w) {
   p.id = 'afImeProxy'; p.type = 'text'; p.dataset.afIme = '1'; p.autocomplete = 'off'; p.spellcheck = false; p.tabIndex = -1;
   p.setAttribute('aria-label', d.documentElement.lang === 'en' ? 'Type to rename the selected step' : '直接輸入即可改寫選取的步驟名稱');
   d.body.append(p);
-  let composing = false, last = '', boxW = 96;
+  let composing = false, last = '', boxW = 96, owner = null, skip = false;
   const flow = () => w.__flow;
   const step = () => {
     const s = flow()?.sel?.(); if (!s || s.edge || s.nodes?.length !== 1) return null;
@@ -8416,13 +8416,24 @@ function flowImeInstall(w) {
   };
   const commit = () => {
     const t = p.value; p.value = ''; p.classList.remove('is-composing'); p.style.width = '';
+    if (skip) { skip = false; return; }                            // FQ24: already given to its step
     if (!t.trim() || !step()) return;
     last = t;
     const ev = new w.KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true });
     ev.afText = t;                                                 // read by the editor's typing branch (fix above)
     p.dispatchEvent(ev);
   };
-  p.addEventListener('compositionstart', () => { composing = true; const n = step(); if (n) place(n); p.classList.add('is-composing'); p.style.width = boxW + 'px'; });
+  p.addEventListener('compositionstart', () => { composing = true; skip = false; const n = step(); owner = n?.id || null; if (n) place(n); p.classList.add('is-composing'); p.style.width = boxW + 'px'; });
+  // FQ24: a press elsewhere while composing (another step, a link, the canvas) selected that and the composed text then
+  // renamed the newly selected step, while the box was still drawn on the first one. The text now goes to the step it
+  // was composed for, before the press changes the selection, and the composition ends there.
+  w.addEventListener('pointerdown', e => {
+    if (!composing || e.target === p || e.target.closest?.(`.fl-node[data-node="${owner}"]`)) return;
+    const t = p.value;
+    skip = true; composing = false; p.value = ''; p.classList.remove('is-composing'); p.style.width = '';
+    if (t.trim() && step()?.id === owner) { last = t; const ev = new w.KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable: true }); ev.afText = t; p.dispatchEvent(ev); }
+    p.blur();
+  }, true);
   p.addEventListener('compositionend', () => { composing = false; w.setTimeout(commit, 0); });
   p.addEventListener('input', e => { if (composing || e.isComposing) { p.style.width = Math.max(boxW, p.value.length * 16 + 20) + 'px'; return; } commit(); });
   p.addEventListener('blur', () => { if (!composing) { p.value = ''; p.classList.remove('is-composing'); } });
