@@ -66,3 +66,31 @@ test('without an input method nothing changes: a letter starts the rename box, D
   await expect.poll(() => fl.evaluate(() => window.afFlowIme.state().focused)).toBe(false);
   expect(errors).toEqual([]);
 });
+
+// FQ24 (flowchart audit 2026-12-14): a press on another step while composing selected it and the composed text then
+// renamed that step, while the box was still drawn on the first one. The text goes to the step it was composed for.
+test('a click on another step while composing gives the composed text to the first step, as a text field would', async ({ page }) => {
+  const { app, fl, errors } = await openExample(page);
+  const box = await app.locator('#af2-flow-frame').boundingBox();
+  let at = await pick(fl, 'n3');
+  await page.mouse.click(box.x + at.x, box.y + at.y);
+  await expect.poll(() => fl.evaluate(() => window.afFlowIme.state().focused)).toBe(true);
+  const before = await fl.evaluate(() => window.__flow.doc().nodes.find(n => n.id === 'n5').text);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: '開啟', selectionStart: 2, selectionEnd: 2 });
+  await expect.poll(() => fl.evaluate(() => window.afFlowIme.state().composing)).toBe(true);
+  at = await pick(fl, 'n5');
+  await page.mouse.click(box.x + at.x, box.y + at.y);
+  await expect.poll(() => fl.evaluate(() => window.__flow.sel().nodes.join())).toBe('n5');
+  await expect.poll(() => fl.evaluate(() => window.__flow.doc().nodes.find(n => n.id === 'n3').text)).toBe('開啟');
+  expect(await fl.evaluate(() => window.__flow.doc().nodes.find(n => n.id === 'n5').text)).toBe(before);
+  expect(await fl.evaluate(() => window.afFlowIme.state())).toMatchObject({ composing: false, value: '' });
+  // the next composition is for the newly selected step
+  await expect.poll(() => fl.evaluate(() => window.afFlowIme.state().focused)).toBe(true);
+  await cdp.send('Input.imeSetComposition', { text: 'ㄕ', selectionStart: 1, selectionEnd: 1 });
+  await cdp.send('Input.insertText', { text: '設定' });
+  await expect(fl.locator('.fl-edit')).toHaveValue('設定');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => fl.evaluate(() => window.__flow.doc().nodes.find(n => n.id === 'n5').text)).toBe('設定');
+  expect(errors).toEqual([]);
+});

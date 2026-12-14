@@ -17,6 +17,8 @@ function switchView(to){
 // VB1: one switch shows the power and the function content together (no faded wires, values on the blocks) in either view; saved with the diagram, one undo step
 function setViewBoth(on){if(!blockDesign())return false;on=!!on;if(!!model.afViewBoth===on)return true;if(on)model.afViewBoth=true;else delete model.afViewBoth;render();commit();
  notify(on?T('已同時顯示電源與功能：線路不淡化，方塊顯示電源數值；匯出跟著顯示。可復原。','Power and function shown together: no faded wires, power values on the blocks; export follows. Undo available.'):T('已回到單一檢視的強調方式。可復原。','Back to the emphasis of the current view. Undo available.'));return true}
+// AQ6: the setting was saved with the diagram but never read back, so opening the file (or restoring the autosave) lost it
+afValidatePost[afValidatePost.length]=function viewBothSaveStep(__r,raw){if(raw&&raw.afViewBoth===true&&__r&&!__r.schedule)__r.afViewBoth=true;return __r};
 function viewRow(){
  const insp=document.getElementById('inspector');if(!insp)return;
  const d=typeof currentDesign==='function'?currentDesign():null,show=!!d&&['function','power'].includes(d.type)&&!selection&&!window.afFrames?.selected?.()&&!(window.afMulti?.size()>1);

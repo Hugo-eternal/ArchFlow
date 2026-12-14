@@ -339,6 +339,36 @@
     },
     {
       "depth": 1,
+      "tag": "rect",
+      "x": "71",
+      "y": "36",
+      "width": "3",
+      "height": "117",
+      "fill": "#23614F"
+    },
+    {
+      "depth": 1,
+      "tag": "rect",
+      "x": "252",
+      "y": "52.5",
+      "rx": "8.5",
+      "width": "45",
+      "height": "17",
+      "fill": "#E3F1EB"
+    },
+    {
+      "depth": 1,
+      "tag": "text",
+      "text": "已完成",
+      "x": "274.5",
+      "y": "65",
+      "fill": "#23614F",
+      "font-size": "11",
+      "font-weight": "600",
+      "text-anchor": "middle"
+    },
+    {
+      "depth": 1,
       "tag": "text",
       "text": "規劃",
       "x": "83",
@@ -387,6 +417,36 @@
       "fill": "#f8fafc",
       "stroke": "#64748b",
       "stroke-width": "1.5"
+    },
+    {
+      "depth": 1,
+      "tag": "rect",
+      "x": "356",
+      "y": "36",
+      "width": "3",
+      "height": "117",
+      "fill": "#1D5C99"
+    },
+    {
+      "depth": 1,
+      "tag": "rect",
+      "x": "537",
+      "y": "52.5",
+      "rx": "8.5",
+      "width": "45",
+      "height": "17",
+      "fill": "#E6EEF7"
+    },
+    {
+      "depth": 1,
+      "tag": "text",
+      "text": "進行中",
+      "x": "559.5",
+      "y": "65",
+      "fill": "#1D5C99",
+      "font-size": "11",
+      "font-weight": "600",
+      "text-anchor": "middle"
     },
     {
       "depth": 1,
@@ -441,6 +501,27 @@
     },
     {
       "depth": 1,
+      "tag": "rect",
+      "x": "822",
+      "y": "52.5",
+      "rx": "8.5",
+      "width": "45",
+      "height": "17",
+      "fill": "#EEF0F2"
+    },
+    {
+      "depth": 1,
+      "tag": "text",
+      "text": "未開始",
+      "x": "844.5",
+      "y": "65",
+      "fill": "#5F6C77",
+      "font-size": "11",
+      "font-weight": "600",
+      "text-anchor": "middle"
+    },
+    {
+      "depth": 1,
       "tag": "text",
       "text": "開發",
       "x": "653",
@@ -492,6 +573,27 @@
     },
     {
       "depth": 1,
+      "tag": "rect",
+      "x": "1107",
+      "y": "52.5",
+      "rx": "8.5",
+      "width": "45",
+      "height": "17",
+      "fill": "#EEF0F2"
+    },
+    {
+      "depth": 1,
+      "tag": "text",
+      "text": "未開始",
+      "x": "1129.5",
+      "y": "65",
+      "fill": "#5F6C77",
+      "font-size": "11",
+      "font-weight": "600",
+      "text-anchor": "middle"
+    },
+    {
+      "depth": 1,
       "tag": "text",
       "text": "測試",
       "x": "938",
@@ -540,6 +642,27 @@
       "fill": "#f8fafc",
       "stroke": "#64748b",
       "stroke-width": "1.5"
+    },
+    {
+      "depth": 1,
+      "tag": "rect",
+      "x": "1392",
+      "y": "52.5",
+      "rx": "8.5",
+      "width": "45",
+      "height": "17",
+      "fill": "#EEF0F2"
+    },
+    {
+      "depth": 1,
+      "tag": "text",
+      "text": "未開始",
+      "x": "1414.5",
+      "y": "65",
+      "fill": "#5F6C77",
+      "font-size": "11",
+      "font-weight": "600",
+      "text-anchor": "middle"
     },
     {
       "depth": 1,

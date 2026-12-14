@@ -15,10 +15,10 @@ const schedTool = cmd => document.querySelector(`.af2-cmdbar .af2-tool[data-cmd=
 // show `ours` while `on`, the shell's own value otherwise (kept whenever the shell writes it, e.g. after a language switch)
 function schedSwap(el, key, get, set, ours, on) {
   const cur = get(), orig = 'v2fOrig' + key, wrote = 'v2fSet' + key;
-  if (cur !== el.dataset[wrote]) el.dataset[orig] = cur;        // not what we last wrote: the shell's own value
+  if (cur !== el.dataset[wrote] && el.dataset[orig] !== cur) el.dataset[orig] = cur;   // not what we last wrote: the shell's own value
   const want = on ? ours : el.dataset[orig];
   if (cur !== want) set(want);                                  // only when it changes: the observer below sees our own edits
-  el.dataset[wrote] = want;
+  if (el.dataset[wrote] !== String(want)) el.dataset[wrote] = want;   // SQ40: unchanged values are not written again (it ran every 0.5 s)
 }
 function toggleDateScale() {
   if (!isSchedule()) return;

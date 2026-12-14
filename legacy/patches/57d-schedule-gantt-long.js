@@ -46,7 +46,9 @@ function gtFitZoom() {
   window.afGanttSettings({ zoom: z });
   gtDraw();
   const name = tr(GTL_NAME[z][0], GTL_NAME[z][1]);
-  try { notify(fits ? tr('適合畫面：刻度改為「' + name + '」，全部任務都在畫面內。', 'Fit: the scale is now ' + name + '; every task is in view.') : tr('已改用最寬的「季」刻度，仍需左右捲動。', 'Now at the widest scale (quarter); the chart still scrolls sideways.')); } catch (e) { /* no status line */ }
+  // SQ10: only the width is fitted; when the rows are taller than the view, say that the rest is further down
+  const last = box.querySelector('.v2f-gt-names')?.lastElementChild, tall = !!last && last.getBoundingClientRect().bottom - box.getBoundingClientRect().top + box.scrollTop > box.clientHeight + 1;
+  try { notify(fits ? (tall ? tr('適合畫面：刻度改為「' + name + '」，日期都在畫面寬度內；任務較多，請往下捲動看其餘的列。', 'Fit: the scale is now ' + name + '; all dates fit the width. Scroll down for the remaining rows.') : tr('適合畫面：刻度改為「' + name + '」，全部任務都在畫面內。', 'Fit: the scale is now ' + name + '; every task is in view.')) : tr('已改用最寬的「季」刻度，仍需左右捲動。', 'Now at the widest scale (quarter); the chart still scrolls sideways.')); } catch (e) { /* no status line */ }
   return z;
 }
 // after each draw: the marks for bars outside the view, or the card of an empty schedule
@@ -88,9 +90,9 @@ function gtOffMarks(box) {
   for (const r of c.layout) {
     const sp = r.n && gtSpan(r.n);
     if (!sp) continue;
-    const s = c.X(sp[0]), e = c.X(sp[1] + 1), y = r.y + c.RH / 2, t = gtEsc(r.n.title || tr('（未命名）', '(untitled)'));
-    if (s >= x1 - 6) html += `<button type="button" class="v2f-gt-off r" data-go="${s}" style="left:${x1 - 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">→ ${gtMD(sp[0])}</button>`;
-    else if (e <= x0 + 6) html += `<button type="button" class="v2f-gt-off" data-go="${s}" style="left:${x0 + 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">← ${gtMD(sp[1])}</button>`;
+    const s = c.X(sp[0]), e = c.X(sp[1] + 1), y = r.y + c.RH / 2, t = gtEsc(r.n.title || tr('未命名任務', 'Untitled task'));
+    if (s >= x1 - 6) html += `<button type="button" class="v2f-gt-off r" data-go="${s}" style="left:${x1 - 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">→ ${gtYMD(sp[0])}</button>`;
+    else if (e <= x0 + 6) html += `<button type="button" class="v2f-gt-off" data-go="${s}" style="left:${x0 + 8}px;top:${y}px" aria-label="${tr('捲到「' + t + '」', 'Scroll to &quot;' + t + '&quot;')}">← ${gtYMD(sp[1])}</button>`;
   }
   layer.innerHTML = html;
 }

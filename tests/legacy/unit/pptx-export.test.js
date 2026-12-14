@@ -36,6 +36,48 @@ describe('PowerPoint export (AX7)', () => {
     }
   });
 
+  // AQ23: with the wire legend on, the car template (wide enough to fill the slide's width) put the legend 5.6 pt above
+  // the top of the slide: the legend sits inside the 48 units trimmed off the drawing's sides.
+  it('AQ23: the wire legend stays on the slide', async () => {
+    await app.eval(() => localStorage.setItem('archflow-export-legend', '1'));
+    try {
+      const xml = (await parts(app)).files.get('ppt/slides/slide1.xml').toString();
+      const seg = xml.slice(xml.indexOf('name="Legend"')), off = /<a:off x="(-?\d+)" y="(-?\d+)"\/>/.exec(seg);
+      expect(off).not.toBeNull();
+      expect(+off[2]).toBeGreaterThanOrEqual(0);
+      const tops = [...xml.matchAll(/<a:off x="-?\d+" y="(-?\d+)"\/>/g)].map(m => +m[1]);
+      expect(Math.min(...tops)).toBeGreaterThanOrEqual(0);
+    } finally { await app.eval(() => localStorage.removeItem('archflow-export-legend')); }
+  });
+
+  // AQ24: a block with vertical text (文字方向「直」) came out with its name as horizontal lines.
+  it('AQ24: a vertical-text block keeps vertical text in the .pptx', async () => {
+    // (turning a block's text vertical also turns the block; where that would not fit the grid the engine keeps it as it was)
+    const id = await app.eval(() => { for (const n of model.nodes.filter(n => !n.afSym && !n.afShape && !n.afConn && n.partNumber)) { window.afTextDir.set(n.id, 'v'); if (model.nodes.find(x => x.id === n.id)?.afTextDir === 'v') { select(null); render(); return n.id; } } return null; });
+    expect(id).not.toBeNull();
+    try {
+      const name = await app.eval(id => model.nodes.find(n => n.id === id).partNumber, id);
+      const xml = (await parts(app)).files.get('ppt/slides/slide1.xml').toString();
+      const i = xml.indexOf('name="Block ' + name), grp = xml.slice(i, xml.indexOf('</p:grpSp>', i));
+      expect(i).toBeGreaterThan(-1);
+      const body = /<a:bodyPr([^>]*)>(?:(?!<\/p:txBody>).)*<a:t>([^<]*)<\/a:t>/s.exec(grp.slice(grp.indexOf('name="' + name)));
+      expect(body?.[1]).toContain('vert="vert"');
+      expect(grp).toContain('<a:t>' + name + '</a:t>');
+      // other blocks stay horizontal
+      expect((xml.match(/vert="vert"/g) || []).length).toBe(1);
+    } finally { await app.eval(id => window.afTextDir.set(id, 'h'), id); }
+  });
+
+  it('AQ7: a long name with & < > " stays well-formed (cut first, then escaped)', async () => {
+    const before = await app.eval(() => { return model.nodes[0].partNumber; });
+    for (const len of [110, 115, 118, 119]) {
+      await app.eval(len => { model.nodes[0].partNumber = 'A'.repeat(len) + '&<B>"C'; render(); }, len);
+      const { files } = await parts(app);
+      expect(await parseErrors(app, files), 'name length ' + len).toEqual([]);
+    }
+    await app.eval(old => { model.nodes[0].partNumber = old; render(); }, before);
+  });
+
   it('AX7a: the dialog offers PowerPoint and downloads a .pptx', async () => {
     const r = await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -144,6 +186,32 @@ describe('PowerPoint export (AX7)', () => {
     expect(app.errors).toEqual([]);
   });
 
+  it('AQ11: with a block outside the frame, 「改匯出整張圖」 scales the whole drawing onto a 16:9 slide', async () => {
+    const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      select(null); window.afSlide.set({ on: true }); await wait(300);
+      const L = window.afSlide.rect(), n = model.nodes[0], old = { x: n.x, y: n.y };
+      n.x = Math.round(L.x + L.w + 200); n.y = Math.round(L.y + 50); render(); commit(); await wait(300);
+      document.getElementById('exportBtn').click(); await wait(150);
+      const fmt = document.getElementById('exportFormat'); fmt.value = 'pptx'; fmt.dispatchEvent(new Event('change', { bubbles: true })); await wait(100);
+      let name = null; const real = window.downloadBlob; window.downloadBlob = (b, f) => { name = f; };
+      document.getElementById('doExport').click(); await wait(200);
+      const asked = !!document.getElementById('v2fSlideGuard');
+      document.querySelector('#v2fSlideGuard button.primary')?.click();
+      for (let i = 0; i < 60 && !name; i++) await wait(100);
+      window.downloadBlob = real;
+      const c = await window.afPptx.content(), xml = c.shapes.join(''), offs = [...xml.matchAll(/<a:off x="(-?\d+)" y="(-?\d+)"\/>/g)].map(m => [+m[1], +m[2]]);
+      const out = offs.filter(([x, y]) => x < 0 || y < 0 || x > c.cx || y > c.cy).length;
+      document.getElementById('exportDialog')?.close?.();
+      n.x = old.x; n.y = old.y; window.afSlide.set({ on: false }); render(); commit();
+      return { asked, name, slide: [c.cx, c.cy], out };
+    });
+    expect(r.asked).toBe(true);
+    expect(r.name).toMatch(/\.pptx$/);
+    expect(r.slide).toEqual([12192000, 6858000]);
+    expect(r.out).toBe(0);
+  });
+
   it('AX7c: area frame, line-count mark, hops, legend; library symbol and LCD module as pictures (PNG + SVG)', async () => {
     await app.eval(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), ns = model.nodes;
@@ -170,6 +238,8 @@ describe('PowerPoint export (AX7)', () => {
           lineCount: top.filter(e => name(e).startsWith('Line count')).map(text).join(''),
           hops: top.filter(e => name(e) === 'Wire' && e.getElementsByTagNameNS(A, 'cubicBezTo').length).length,
           legend: legend && [...legend.children].filter(c => c.localName === 'sp').map(text).filter(Boolean),
+          // AQ23: the legend's top edge (EMU); it was above the slide (about −5.6 pt)
+          legendY: legend && +legend.getElementsByTagNameNS(A, 'off')[0].getAttribute('y'),
           pics: top.filter(e => e.localName === 'pic').map(e => ({ name: name(e), png: e.getElementsByTagNameNS(A, 'blip')[0].getAttribute('r:embed'), svg: e.getElementsByTagNameNS('http://schemas.microsoft.com/office/drawing/2016/SVG/main', 'svgBlip')[0]?.getAttribute('r:embed') })),
         };
       }, xml);
@@ -177,6 +247,7 @@ describe('PowerPoint export (AX7)', () => {
       expect(r.lineCount).toBe('3');
       expect(r.hops).toBeGreaterThan(0);
       expect(r.legend).toEqual(['電源', '訊號', '匯流排']);
+      expect(r.legendY).toBeGreaterThanOrEqual(0);
       expect(r.pics.map(p => p.name).sort()).toEqual(['Symbol 12.9 inch Display', 'Symbol 電阻']);
       for (const p of r.pics) {
         const target = n => new RegExp(`Id="${n}"[^>]*Target="\\.\\./media/([^"]+)"`).exec(rels)?.[1];

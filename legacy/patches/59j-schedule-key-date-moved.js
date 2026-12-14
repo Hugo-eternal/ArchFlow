@@ -3,6 +3,7 @@
  * @title 關鍵日期延期紀錄：狀態「已延期」保留原日期，原日期畫空心 ◆、箭頭指到新日期（時間軸、甘特、事件與匯出都有，圖例註明）；屬性顯示原日期與延後天數、可改回原日期；總覽加「未來 14 天」（關鍵日期與里程碑）
  * @layer shell
  * @anchor editor #inspector
+ * @anchor schedule #inspector .af16-overview
  */
 /* KD5 (使用者 2026-12-10: 延期保留原日期). 已延期 is a status of its own (59g): choosing it remembers the date the key
  * date had (was; once, so moving it again keeps the first date); 未到 forgets it, 已完成 keeps it. While was differs
@@ -29,7 +30,7 @@ function kdSoonItems() {
   const t = gtToday(), out = [];
   for (const k of window.afScheduleView?.() === 'timeline' ? [] : kdList()) { const d = gtDay(k.date);   // KD9: milestones only in the timeline view
  if (k.status !== 'done' && d >= t && d - t <= KD_SOON) out.push({ d, kd: k.id, t: k.title || tr('（未命名）', '(untitled)'), col: kdCat(k).color, sub: kdCat(k).name + (k.status === 'moved' ? tr(' · 已延期', ' · moved') : '') }); }
-  for (const n of model.nodes) { const sp = n.afMilestone && n.afStatus !== 'done' ? gtSpan(n) : null; if (sp && sp[1] >= t && sp[1] - t <= KD_SOON) out.push({ d: sp[1], task: n.id, t: n.title || tr('（未命名）', '(untitled)'), col: '#14202C', sub: tr('里程碑', 'Milestone') }); }
+  for (const n of model.nodes) { const sp = n.afMilestone && n.afStatus !== 'done' ? gtSpan(n) : null; if (sp && sp[1] >= t && sp[1] - t <= KD_SOON) out.push({ d: sp[1], task: n.id, t: n.title || tr('未命名任務', 'Untitled task'), col: '#14202C', sub: tr('里程碑', 'Milestone') }); }
   return out.sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
 }
 function kdSoon() {
@@ -46,7 +47,7 @@ function kdSoon() {
   sec.className = 'v2f-kd-soon'; sec.dataset.sig = sig;
   sec.innerHTML = `<p class="af15-sub">${tr('未來 14 天', 'Next 14 days')} · ${items.length}</p>`
     + (items.length ? `<div class="af16-list">${items.map(i => `<button type="button" ${i.kd ? `data-kd="${gtEsc(i.kd)}"` : `data-task="${gtEsc(i.task)}"`}><span><b style="color:${gtEsc(i.col)}">◆</b> ${gtEsc(i.t)}</span><small>${kdIso(i.d).replace(/-/g, '/')} · ${i.d === t ? tr('今天', 'today') : tr('剩 ' + (i.d - t) + ' 天', i.d - t + ' days left')} · ${gtEsc(i.sub)}</small></button>`).join('')}</div>`
-      : `<p class="v2f-kd-none">${tr('未來兩週沒有關鍵日期或里程碑。', 'No key dates or milestones in the next two weeks.')}</p>`);
+      : `<p class="v2f-kd-none">${(window.afScheduleView?.() === 'timeline' ? tr('未來兩週沒有里程碑。', 'No milestones in the next two weeks.') : tr('未來兩週沒有關鍵日期或里程碑。', 'No key dates or milestones in the next two weeks.'))   /* SQ27: the timeline lists milestones only (KD9) */}</p>`);
   if (at) at.before(sec); else ov.append(sec);
 }
 document.addEventListener('click', e => {

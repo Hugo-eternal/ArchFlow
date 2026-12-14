@@ -48,6 +48,16 @@ function lcdSetLvds(n, ports) {
   lcdSwitch(n, patch, (cn, name) => [cn, ports === 2 ? (lcdLvdsBase(name) ? name.trim() + ' Odd' : name) : String(name).replace(/^(LVDS\d*) (Odd|Even)$/i, '$1')],
     ports === 2 ? T('LVDS 改為 2 Port（Odd／Even）。', 'LVDS now 2 ports (Odd / Even).') : T('LVDS 改為 1 Port。', 'LVDS now 1 port.'));
 }
+/** AQ9: the driver IC count can turn the shared connector on or off (it needs two ICs): wired ports follow their pin by
+ *  name, as for the FPC layout, instead of keeping a row number that now names another pin (VDD → VGH). */
+function lcdSetIcs(n, ics) {
+  const a = n.afLcd; if (a.ics === ics) return;
+  const merged = k => a.fpc === 'merged' && k >= 2, was = merged(a.ics), will = merged(ics);
+  const map = was && !will ? (cn, name) => { const m = /^LVDS(\d)(.*)$/i.exec(String(name)); return m ? [+m[1] - 1, 'LVDS' + m[2]] : [0, name]; }
+    : !was && will ? (cn, name) => [0, /^LVDS/i.test(name) ? String(name).replace(/^LVDS/i, 'LVDS' + (cn + 1)) : name]
+    : (cn, name) => [cn, name];
+  lcdSwitch(n, { ics }, map, T(`驅動 IC 改為 ${ics} 顆。`, `${ics} driver IC(s).`));
+}
 function lcdSetFpc(n, fpc) {
   const a = n.afLcd; if (a.fpc === fpc) return;
   const map = fpc === 'merged'
@@ -79,4 +89,4 @@ lcdPanelSteps.push(function fpcLvdsPanel(n, root) {
   if (a.ics > 1) { const l = document.createElement('label'); l.className = 'af41-check af50-cascade'; const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.cascade; cb.onchange = () => lcdApply(n, { cascade: cb.checked }, cb.checked ? T('IC 之間顯示 SYNC（Cascade）。', 'SYNC shown between the ICs (cascade).') : T('隱藏 SYNC。', 'SYNC hidden.')); l.append(cb, document.createTextNode(T('Cascade：IC 之間的 SYNC 連線', 'Cascade: SYNC between the ICs'))); body.append(l); }
 });
 window.afLcd.conns = n => lcdConns(n.afLcd).map(c => ({ i: c.i, ics: c.ics, pins: [...c.pins] }));
-window.afLcd.setFpc = lcdSetFpc; window.afLcd.setLvds = lcdSetLvds;
+window.afLcd.setFpc = lcdSetFpc; window.afLcd.setLvds = lcdSetLvds; window.afLcd.setIcs = lcdSetIcs;

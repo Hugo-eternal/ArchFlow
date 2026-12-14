@@ -13,7 +13,7 @@ const snap = name => path.join(goldenDir(TYPE), '__snapshots__', name);
 describe('golden: schedule design', () => {
   let app, project;
   beforeAll(async () => {
-    app = await openApp();
+    app = await openApp({ now: new Date('2026-01-21T10:00:00') }); // SQ19: the picture marks overdue tasks, so fix today as gantt.test.js does
     project = await loadGolden(app, TYPE, {
       bootstrap: () => {
         const ts = model.nodes;

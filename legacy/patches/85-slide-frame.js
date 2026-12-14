@@ -142,6 +142,10 @@ function slideFocus() { const key = [typeof designs !== 'undefined' ? designs : 
   if (first || !c.on || c.fit) return; setTimeout(() => { if (drawSlide() && typeof fit === 'function') fit(); }, 0); }
 function queueSlide() { if (slideTimer) clearTimeout(slideTimer); if (!slideConf().on) { drawSlide(); return; }
   slideTimer = setTimeout(function again() { if (typeof drag !== 'undefined' && drag) { slideTimer = setTimeout(again, 250); return; } drawSlide(); }, 250); }
+/* AQ37: the view before the frame was turned on (see the end of setSlide) */
+let slideCamKeep = null;
+const slideCam = () => ({ x: camera.x, y: camera.y, z: camera.z });
+const slideCamSame = (a, b) => Math.abs(a.x - b.x) < .5 && Math.abs(a.y - b.y) < .5 && Math.abs(a.z - b.z) < 1e-4;
 function setSlide(patch) {
   if (!blockDesign()) return; const next = { ...slideConf(), ...(model.afSlide || {}), ...patch }, out = { on: !!next.on, ratio: SLIDE_RATIOS.some(r => r[0] === next.ratio) ? next.ratio : '16:9' };
   if (next.fit === true) out.fit = true; // SF4: absent = fixed size
@@ -149,10 +153,13 @@ function setSlide(patch) {
   if (out.ratio === 'custom') { out.w = slideCm(next.w) || 33.87; out.h = slideCm(next.h) || 19.05; }
   if (out.on && !out.fit && !Number.isFinite(out.x) && (model.nodes.length || model.texts?.length)) { const keep = model.afSlide; model.afSlide = out; try { Object.assign(out, slideCentre(slideConf())); } catch (e) {} model.afSlide = keep; } // SF10: placed in the same undo step
   if (JSON.stringify(out) === JSON.stringify(model.afSlide || { on: false, ratio: '16:9' })) return;
-  const was = slideConf().on; model.afSlide = out; commit(); slideRow(true); drawSlide();
+  const was = slideConf().on, cam = slideCam(); model.afSlide = out; commit(); slideRow(true); drawSlide();
   if (out.on && slideLast && typeof fit === 'function') { /* show the whole frame when it appears or changes shape, unless it is already in view */
     const v = document.getElementById('view'), z = camera.z, L = slideLast, inView = L.x * z + camera.x >= 0 && (L.y - 30) * z + camera.y >= 0 && (L.x + L.w) * z + camera.x <= v.clientWidth && (L.y + L.h) * z + camera.y <= v.clientHeight;
-    if (!was || !inView) fit(); }
+    if (!was || !inView) { fit(); slideCamKeep = { before: was && slideCamKeep ? slideCamKeep.before : cam, after: slideCam() }; } }
+  // AQ37: turning the frame off puts back the view it had before the frame was turned on (79 % stayed 76 % and the drawing
+  // had moved), unless the view was moved in between
+  if (was && !out.on && slideCamKeep) { const k = slideCamKeep; slideCamKeep = null; if (slideCamSame(slideCam(), k.after)) { Object.assign(camera, k.before); applyCamera(); } }
 }
 afRenderLayers[afRenderLayers.length] = function slideFrameLayer(next, ...a) { const r = next(...a); queueSlide(); slideRow(); slideFocus(); return r; };
 afValidatePost[afValidatePost.length] = function slideFrameStep(__r, raw) { const c = __r, s = raw && raw.afSlide;

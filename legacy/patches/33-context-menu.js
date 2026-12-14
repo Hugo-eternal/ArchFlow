@@ -26,10 +26,24 @@ function fillContextMenu(menu){if(menu.dataset.v2fClip||!ctxTarget||!blockDesign
  else if(t.kind==='block'||t.kind==='text')items.push(menuItem('cut',tr('剪下','Cut'),k+'X',()=>cutSelection()),menuItem('copy',tr('複製','Copy'),k+'C',()=>copySelection()));
  if(clip)items.push(menuItem('paste',tr('貼上','Paste'),k+'V',()=>{restore();pasteClipboard()}));
  if(t.kind==='block'&&t.multi)items.push(menuItem('del',tr('刪除 '+t.multi.length+' 個方塊','Delete '+t.multi.length+' blocks'),'Del',()=>{restore();deleteMulti()},true));
- if(t.kind==='block'&&t.multi)for(const it of menu.querySelectorAll('.af2-menu-item.is-danger:not(.v2f-ctx-item)'))it.classList.add('v2f-ctx-hidden'); // the shell's single-block delete; ours deletes all selected
+ /* AQ18 (user 2026-12-13: A): with several blocks selected the shell's items (編輯名稱, 新增接腳, 依連線排列接腳, its delete) act on
+    the one block clicked, and after one the selection was left half-changed (Delete then removed one block): they are hidden,
+    and the title says how many blocks the remaining items act on */
+ if(t.kind==='block'&&t.multi){for(const it of menu.querySelectorAll('.af2-menu-item:not(.v2f-ctx-item)'))it.classList.add('v2f-ctx-hidden');
+  const head=menu.firstElementChild,label=tr(t.multi.length+' 個方塊',t.multi.length+' blocks');if(head&&!head.matches('[role=menuitem],[role=separator]'))head.textContent=label;menu.setAttribute('aria-label',label);
+  // the shell focuses its first item when the menu opens: keep the focus on a visible item, or Esc would land outside the menu and clear the selection
+  const visible=()=>[...menu.querySelectorAll('[role=menuitem]')].find(i=>!i.classList.contains('v2f-ctx-hidden')),refocus=()=>{const a=document.activeElement;if(!a||a===document.body||a.classList?.contains('v2f-ctx-hidden'))visible()?.focus({preventScroll:true})};
+  menu.addEventListener('focusin',ev=>{if(ev.target.classList?.contains('v2f-ctx-hidden'))visible()?.focus({preventScroll:true})});queueMicrotask(refocus);requestAnimationFrame(refocus)}
  if(!items.length)return;const sep=document.createElement('div');sep.className='af2-menu-sep v2f-ctx-item';sep.setAttribute('role','separator');
  const before=menu.querySelector('.af2-menu-sep');if(before)before.before(sep,...items);else menu.append(sep,...items);
- for(const x of menu.querySelectorAll('.af2-menu-sep:not(.v2f-ctx-item)')){let n=x.nextElementSibling;while(n&&n.classList.contains('v2f-ctx-hidden'))n=n.nextElementSibling;if(!n||n.classList.contains('af2-menu-sep'))x.classList.add('v2f-ctx-hidden')}}
+ for(const x of menu.querySelectorAll('.af2-menu-sep:not(.v2f-ctx-item)')){let n=x.nextElementSibling;while(n&&n.classList.contains('v2f-ctx-hidden'))n=n.nextElementSibling;if(!n||n.classList.contains('af2-menu-sep'))x.classList.add('v2f-ctx-hidden')}
+ fitMenuInView(menu);requestAnimationFrame(()=>fitMenuInView(menu))}
+/* AQ16: the shell places its menu for its own items; with the added ones it grew past the bottom of a 768-high window
+   (bottom 843: 複製, 刪除 out of reach). It is moved up to fit, and scrolls if it is taller than the window. */
+function fitMenuInView(menu){if(!menu.isConnected)return;const pad=8,max=innerHeight-2*pad;menu.style.maxHeight=max+'px';menu.style.overflowY='auto';
+ // offset sizes: the shell's opening animation scales the menu, which the bounding box would include
+ const h=menu.offsetHeight,w=menu.offsetWidth;if(menu.offsetTop+h>innerHeight-pad)menu.style.top=Math.max(pad,innerHeight-pad-h)+'px';
+ if(menu.offsetLeft+w>innerWidth-pad)menu.style.left=Math.max(pad,innerWidth-pad-w)+'px'}
 /* 2026-12-09: a right-click also changes the selection, and that DOM change could come before the shell drew its menu; this
    took the menu for closed, dropped ctxTarget, and the menu opened without 剪下／複製. It is closed only once it was seen open. */
 function watchContextMenus(){const m=document.querySelector('[role=menu].af2-ctx');if(m){ctxShown=true;fillContextMenu(m)}else if(ctxTarget&&ctxShown){ctxShown=false;const t=ctxTarget;ctxTarget=null;const act=document.activeElement,typing=!!act&&(act.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName));if(t.multi&&!typing&&t.multi.every(id=>model.nodes.some(n=>n.id===id))&&selection?.type==='node'&&t.multi.includes(selection.id))setMulti(t.multi,{quiet:true})}}
@@ -41,4 +55,4 @@ window.addEventListener('keydown',menuKeys,true);
 window.addEventListener('contextmenu',onContextMenu,true);
 new MutationObserver(watchContextMenus).observe(document.body,{childList:true,subtree:true});
 {const css=document.createElement('style');css.textContent='[role=menu] .v2f-ctx-hidden{display:none!important}';document.head.append(css)}
-window.afContextMenu={fill:fillContextMenu};
+window.afContextMenu={fill:fillContextMenu,fit:fitMenuInView};

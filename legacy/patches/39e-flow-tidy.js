@@ -2,7 +2,7 @@
  * @patch FC2
  * @title 流程圖「整理版面」與 LCD 範例：層距收緊、主幹的方塊等寬（180）
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* FC2: the layout behind 整理版面 and the examples (D2 in the flowchart editor) left 60 px between ranks of 60 px boxes,
  * kept each shape's own default width (process 160, input/output 180, delay 140), and let the router pick the side of a
@@ -19,5 +19,5 @@ frameSrcFix('af2-flow-frame', 'FC2 equal widths', 'function D2(t){let a=t.nodes.
 frameSrcFix('af2-flow-frame', 'FC2 rank gap', 'X+=W+60}', 'X+=W+32}');
 // U2 reads every chart the editor opens (the design, a loaded file); an untouched start-screen example is laid out again
 frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (1)', 'U2=(t,a)=>Ug(',
-  `U2=(t,a)=>(g=>g.nodes.length===16&&g.nodes.map(n=>n.x+","+n.y).join(";")==="${FC2_OLD_LCD}"?D2(g):g)(Ug(`);
-frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (2)', '"Untitled flowchart"));function Yg(', '"Untitled flowchart")));function Yg(');
+  `U2=(t,a)=>(g=>g.nodes.length===16&&g.nodes.map(n=>n.x+","+n.y).join(";")==="${FC2_OLD_LCD}"?D2(g):g)(Ug(`, 'FC2 example');   // FQ34: (1) opens a bracket (2) closes
+frameSrcFix('af2-flow-frame', 'FC2 example from the start screen (2)', '"Untitled flowchart"));function Yg(', '"Untitled flowchart")));function Yg(', 'FC2 example');

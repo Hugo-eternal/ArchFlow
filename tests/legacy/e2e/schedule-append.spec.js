@@ -5,6 +5,7 @@ import { test, expect } from '@playwright/test';
 import { openIndex, engine, createProject, pinScheduleTemplate } from './helpers.js';
 
 test('continue task: inserts after the selected task and moves the following tasks, no date conflict', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-02T10:00:00'));   // SQ25: a new task starts no earlier than today; today is in the week the dates below were written for
   const { app, errors } = await openIndex(page);
   await createProject(page, app, { type: '專案時程設計', start: '範本' });
   await pinScheduleTemplate(page);   // the dates below were written for the week of 2026-11-30

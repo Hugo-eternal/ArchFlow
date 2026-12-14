@@ -11,8 +11,8 @@
  * Now the architecture dialog has the same two-pane layout as the schedule: options on the left, a live preview on the
  * right that follows every option (format, layout, resolution, transparency, legend, slide frame, the adjust buttons);
  * 「放大預覽」 still opens the large preview. The engine's labels are aligned (L251 匯出與預覽 / 匯出格式, L700
- * 輸出版面 / 1× 2× 3× / JSON 專案（所有設計）), and the flowchart menu's JSON entry reads 「只含這張流程圖、不含圖片；
- * 整個專案請用「儲存」」. Below 900 px the dialog stays one column without the pane. The power sequence keeps its
+ * 輸出版面 / 1× 2× 3× / JSON 專案（所有設計）). (The flowchart menu's JSON entry was reworded here too; since UX19 the
+ * flowchart has its own 匯出與預覽 dialog and that menu cannot be opened, FQ35 removed the fix.) Below 900 px the dialog stays one column without the pane. The power sequence keeps its
  * destination presets (its own editor). */
 function exportPane() {
   const dlg = document.getElementById('exportDialog'); if (!dlg || dlg.querySelector('.v2f-xp-pane')) return;
@@ -67,11 +67,5 @@ const queueExportPane = () => { clearTimeout(exportPaneQ); exportPaneQ = setTime
     if (rb) new MutationObserver(queueExportPane).observe(rb, { childList: true });
     dlg.addEventListener('close', () => { if (exportPaneUrl) { URL.revokeObjectURL(exportPaneUrl); exportPaneUrl = null; } dlg.querySelector('.v2f-xp-pane img')?.removeAttribute('src'); });
   }
-}
-// flowchart export menu: the JSON entry is this flowchart only
-{
-  const U = t => t.replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
-  frameSrcFix('af2-flow-frame', 'UX9 flowchart JSON entry', U('r("可再開啟編輯（Ctrl+S）；不含圖片","Reopen to edit (Ctrl+S); no pictures")'),
-    U('r("只含這張流程圖、不含圖片；整個專案請用「儲存」","This flowchart only, no pictures; use Save for the whole project")'));
 }
 window.afExportPane = { update: exportPaneUpdate, src: () => document.querySelector('#exportDialog .v2f-xp-pane img')?.getAttribute('src') || '', size: () => document.querySelector('#exportDialog .v2f-xp-size')?.textContent || '' };

@@ -45,8 +45,8 @@ test('CR3: 適合畫面 picks the scale that shows every task; marks lead to bar
   // bars outside the view: → start date at the right edge, ← end date at the left edge
   await engine(page).evaluate(() => { document.querySelector('#view > .v2f-gantt').scrollLeft = 900; });
   const marks = () => engine(page).evaluate(() => window.afGanttLong.marks());
-  await expect.poll(async () => (await marks()).some(m => /^← \d\d\/\d\d$/.test(m))).toBe(true);   // redrawn on the scroll
-  expect((await marks()).some(m => /^→ \d\d\/\d\d$/.test(m))).toBe(true);
+  await expect.poll(async () => (await marks()).some(m => /^← (\d{4}\/)?\d\d\/\d\d$/.test(m))).toBe(true);   // redrawn on the scroll
+  expect((await marks()).some(m => /^→ (\d{4}\/)?\d\d\/\d\d$/.test(m))).toBe(true);
   const right = gantt.locator('.v2f-gt-off.r').first(), go = +(await right.getAttribute('data-go'));
   await right.click();
   await expect.poll(() => engine(page).evaluate(() => document.querySelector('#view > .v2f-gantt').scrollLeft)).toBe(Math.max(0, go - 80));

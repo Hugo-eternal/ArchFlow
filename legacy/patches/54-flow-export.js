@@ -2,7 +2,7 @@
  * @patch UX19
  * @title 流程圖「匯出」改為「匯出與預覽」對話框（與其他設計相同：左邊選項、右邊即時預覽）：PNG 可選 1×／2×／3× 與白色或透明背景，SVG 可選背景，Mermaid 與 JSON 先看到內容；JSON 註明只含這張流程圖
  * @layer shell
- * @anchor editor .layout
+ * @anchor flow #af2-flow-frame
  */
 /* UX19 (critique 2026-12-08 F3): the flowchart's 匯出 was a four-item menu (PNG 2×, SVG, Mermaid, JSON) with no preview
  * and no size or background choice, unlike the other designs' 匯出與預覽 dialogs.
@@ -85,6 +85,13 @@ function flowExportInstall(w) {
     const bg = svg.firstElementChild; if (bg?.tagName === 'rect' && /^#fff(fff)?$/i.test(bg.getAttribute('fill') || '')) bg.remove();
     return { text: new w.XMLSerializer().serializeToString(svg), ...size };
   };
+  // FQ21: the scale a PNG really gets (halved past 16000 px a side, as before) and whether the browser can draw it at all
+  // (a canvas side of at most 65535 px and 268 million pixels): the preview shows that size and 1× charts past it get SVG
+  const pngScale = (p, want) => {
+    let s = want || 2; while (s > 1 && (p.w * s > 16000 || p.h * s > 16000)) s--;
+    const W = Math.round(p.w * s), H = Math.round(p.h * s);
+    return { s, W, H, fits: W <= 65535 && H <= 65535 && W * H <= 268435456 };
+  };
   const update = () => {
     const f = w.__flow, fmt = val('afxFormat'), img = $('.afx-stage img'), pre = $('.afx-stage pre'), size = $('.afx-size'), pic = fmt === 'png' || fmt === 'svg';
     $('.afx-scale').hidden = fmt !== 'png'; $('.afx-bg').hidden = !pic;
@@ -99,14 +106,18 @@ function flowExportInstall(w) {
       const p = picture(); last = p; if (!p) return;
       url = w.URL.createObjectURL(new w.Blob([p.text], { type: 'image/svg+xml;charset=utf-8' }));
       img.src = url; img.alt = tr('匯出預覽', 'Export preview'); img.hidden = false; pre.hidden = true;
-      const s = fmt === 'png' ? Number(val('afxScale')) : 1;
-      size.textContent = fmt === 'png' ? `${Math.round(p.w * s)} × ${Math.round(p.h * s)} px` : `${Math.round(p.w)} × ${Math.round(p.h)} px · ${tr('向量', 'vector')}`;
+      if (fmt === 'png') {
+        const want = Number(val('afxScale')) || 2, k = pngScale(p, want);
+        size.textContent = !k.fits ? tr('圖太大，瀏覽器無法輸出 PNG；請改用 SVG。', 'Too large for the browser to make a PNG; use SVG.')
+          : `${k.W} × ${k.H} px` + (k.s < want ? tr(`（太大，改為 ${k.s}×）`, ` (too large: ${k.s}×)`) : '');
+        $('.afx-go').disabled = !k.fits;
+      } else size.textContent = `${Math.round(p.w)} × ${Math.round(p.h)} px · ${tr('向量', 'vector')}`;
     } else {
       const t = fmt === 'mermaid' ? f.mermaid() : JSON.stringify({ app: 'archflow-flow', version: 1, ...f.doc() }, null, 2);
       pre.textContent = t.length > 6000 ? t.slice(0, 6000) + '\n…' : t; pre.hidden = false; img.hidden = true; img.removeAttribute('src');
-      size.textContent = fmt === 'mermaid' ? tr(`${t.split('\n').length} 行`, `${t.split('\n').length} lines`) : tr(`${f.doc().nodes.length} 個步驟、${f.doc().edges.length} 條連線`, `${f.doc().nodes.length} steps, ${f.doc().edges.length} connections`);
+      size.textContent = fmt === 'mermaid' ? tr(`${t.split('\n').length} 行`, `${t.split('\n').length} lines`) : tr(`${f.doc().nodes.length} 個圖形、${f.doc().edges.length} 條連線`, `${f.doc().nodes.length} shapes, ${f.doc().edges.length} connections`);
     }
-    flowExportRemember({ format: fmt, scale: Number(val('afxScale')), bg: val('afxBg') });
+    flowExportRemember({ format: fmt, scale: Number(val('afxScale')), bg: val('afxBg'), pics: $('[name=afxPics]').checked });
   };
   const go = () => {
     const f = w.__flow, fmt = val('afxFormat'); if (!f) return;
@@ -114,32 +125,56 @@ function flowExportInstall(w) {
     if (fmt === 'mermaid') { dlg.close(); f.mermaidCopy(); return; }
     const p = picture(); if (!p) return;
     const name = f.fileName(), clear = val('afxBg') === 'clear';
-    if (fmt === 'svg') { dlg.close(); f.saveFile(name + '.svg', new w.Blob([p.text], { type: 'image/svg+xml' })); f.note(tr(`已匯出 SVG${clear ? '（透明背景）' : ''}。`, `Exported SVG${clear ? ' (transparent background)' : ''}.`)); return; }
-    let s = Number(val('afxScale')) || 2; while (s > 1 && (p.w * s > 16000 || p.h * s > 16000)) s--;   // the browser's largest canvas
+    if (fmt === 'svg') { dlg.close(); f.saveFile(name + '.svg', new w.Blob([w.parent.afSvgDownload?.(p.text) ?? p.text], { type: 'image/svg+xml' })); f.note(tr(`已匯出 SVG${clear ? '（透明背景）' : ''}。`, `Exported SVG${clear ? ' (transparent background)' : ''}.`)); return; }
+    const k = pngScale(p, Number(val('afxScale')) || 2), s = k.s;
+    if (!k.fits) { f.note(tr('圖太大，瀏覽器無法輸出 PNG；請改用 SVG。', 'Too large for the browser to make a PNG; use SVG.')); return; }
     const im = new w.Image();
     im.onload = () => {
       const c = d.createElement('canvas'); c.width = Math.round(p.w * s); c.height = Math.round(p.h * s);
       const g = c.getContext('2d'); g.scale(s, s); g.drawImage(im, 0, 0);
-      c.toBlob(b => { dlg.close(); f.saveFile(name + '.png', b); f.note(tr(`已匯出 PNG（${s}×，${c.width} × ${c.height} px${clear ? '，透明背景' : ''}）。`, `Exported PNG (${s}×, ${c.width} × ${c.height} px${clear ? ', transparent background' : ''}).`)); }, 'image/png');
+      c.toBlob(b => { if (!b) { f.note(tr('匯出失敗，請改用 SVG。', 'Export failed. Try SVG instead.')); return; } dlg.close(); f.saveFile(name + '.png', b); f.note(tr(`已匯出 PNG（${s}×，${c.width} × ${c.height} px${clear ? '，透明背景' : ''}）。`, `Exported PNG (${s}×, ${c.width} × ${c.height} px${clear ? ', transparent background' : ''}).`)); }, 'image/png');
     };
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(p.text);
+    im.onerror = () => f.note(tr('匯出失敗，請改用 SVG。', 'Export failed. Try SVG instead.'));   // FQ5: was silent
+    // FQ12: an SVG drawn as an image cannot use the page's fonts: the PNG carries them (afSvgFonts, as the SVG download)
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(w.parent.afSvgFonts?.(p.text) ?? p.text);
   };
   dlg.addEventListener('change', e => {
     if (e.target.name === 'afxPics') { w.__flow?.setPics?.(e.target.checked); w.setTimeout(update, 60); return; }   // the editor redraws first
     update();
   });
   $('.afx-go').addEventListener('click', go);
-  dlg.addEventListener('close', () => { if (url) { w.URL.revokeObjectURL(url); url = null; } $('.afx-stage img').removeAttribute('src'); });
+  // FQ36: 包含圖片 is the export's own choice, remembered with the others: the editor shows its pictures as before once the
+  // dialog closes. While it is open the shell around the editor is dimmed and inert, as with the other designs' export.
+  let editorPics = null, shut = [];
+  const shellModal = on => {
+    const P = w.parent.document;
+    for (const el of shut) { el.inert = false; el.classList.remove('v2f-flow-dim'); }
+    shut = [];
+    if (!on || !w.frameElement) return;
+    if (!P.getElementById('v2fFlowDim')) { const st = P.createElement('style'); st.id = 'v2fFlowDim'; st.textContent = '.v2f-flow-dim{filter:brightness(.68)}'; P.head.append(st); }
+    for (let el = w.frameElement; el && el !== P.body; el = el.parentElement)
+      for (const sib of el.parentElement?.children || []) if (sib !== el && !sib.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(sib.tagName)) { sib.inert = true; sib.classList.add('v2f-flow-dim'); shut.push(sib); }
+  };
+  dlg.addEventListener('close', () => {
+    if (url) { w.URL.revokeObjectURL(url); url = null; } $('.afx-stage img').removeAttribute('src');
+    if (editorPics != null && w.__flow?.pics?.() !== editorPics) w.__flow?.setPics?.(editorPics);
+    editorPics = null; shellModal(false);
+  });
+  w.addEventListener('pagehide', () => shellModal(false));
+  // the shell leaves its inert state as soon as the dialog closes (before 86 gives 匯出 its focus back: that observer is
+  // made later, so it runs after this one; the close event comes only after both)
+  new w.MutationObserver(() => { if (!dlg.open && shut.length) shellModal(false); }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   const open = () => {
     if (dlg.open) return;
     const p = flowExportPrefs();
     texts();
     for (const [n, v, dflt] of [['afxFormat', p.format, 'png'], ['afxScale', String(p.scale), '2'], ['afxBg', p.bg, 'white']]) (dlg.querySelector(`[name=${n}][value="${v}"]`) || dlg.querySelector(`[name=${n}][value="${dflt}"]`)).checked = true;
-    dlg.showModal(); update();
+    const f = w.__flow; editorPics = f?.pics ? !!f.pics() : null;
+    if (editorPics != null && typeof p.pics === 'boolean' && p.pics !== editorPics) f.setPics(p.pics);
+    dlg.showModal(); shellModal(true); if (editorPics != null && typeof p.pics === 'boolean' && p.pics !== editorPics) w.setTimeout(update, 60); else update();
     dlg.querySelector('[name=afxFormat]:checked')?.focus();
   };
   w.afFlowExport = { open, close: () => dlg.close(), update, state: () => ({ open: dlg.open, format: val('afxFormat'), scale: Number(val('afxScale')), bg: val('afxBg'), size: $('.afx-size').textContent, src: $('.afx-stage img').getAttribute('src') || '', svg: last?.text || '' }) };
 }
-FLOW_FRAME_INSTALLS.push(flowExportInstall);
-{ const f = document.getElementById('af2-flow-frame'); try { if (f?.contentDocument?.readyState === 'complete' && f.contentWindow.__flow) flowExportInstall(f.contentWindow); } catch { /* */ } }
+FLOW_FRAME_INSTALLS.push(flowExportInstall);   // FQ35: no pass at start (the frame never exists then)

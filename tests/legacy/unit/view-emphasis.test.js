@@ -87,4 +87,14 @@ describe('view emphasis (AD2)', () => {
     expect(await app.eval(state)).toMatchObject({ power: ['1'], other: ['1'] });
     expect(app.errors).toEqual([]);
   });
+
+  it('AQ6: "show power and function together" survives reopening the file', async () => {
+    await app.eval(() => window.afView.setBoth(true));
+    const saved = await app.eval(() => projectData());
+    expect(saved.designs.find(d => d.diagram?.afViewBoth)).toBeTruthy();
+    await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+    await app.page.waitForTimeout(900);
+    expect(await app.eval(() => window.afView.both())).toBe(true);
+    expect(app.errors).toEqual([]);
+  });
 });

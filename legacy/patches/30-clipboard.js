@@ -44,6 +44,7 @@ function placeSet(s,dx,dy){
  model.nodes.push(...s.nodes);model.junctions=[...(model.junctions||[]),...s.junctions];model.edges.push(...s.edges);model.texts=[...(model.texts||[]),...s.texts];if(s.frame)model.afFrames=[...(model.afFrames||[]),s.frame];
 }
 function pasteSet(s,from,[pre,post]){
+ if(afLimitReached({nodes:s.nodes.length,edges:s.edges.length,junctions:s.junctions.length,texts:s.texts.length}))return from; // AQ3
  const {dx,dy,k}=freeOffset(s,from);placeSet(s,dx,dy);
  render();commit();
  if(s.frame)window.afFrames.select(s.frame.id);else if(s.nodes.length>1)setMulti(s.nodes.map(n=>n.id),{quiet:true});else if(s.nodes.length)select({type:'node',id:s.nodes[0].id});else if(s.texts.length)select({type:'text',id:s.texts[0].id});

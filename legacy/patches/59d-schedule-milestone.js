@@ -3,6 +3,8 @@
  * @title 專案時程的里程碑只有一種：時間區的「◆ 標為里程碑（取結束日）」勾選（SD7，取代 SD2 的類型分段），隱藏舊的「未設定／截止日期／日期區間」；舊檔的截止日期任務是單日里程碑，只有一個「里程碑日期」
  * @layer shell
  * @anchor selected #inspector
+ * @anchor task #inspector > .af2-tsec.is-task
+ * @anchor task #inspector > .af2-tsec.is-time
  */
 /* SD2 (時程設計評審 2026-12-10). 截止日期 (a time type) and ◆ 里程碑 (a flag) were two ways to say one thing, and
  * could be set against each other; the overview listed only the flag. The engine now has one kind (L3420 isMs /

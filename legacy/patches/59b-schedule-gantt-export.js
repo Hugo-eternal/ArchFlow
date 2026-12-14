@@ -12,7 +12,9 @@
  * day scale, with a name column drawn in SVG. The scale covers the tasks (a few days either side), not today; today's
  * line is drawn only when it falls inside. Nothing is selected in the picture. Text styles are attributes, so the SVG
  * looks the same without the app's CSS. */
-const GTX_FONT = 'Arial, Microsoft JhengHei, sans-serif';
+// SQ17 (user 2026-12-13): the pictures use the app's typeface (the diagram theme), as on screen and in the other exports; they
+// named Arial / Microsoft JhengHei, so the embedded-font SVG carried 5.7 MB of a font no text used
+const gtxFont = () => gtEsc(typeof fontStack === 'function' && typeof diagramTheme === 'function' ? fontStack(diagramTheme()) : 'sans-serif');
 // fit `s` into about `px` pixels (CJK about 13 px, other characters about 7.5 px at 13 px)
 function gtxFit(s, px) {
   let w = 0, out = '';
@@ -43,13 +45,20 @@ function gtxLegend(c, x0, x1) {
 }
 function afGanttSvg(transparent = false) {
   if (!model.nodes.length) throw Error(tr('請先新增任務，再預覽或匯出圖片。', 'Add a task first, then preview or export.'));
-  const c = gtChart({ zoom: gtZoom(), fold: window.afGanttSettings?.()?.fold, collapsed: window.afGanttSettings?.()?.collapsed, fit: true }), M = 24, NW = 200, TOP = M + 54;
+  // SQ15: a long plan at a fine scale was tens of thousands of pixels wide (10 years at 週: 33,296 px; PNG failed); the
+  // picture takes the next coarser scale until it is at most 30000 px wide, and its subtitle says which scale it used
+  const st = window.afGanttSettings?.(), zooms = ['day', 'week', 'month', 'quarter'], chart = z => gtChart({ zoom: z, fold: st?.fold, collapsed: st?.collapsed, fit: true });
+  let zoom = gtZoom(), c = chart(zoom);
+  for (let i = zooms.indexOf(zoom) + 1; c.W > 30000 && i < zooms.length; i++) { zoom = zooms[i]; c = chart(zoom); }
+  const coarser = zoom !== gtZoom(), M = 24, NW = 200, TOP = M + 54;
   const legend = gtxLegend(c, M, M + NW + c.W), width = M + NW + c.W + M, height = TOP + c.HH + c.H + legend.h + M;
   const spans = model.nodes.map(gtSpan).filter(Boolean);
   const fmt = n => { const t = new Date(n * 864e5); return t.getUTCFullYear() + '/' + String(t.getUTCMonth() + 1).padStart(2, '0') + '/' + String(t.getUTCDate()).padStart(2, '0'); };
   const sub = (spans.length ? fmt(Math.min(...spans.map(s => s[0]))) + ' → ' + fmt(Math.max(...spans.map(s => s[1]))) + ' · ' : '')
     + tr(model.nodes.length + ' 個任務', model.nodes.length + (model.nodes.length === 1 ? ' task' : ' tasks'))
-    + (c.folds.some(f => !f.open) ? tr(' · 圖中有收折的空白期（⋯ 標記）', ' · empty periods are folded (⋯ marks)') : '');   // GT7
+    + (c.folds.some(f => !f.open) ? tr(' · 圖中有收折的空白期（⋯ 標記）', ' · empty periods are folded (⋯ marks)') : '')   // GT7
+    + (coarser ? tr(' · 圖太寬，改用「' + { month: '月', quarter: '季', week: '週' }[zoom] + '」刻度', ' · too wide, drawn by ' + zoom) : '')
+    + kdHiddenNote();   // SQ7
   const title = currentDesign()?.name || tr('專案時程', 'Project schedule');
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   let names = `<text x="${M + 12}" y="${TOP + c.HH - 14}" font-size="12" font-weight="600" fill="#4F6175">${tr('任務', 'Task')}</text>`;
@@ -66,9 +75,9 @@ function afGanttSvg(transparent = false) {
     if (r.sum) { names += `<line x1="${M}" x2="${M + NW}" y1="${y + c.RH}" y2="${y + c.RH}" stroke="#EEF1F5"/><text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" font-style="italic" fill="#4F6175">${gtEsc(tr(r.sum.tasks.length + ' 個任務', r.sum.tasks.length + ' tasks'))}</text>`; continue; }   // GT8
     const st = GT_COL[r.n.afStatus] ? r.n.afStatus : 'none';
     names += `<line x1="${M}" x2="${M + NW}" y1="${y + c.RH}" y2="${y + c.RH}" stroke="#EEF1F5"/><circle cx="${M + 16}" cy="${y + c.RH / 2}" r="4" fill="${GT_COL[st]}"/>`
-      + `<text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" fill="#14202C">${gtEsc(gtxFit(r.n.title || tr('（未命名）', '(untitled)'), NW - 40))}</text>`;
+      + `<text x="${M + 28}" y="${y + c.RH / 2 + 4.5}" font-size="13" fill="#14202C">${gtEsc(gtxFit(r.n.title || tr('未命名任務', 'Untitled task'), NW - 40))}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${GTX_FONT}">`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${gtxFont()}">`
     + `<defs>${c.defs}</defs>`
     + (transparent ? '' : `<rect x="0" y="0" width="${width}" height="${height}" fill="#fff"/>`)
     + `<text x="${M}" y="${M + 18}" font-size="18" font-weight="700" fill="#14202C">${gtEsc(title)}</text>`

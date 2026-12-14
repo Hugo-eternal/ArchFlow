@@ -82,7 +82,8 @@ function liveRegion() {
 function announce(text) { const el = liveRegion(); if (el.textContent === text) el.textContent = ''; el.textContent = text; }
 function selectionText() {
   const s = selection; if (!s) return '';
-  if (s.type === 'node') { const n = model.nodes.find(n => n.id === s.id); return n ? T('已選取方塊 ', 'Selected block ') + (n.partNumber || n.title || '') + (n.ports.length ? T('，' + n.ports.length + ' 個接腳', ', ' + n.ports.length + (n.ports.length === 1 ? ' pin' : ' pins')) : '') : ''; }
+  if (s.type === 'node') { const n = model.nodes.find(n => n.id === s.id); if (n && isSchedule()) return T('已選取任務 ', 'Selected task ') + (n.title || T('未命名任務', 'Untitled task'));   // SQ27: a task is not a block
+    return n ? T('已選取方塊 ', 'Selected block ') + (n.partNumber || n.title || '') + (n.ports.length ? T('，' + n.ports.length + ' 個接腳', ', ' + n.ports.length + (n.ports.length === 1 ? ' pin' : ' pins')) : '') : ''; }
   if (s.type === 'edge') { const e = model.edges.find(e => e.id === s.id); if (!e) return ''; const { name, path } = wireNavLabel(e); return T('已選取線路 ', 'Selected wire ') + name + T('，', ', ') + path; }
   if (s.type === 'junction') return T('已選取分支接點', 'Selected junction');
   if (s.type === 'text') return T('已選取文字框', 'Selected text box');

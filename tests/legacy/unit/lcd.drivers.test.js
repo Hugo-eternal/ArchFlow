@@ -156,3 +156,26 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
     } finally { await en.close(); }
   });
 });
+
+// AQ9: with one shared connector (FPC merged, two ICs) and its pins reordered, going to one IC turned the connector back
+// into a per-IC one and the wired ports kept their row number, now another pin (VDD → VGH). The count change moves wired
+// ports by pin name now, like the FPC layout switch.
+describe('LCD driver IC count keeps wires on their pin (AQ9)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); await setup(app); });
+  afterAll(async () => { await app?.close(); });
+
+  it('shared connector with reordered pins → one IC → two ICs: the wire stays on VDD', async () => {
+    await app.eval(() => { window.afLcd.setFpc(model.nodes.find(x => x.afSym === 'lcd'), 'merged'); });
+    await panel(app, async ({ P, wait }) => { const ta = P.querySelector('.af50-pins textarea'); ta.value = ['LVDS1', 'LVDS2', 'GND', 'VDD', 'AVDD', 'AVEE', 'VGH', 'VGL'].join('\n'); ta.dispatchEvent(new Event('blur')); await wait(100); });
+    const [id] = await wire(app, 0, 0, 'VDD');
+    expect(id).toBeTruthy();
+    const pinOf = () => app.eval(id => { const n = model.nodes.find(x => x.afSym === 'lcd'), e = model.edges.find(x => x.id === id); return e ? n.ports.find(p => p.id === e.b.port || p.id === e.a.port)?.name : '(deleted)'; }, id);
+    expect(await pinOf()).toBe('VDD');
+    await panel(app, async ({ P, btn }) => { btn('1', P.querySelector('.af24-seg[aria-label="數量"]')).click(); });
+    expect(await pinOf()).toBe('VDD');
+    await panel(app, async ({ P, btn }) => { btn('2', P.querySelector('.af24-seg[aria-label="數量"]')).click(); });
+    expect(await pinOf()).toBe('VDD');
+    expect(app.errors).toEqual([]);
+  });
+});

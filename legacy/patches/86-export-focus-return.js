@@ -29,7 +29,8 @@ function exportFocusReturn(e) {
     if (!seen) return;
     stop();
     const a = doc.activeElement;
-    if (dismissed && (!a || a === doc.body) && btn.isConnected && btn.getClientRects().length) btn.focus();
+    // FQ1: the flowchart's input-method field (53) is the frame's own resting place, like its body
+    if (dismissed && (!a || a === doc.body || a.id === 'afImeProxy') && btn.isConnected && btn.getClientRects().length) btn.focus();
   });
   mo.observe(doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'hidden', 'class', 'style'] });
   requestAnimationFrame(() => { if (shown()) seen = true; });

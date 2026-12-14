@@ -21,4 +21,28 @@ describe('parts panel scrolls (E7)', () => {
     expect(r).toMatchObject({ scroll: true, overflow: 'auto', lastVisible: true });
     expect(r.searchTop).toBeLessThan(5);
   });
+
+  // AQ30: the panel's top was re-measured on every style change anywhere in the document (each drag step, each pan, each
+  // redraw), forcing a layout. It is now measured only when the panel itself appears or changes.
+  it('AQ30: redraws do not re-measure the panel; moving or reopening it does', async () => {
+    const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      if (!document.querySelector('.af2-parts')) { document.querySelector('[data-cmd="parts"]').click(); await wait(400); }
+      let p = document.querySelector('.af2-parts'), n = 0; const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop');
+      Object.defineProperty(p, 'offsetTop', { configurable: true, get() { n++; return desc.get.call(this); } });
+      const own = p.getBoundingClientRect.bind(p); p.getBoundingClientRect = () => { n++; return own(); };
+      for (let i = 0; i < 20; i++) { render(); camera.x += 3; applyCamera(); await wait(0); }
+      const redraws = n; delete p.offsetTop; delete p.getBoundingClientRect;
+      p.style.top = '160px'; await wait(50);
+      const moved = p.style.getPropertyValue('--v2f-parts-top');
+      document.querySelector('[data-cmd="parts"]').click(); await wait(300);
+      const closed = !document.querySelector('.af2-parts');
+      document.querySelector('[data-cmd="parts"]').click(); await wait(400);
+      p = document.querySelector('.af2-parts');
+      return { redraws, moved, closed, reopened: p && p.style.getPropertyValue('--v2f-parts-top') === Math.max(0, Math.round(p.offsetTop)) + 'px' };
+    });
+    expect(r.redraws).toBe(0);
+    expect(r.moved).toBe('160px');
+    expect(r.reopened).toBe(true);
+  });
 });

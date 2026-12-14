@@ -3,6 +3,7 @@
  * @title 工作流成為任務屬性：任務名稱下方「工作流 ● 名稱」可改名（存在該分支第一個任務），分支可選色並套用到後續任務；名稱用在甘特分組、匯出圖例與時間軸起點
  * @layer shell
  * @anchor selected #inspector
+ * @anchor task #inspector > .af2-tsec.is-task
  */
 /* SD3 (時程設計評審 2026-12-10). A schedule is made of work streams (主線, 韌體, 法規…), but a selected task did not say
  * which one it is on: the colour was in the 外觀 tab (a dropdown of every task and wire) and the name was 「分支 1」, or a

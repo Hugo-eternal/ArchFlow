@@ -2,7 +2,7 @@
  * @patch CT6
  * @title 上電時序表的「在圖上隱藏這一列」「隱藏這個標籤」眼睛圖示平時 50–55% 透明（白底約 2:1）→ 80%（約 3.4:1，非文字元件 3:1）；鍵盤焦點在該列時也顯示完整
  * @layer shell
- * @anchor editor .layout
+ * @anchor sequence #af2-seq-frame
  */
 /* CT6 (design review 2026-12-11): the timing table dims its two eye toggles until the row is hovered. At rest they were
  * --muted at 50 % / 55 % opacity, about 2:1 on white, under WCAG 1.4.11's 3:1 for controls; a keyboard user tabbing

@@ -47,5 +47,5 @@ function watchModalFrames() {
     installFrameModalTab(f);
   }
 }
-new MutationObserver(watchModalFrames).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchModalFrames);
 window.afFrameModalTab = { install: watchModalFrames, tabbables: frameModalTabbables };

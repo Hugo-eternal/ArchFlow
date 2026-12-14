@@ -187,7 +187,7 @@ const lcdSection = lcdGroup; // categories of the module panel (90-lcd-module.js
 lcdPanelSteps.push(function driversPanel(n, root) {
   const a = n.afLcd;
   let body = lcdSection(root, 'ic', T('驅動 IC', 'Driver ICs'));
-  body.append(lcdSeg(T('數量', 'Count'), [[1, '1'], [2, '2'], [3, '3']], a.ics, v => lcdApply(n, { ics: v }, T(`驅動 IC 改為 ${v} 顆。`, `${v} driver IC(s).`))));
+  body.append(lcdSeg(T('數量', 'Count'), [[1, '1'], [2, '2'], [3, '3']], a.ics, v => lcdSetIcs(n, v))); // AQ9: by pin name (92-lcd-fpc-lvds.js)
   { const row = lcdSeg(T('位置', 'Edge'), [['l', T('左', 'Left')], ['r', T('右', 'Right')], ['t', T('上', 'Top')], ['b', T('下', 'Bottom')]], a.side, v => lcdApply(n, { side: v }, T('已移動驅動 IC 所在的玻璃邊。', 'Driver ICs moved to another edge.'))); row.classList.add('af50-sides'); body.append(row); }
   { const q = document.createElement('div'); q.className = 'af24-presets af50-sizes af50-icbase'; q.setAttribute('role', 'group'); q.setAttribute('aria-label', T('IC 種類', 'IC type'));
     for (const b0 of LCD_IC_BASES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = b0; b.setAttribute('aria-pressed', String(a.icBase === b0)); b.onclick = () => lcdApply(n, { icBase: b0, icNames: ['', '', ''] }, T(`驅動 IC 改為 ${b0}。`, `Driver ICs set to ${b0}.`)); q.append(b); }

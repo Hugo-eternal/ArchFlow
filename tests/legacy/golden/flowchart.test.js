@@ -62,7 +62,12 @@ describe('golden: flowchart design', () => {
   it('loads into the editor without page errors and keeps every saved value', async () => {
     expect(app.errors).toEqual([]);
     const doc = await app.eval(() => model.flowchart);
-    expect(missingFrom(project.designs[0].diagram.flowchart, doc)).toEqual([]);
+    // FQ31: the project holds what the editor shows; the fixture is the untouched start-screen example, which the editor
+    // lays out again (FC2), so its positions and widths are the editor's: every other saved value is kept
+    const shown = await app.page.evaluate(() => [...document.querySelectorAll('iframe')].find(x => x.contentWindow?.__flow).contentWindow.__flow.doc());
+    expect(missingFrom(project.designs[0].diagram.flowchart, doc)).toEqual(missingFrom(project.designs[0].diagram.flowchart, shown));
+    expect(missingFrom(project.designs[0].diagram.flowchart, doc).every(k => /^\.nodes\.\d+\.[xyw]$/.test(k))).toBe(true);
+    expect(doc.nodes.map(n => [n.x, n.y, n.w])).toEqual(shown.nodes.map(n => [n.x, n.y, n.w]));
   });
 
   it('the rendered canvas matches the golden structurally', async () => {
@@ -77,7 +82,8 @@ describe('golden: flowchart design', () => {
     const d = await download('SVG');
     expect(d.name).toMatch(/\.svg$/);
     await expect(json(await svgStructure(app, d.text))).toMatchFileSnapshot(snap('export.svg.json'));
-    await expect(d.text).toMatchFileSnapshot(snap('export.svg'));
+    // FQ12: the download carries the app's font (afSvgFonts); its test URL depends on the machine's temp folder
+    await expect(d.text.replace(/url\("file:[^"]*"\)/g, 'url("<embedded font>")')).toMatchFileSnapshot(snap('export.svg'));
   });
 
   it('.flow.json export matches the golden', async () => {
@@ -90,7 +96,7 @@ describe('golden: flowchart design', () => {
 
   it('Mermaid export matches the golden', async () => {
     const { clipboard: text } = await runExport('Mermaid');
-    expect(text).toMatch(/^flowchart|^graph/);
+    expect(text).toMatch(/^(---\ntitle: .*\n---\n)?(flowchart|graph)/);   // FQ27: the chart title in front matter first
     await expect(text).toMatchFileSnapshot(snap('export.mmd'));
   });
 });

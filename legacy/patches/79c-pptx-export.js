@@ -9,7 +9,7 @@
 // slide's shapes come from pptxContent() (AX7b onward). Units: EMU, 12700 per point; the app's 1 px is 1 pt (as the
 // slide frame, patch SF).
 const PPTX_EMU = 12700, PPTX_W = 12192000, PPTX_H = 6858000;   // 16:9, 960 × 540 pt
-const pptxEsc = (s) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pptxEsc = (s) => String(s ?? '').replace(AF_BAD_CHARS, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const PPTX_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const PPTX_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
 const PPTX_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -105,10 +105,13 @@ function pptxHex(c) {
 /** The placement of world coordinates on the slide: { cx, cy (EMU), X(x), Y(y), L(len) (EMU), s (scale), pt(px) (font size in 1/100 pt) }. */
 function pptxPlacement(box) {
   const c = typeof slideConf === 'function' ? slideConf() : { on: false };
+  // AQ11 (user 2026-12-13: A): the slide is the frame only while the export page is the slide frame; 「改匯出整張圖」
+  // (88-slide-export-guard.js) picks another page, and then the whole drawing is scaled onto a 16:9 slide as without a frame
+  const opt = document.getElementById('v2fSlideOpt'), frame = c.on && (!opt || opt.selected);
   let cx = PPTX_W, cy = PPTX_H, s = 1, bx = box.x, by = box.y, mx = 0, my = 0;
-  if (c.on) { cx = Math.round(c.w * PPTX_CM); cy = Math.round(c.h * PPTX_CM); }
+  if (frame) { cx = Math.round(c.w * PPTX_CM); cy = Math.round(c.h * PPTX_CM); }
   const W = cx / PPTX_EMU, H = cy / PPTX_EMU;
-  if (c.on && !c.fit) { const r = slideRect(c); if (r) { bx = r.x; by = r.y; } }
+  if (frame && !c.fit) { const r = slideRect(c); if (r) { bx = r.x; by = r.y; } }
   else { const M = 24; s = Math.min(1, (W - 2 * M) / Math.max(1, box.w), (H - 2 * M) / Math.max(1, box.h)); mx = (W - box.w * s) / 2; my = (H - box.h * s) / 2; }
   const E = (v) => Math.round(v * PPTX_EMU);
   return { cx, cy, s, X: (x) => E((x - bx) * s + mx), Y: (y) => E((y - by) * s + my), L: (v) => E(v * s), pt: (px) => Math.max(100, Math.round(px * s * 100)) };
@@ -155,7 +158,7 @@ function pptxArc(x1, y1, rx, ry, phi, large, sweep, x2, y2) {
 function pptxWriter(P, fonts) {
   let id = 2;
   const esc = pptxEsc, E = (v) => Math.round(v);
-  const nv = (name, extra = '', descr = '') => `<p:nvSpPr><p:cNvPr id="${id++}" name="${esc(name).slice(0, 120)}"${descr ? ` descr="${esc(descr).slice(0, 250)}"` : ''}/><p:cNvSpPr${extra}/><p:nvPr/></p:nvSpPr>`;
+  const nv = (name, extra = '', descr = '') => `<p:nvSpPr><p:cNvPr id="${id++}" name="${esc(afCut(name, 120))}"${descr ? ` descr="${esc(afCut(descr, 250))}"` : ''}/><p:cNvSpPr${extra}/><p:nvPr/></p:nvSpPr>`;
   const xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${E(x)}" y="${E(y)}"/><a:ext cx="${Math.max(1, E(w))}" cy="${Math.max(1, E(h))}"/></a:xfrm>`;
   const color = (hex, alpha) => `<a:srgbClr val="${hex}">${alpha < 0.999 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : ''}</a:srgbClr>`;
   const fill = (f) => f ? `<a:solidFill>${color(f.hex, f.alpha)}</a:solidFill>` : '<a:noFill/>';
@@ -163,7 +166,7 @@ function pptxWriter(P, fonts) {
   const font = pptxFontXml(fonts);
   const run = (r) => `<a:r><a:rPr ${pptxLang(r.text)} sz="${P.pt(r.size)}"${r.bold ? ' b="1"' : ''} dirty="0"><a:solidFill>${color(r.hex, r.alpha)}</a:solidFill>${font}</a:rPr><a:t>${esc(r.text)}</a:t></a:r>`;
   const paras = (lines, algn) => lines.map((l) => `<a:p><a:pPr algn="${l.algn || algn}"/>${l.runs.map(run).join('')}<a:endParaRPr ${pptxLang(l.runs.map((r) => r.text).join(''))} sz="${P.pt(l.runs[0]?.size || 12)}" dirty="0"/></a:p>`).join('');
-  const body = (lines, algn, ins = {}) => `<p:txBody><a:bodyPr wrap="${ins.wrap || 'square'}" lIns="${P.L(ins.l ?? 4)}" tIns="${P.L(ins.t ?? 2)}" rIns="${P.L(ins.r ?? 4)}" bIns="${P.L(ins.b ?? 2)}" anchor="ctr" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${lines.length ? paras(lines, algn) : '<a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p>'}</p:txBody>`;
+  const body = (lines, algn, ins = {}) => `<p:txBody><a:bodyPr${ins.vert ? ` vert="${ins.vert}"` : ''} wrap="${ins.wrap || 'square'}" lIns="${P.L(ins.l ?? 4)}" tIns="${P.L(ins.t ?? 2)}" rIns="${P.L(ins.r ?? 4)}" bIns="${P.L(ins.b ?? 2)}" anchor="ctr" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>${lines.length ? paras(lines, algn) : '<a:p><a:endParaRPr lang="en-US" dirty="0"/></a:p>'}</p:txBody>`;
   return {
     /** rect / roundRect / ellipse with optional text */
     shape(name, geom, box, f, l, lines = null, algn = 'ctr', ins) {
@@ -184,12 +187,12 @@ function pptxWriter(P, fonts) {
     /** picture: PNG (every reader) with the SVG for PowerPoint 2016+ (asvg:svgBlip), from the slide's media rIds */
     pic(name, box, png, svgId, descr) {
       const ext = svgId ? `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgId}"/></a:ext></a:extLst>` : '';
-      return `<p:pic><p:nvPicPr><p:cNvPr id="${id++}" name="${esc(name).slice(0, 120)}"${descr ? ` descr="${esc(descr).slice(0, 250)}"` : ''}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${png}">${ext}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+      return `<p:pic><p:nvPicPr><p:cNvPr id="${id++}" name="${esc(afCut(name, 120))}"${descr ? ` descr="${esc(afCut(descr, 250))}"` : ''}/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${png}">${ext}</a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
     },
     group(name, parts, box) {
       if (parts.length < 2) return parts.join('');
       const x = P.X(box.x), y = P.Y(box.y), w = Math.max(1, P.L(box.w)), h = Math.max(1, P.L(box.h));
-      return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id++}" name="${esc(name).slice(0, 120)}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/><a:chOff x="${x}" y="${y}"/><a:chExt cx="${w}" cy="${h}"/></a:xfrm></p:grpSpPr>${parts.join('')}</p:grpSp>`;
+      return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id++}" name="${esc(afCut(name, 120))}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/><a:chOff x="${x}" y="${y}"/><a:chExt cx="${w}" cy="${h}"/></a:xfrm></p:grpSpPr>${parts.join('')}</p:grpSp>`;
     },
   };
 }
@@ -209,7 +212,7 @@ function pptxReader(svg) {
     return { ...s, w, dash: da.length ? (da.length % 2 ? [...da, ...da] : da) : null, cap: cs.strokeLinecap === 'round' ? 'rnd' : cs.strokeLinecap === 'square' ? 'sq' : null, join: cs.strokeLinejoin, head: /url\(/.test(el.getAttribute('marker-start') || ''), tail: /url\(/.test(el.getAttribute('marker-end') || '') };
   };
   const textRun = (el) => { const cs = getComputedStyle(el), b = box(el), m = toWorld(el), f = paint(el, 'fill') || { hex: '2A3542', alpha: 1 };
-    return { el, text: el.textContent, x: b.x, y: b.y, w: b.w, h: b.h, size: (parseFloat(cs.fontSize) || 14) * Math.hypot(m.a, m.b), bold: (parseInt(cs.fontWeight, 10) || 400) >= 600, hex: f.hex, alpha: f.alpha, anchor: cs.textAnchor }; };
+    return { el, text: el.textContent, x: b.x, y: b.y, w: b.w, h: b.h, size: (parseFloat(cs.fontSize) || 14) * Math.hypot(m.a, m.b), bold: (parseInt(cs.fontWeight, 10) || 400) >= 600, hex: f.hex, alpha: f.alpha, anchor: cs.textAnchor, vert: Math.abs(m.b) > Math.abs(m.a) }; };
   return { box, paint, stroke, textRun, toWorld, pt };
 }
 /** Text runs → lines (same baseline), runs left to right, a space where the gap is wide. */
@@ -288,12 +291,15 @@ function pptxBlock(b, W, R) {
   for (const el of kids) {
     if (el.tagName === 'text') continue;
     if (el.tagName !== 'rect') { const y = R.box(el).y; parts.push(pptxConvertOne(el, W, R, y < b.box.y + 6 ? 'Top bar' : 'Line')); continue; }
-    const r = rects.find((x) => x.el === el), f = R.paint(el, 'fill'), l = R.stroke(el), lines = pptxLines(home.get(el));
-    for (const ln of lines) { const mid = (ln.x + ln.r) / 2, c = r.box.x + r.box.w / 2; ln.algn = Math.abs(mid - c) < Math.max(4, r.box.w * 0.08) ? 'ctr' : 'l'; }
+    // AQ24: vertical text (75-vertical-text.js: each column one text turned 90° clockwise) is a vertical text body,
+    // one paragraph per column, right to left as on the canvas; it came out as horizontal lines
+    const r = rects.find((x) => x.el === el), f = R.paint(el, 'fill'), l = R.stroke(el), mine = home.get(el), vert = mine.some((t) => t.vert);
+    const lines = vert ? mine.slice().sort((a, b) => b.x - a.x).map((t) => ({ runs: [t], algn: 'ctr' })) : pptxLines(mine);
+    if (!vert) for (const ln of lines) { const mid = (ln.x + ln.r) / 2, c = r.box.x + r.box.w / 2; ln.algn = Math.abs(mid - c) < Math.max(4, r.box.w * 0.08) ? 'ctr' : 'l'; }
     const rx = (parseFloat(el.getAttribute('rx')) || 0) * Math.hypot(R.toWorld(el).a, R.toWorld(el).b);
     // the body's text sits above the metrics band (a smaller rectangle at its bottom)
     const band = el === b.rect ? rects.find((x) => x.el !== el && x.box.y > r.box.y + r.box.h / 3 && x.box.w > r.box.w * 0.8) : null;
-    const ins = band ? { b: r.box.y + r.box.h - band.box.y + 2, t: 4 } : { t: 4 };
+    const ins = { ...(band ? { b: r.box.y + r.box.h - band.box.y + 2, t: 4 } : { t: 4 }), ...(vert ? { vert: 'vert' } : {}) };
     parts.push(W.shape(el === b.rect ? title : 'Metrics', rx > 0.5 ? { prst: 'roundRect', adj: rx / Math.min(r.box.w, r.box.h) * 100000 } : { prst: 'rect' }, r.box, f, l, lines, 'ctr', ins));
   }
   for (const r of loose) parts.push(W.text('Text ' + r.text, r, pptxLines([r]), 'ctr'));
@@ -391,7 +397,10 @@ let pptxConvertOne = () => '';   // set by pptxConvert's element converter for b
 async function pptxContent(fonts) {
   const doc = new DOMParser().parseFromString(exportSvgDocument(false).source, 'image/svg+xml').documentElement;
   const vb = (doc.getAttribute('viewBox') || '0 0 0 0').split(/\s+/).map(Number), pad = 48;
-  const P = pptxPlacement({ x: vb[0] + pad, y: vb[1] + pad, w: Math.max(1, vb[2] - 2 * pad), h: Math.max(1, vb[3] - 2 * pad) });
+  // AQ23: the wire legend (74-export-legend.js) sits 16 below the top of the 32 added above the drawing, inside the 48
+  // trimmed off every side, so on a slide filled by the drawing it was 5.6 pt above the slide; with it only 8 is trimmed there
+  const top = doc.querySelector(':scope > .v2f-export-legend') ? 8 : pad;
+  const P = pptxPlacement({ x: vb[0] + pad, y: vb[1] + top, w: Math.max(1, vb[2] - 2 * pad), h: Math.max(1, vb[3] - pad - top) });
   const host = document.createElement('div'); host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'all:initial;position:fixed;left:-100000px;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none';
   const svg = document.importNode(doc, true); svg.setAttribute('width', vb[2]); svg.setAttribute('height', vb[3]); svg.style.visibility = 'visible'; host.attachShadow({ mode: 'open' }).append(svg); document.body.append(host);   // a shadow root: the page's CSS (canvas styles) must not reach the export, which carries its own attributes (B17)
   try {

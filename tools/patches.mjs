@@ -25,7 +25,7 @@ const root = path.resolve(new URL('..', import.meta.url).pathname);
 const dir = path.join(root, 'legacy/patches');
 const HTML = ['legacy/app.zh-Hant.html', 'legacy/app.en.html'];
 const OPEN = '<script id="v2-fix">', CLOSE = '</script></body></html>';
-const STATES = ['start', 'editor', 'tips', 'selected', 'menu', 'keys', 'tool'];
+const STATES = ['start', 'editor', 'tips', 'selected', 'menu', 'keys', 'tool', 'schedule', 'task', 'sequence', 'flow'];   // SQ40: schedule (a schedule open, nothing selected) and task (a schedule task selected); PQ35: sequence (a power sequence open, its editor frame inserted); FQ33: flow (a flowchart open, its editor frame inserted)
 
 export function readPatches() {
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort();

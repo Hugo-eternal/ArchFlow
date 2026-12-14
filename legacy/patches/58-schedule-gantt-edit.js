@@ -35,12 +35,20 @@ function gteDesc(n) {
 function gteMoved(orig, mode, k) {
   if (orig.timeType === 'deadline') { const d = gtDay(orig.deadline); return d === null ? null : { deadline: gteDate(d + k) }; }
   if (orig.timeType !== 'range') return null;
-  const s = gtDay(orig.startDate), e = gtDay(orig.endDate);
-  if (s === null || e === null) return null;
+  // SQ14: a range with one date is moved as that day; the missing date is filled in (it could not be dragged or moved)
+  const s0 = gtDay(orig.startDate), e0 = gtDay(orig.endDate), s = s0 ?? e0, e = e0 ?? s0;
+  if (s === null) return null;
+  if (s0 === null || e0 === null) { if (mode === 'start') return { startDate: gteDate(Math.min(s + k, e)), endDate: gteDate(e) }; if (mode === 'end') return { startDate: gteDate(s), endDate: gteDate(Math.max(e + k, s)) }; }
   if (mode === 'start') return { startDate: gteDate(Math.min(s + k, e)) };
   if (mode === 'end') return { endDate: gteDate(Math.max(e + k, s)) };
   return { startDate: gteDate(s + k), endDate: gteDate(e + k) };
 }
+// SQ15: dates moved in the Gantt chart stay in the range the date fields take (SD10: ten years either side of this year)
+function gteInRange(next) {
+  const r = window.afScheduleDates?.range?.();
+  return !r || !next || Object.values(next).every(v => typeof v !== 'string' || !/^\d{4}-/.test(v) || (v >= r.min && v <= r.max));
+}
+const gteRangeNote = () => { const r = window.afScheduleDates.range(); notify(tr('日期需在 ' + r.min.replace(/-/g, '/') + '–' + r.max.replace(/-/g, '/') + ' 之間。', 'Dates must be between ' + r.min + ' and ' + r.max + '.')); };
 // GT7: new dates never overlap a folded (closed) period; the bar stops at the break, on the side it came from
 function gteClampFolds(before, next, mode) {
   const folds = (GT.lock?.folds || []).filter(f => !f.open);
@@ -78,8 +86,15 @@ function gteTip(text, x, y) {
   if (!tip) { tip = document.createElement('div'); tip.className = 'v2f-gt-tip'; tip.setAttribute('role', 'status'); box.append(tip); }
   const r = box.getBoundingClientRect();
   tip.textContent = text;
-  tip.style.left = (x - r.left + box.scrollLeft + 14) + 'px';
-  tip.style.top = (y - r.top + box.scrollTop - 34) + 'px';
+  // SQ30: kept inside the visible part of the chart: left of the pointer near the right edge, below it near the top
+  const px = x - r.left + box.scrollLeft, py = y - r.top + box.scrollTop, w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = px + 14, top = py - 34;
+  if (left + w > box.scrollLeft + box.clientWidth - 8) left = px - 14 - w;
+  left = Math.max(box.scrollLeft + 4, left);
+  if (top < box.scrollTop + 4) top = py + 20;
+  top = Math.min(top, box.scrollTop + box.clientHeight - h - 4);
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
 }
 // which part of a bar the pointer is on
 function gteMode(g, n, x) {
@@ -102,6 +117,7 @@ window.addEventListener('pointerdown', e => {
     Object.assign(n, n.timeType === 'deadline' ? { deadline: gteDate(d) } : { timeType: 'range', startDate: gteDate(d), endDate: gteDate(d + 4) });
     select({ type: 'node', id: n.id });
     gteDone(n, before);
+    gtFocusSel();   // SQ21
     return;
   }
   const mode = gteMode(g, n, e.clientX);
@@ -124,7 +140,7 @@ window.addEventListener('pointermove', e => {
   // the day under the pointer now, against the day under it at the start (a break counts as the day beside it)
   const chart = box.querySelector('.v2f-gt-body svg').getBoundingClientRect();
   const next = gteClampFolds(d.before, gteMoved(d.before, d.mode, Math.round(GT.geo.inv(e.clientX - chart.left) - d.day0)), d.mode);
-  if (next && !gteSame({ ...d.n, ...next }, d.n)) { Object.assign(d.n, next); gtDraw(); }
+  if (next && gteInRange(next) && !gteSame({ ...d.n, ...next }, d.n)) { Object.assign(d.n, next); gtDraw(); }
   gteTip(gteDesc(d.n), e.clientX, e.clientY);
 });
 function gteEnd(cancel) {
@@ -134,12 +150,13 @@ function gteEnd(cancel) {
   gteTip(null);
   if (cancel) Object.assign(d.n, d.before);
   if (cancel || !gteDone(d.n, d.before)) gtDraw();
+  gtFocusSel();   // SQ21: the task pressed takes the keyboard
 }
 window.addEventListener('pointerup', () => gteEnd(false));
 window.addEventListener('pointercancel', () => gteEnd(true));
 window.addEventListener('keydown', e => {
   if (GTE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); gteEnd(true); notify(tr('已取消拖曳。', 'Drag cancelled.')); } return; }
-  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || !gtActive() || editingText(e)) return;
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey || !gtActive() || editingText(e) || widgetKeys(e)) return;   // SQ11: not on a focused radio group (scale, view)
   if (document.querySelector('[role=dialog]:not([hidden]), dialog[open]')) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const order = gtRows().flatMap(g => g.tasks), cur = selection?.type === 'node' ? order.findIndex(n => n.id === selection.id) : -1;
@@ -154,6 +171,7 @@ window.addEventListener('keydown', e => {
 function gteShift(n, days, end) {
   const before = gteDates(n), next = gteMoved(before, end ? 'end' : 'move', days);
   if (!next) { notify(tr('這個任務還沒有日期；在甘特圖上它那一列點一下就能設定。', 'This task has no dates yet; press on its row in the Gantt chart to set them.')); return false; }
+  if (!gteInRange(next)) { gteRangeNote(); return false; }
   Object.assign(n, next);
   return gteDone(n, before);
 }

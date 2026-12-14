@@ -3,6 +3,8 @@
  * @title 關鍵日期的編輯：工具列「新增關鍵日期」、快速鍵 K、在甘特日期列雙擊新增；點選標記開啟專屬屬性（名稱、日期 ±1 天、類別、狀態、範圍、刪除）；在時間軸與甘特拖曳 ◆ 改日期（即時提示、Esc 取消、一次一個復原步驟）；Del 刪除、Esc 取消選取
  * @layer shell
  * @anchor editor .af2-cmdbar [data-cmd="text"]
+ * @anchor editor #af2-insp .af2-insp-head
+ * @anchor editor .af2-toasts
  */
 /* KD2 (使用者 2026-12-10; proposal docs/demo/schedule-key-dates.html). KD1 (59f) keeps and draws key dates; this puts
  * them in the user's hands, the way tasks are: 「新增關鍵日期」 on the toolbar after 新增文字, the K key (next to A for
@@ -43,6 +45,7 @@ function kdPanel() {
   if (!insp) return;
   const k = KDE.sel && !selection && isSchedule() ? kdFind(KDE.sel) : null;
   insp.classList.toggle('v2f-kd-mode', !!k);
+  kdHead(k);
   let p = insp.querySelector(':scope > .v2f-kd-panel');
   if (!k) { p?.remove(); return; }
   const sig = JSON.stringify(k) + JSON.stringify(kdCats()) + JSON.stringify(kdProjs()) + model.nodes.length;
@@ -66,6 +69,48 @@ function kdPanel() {
   insp.prepend(p);
   kdPanelExtra(p, k);
 }
+/* SQ28 (schedule audit 2026-12-13): with a key date selected the panel header still said 「未選取」 and offered the
+   屬性｜外觀 tabs (the key date is not the engine selection the header follows). The header now names the key date, the
+   tabs and the appearance section are hidden, and the 屬性 tab is the one shown. The shell renders the header, so the
+   name is a sibling it does not manage, and its own title is only hidden. */
+function kdHead(k) {
+  const head = document.querySelector('#af2-insp .af2-insp-head');
+  document.getElementById('inspector')?.closest('aside')?.classList.toggle('v2f-kd-aside', !!k);
+  if (!head) return;
+  let t = head.querySelector(':scope > .v2f-kd-ttl');
+  if (!k) { t?.remove(); head.classList.remove('v2f-kd-headmode'); return; }
+  if (!t) {
+    t = document.createElement('div'); t.className = 'af2-insp-title v2f-kd-ttl';
+    t.innerHTML = '<span class="af2-insp-kind"></span><strong class="af2-insp-name"></strong>';
+    head.insertBefore(t, head.querySelector(':scope > button'));
+  }
+  const kind = tr('關鍵日期', 'Key date'), name = k.title || tr('（未命名）', '(untitled)'), [a, b] = t.children;
+  if (a.textContent !== kind) a.textContent = kind;
+  if (b.textContent !== name) { b.textContent = name; b.title = name; }
+  head.classList.add('v2f-kd-headmode');
+  const tab = document.getElementById('studio-tab-properties');
+  if (tab && tab.getAttribute('aria-selected') === 'false') tab.click();
+}
+/* SQ32 (schedule audit 2026-12-13): deleting a task shows the shell notice with 「復原」; deleting a key date only wrote the
+   status line. The shell makes its notice from a change in the number of tasks or links, so a key date gets the same
+   notice here, in the shell's list and with its look: 「復原」 presses Undo, it closes after 6 s like the shell's, and an
+   undo or redo closes it (39h, as for the shell's). */
+function kdDeleted(title) {
+  const name = title || tr('（未命名）', '(untitled)');
+  notify(tr('已刪除關鍵日期「' + name + '」；可復原。', 'Deleted the key date "' + name + '"; you can undo.'));
+  const box = document.querySelector('.af2-toasts');
+  if (!box) return;
+  box.querySelector(':scope > .v2f-toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'af2-toast v2f-toast'; t.dataset.tone = 'info'; t.dataset.state = 'open';
+  t.innerHTML = `<svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" height="1em" width="1em"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><span></span><button type="button" class="af2-toast-action">${tr('復原', 'Undo')}</button><button type="button" class="af2-toast-close" aria-label="${tr('關閉通知', 'Dismiss')}"><svg stroke="currentColor" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" height="1em" width="1em"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>`;
+  t.querySelector('span').textContent = tr('已刪除 1 個關鍵日期', 'Deleted 1 key date');
+  const close = () => { clearTimeout(timer); t.dataset.state = 'closed'; setTimeout(() => t.remove(), 180); };
+  const timer = setTimeout(close, 6000);
+  t.querySelector('.af2-toast-action').onclick = () => { document.getElementById('undo')?.click(); close(); };
+  t.querySelector('.af2-toast-close').onclick = close;
+  box.append(t);
+}
 // statuses (KD5 adds 已延期) and anything else that sits under 範圍 (KD3, KD5)
 function kdStatusOptions() { return [['todo', tr('未到', 'Upcoming')], ['moved', tr('已延期', 'Moved')], ['done', tr('已完成', 'Done')]]; }
 function kdPanelExtra(p, k) { p.querySelector('.v2f-kd-extra').innerHTML = kdWasHtml(k) + kdHitsHtml(k); }   // KD5 (59j): where a moved date was; KD3 (59h): the tasks that run across it
@@ -75,7 +120,7 @@ document.addEventListener('click', e => {
   const k = kdFind(KDE.sel), act = e.target.closest('[data-act]')?.dataset.act;
   if (!k) return;
   if (act === 'close') kdSelect(null);
-  else if (act === 'delete') { const t = k.title; kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + t + '」；可復原。', 'Deleted the key date "' + t + '"; you can undo.')); }
+  else if (act === 'delete') { const t = k.title; kdRemove(k.id); kdSelect(null); kdDeleted(t); }
   else if (act === 'prev' || act === 'next') kdUpdate(k.id, { date: kdIso(gtDay(k.date) + (act === 'prev' ? -1 : 1)) });
   else if (e.target.closest('[data-cat]')) kdUpdate(k.id, { cat: e.target.closest('[data-cat]').dataset.cat });
   else if (e.target.closest('.v2f-kd-seg [data-v]')) kdSetStatus(k, e.target.closest('[data-v]').dataset.v);
@@ -114,9 +159,11 @@ window.addEventListener('keydown', e => {
   if (document.documentElement.dataset.v2fEvDrag) return;   // KD8: a drag on the event chart takes its own keys (59l)
   if (KDE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdDragEnd(false); } return; }
   if ((e.key === 'k' || e.key === 'K') && window.afScheduleView?.() !== 'timeline') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
+  // SQ16: the event view has no tasks to add to; A added one there that could not be seen. It adds a key date, like K
+  if ((e.key === 'a' || e.key === 'A') && window.afScheduleView?.() === 'events') { e.preventDefault(); e.stopImmediatePropagation(); kdNew(); return; }
   if (!KDE.sel) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); kdSelect(null); }
-  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); notify(tr('已刪除關鍵日期「' + k.title + '」；可復原。', 'Deleted the key date "' + k.title + '"; you can undo.')); } }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopImmediatePropagation(); const k = kdFind(KDE.sel); if (k) { kdRemove(k.id); kdSelect(null); kdDeleted(k.title); } }
 }, true);
 // a double-click on the Gantt date header, counted from two presses: the chart may redraw between them (a click
 // elsewhere ends a key-date selection), and the browser does not send dblclick when the element under it changed
@@ -179,11 +226,13 @@ window.addEventListener('pointercancel', () => kdDragEnd(false), true);
 {
   let q = 0;
   const run = () => { q = 0; if (KDE.sel && (selection || !kdFind(KDE.sel) || !isSchedule())) KDE.sel = null; kdToolbar(); kdPanel(); kdMarkSel(); };
-  new MutationObserver(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('v2f-kd-panel')))) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(ms => { if (ms.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-panel') || n.classList?.contains('v2f-kd-ttl'))))) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
   run();
   const css = document.createElement('style');
   css.textContent = `.af2-cmdbar .v2f-kd-add[hidden]{display:none!important}
 #inspector.v2f-kd-mode>:not(.v2f-kd-panel){display:none!important}
+.af2-insp-head.v2f-kd-headmode>.af2-insp-title:not(.v2f-kd-ttl){display:none!important}
+aside.v2f-kd-aside .inspector-tabs,aside.v2f-kd-aside #scheduleAppearanceRegion{display:none!important}
 .v2f-kd-panel{display:flex;flex-direction:column;gap:12px}
 .v2f-kd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.v2f-kd-head span{display:block;font-size:12px;color:#4F6175}.v2f-kd-head strong{display:block;font-size:15px;color:#14202C}
 .v2f-kd-x{border:0!important;background:none!important;width:32px!important;height:32px!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:6px!important;color:#4F6175!important;cursor:pointer}.v2f-kd-x:hover{background:#EEF2F6!important}

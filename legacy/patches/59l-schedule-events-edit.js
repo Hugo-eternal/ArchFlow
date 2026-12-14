@@ -111,7 +111,7 @@ document.addEventListener('pointercancel', () => evDragEnd(false), true);
 window.addEventListener('keydown', e => {
   if (!evOn()) return;
   if (EVE.drag) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); evDragEnd(false); } return; }
-  if (!KDE.sel || e.ctrlKey || e.metaKey || e.altKey || editingText(e) || document.querySelector('dialog[open]')) return;
+  if (!KDE.sel || e.ctrlKey || e.metaKey || e.altKey || editingText(e) || widgetKeys(e) || document.querySelector('dialog[open]')) return;   // SQ11: not on a focused radio group
   const k = kdFind(KDE.sel);
   if (!k) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
