@@ -324,12 +324,13 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **DC 系列（2026-12-12，使用者「程式死碼修復」）**：用 `AF_COVERAGE` 覆蓋率（`tools/coverage-report.mjs`）找出從未執行的函式，再逐一確認到不了才刪：DC1（`#add` 處理鏈 5 層 → 1 層）、DC2（RC2 繞線殘留，`uiRoutes` 只剩一個定義）、DC3（V1 目前工作區）、DC4（舊時程小工具）、DC5（停用的時程外觀面板）、DC6（`afExtraFontFields`）、DC7（沒人用的除錯介面）；引擎兩份各少 26 行。行為不變。剩下約 550 個未執行函式多半是到得了但沒測到（清單 DC 段落）。
 - **AX 系列（架構圖設計優化，使用者 2026-12-12）**：AX1–AX6 完成（補丁 `78b`～`78f`）；**AX7 可編輯 .pptx 完成**（AX7a–e，補丁 `79c-pptx-export.js`，`window.afPptx`；每個方塊連同接腳名稱是一個群組、線是折線、符號與 LCD 是 SVG＋PNG 圖片、投影片框或 16:9、字型照版面與字體、只限架構圖；比對工具 `node tools/pptx-check.mjs`）。AX8（小地圖）不做。RT5 已修。
 - **AQ 系列（架構圖完整稽核，2026-12-13）**：稽核列出 AQ1–AQ39，**AQ1–AQ39 全部完成**（三批，每項一個 commit；第三批是使用者「全部照建議做 包含第五組」的 20 項）。AQ15、AQ21 有意更新 golden `layout`（power、scrambled 的線路名稱位置，記於 CHANGELOG-V2）。修 AQ24 時新發現的 **AQ40** 依使用者選 B 完成。紀錄 `docs/archive/aq-audit-2026-12-13.md`（修正紀錄在檔尾）。
-- **最後通過的驗證**：SQ 第四批（SQ27–SQ36、SQ38–SQ40）之後 **完整驗證**：unit＋golden 159 檔 592 個（222 s）、E2E 387 個（266 s）全部通過。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。SQ40 後 `patch-anchors` 多了 `schedule`、`task` 兩個狀態（時程殼層元素）。
+- **PQ 系列（上電時序稽核，2026-12-14）**：使用者「全部按照建議做」。**第一批完成**（PQ1、PQ3、PQ5–PQ8、PQ10、PQ12、PQ13、PQ15–PQ17，補丁 `49j`～`49t`，多為 `frameSrcFix` 改編輯器原始碼；PQ7 另改引擎 L556）。紀錄 `docs/archive/pq-audit-2026-12-14.md` 檔尾。
+- **最後通過的驗證**：PQ 第一批之後 **完整驗證**：unit＋golden 159 檔 594 個（226 s）、E2E 398 個（261 s）全部通過。注意：SQ25 後範本狀態依星期幾而不同，依賴範本狀態或逾期標記的測試要固定時鐘（unit `openApp({ now })`、E2E `page.clock.setFixedTime`；時程 golden 固定 2026-01-21）。SQ40 後 `patch-anchors` 多了 `schedule`、`task` 兩個狀態。
 
-**下一步**：**SQ 系列（時程設計稽核，2026-12-13）**列出 SQ1–SQ40，依使用者決定（全部照建議、關鍵日期上限 100）依序修：**PQ 系列（上電時序設計稽核，2026-12-14）**列出 PQ1–PQ36，等使用者挑選與排序（證據 `docs/archive/pq-audit-2026-12-14.md`）；SQ1–SQ40 全部完成並推送（SQ17、SQ19、SQ33 有意更新時程 golden）；AQ 系列（AQ1–AQ40）完成並推送。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ 修正未發佈（`CHANGELOG-V2.md`「未發佈」）。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱（車用範本 AVEE、VGH）離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
+**下一步**：PQ 第二批（決定項）：PQ2 A＋PQ11 A（同根因：開檔與匯入用同一個清理並計入修補、編輯器套用上限、200 列滿時停用新增）、PQ4 B、PQ9 A、PQ14 A；再第三批其餘（PQ18 A、PQ19 B、PQ20–23、PQ24 B、PQ25 A、PQ26–29、PQ30 A、PQ31 B、PQ32、PQ33、PQ34 A、PQ35、PQ36）。每批完整驗證後推送。V2.22.0 發版 PR Hugo-eternal/ArchFlow#25（`v2-fix` → `release`）等使用者合併；AQ、SQ、PQ 修正未發佈（`CHANGELOG-V2.md`「未發佈」）。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7。AX7 尚未用真正的 PowerPoint 開過。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
-- **PQ 系列（上電時序，2026-12-14）：PQ1–PQ36 全部等使用者挑選與排序**；標「（決定）」的有 PQ2、PQ4、PQ9、PQ11、PQ14、PQ18、PQ19、PQ24、PQ25、PQ30、PQ31、PQ34。AQ1–AQ40、SQ1–SQ40 已完成。
+- PQ 系列：使用者 2026-12-14 已決定「全部按照建議做」（各決定項的選項記在 PQ 段落開頭），沒有待決定的 PQ 項目。AQ1–AQ40、SQ1–SQ40 已完成。
 - AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
 - SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
 - DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
