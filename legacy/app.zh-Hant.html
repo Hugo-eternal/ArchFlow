@@ -8605,7 +8605,7 @@ function flowExportInstall(w) {
       pre.textContent = t.length > 6000 ? t.slice(0, 6000) + '\n…' : t; pre.hidden = false; img.hidden = true; img.removeAttribute('src');
       size.textContent = fmt === 'mermaid' ? tr(`${t.split('\n').length} 行`, `${t.split('\n').length} lines`) : tr(`${f.doc().nodes.length} 個步驟、${f.doc().edges.length} 條連線`, `${f.doc().nodes.length} steps, ${f.doc().edges.length} connections`);
     }
-    flowExportRemember({ format: fmt, scale: Number(val('afxScale')), bg: val('afxBg') });
+    flowExportRemember({ format: fmt, scale: Number(val('afxScale')), bg: val('afxBg'), pics: $('[name=afxPics]').checked });
   };
   const go = () => {
     const f = w.__flow, fmt = val('afxFormat'); if (!f) return;
@@ -8631,14 +8631,36 @@ function flowExportInstall(w) {
     update();
   });
   $('.afx-go').addEventListener('click', go);
-  dlg.addEventListener('close', () => { if (url) { w.URL.revokeObjectURL(url); url = null; } $('.afx-stage img').removeAttribute('src'); });
+  // FQ36: 包含圖片 is the export's own choice, remembered with the others: the editor shows its pictures as before once the
+  // dialog closes. While it is open the shell around the editor is dimmed and inert, as with the other designs' export.
+  let editorPics = null, shut = [];
+  const shellModal = on => {
+    const P = w.parent.document;
+    for (const el of shut) { el.inert = false; el.classList.remove('v2f-flow-dim'); }
+    shut = [];
+    if (!on || !w.frameElement) return;
+    if (!P.getElementById('v2fFlowDim')) { const st = P.createElement('style'); st.id = 'v2fFlowDim'; st.textContent = '.v2f-flow-dim{filter:brightness(.68)}'; P.head.append(st); }
+    for (let el = w.frameElement; el && el !== P.body; el = el.parentElement)
+      for (const sib of el.parentElement?.children || []) if (sib !== el && !sib.inert && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(sib.tagName)) { sib.inert = true; sib.classList.add('v2f-flow-dim'); shut.push(sib); }
+  };
+  dlg.addEventListener('close', () => {
+    if (url) { w.URL.revokeObjectURL(url); url = null; } $('.afx-stage img').removeAttribute('src');
+    if (editorPics != null && w.__flow?.pics?.() !== editorPics) w.__flow?.setPics?.(editorPics);
+    editorPics = null; shellModal(false);
+  });
+  w.addEventListener('pagehide', () => shellModal(false));
+  // the shell leaves its inert state as soon as the dialog closes (before 86 gives 匯出 its focus back: that observer is
+  // made later, so it runs after this one; the close event comes only after both)
+  new w.MutationObserver(() => { if (!dlg.open && shut.length) shellModal(false); }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   const open = () => {
     if (dlg.open) return;
     const p = flowExportPrefs();
     texts();
     for (const [n, v, dflt] of [['afxFormat', p.format, 'png'], ['afxScale', String(p.scale), '2'], ['afxBg', p.bg, 'white']]) (dlg.querySelector(`[name=${n}][value="${v}"]`) || dlg.querySelector(`[name=${n}][value="${dflt}"]`)).checked = true;
-    dlg.showModal(); update();
+    const f = w.__flow; editorPics = f?.pics ? !!f.pics() : null;
+    if (editorPics != null && typeof p.pics === 'boolean' && p.pics !== editorPics) f.setPics(p.pics);
+    dlg.showModal(); shellModal(true); if (editorPics != null && typeof p.pics === 'boolean' && p.pics !== editorPics) w.setTimeout(update, 60); else update();
     dlg.querySelector('[name=afxFormat]:checked')?.focus();
   };
   w.afFlowExport = { open, close: () => dlg.close(), update, state: () => ({ open: dlg.open, format: val('afxFormat'), scale: Number(val('afxScale')), bg: val('afxBg'), size: $('.afx-size').textContent, src: $('.afx-stage img').getAttribute('src') || '', svg: last?.text || '' }) };
