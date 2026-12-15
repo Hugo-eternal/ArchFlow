@@ -317,25 +317,27 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ 稽核、本節 2026-12-15 前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.1**（LB1 元件庫方塊縮放、SQ21b、VS28b），PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`）**開著等使用者合併**，未打標籤。V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
-- **未發佈（已在 `v2-fix`，也跟著進了 #29）**，CHANGELOG「未發佈」：
+- 發佈：**V2.24.1**（LB1 元件庫方塊縮放、SQ21b、VS28b）；PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`）已於 2026-12-15 合併（`e54904d`，含 V2.24.1 與當時 `v2-fix` 上的 LB3–LB5），未打標籤；目前無開啟中 PR。V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
+- **未發佈（已在 `v2-fix`）**，CHANGELOG「未發佈」：
+  - **LB2（僅在本機 `v2-fix`，尚未完整驗證與推送）** 新增方塊／元件庫方塊後名稱欄自動有焦點且名稱尚未修改、游標未移動時，按 Delete 直接刪除此方塊並可一步復原；開始打字、移動游標、按 Backspace 或離開後再點回欄位時，Delete 維持刪文字；按 Esc 回到畫布並保留選取（`72-new-block-name.js`）。E2E `new-block-name`。
   - LB3 面板打字時方塊即時更新：`99d-live-block-text.js`；`afRenderBase` 結尾改成 `if(!window.afHoldInspector)inspector()`（兩份引擎）。存檔仍在 change，一次編輯一步復原，Esc 還原；IME 組字中不畫。E2E `live-block-text`。
   - LB4 PPT 裡元件庫符號／LCD 模組的文字改成群組內可編輯文字方塊，轉向文字用 `a:xfrm rot`（`79c-pptx-export.js` 的 `pptxTurnedRun`、`W.text(…, rot)`），圖片 SVG 不含 `<text>`。單元 `pptx-export` AX7c；`node tools/pptx-check.mjs --only stress` 以 LibreOffice 看過，**未用真正的 PowerPoint 開過**。
   - LB5 小工具 iframe 內 Esc：開著的 dialog／選單當下判斷，其餘 `setTimeout` 等工具自己的監聽跑完再決定是否關工具（`20-tool-esc.js`）。修正 `rsi-bom` 規則面板 Esc 約一半關掉整個工具（V2.24.1 就有）。
-- 稽核 AQ、SQ、PQ、FQ 全部完成；OPT1–OPT7（Antigravity）已併入。
-- **最後通過的驗證**：00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s。過程兩次失敗（`rsi-bom` 偶發 → LB5；第一版 LB5 弄壞 `edid-layout` EG7 → 已改），細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
+- 稽核 AQ、SQ、PQ、FQ、LQ（只讀）全部完成；OPT1–OPT7（Antigravity）已併入。
+- **最後通過的驗證**：
+  - LB2（本機 `v2-fix`，**快速檢查**，完整驗證未跑）：`v2:check --changed`（patch block、locale structure、pack、unit 2 檔 5 個、E2E 4 檔 10 個）＋ 目標 unit 2 檔 6 個（`inspector-escape`、`inspector-focus`）＋ 目標 E2E 4 檔 10 個（`new-block-name`、`live-block-text`、`library-resize`、`toast-undo`）全部通過，細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
+  - 00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s。過程兩次失敗（`rsi-bom` 偶發 → LB5；第一版 LB5 弄壞 `edid-layout` EG7 → 已改），細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 
 **下一步**
-1. 等使用者決定 #29：直接合併成 V2.24.1（含 LB3–LB5，CHANGELOG 要把「未發佈」併入 V2.24.1），或先合併再把 LB3–LB5 發成 V2.24.2（改 `AF_VERSION` 兩份、`package.json`、CHANGELOG、README、CLAUDE.md）。
-2. **LQ 元件庫稽核已完成（只讀）**：清單「元件庫稽核（LQ 系列）」11 項（P1 三項：魚骨圖按 L／A 會加元件、電源檢視的符號面板、格線關閉時符號被加寬），等使用者挑選要修的批次。
-3. LB2 等使用者：新方塊名稱欄自動有焦點（AD4），按 Delete 刪的是文字；是否改成「名稱未改時 Delete 刪方塊」。
-4. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
+1. 修元件庫稽核第一批 **LQ1–LQ4**（完成後跑完整驗證再推送）。
+2. 版本整理：將未發佈項目（LB2–LB5＋本批 LQ）發成 **V2.24.2**（改 `AF_VERSION` 兩份、`package.json`、CHANGELOG、README、CLAUDE.md）。
+3. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 
-**待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做。
+**待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做；LQ5–LQ11（第二批，視需要挑選）。
 
 **已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
-**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fq-audit-2026-12-14.md`；LQ 系列寫在 `lq-audit-2026-12-15.md`）。
+**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fq-audit-2026-12-14.md`；LQ 系列寫在 `docs/archive/lq-audit-2026-12-15.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
 
@@ -344,7 +346,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] SQ21b 甘特 ↑ ↓ 立即重畫，焦點跟著換列（`58-schedule-gantt-edit.js`；`schedule.keyboard` 偶發失敗）
 - [x] VS28b 小工具頁解壓完成前（空白頁）按 Tab 不會跑出視窗（`86d-shell-modal-tab.js`；`shell-modal-tab` 偶發失敗）
 - [x] 發佈 V2.24.1（2026-12-15，使用者「請先發版v2.24.1」：LB1）
-- [ ] LB2（等使用者）新增方塊後名稱欄自動取得焦點（AD4），此時按 Delete 刪的是名稱文字，不是方塊；是否改成「名稱未修改時按 Delete／Esc 先回到畫布」
+- [x] LB2（使用者 2026-12-15 決定）新增方塊／元件庫方塊後名稱欄自動取得焦點（AD4），在名稱未修改且游標／選取未移動時按 Delete 直接刪除此方塊並可一步復原；開始打字、移動游標、按 Backspace 或離開後再點回欄位時維持刪文字（`72-new-block-name.js`；Esc 本來即透過 SQ24 回到畫布並保留選取）。E2E `new-block-name`
 - [x] LB3 編輯方塊文字要按 Enter 才看到（使用者 2026-12-15）：右側面板的名稱／副標題／元件代號與 LCD 模組名稱／副標題，打字時畫布即時更新；離開欄位或 Enter 才存一次復原，Esc 還原（`99d-live-block-text.js`，`afRenderBase` 的 `window.afHoldInspector`）。E2E `live-block-text`
 - [x] LB4 LCD 模組匯出 PPT：TDDI 文字跑掉、不能編輯（使用者 2026-12-15）。元件庫符號與 LCD 模組的圖片只留圖形，文字改成同一群組裡的文字方塊（瀏覽器量的位置，轉向的文字用旋轉的文字方塊），可編輯，也不再依賴 PowerPoint 不支援的 SVG `dominant-baseline`（`79c-pptx-export.js`）。單元 `pptx-export` AX7c，`tools/pptx-check.mjs --only stress` 以 LibreOffice 看過
 - [x] LB5 完整驗證發現：App 裡的 RSI BOM 開著「轉換規則」按 Esc，有時整個小工具被關掉（約一半；V2.24.1 也一樣）。App 的 Esc 關工具監聽有時比工具自己的 Esc 先註冊（OPT3 延後解壓），改成等事件跑完工具自己的處理再決定（`20-tool-esc.js`）。E2E `rsi-bom` 重複 8 次通過
