@@ -5,7 +5,7 @@
  * @anchor editor .af2-status
  */
 /* OPT7: Contextual Modifier HUD. Surfaces high-efficiency direct-manipulation gestures (Shift+drag pin along edge,
- * Alt+drag duplicate block, Shift+click multi-select, double-click segment/rename, Space+drag pan) directly in the
+ * Alt+drag duplicate block, Shift+click multi-select, double-click segment/rename, drag empty space to pan) directly in the
  * bottom status bar based on what the pointer is hovering over — zero extra MutationObservers, auto-yields to active
  * status notices and hides on narrow screens (< 1120 px). */
 let hudCtx = 'idle';
@@ -15,7 +15,8 @@ const HUD_HINTS = {
   wire: () => tr('拖曳線段：調整路徑 ｜ 雙擊：改名／加轉折 ｜ 右鍵：線路選單', 'Drag segment: reroute | Double-click: rename / dogleg | Right-click: wire menu'),
   block: () => tr('Shift+點選：多選 ｜ Alt+拖曳：複製 ｜ 雙擊：改名', 'Shift+click: multi-select | Alt+drag: duplicate | Double-click: rename'),
   text: () => tr('雙擊：編輯文字 ｜ Alt+拖曳：複製 ｜ Del：刪除', 'Double-click: edit text | Alt+drag: duplicate | Del: delete'),
-  canvas: () => tr('Shift+拖曳：框選 ｜ 滾輪：縮放 ｜ 空白鍵+拖曳：平移', 'Shift+drag: marquee | Wheel: zoom | Space+drag: pan'),
+  // the canvas pans on a plain drag of empty space; Space is not needed (the first text said "Space+drag", 2026-12-15)
+  canvas: () => tr('拖曳空白處：平移 ｜ Shift+拖曳：框選 ｜ 滾輪：縮放', 'Drag empty space: pan | Shift+drag: marquee | Wheel: zoom'),
   idle: () => ''
 };
 

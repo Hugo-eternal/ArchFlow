@@ -52,6 +52,16 @@ test('Contextual Modifier HUD yields to notices, updates on block/port/wire hove
   });
   await expect(hud).toBeVisible();
 
+  // Empty canvas: a plain drag pans (Space is not needed), so the hint says so (2026-12-15)
+  const empty = await app.locator('#view').evaluate(v => { const r = v.getBoundingClientRect(); for (let y = r.top + 40; y < r.bottom - 40; y += 20) for (let x = r.left + 40; x < r.right - 40; x += 20) { const e = document.elementFromPoint(x, y); if (e && ['view', 'world', 'edges', 'blocks', 'wires'].includes(e.id)) return { x, y }; } return null; });
+  expect(empty).not.toBeNull();
+  await page.mouse.move(empty.x, empty.y);
+  await expect(hud).toContainText('拖曳空白處：平移');
+  await expect(hud).not.toContainText('空白鍵');
+  const before = await app.locator('#world').evaluate(w => w.style.transform);
+  await page.mouse.down(); await page.mouse.move(empty.x + 60, empty.y + 30, { steps: 5 }); await page.mouse.up();
+  await expect.poll(() => app.locator('#world').evaluate(w => w.style.transform)).not.toBe(before);
+
   // Hides cleanly below 1120 px viewport width
   await page.setViewportSize({ width: 1080, height: 800 });
   await settle(page);

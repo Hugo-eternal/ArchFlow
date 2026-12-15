@@ -17,6 +17,9 @@
 - **OPT6（760–1023 px 雙視窗覆蓋式屬性抽屜）**：`84-narrow-window.js` 強化 760–1023 px 半螢幕並排操作，精準限定 `.layout > aside`（不影響同為 `<aside>` 的 `.af2-tips` 操作提示），錨定於 `.layout` 內無縫對齊工具列，進入分屏自動收合並於拉回 ≥ 1024 px 自動恢復，於無屬性面板的子編輯器（上電時序／流程圖／魚骨圖）自動隱藏抽屜切換按鈕。測試：`split-screen-drawer.spec.js`、`narrow-window.spec.js`、`tips-compact.spec.js`、`target-size.spec.js`、`type-scale.spec.js`
 - **OPT7（底部動態組合鍵提示列與 XSS／CSS 注入防護強化）**：`99c-modifier-hud.js` 於狀態列實作動態組合鍵提示（Contextual Modifier HUD），游標懸停方塊、接腳、線路、文字或畫布時即時提示修飾鍵操作，狀態通知顯示時自動退讓、視窗寬於 `< 1120 px` 自動隱藏（並修正 `38b-notice-clear.js` 語系切換後預設通知未初始化的問題）；`00-core.js` 提供共用 `window.afSanitize`（`escHtml`、`safeCssColor`、`safeHref`），全面強化時程／甘特／事件補丁（`57`、`57c`、`59f`–`59l`）與 `rsi-bom.html` 剪貼簿 HTML 產生的跳脫與色碼白名單驗證。測試：`xss-hardening.test.js`、`modifier-hud.spec.js`
 
+### 併入 Antigravity 分支後的整理（使用者 2026-12-15：「把 Antigravity 分支併進 v2-fix 再一起發成 V2.24.0」）
+- **狀態列提示「空白鍵+拖曳：平移」改為「拖曳空白處：平移」**：架構圖的畫布直接拖曳空白處就會平移，不需要按空白鍵；提示順序改為平移、框選、縮放。測試：`modifier-hud.spec.js`（停在空白畫布時的提示文字，並實際拖曳確認會平移）
+
 ## V2.23.0（2026-12-14）
 四種設計的完整稽核修正：架構圖（AQ1–AQ40：存檔後打不開的上限與拖曳問題、特殊字元匯出、圖面檢查與操作細節）、專案時程（SQ1–SQ40：任務與關鍵日期上限 100、日期與逾期、匯出與鍵盤）、上電時序（PQ1–PQ36：存檔與匯入、匯出檔名、快速鍵與無障礙）、流程圖（FQ1–FQ42：焦點與輸入法、存檔一致、復原紀錄依設計保留、連線端點與標示位置、思源黑體與匯出、Mermaid、剪貼簿、匯出對話框、Tab 順序與用詞）。已知限制：流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄。
 
