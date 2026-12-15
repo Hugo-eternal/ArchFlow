@@ -324,7 +324,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **PQ 系列（上電時序稽核，2026-12-14）**：PQ1–PQ36 全部完成（補丁 `49j`～`49zk`、`84d`；anchor 狀態 `sequence`；紀錄 `docs/archive/pq-audit-2026-12-14.md`）。
 - **文件整理（2026-12-15，使用者「更新與整理 主要release分支上的文件」）**：README 重寫、截圖重拍（`tools/screens.spec.js`）、PRODUCT／DESIGN／工具說明更新、程式地圖更新到 V2.24.0（`tools/code-map.mjs`）、本檔已完成區段移到 `docs/archive/v2-fix-plan-done-2026-12-15.md`、CHANGELOG 加版本一覽。只改文件與文件工具，App 沒有變。
 - **LB1（2026-12-15）**：元件庫 MCU／PMIC／SoC（縮小時所有方塊）右下角縮放被接點點擊範圍蓋住，已修（`67-hit-areas.js`）。LB2（新方塊名稱欄有焦點時 Delete 刪的是文字）等使用者決定。
-- **最後通過的驗證**：LB1 後（ae09a7d）**完整驗證**：unit＋golden 635 個（203 s）、E2E 448 個（198 s），共 401 s。
+- **最後通過的驗證**：V2.24.1 發版前（d12cfb3）**完整驗證**：unit＋golden 635 個（201 s）、E2E 449 個（204 s），共 406 s。前兩次完整驗證各有一個偶發失敗（`schedule.keyboard`、`shell-modal-tab`，皆修正：SQ21b、VS28b），第三次 `schedule-gantt-long` 是測試本身量位置太早（只改測試）。
 
 **下一步**：V2.24.1 發版 PR（`v2-fix` → `release`）等使用者合併（未打 git 標籤）；LB2 等使用者決定。AQ、SQ、PQ、FQ 稽核清單都已完成；新工作等使用者指示。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄（FQ23，快速鍵清單註明）；流程圖拖曳改接連線端點沒有 E2E（FQ42）。AX7 尚未用真正的 PowerPoint 開過。
 
