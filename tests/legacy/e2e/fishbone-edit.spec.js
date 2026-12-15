@@ -124,3 +124,24 @@ test('VS16, VS30: the canvas shows a focus ring when reached with the keyboard, 
   await expect(fish.getByRole('group', { name: '魚骨圖畫布' })).toBeFocused();
   expect(errors).toEqual([]);
 });
+
+test('LQ1: L, A and block shortcuts do not open the parts library or add hidden nodes in fishbone', async ({ page }) => {
+  const { app, errors } = await fishProject(page, '空白設計');
+  const f = engine(page);
+  await f.evaluate(() => document.body.focus());
+  await expect.poll(() => f.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+  await page.keyboard.press('l');
+  await expect(app.locator('.af2-parts')).toHaveCount(0);
+  await page.keyboard.press('a');
+  await page.keyboard.press('t');
+  await page.keyboard.press('m');
+  const inserted = await f.evaluate(() => window.afLib.insert('res'));
+  expect(inserted).toBe(false);
+  const state = await f.evaluate(() => ({
+    nodes: model.nodes.length,
+    texts: (model.texts || []).length,
+    savedNodes: projectData().designs[0].diagram.nodes.length,
+  }));
+  expect(state).toEqual({ nodes: 0, texts: 0, savedNodes: 0 });
+  expect(errors).toEqual([]);
+});

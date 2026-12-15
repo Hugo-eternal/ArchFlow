@@ -1876,7 +1876,7 @@ function m2Restore(snap){model=clone(snap.before);selection=snap.selection;Objec
 let afAddLast=null;/* v2-fix UX15: the block this button added last */
 mQ('add').onclick=function(ev){
  if(isSchedule())return graphAppend();
- if(afLimitReached({nodes:1}))return;
+ if(typeof designMode==='function'&&!['function','power'].includes(designMode()))return;if(afLimitReached({nodes:1}))return;
  document.activeElement?.blur();
  const m2Snapshot=m2Capture();
  const style=afNewBlockStyle(),used=new Set(model.nodes.map(n=>n.ref));let i=1;while(used.has('U'+i))i++;
@@ -3840,7 +3840,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
     Voltage badge: n.afRails (up to 4) drawn as pills on the block's top-right edge, coloured by level,
     edited in the panel, kept in saved files and drawn into PNG / SVG exports. */
  const EN=document.documentElement.lang==='en',T=(zh,en)=>EN?en:zh;
- const isFn=()=>!(typeof isSchedule==='function'&&isSchedule()); /* M5: the parts library works in function and power designs */
+ const isFn=()=>{const m=typeof designMode==='function'?designMode():'function';return m==='function'||m==='power'}; /* M5+LQ1: the parts library works only in function and power designs */
  const node=id=>model.nodes.find(n=>n.id===id);
  /* v2-fix L1: the parts library is ONE registry (PARTS). Each part or module is one entry: its list item (id, category, names, prefix, value,
     keywords, common values), list icon, schematic glyph, sizes, pin names and value unit. IC, ITEMS, GLYPH, SYM_SIZE, SIZES, the pin names and
@@ -10454,6 +10454,15 @@ document.addEventListener('click', e => {
   const api = document.getElementById('af2-fish-frame')?.contentWindow?.afFishApi;
   if (api?.openExport) { FISH.pendingExport = false; try { api.openExport(); } catch (err) {} }
   else FISH.pendingExport = true;
+}, true);
+// LQ1: the shell's single-key architecture shortcuts (a/t/b/r/l/m/p/g/f) only skip sequence and flowchart, not
+// fishbone; block them on the parent window while a fishbone design is active so L does not open the parts library
+// and A does not add blocks to the hidden block-diagram model.
+window.addEventListener('keydown', e => {
+  if (!fishActive() || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  if (e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+  if (document.querySelector('dialog[open], .af2-scrim[data-state=open], .af2-start[data-state=open], .af2-ctx[data-state=open]')) return;
+  if (/^[atbrlmpgf]$/i.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 window.afFishFrame = { sync: fishSync, active: fishActive, page: fishPage, load: fishPageAsync };
 // ── 56e-fishbone-polish.js ──
