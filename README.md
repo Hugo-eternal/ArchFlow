@@ -54,7 +54,7 @@
 | `legacy/app.zh-Hant.html`、`legacy/app.en.html` | 可讀的 App 原始碼（繁中／English，行號對齊；兩份都要改） |
 | `legacy/patches/*.js` | 修正與新功能的補丁，產生到兩份 App 檔尾的 `<script id="v2-fix">`；清單見 [`docs/patches.md`](docs/patches.md) |
 | `legacy/tools/*.html` | 小工具與魚骨圖編輯器的頁面，由補丁嵌入；說明見 [`legacy/tools/README.md`](legacy/tools/README.md) |
-| `tools/` | 打包（`pack.mjs`／`unpack.mjs`）、補丁產生器（`patches.mjs`）、語系結構檢查、截圖（`screens.spec.js`） |
+| `tools/` | 打包（`pack.mjs`／`unpack.mjs`）、補丁產生器（`patches.mjs`）、語系結構檢查、程式地圖（`code-map.mjs`）、截圖（`screens.spec.js`） |
 | `tests/legacy/` | 單元、黃金檔（golden）與 E2E 測試 |
 | `vendor/` | V2.10.1 內嵌的原版編輯器與工具，只作參考與測試比對 |
 | `docs/` | 文件，見下方索引 |
@@ -111,7 +111,7 @@ npm run v2:check
 | [`docs/archive/`](docs/archive/) | 已完成項目的逐日紀錄與稽核紀錄 |
 | [`docs/patches.md`](docs/patches.md) | 全部補丁的編號、說明與依賴的殼層元素（產生的） |
 | [`docs/v3-audit.md`](docs/v3-audit.md) | V2 程式盤點：覆寫鏈、殼層與引擎的介面 |
-| [`docs/code-map.html`](docs/code-map.html) | 程式架構地圖：各功能在哪裡、要改 X 去哪裡 |
+| [`docs/code-map.html`](docs/code-map.html) | 程式架構地圖：各功能在哪裡、要改 X 去哪裡（資料在 `docs/code-map.data.json`，改完執行 `node tools/code-map.mjs`） |
 | [`docs/parts-library.md`](docs/parts-library.md)、[`docs/lcd-module.md`](docs/lcd-module.md) | 元件庫與 LCD 模組元件說明 |
 | [`docs/ax7-pptx-evaluation.md`](docs/ax7-pptx-evaluation.md) | 可編輯 PowerPoint 匯出的評估 |
 | [`docs/arch-design-directions.md`](docs/arch-design-directions.md) | 架構圖優化方向（AX1–AX7 的來源） |
