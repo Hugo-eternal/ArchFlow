@@ -15,7 +15,7 @@ function powerGroupFirst(){const ins=document.getElementById('inspector');
  if(!ins||!blockDesign()||designMode()!=='power'||selection?.type!=='node'||!ins.querySelector(':scope > .af2-arranged-mark'))return false;
  const groups=[...ins.querySelectorAll(':scope > details.pd-group, :scope > details.fb-group')];
  const p=groups.find(g=>/^(電源設定|Power)/i.test(g.querySelector(':scope > summary')?.textContent.trim()||''));
- if(!p||groups[0]===p)return false;
+ if(!p||p.hidden||groups[0]===p)return false;
  p.after(...groups.slice(0,groups.indexOf(p)));p.classList.add('v2f-power-first');return true}  // move the groups above it, not the group itself: a focused field in it keeps focus
 onInspectorChange(powerGroupFirst);
 window.afPowerFirst=powerGroupFirst;

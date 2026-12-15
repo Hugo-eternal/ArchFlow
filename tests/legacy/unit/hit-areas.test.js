@@ -57,4 +57,49 @@ describe('hit areas keep a screen size (FB7)', () => {
     for (const [k, v] of Object.entries(r)) expect(v, k).toBe('resize');
     expect(app.errors).toEqual([]);
   });
+
+  it('LQ4: zoomed-out resize corner leaves every pin centre and the bottom-right pin neighbourhood hittable', async () => {
+    const r = await app.eval(() => {
+      const v = document.getElementById('view').getBoundingClientRect();
+      const misses = [], grid = {};
+      for (const item of window.afLib.items.filter(i => !i.hidden && !i.sym)) {
+        window.afLib.insert(item.id, { x: v.left + 160, y: v.top + 160 });
+        const n = model.nodes.at(-1), el = document.getElementById(n.id), rz = el.querySelector(':scope > .resize');
+        for (const z of [1, 0.75, 0.5, 0.35]) {
+          camera.z = z; applyCamera();
+          const rb = rz.getBoundingClientRect();
+          const rh = document.elementFromPoint((rb.left + rb.right) / 2, (rb.top + rb.bottom) / 2);
+          if (rh?.closest('.resize') !== rz) misses.push(`${item.id}@${z}:resize`);
+          for (const port of el.querySelectorAll('.port')) {
+            const pb = port.getBoundingClientRect(), cx = (pb.left + pb.right) / 2, cy = (pb.top + pb.bottom) / 2;
+            if (document.elementFromPoint(cx, cy)?.closest('.port') !== port) {
+              misses.push(`${item.id}@${z}:pin:${port.querySelector('.pinname')?.textContent || port.dataset.port}`);
+            }
+          }
+          if (['blk_mcu', 'blk_pmic', 'blk_soc'].includes(item.id) && (z === 0.75 || z === 0.5 || z === 0.35)) {
+            const ports = [...el.querySelectorAll('.port')].sort((a, b) => {
+              const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+              return (br.left + br.top) - (ar.left + ar.top);
+            });
+            const cornerPin = ports[0], pb = cornerPin.getBoundingClientRect();
+            const cx = (pb.left + pb.right) / 2, cy = (pb.top + pb.bottom) / 2;
+            let hits = 0;
+            for (let dx = -8; dx <= 8; dx += 2) for (let dy = -8; dy <= 8; dy += 2) {
+              if (document.elementFromPoint(cx + dx, cy + dy)?.closest('.port') === cornerPin) hits++;
+            }
+            grid[`${item.id}@${z}`] = hits;
+          }
+        }
+        camera.z = 1; applyCamera(); select(null); model.nodes = model.nodes.filter(x => x !== n); render(); commit();
+      }
+      return { misses, grid };
+    });
+    expect(r.misses).toEqual([]);
+    const minHits = { '0.75': 65, '0.5': 38, '0.35': 32 }; // theoretical max without .resize is 81@0.75, 49@0.5/0.35
+    for (const [k, count] of Object.entries(r.grid)) {
+      const z = k.split('@')[1];
+      expect(count, k).toBeGreaterThanOrEqual(minHits[z]);
+    }
+    expect(app.errors).toEqual([]);
+  });
 });

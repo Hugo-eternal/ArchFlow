@@ -222,10 +222,10 @@ function lcdGroup(root, key, title) {
 function lcdPanel(n, panel) {
   if (!n.afLcd) return; const a = n.afLcd;
   // the inspector's basic group (open like any block's) holds the module's fields; its own fields and the other groups are hidden
-  for (const d of panel.querySelectorAll(':scope > details.fb-group')) if (d.dataset.fbGroup !== 'basic') d.hidden = true;
-  const sec = panel.querySelector(':scope > details[data-fb-group="basic"]'); if (!sec || sec.querySelector('.af50-name')) return;
+  for (const d of panel.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group')) if ((d.dataset.fbGroup || d.dataset.pdGroup) !== 'basic') d.hidden = true;
+  const sec = panel.querySelector(':scope > details[data-fb-group="basic"],:scope > details[data-pd-group="basic"]'); if (!sec || sec.querySelector('.af50-name')) return;
   sec.classList.add('af50-lcd-panel'); sec.open = true; const sm = sec.querySelector(':scope > summary'); if (sm) sm.textContent = T('LCD 模組基本資料', 'LCD module basics'); // the shell opens the group whose title has 基本資料／Basic (L10374)
-  const root = sec.querySelector(':scope > .fb-group-body') || sec; for (const c of [...root.children]) c.hidden = true;
+  const root = sec.querySelector(':scope > .fb-group-body,:scope > .pd-body') || sec; for (const c of [...root.children]) c.hidden = true;
   const body = lcdGroup(root, 'panel', T('面板', 'Panel'));
   // name: automatic from the size until edited; "back to automatic" when edited
   const name = lcdField(T('名稱', 'Name'), a.nameAuto ? '' : a.name, lcdAutoName(a), v => lcdApply(n, v && v !== lcdAutoName(a) ? { name: v, nameAuto: false } : { name: '', nameAuto: true }, T('已更新面板名稱。', 'Panel name updated.')), 'af50-name');

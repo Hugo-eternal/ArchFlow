@@ -153,4 +153,13 @@ document.addEventListener('click', e => {
   if (api?.openExport) { FISH.pendingExport = false; try { api.openExport(); } catch (err) {} }
   else FISH.pendingExport = true;
 }, true);
+// LQ1: the shell's single-key architecture shortcuts (a/t/b/r/l/m/p/g/f) only skip sequence and flowchart, not
+// fishbone; block them on the parent window while a fishbone design is active so L does not open the parts library
+// and A does not add blocks to the hidden block-diagram model.
+window.addEventListener('keydown', e => {
+  if (!fishActive() || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+  if (e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
+  if (document.querySelector('dialog[open], .af2-scrim[data-state=open], .af2-start[data-state=open], .af2-ctx[data-state=open]')) return;
+  if (/^[atbrlmpgf]$/i.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 window.afFishFrame = { sync: fishSync, active: fishActive, page: fishPage, load: fishPageAsync };

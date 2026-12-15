@@ -317,24 +317,23 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ 稽核、本節 2026-12-15 前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.1**（LB1 元件庫方塊縮放、SQ21b、VS28b），PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`）**開著等使用者合併**，未打標籤。V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
-- **未發佈（已在 `v2-fix`，也跟著進了 #29）**，CHANGELOG「未發佈」：
-  - LB3 面板打字時方塊即時更新：`99d-live-block-text.js`；`afRenderBase` 結尾改成 `if(!window.afHoldInspector)inspector()`（兩份引擎）。存檔仍在 change，一次編輯一步復原，Esc 還原；IME 組字中不畫。E2E `live-block-text`。
-  - LB4 PPT 裡元件庫符號／LCD 模組的文字改成群組內可編輯文字方塊，轉向文字用 `a:xfrm rot`（`79c-pptx-export.js` 的 `pptxTurnedRun`、`W.text(…, rot)`），圖片 SVG 不含 `<text>`。單元 `pptx-export` AX7c；`node tools/pptx-check.mjs --only stress` 以 LibreOffice 看過，**未用真正的 PowerPoint 開過**。
-  - LB5 小工具 iframe 內 Esc：開著的 dialog／選單當下判斷，其餘 `setTimeout` 等工具自己的監聽跑完再決定是否關工具（`20-tool-esc.js`）。修正 `rsi-bom` 規則面板 Esc 約一半關掉整個工具（V2.24.1 就有）。
-- 稽核 AQ、SQ、PQ、FQ 全部完成；OPT1–OPT7（Antigravity）已併入。
-- **最後通過的驗證**：00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s。過程兩次失敗（`rsi-bom` 偶發 → LB5；第一版 LB5 弄壞 `edid-layout` EG7 → 已改），細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
+- 發佈：**V2.24.2**（LB2–LB5、LQ1–LQ4；發版 PR Hugo-eternal/ArchFlow#30）。PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`、`e54904d`，含 V2.24.1 與當時未發佈的 LB3–LB5）已於 2026-12-15 合併，未打標籤；V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
+- **未發佈（已在 `v2-fix`）**：（目前沒有）
+- 稽核 AQ、SQ、PQ、FQ、LQ（只讀）全部完成；OPT1–OPT7（Antigravity）已併入。
+- **最後通過的驗證**：
+  - V2.24.2（LB2–LB5、LQ1–LQ4）改版號後快速檢查（`patches --check`、`pack`、`check:locales`、版本／golden／LB2＋LQ1–LQ4 unit 與 E2E）；前一個提交 `fb4e963`（同程式碼、僅差版本常數與文件）已完成**完整驗證**：單元 `tests/legacy/unit/` **168/168 檔、603/603 個通過**（2 vCPU 分 3 shard＋`--testTimeout=180000`；`flow.repairs`、`io.roundtrip` 單獨重跑均全過）；E2E **191 檔 458/458 個通過**（3 shard、`--workers=3`；`flow-json-open`、`flow-paste-text` 單 worker 重跑 2/2 通過；本機補 `Noto Sans TC` 別名）；golden **5/8 檔（30/33）通過**，僅 `flowchart`/`function`/`power` 3 個 SVG 快照因 Chromium 1255 與 1243 次像素文字座標差異未過（未改快照）。細節在 `docs/archive/lq-audit-2026-12-15.md` 檔尾。
+  - 00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s，細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 
 **下一步**
-1. 等使用者決定 #29：直接合併成 V2.24.1（含 LB3–LB5，CHANGELOG 要把「未發佈」併入 V2.24.1），或先合併再把 LB3–LB5 發成 V2.24.2（改 `AF_VERSION` 兩份、`package.json`、CHANGELOG、README、CLAUDE.md）。
-2. LB2 等使用者：新方塊名稱欄自動有焦點（AD4），按 Delete 刪的是文字；是否改成「名稱未改時 Delete 刪方塊」。
-3. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
+1. V2.24.2 發版 PR Hugo-eternal/ArchFlow#30（`v2-fix` → `release`、`e8d3a59`）待使用者合併與確認是否打 git 標籤。
+2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
+3. 待使用者挑選元件庫稽核第二批 **LQ5–LQ11**。
 
-**待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做。
+**待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做；LQ5–LQ11（第二批，視需要挑選）。
 
 **已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
-**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fq-audit-2026-12-14.md`）。
+**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fq-audit-2026-12-14.md`；LQ 系列寫在 `docs/archive/lq-audit-2026-12-15.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
 
@@ -343,10 +342,25 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] SQ21b 甘特 ↑ ↓ 立即重畫，焦點跟著換列（`58-schedule-gantt-edit.js`；`schedule.keyboard` 偶發失敗）
 - [x] VS28b 小工具頁解壓完成前（空白頁）按 Tab 不會跑出視窗（`86d-shell-modal-tab.js`；`shell-modal-tab` 偶發失敗）
 - [x] 發佈 V2.24.1（2026-12-15，使用者「請先發版v2.24.1」：LB1）
-- [ ] LB2（等使用者）新增方塊後名稱欄自動取得焦點（AD4），此時按 Delete 刪的是名稱文字，不是方塊；是否改成「名稱未修改時按 Delete／Esc 先回到畫布」
+- [x] LB2（使用者 2026-12-15 決定）新增方塊／元件庫方塊後名稱欄自動取得焦點（AD4），在名稱未修改且游標／選取未移動時按 Delete 直接刪除此方塊並可一步復原；開始打字、移動游標、按 Backspace 或離開後再點回欄位時維持刪文字（`72-new-block-name.js`；Esc 本來即透過 SQ24 回到畫布並保留選取）。E2E `new-block-name`
 - [x] LB3 編輯方塊文字要按 Enter 才看到（使用者 2026-12-15）：右側面板的名稱／副標題／元件代號與 LCD 模組名稱／副標題，打字時畫布即時更新；離開欄位或 Enter 才存一次復原，Esc 還原（`99d-live-block-text.js`，`afRenderBase` 的 `window.afHoldInspector`）。E2E `live-block-text`
 - [x] LB4 LCD 模組匯出 PPT：TDDI 文字跑掉、不能編輯（使用者 2026-12-15）。元件庫符號與 LCD 模組的圖片只留圖形，文字改成同一群組裡的文字方塊（瀏覽器量的位置，轉向的文字用旋轉的文字方塊），可編輯，也不再依賴 PowerPoint 不支援的 SVG `dominant-baseline`（`79c-pptx-export.js`）。單元 `pptx-export` AX7c，`tools/pptx-check.mjs --only stress` 以 LibreOffice 看過
 - [x] LB5 完整驗證發現：App 裡的 RSI BOM 開著「轉換規則」按 Esc，有時整個小工具被關掉（約一半；V2.24.1 也一樣）。App 的 Esc 關工具監聽有時比工具自己的 Esc 先註冊（OPT3 延後解壓），改成等事件跑完工具自己的處理再決定（`20-tool-esc.js`）。E2E `rsi-bom` 重複 8 次通過
+
+## 元件庫稽核（LQ 系列，2026-12-15，使用者「幫我開始做元件庫稽核」）
+只讀稽核，程式未改；方法、證據、重現步驟與「測過沒有問題」在 `docs/archive/lq-audit-2026-12-15.md`。24 項 × 插入／點擊範圍／移動／縮放／旋轉／複製／刪除＋復原／拖線／面板／存開檔／SVG・PNG・PPT 匯出／中英／格線開關／電源檢視。修正前等使用者挑選（建議第一批 LQ1–LQ4）。
+- [x] LQ1（P1）魚骨圖設計按 L 開元件庫、按 A 新增方塊，元件加進看不到的架構圖模型並存進檔案。完成：殼層在魚骨圖模式擋下架構單鍵（`56d-fishbone-frame.js`），引擎 `isFn()` 與 `add.onclick`（兩份 L3843、L1879）只允許 `function`／`power`。E2E `fishbone-edit` LQ1
+- [x] LQ2（P1）電源檢視選取符號／連接器／LCD 時面板是一般方塊的（電源設定、接腳方向與邊、外觀），LCD 的尺寸／IC／FPC 欄位不見。完成：`symbolPanel`、`afConn.panel`、`afLcd.panel`（`90-lcd-module.js`）與雙擊符號改為同時認 `.pd-group`／`[data-pd-group="basic"]`／`.pd-body`，隱藏電源設定（`.af24-sym` 原本即隱藏 `.block-metrics`）、輸入／輸出與外觀，兩種檢視面板一致；`73-power-first.js` 跳過已隱藏的電源設定。E2E `library-lq` LQ2
+- [x] LQ3（P1）格線關閉時符號插入就被加寬（GND 40→132、NMOS 60→152、FPC 30→132，圖形拉長），開格線插入後再關格線也會改模型寬度並存檔。完成：兩份引擎的 `ensureBlockWidth`（L487）跳過 `n?.afSym`。E2E `library-lq` LQ3
+- [x] LQ4（P2）LB1 副作用：75 % 以下 MCU／PMIC／SoC 右下角接腳中心被縮放把手蓋住（50 % 只剩約 30 % 範圍）。完成：`67-hit-areas.js` 將 `.resize::after` 改錨定於右下角（`right:-10px; top:calc(100% - 5px)`），所有 7 個非符號元件庫方塊在 100／75／50／35 % 的接腳中心與縮放把手中心全命中，角落接腳 ±8 px 可點點數提升為 72/81（75 %）、42/81（50 %，無把手上限 49）、35/81（35 %，上限 49）。單元 `hit-areas` LQ4、E2E `library-resize` & `library-lq`
+- [x] 發佈 V2.24.2（2026-12-15，使用者「發布v2.24.2」：LB2–LB5、LQ1–LQ4）
+- [ ] LQ5（P2）把元件庫方塊拖到既有方塊旁放開：沒有加入，卻顯示「新增已取消，既有線路已保留」。建議：放開處重疊時改放最近的空位（同點擊），或顯示「這裡放不下」。
+- [ ] LQ6（P2）LB3 即時預覽沒有涵蓋符號「標示」、電源符號「電壓」、連接器「名稱」、接腳名稱、LCD 的 IC／連接器名稱。建議：`99d` 加這些欄位（連接器與 LCD 走各自的套用函式）。
+- [ ] LQ7（P3）LCD 模組 Alt＋拖曳不會複製（其他 23 項會）。
+- [ ] LQ8（P3）符號面板的「方塊寬度／寬／高」會把圖形拉長；建議符號隱藏這些欄位，只留「小／中／大」與 X／Y。
+- [ ] LQ9（P3）元件庫彈出視窗擋住畫布（1024 寬約 60 %），拖曳磚塊時不讓開，放不到被擋住的方塊。建議：拖曳開始時視窗變透明或收起。
+- [ ] LQ10（P3）插入後焦點不一致：方塊、連接器進名稱欄，符號、LCD 不會（與 LB2 一起決定）。
+- [ ] LQ11（P3）英文元件庫說明用了彎引號 `part’s`（殼層 bundle），改成直引號（殼層補丁改文字）。
 
 ## 未完成與待決定的區段
 
