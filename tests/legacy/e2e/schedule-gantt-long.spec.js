@@ -54,7 +54,9 @@ test('CR3: 適合畫面 picks the scale that shows every task; marks lead to bar
   // pressed mark jumped off the pointer and the release clicked nothing
   await engine(page).evaluate(() => { document.querySelector('#view > .v2f-gantt').scrollLeft = 900; });
   await expect.poll(async () => (await marks()).some(m => /^→/.test(m))).toBe(true);
-  const rb = await gantt.locator('.v2f-gt-off.r').first().boundingBox();
+  // the marks are redrawn on scroll: wait until the right-hand mark is in place (its box was null once under load, 2026-12-15)
+  let rb = null;
+  await expect.poll(async () => !!(rb = await gantt.locator('.v2f-gt-off.r').first().boundingBox().catch(() => null))).toBe(true);
   await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2); await page.mouse.down();
   await page.waitForTimeout(150); await page.mouse.up();
   await expect.poll(() => engine(page).evaluate(() => document.querySelector('#view > .v2f-gantt').scrollLeft)).not.toBe(900);
