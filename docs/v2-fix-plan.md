@@ -318,20 +318,24 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 發佈：**V2.24.1**（LB1 元件庫方塊縮放、SQ21b、VS28b）；PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`）已於 2026-12-15 合併（`e54904d`，含 V2.24.1 與當時 `v2-fix` 上的 LB3–LB5），未打標籤；目前無開啟中 PR。V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
-- **未發佈（已在 `v2-fix`）**，CHANGELOG「未發佈」：
-  - **LB2（僅在本機 `v2-fix`，尚未完整驗證與推送）** 新增方塊／元件庫方塊後名稱欄自動有焦點且名稱尚未修改、游標未移動時，按 Delete 直接刪除此方塊並可一步復原；開始打字、移動游標、按 Backspace 或離開後再點回欄位時，Delete 維持刪文字；按 Esc 回到畫布並保留選取（`72-new-block-name.js`）。E2E `new-block-name`。
-  - LB3 面板打字時方塊即時更新：`99d-live-block-text.js`；`afRenderBase` 結尾改成 `if(!window.afHoldInspector)inspector()`（兩份引擎）。存檔仍在 change，一次編輯一步復原，Esc 還原；IME 組字中不畫。E2E `live-block-text`。
-  - LB4 PPT 裡元件庫符號／LCD 模組的文字改成群組內可編輯文字方塊，轉向文字用 `a:xfrm rot`（`79c-pptx-export.js` 的 `pptxTurnedRun`、`W.text(…, rot)`），圖片 SVG 不含 `<text>`。單元 `pptx-export` AX7c；`node tools/pptx-check.mjs --only stress` 以 LibreOffice 看過，**未用真正的 PowerPoint 開過**。
-  - LB5 小工具 iframe 內 Esc：開著的 dialog／選單當下判斷，其餘 `setTimeout` 等工具自己的監聽跑完再決定是否關工具（`20-tool-esc.js`）。修正 `rsi-bom` 規則面板 Esc 約一半關掉整個工具（V2.24.1 就有）。
+- **未發佈（已提交在本機 `v2-fix`，rebased onto `1985855`，尚未推送）**，CHANGELOG「未發佈」：
+  - **LB2**（`d481781`）新增方塊／元件庫方塊後名稱欄自動有焦點且名稱尚未修改、游標未移動時，按 Delete 直接刪除此方塊並可一步復原；開始打字、移動游標、按 Backspace 或離開後再點回欄位時維持刪文字；按 Esc 回到畫布並保留選取（`72-new-block-name.js`；E2E `new-block-name`）。
+  - **LQ1**（`d3cced3`）魚骨圖設計擋下 L／A／T／M 等架構單鍵與元件庫插入（`56d-fishbone-frame.js`、兩份引擎 `isFn()`／`add.onclick`；E2E `fishbone-edit` LQ1）。
+  - **LQ2**（`02f03e9`）電源檢視選取符號／連接器／LCD 維持各自專屬面板並隱藏電源設定（`.af24-sym` 原本即隱藏 `.block-metrics`）、輸入／輸出與外觀；`73-power-first.js` 跳過已隱藏的群組（E2E `library-lq` LQ2）。
+  - **LQ3**（`14d5431`）格線關閉時保持元件庫符號／連接器／LCD 寬度：`ensureBlockWidth` 跳過 `n?.afSym`（E2E `library-lq` LQ3）。
+  - **LQ4**（`fb4e963`）縮小畫面時 `.resize::after` 改錨定右下角（`right:-10px; top:calc(100% - 5px)`），不蓋住 MCU GPIO／PMIC VGL／SoC USB 等角落接腳（`67-hit-areas.js`；單元 `hit-areas` LQ4、E2E `library-resize`）。
+  - **LB3** 面板打字時方塊即時更新：`99d-live-block-text.js`、`afRenderBase` 的 `window.afHoldInspector`（E2E `live-block-text`）。
+  - **LB4** PPT 元件庫符號／LCD 文字改可編輯文字方塊（`79c-pptx-export.js`；單元 `pptx-export` AX7c，`tools/pptx-check.mjs --only stress` LibreOffice 驗過，**未用真正的 PowerPoint 開過**）。
+  - **LB5** 小工具 iframe Esc：`20-tool-esc.js` 等小工具自身監聽跑完再決定是否關工具（E2E `rsi-bom`）。
 - 稽核 AQ、SQ、PQ、FQ、LQ（只讀）全部完成；OPT1–OPT7（Antigravity）已併入。
 - **最後通過的驗證**：
-  - LB2（本機 `v2-fix`，**快速檢查**，完整驗證未跑）：`v2:check --changed`（patch block、locale structure、pack、unit 2 檔 5 個、E2E 4 檔 10 個）＋ 目標 unit 2 檔 6 個（`inspector-escape`、`inspector-focus`）＋ 目標 E2E 4 檔 10 個（`new-block-name`、`live-block-text`、`library-resize`、`toast-undo`）全部通過，細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
-  - 00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s。過程兩次失敗（`rsi-bom` 偶發 → LB5；第一版 LB5 弄壞 `edid-layout` EG7 → 已改），細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
+  - LQ1–LQ4（含 LB2，本機 `v2-fix` `fb4e963`）**完整驗證**：`patches --check`（198 up to date）、`check:locales`（18011 行、1 allowed）；單元 `tests/legacy/unit/` **168/168 檔、603/603 個通過**（2 vCPU VM 分 3 shard 並帶 `--testTimeout=180000`；另 `flow.repairs`、`io.roundtrip` 分片各 1 次並行偶發，單獨重跑均全過）；E2E **191 檔 458/458 個通過**（3 shard、`--workers=3`，另 `flow-json-open`、`flow-paste-text` 分片各 1 次偶發，單 worker 重跑 2/2 通過；本機另加 `Noto Sans TC` → `Noto Sans CJK TC` user fontconfig 別名）；golden **5/8 檔（30/33）通過**，僅 `flowchart`/`function`/`power` 3 個 SVG 匯出快照因 Chromium 1255 與 1243 次像素文字座標差異未過（未改快照）。細節在 `docs/archive/lq-audit-2026-12-15.md` 檔尾。
+  - 00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s，細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 
 **下一步**
-1. 修元件庫稽核第一批 **LQ1–LQ4**（完成後跑完整驗證再推送）。
-2. 版本整理：將未發佈項目（LB2–LB5＋本批 LQ）發成 **V2.24.2**（改 `AF_VERSION` 兩份、`package.json`、CHANGELOG、README、CLAUDE.md）。
-3. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
+1. 待使用者確認後推送本機 `v2-fix`，並將未發佈項目（LB2–LB5＋LQ1–LQ4）整理發佈為 **V2.24.2**（改 `AF_VERSION` 兩份、`package.json`、CHANGELOG、README、CLAUDE.md）。
+2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
+3. 待使用者挑選元件庫稽核第二批 **LQ5–LQ11**。
 
 **待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做；LQ5–LQ11（第二批，視需要挑選）。
 
