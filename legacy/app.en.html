@@ -13905,7 +13905,11 @@ window.afMetricNumber = metricNumber;
 // neighbouring pins stay apart.
 { const css = document.createElement('style'); css.textContent =
   '#world .port::after{width:clamp(22px,calc(16px / var(--af-z,1)),40px);height:clamp(22px,calc(16px / var(--af-z,1)),40px)}' +
-  '#world .resize::after{content:"";position:absolute;left:50%;top:50%;width:clamp(16px,calc(16px / var(--af-z,1)),40px);height:clamp(16px,calc(16px / var(--af-z,1)),40px);transform:translate(-50%,-50%)}';
+  '#world .resize::after{content:"";position:absolute;left:50%;top:50%;width:clamp(16px,calc(16px / var(--af-z,1)),40px);height:clamp(16px,calc(16px / var(--af-z,1)),40px);transform:translate(-50%,-50%)}' +
+  // LB1 (user 2026-12-15: library blocks could not be resized): a pin near the bottom of the right side (MCU GPIO at
+  // 80 %, PMIC, SoC) put its larger hit circle (z-index 12) over the resize corner (9), so dragging the corner pulled a
+  // wire instead; the corner is drawn above the pins, which keep the rest of their circle
+  '#world .block>.resize{z-index:13}';
   document.head.append(css); }
 // ── 68-pin-order.js ──
 /**

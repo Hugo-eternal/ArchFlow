@@ -35,4 +35,26 @@ describe('hit areas keep a screen size (FB7)', () => {
     if (w !== null) expect(w).toBeGreaterThanOrEqual(15.9);
     expect(app.errors).toEqual([]);
   });
+
+  it('LB1: no pin covers the resize corner of a library block, at 100 % and 50 %', async () => {
+    // the MCU's GPIO pin at 80 % of the right side, and PMIC / SoC, put their hit circle over the corner, so dragging
+    // it pulled a wire instead of resizing (user 2026-12-15)
+    const r = await app.eval(() => {
+      const v = document.getElementById('view').getBoundingClientRect(), out = {};
+      for (const i of window.afLib.items.filter(i => !i.hidden)) {
+        window.afLib.insert(i.id, { x: v.left + 160, y: v.top + 160 }); // clear of the inspector on the right
+        const n = model.nodes.at(-1), el = document.getElementById(n.id), rz = el?.querySelector(':scope > .resize');
+        if (rz && rz.getClientRects().length) for (const z of [1, 0.5]) {
+          camera.z = z; applyCamera();
+          const b = rz.getBoundingClientRect(), hit = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+          out[i.id + '@' + z] = hit?.closest('.resize') === rz ? 'resize' : (hit?.closest('.port') ? 'pin' : hit?.className?.baseVal ?? hit?.className);
+        }
+        camera.z = 1; applyCamera(); select(null); model.nodes = model.nodes.filter(x => x !== n); render(); commit();
+      }
+      return out;
+    });
+    expect(Object.keys(r).length).toBeGreaterThan(6);
+    for (const [k, v] of Object.entries(r)) expect(v, k).toBe('resize');
+    expect(app.errors).toEqual([]);
+  });
 });

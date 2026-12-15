@@ -341,6 +341,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - 找死碼：`AF_COVERAGE=<目錄> npm run v2:check` 記錄每個頁面跑過哪些函式（`tests/helpers/coverage.js`，平常不啟用），再 `node tools/coverage-report.mjs <目錄> --out 報告.md` 列出全部測試都沒跑過的引擎函式（行號、大小、名稱在檔內其他出現次數；`--layers` 列重複定義而有一層沒跑過的名稱）。沒跑過不等於死碼（可能只是沒測到的介面路徑），刪前要讀呼叫端。
 - 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
 
+## 使用者回報（2026-12-15：「元件庫的方塊不能使用了」「方塊編輯大小 刪除等功能失效」）
+- [x] LB1 元件庫的 MCU／PMIC／SoC（縮小畫面時所有方塊）拖右下角改不了大小：接點點擊範圍蓋住縮放把手；把手改畫在接點之上（`67-hit-areas.js`）。單元 `hit-areas`、E2E `library-resize`
+- [ ] LB2（等使用者）新增方塊後名稱欄自動取得焦點（AD4），此時按 Delete 刪的是名稱文字，不是方塊；是否改成「名稱未修改時按 Delete／Esc 先回到畫布」
+
 ## 未完成與待決定的區段
 
 已完成的區段（AQ、FQ、PQ、SQ、RT、DC、VA、AX、RV、EG、HX、TL、RB、AU、LCD 模組、甘特與魚骨圖等，以及 2026-11-28 起的舊「交接」）在 `docs/archive/v2-fix-plan-done-2026-12-15.md`，原文保留，用 `grep -n "編號" docs/archive/*.md` 查。下面三個區段仍有未完成或等使用者決定的項目。
