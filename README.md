@@ -107,8 +107,8 @@ npm run v2:check
 | [`CHANGELOG-V2.md`](CHANGELOG-V2.md) | 每個版本的行為修正與新功能（開頭有版本一覽） |
 | [`PRODUCT.md`](PRODUCT.md) | 產品定位、使用者、限制與原則 |
 | [`DESIGN.md`](DESIGN.md) | 視覺設計系統：顏色、字級、元件 |
-| [`docs/v2-fix-plan.md`](docs/v2-fix-plan.md) | 修正清單、決定紀錄與「進度與交接」（接手先讀「★ 接手指南」） |
-| [`docs/archive/`](docs/archive/) | 已完成項目的逐日紀錄與稽核紀錄 |
+| [`docs/v2-fix-plan.md`](docs/v2-fix-plan.md) | 修正方針、決定紀錄、「進度與交接」（接手先讀「★ 接手指南」）與仍未完成的區段 |
+| [`docs/archive/`](docs/archive/) | 已完成的計畫區段（`v2-fix-plan-done-2026-12-15.md`）、逐日交接與稽核紀錄 |
 | [`docs/patches.md`](docs/patches.md) | 全部補丁的編號、說明與依賴的殼層元素（產生的） |
 | [`docs/v3-audit.md`](docs/v3-audit.md) | V2 程式盤點：覆寫鏈、殼層與引擎的介面 |
 | [`docs/code-map.html`](docs/code-map.html) | 程式架構地圖：各功能在哪裡、要改 X 去哪裡（資料在 `docs/code-map.data.json`，改完執行 `node tools/code-map.mjs`） |
