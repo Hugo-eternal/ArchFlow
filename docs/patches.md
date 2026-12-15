@@ -204,3 +204,4 @@
 | LM10 | 殼層 | 選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」 | `legacy/patches/98-lcd-head.js` | selected: `.af2-insp-head .af2-insp-kind` |
 | LM12c | 引擎 | LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方 | `legacy/patches/99-lcd-panel.js` | — |
 | OPT7 | 殼層 | 底部動態組合鍵提示列（Contextual Modifier HUD）：游標懸停接腳、線路、方塊、文字或畫布時即時提示可用修飾鍵操作，消除隱藏操作門檻 | `legacy/patches/99c-modifier-hud.js` | editor: `.af2-status` |
+| LB3 | 引擎 | 方塊文字即時預覽：在右側面板打「名稱 / 型號」、「副標題」、「元件代號」或 LCD 模組的名稱與副標題時，畫布上的方塊跟著更新，不必先按 Enter；離開欄位或 Enter 才記一次復原，Esc 還原 | `legacy/patches/99d-live-block-text.js` | — |
