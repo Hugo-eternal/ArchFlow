@@ -313,34 +313,30 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ## 進度與交接
 
-### ★ 接手指南（2026-12-10 VS6 精簡；換帳號／新 session 先讀這節）
-舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
+### ★ 接手指南（2026-12-15 改寫；換帳號／新 session 先讀這節）
+舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ 稽核、本節 2026-12-15 前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 最新發佈 **V2.24.1**（2026-12-15：LB1 元件庫方塊縮放修正、SQ21b、VS28b；發版 PR 見下一步）。前一版 V2.24.0 已由 PR Hugo-eternal/ArchFlow#27 合併，文件整理由 #28 合併（ed7c6f8）。前一版 V2.23.0 已由 PR Hugo-eternal/ArchFlow#26 合併到 `release`（829ecc1）。
-- **OPT1–OPT7（Antigravity，2026-12-15 併入）**：字型外層解碼一次成 Blob URL（`index.html` 第 3 行 `afWithFont`）、自動暫存改 IndexedDB＋5 個快照、`40b` 原地存檔、10 個工具延後解壓（`tools/patches.mjs` 的 `data-af-embed`）、Tool Box 浮動模式、`00-core` 共用監聽（`onBodyFrame`／`onBodyToggle`／`onInspectorChange`）、760–1023 px 屬性抽屜、`99c` 狀態列組合鍵提示、`afSanitize`。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
-- **已完成系列**（細節查清單各段與 `docs/archive/`）：VS1–VS39（VS7 稽核總項持續開著，新稽核先看那裡）、RV／CT／DV（`/code-review`，已隨 V2.21.1 發佈）、RT1–RT5（自動配線）、DC1–DC7（死碼，剩約 550 個未執行函式多半是沒測到）、AX1–AX7（AX7 可編輯 .pptx，`79c-pptx-export.js`、`node tools/pptx-check.mjs`；AX8 不做）、AQ1–AQ40（架構圖稽核，`aq-audit-2026-12-13.md`）、SQ1–SQ40（時程稽核）。
-- **FQ 系列（流程圖稽核，2026-12-14）**：FQ1–FQ42 **全部完成**（使用者「先做第一批」「完成剩下的 按照你的建議」；FQ28 B 列為已知限制）。補丁 `53`、`54`、`54b`、`86`、`00-core`、`39c`～`39g`、`45`、`47` 修改，新增 `54c`～`54zh`；`54g` 是引擎層 `afFlowClean`／`afFlowOpen`；引擎 L556、L557（開檔）、en L472（存檔通知）。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
-- **PQ 系列（上電時序稽核，2026-12-14）**：PQ1–PQ36 全部完成（補丁 `49j`～`49zk`、`84d`；anchor 狀態 `sequence`；紀錄 `docs/archive/pq-audit-2026-12-14.md`）。
-- **文件整理（2026-12-15，使用者「更新與整理 主要release分支上的文件」）**：README 重寫、截圖重拍（`tools/screens.spec.js`）、PRODUCT／DESIGN／工具說明更新、程式地圖更新到 V2.24.0（`tools/code-map.mjs`）、本檔已完成區段移到 `docs/archive/v2-fix-plan-done-2026-12-15.md`、CHANGELOG 加版本一覽。只改文件與文件工具，App 沒有變。
-- **LB1–LB5（2026-12-15，使用者回報）**：LB1 元件庫方塊縮放（已發佈 V2.24.1）；**未發佈**：LB3 面板打字時方塊即時更新（`99d-live-block-text.js`、`afRenderBase` 的 `window.afHoldInspector`）、LB4 PPT 裡符號／LCD 文字改為可編輯文字方塊（`79c`）、LB5 小工具內 Esc 先給工具處理（`20-tool-esc.js`）。LB2（新方塊名稱欄有焦點時 Delete 刪的是文字）等使用者決定。
-- **最後通過的驗證**：LB5（3d8e547）後**完整驗證**通過：unit＋golden 635 個 196 s、E2E 451 個 202 s。之前兩次完整驗證各失敗一項（`rsi-bom` Esc 偶發，V2.24.1 就有 → LB5；第一版 LB5 弄壞 `edid-layout` EG7 → 已改），細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
+- 發佈：**V2.24.1**（LB1 元件庫方塊縮放、SQ21b、VS28b），PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`）**開著等使用者合併**，未打標籤。V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
+- **未發佈（已在 `v2-fix`，也跟著進了 #29）**，CHANGELOG「未發佈」：
+  - LB3 面板打字時方塊即時更新：`99d-live-block-text.js`；`afRenderBase` 結尾改成 `if(!window.afHoldInspector)inspector()`（兩份引擎）。存檔仍在 change，一次編輯一步復原，Esc 還原；IME 組字中不畫。E2E `live-block-text`。
+  - LB4 PPT 裡元件庫符號／LCD 模組的文字改成群組內可編輯文字方塊，轉向文字用 `a:xfrm rot`（`79c-pptx-export.js` 的 `pptxTurnedRun`、`W.text(…, rot)`），圖片 SVG 不含 `<text>`。單元 `pptx-export` AX7c；`node tools/pptx-check.mjs --only stress` 以 LibreOffice 看過，**未用真正的 PowerPoint 開過**。
+  - LB5 小工具 iframe 內 Esc：開著的 dialog／選單當下判斷，其餘 `setTimeout` 等工具自己的監聽跑完再決定是否關工具（`20-tool-esc.js`）。修正 `rsi-bom` 規則面板 Esc 約一半關掉整個工具（V2.24.1 就有）。
+- 稽核 AQ、SQ、PQ、FQ 全部完成；OPT1–OPT7（Antigravity）已併入。
+- **最後通過的驗證**：00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s。過程兩次失敗（`rsi-bom` 偶發 → LB5；第一版 LB5 弄壞 `edid-layout` EG7 → 已改），細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 
-**下一步**：V2.24.1 發版 PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`）還開著，LB3–LB5 推到 `v2-fix` 後也會進這個 PR（CHANGELOG 記在「未發佈」；合併前要決定是否改成 V2.24.2 或另開 PR）；LB2 等使用者決定。AQ、SQ、PQ、FQ 稽核清單都已完成；新工作等使用者指示。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄（FQ23，快速鍵清單註明）；流程圖拖曳改接連線端點沒有 E2E（FQ42）。AX7 尚未用真正的 PowerPoint 開過。
+**下一步**
+1. 等使用者決定 #29：直接合併成 V2.24.1（含 LB3–LB5，CHANGELOG 要把「未發佈」併入 V2.24.1），或先合併再把 LB3–LB5 發成 V2.24.2（改 `AF_VERSION` 兩份、`package.json`、CHANGELOG、README、CLAUDE.md）。
+2. LB2 等使用者：新方塊名稱欄自動有焦點（AD4），按 Delete 刪的是文字；是否改成「名稱未改時 Delete 刪方塊」。
+3. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 
-**待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
-- AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
-- SF2 多頁投影片框；SF8 匯出量字級工具（使用者：先不要做）。
-- DR1 工具頁半像素字級、DR2 工具頁共用小工具 `_kit.js`、DR3 RSI「Project Name」未翻譯、DR4 匯出座標隨縮放有次像素差、DR5 四種匯出對話框不一致（清單「整體設計審查」區段）；顏色統一（使用者：先放著）。
+**待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做。
 
-**交接寫法**：本節只放現況、下一步、待決定、最後通過的驗證與工具備註，維持約 3 KB；每項的驗證細節與稽核紀錄追加在 `docs/archive/` 當期封存檔的檔尾（目前 `v2-fix-handoff-2026-12-10_2026-12-11.md`；AQ、PQ、FQ 系列寫在 `aq-audit-2026-12-13.md`、`pq-audit-2026-12-14.md`、`fq-audit-2026-12-14.md`），不要累加在本節。
+**已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
-**工具備註**
-- `/impeccable`、`/ui-ux-pro-max` 是已安裝的 skill；評審報告存 `.impeccable/critique/`、`.impeccable/audit/`（不提交），發現項目要抄進本文件清單。
-- 驗證（2026-12-14 實測，4 核心）：完整驗證 471 s（unit＋golden 236 s、E2E 235 s／442 個、6 個 worker；加速前 678 s）。單元與 E2E 都用 reduced motion（起始畫面的飄動圖示 canvas 每秒畫約 30 次，約半顆核心）；要檢查動畫的 spec 用 `test.use({ reducedMotion: 'no-preference' })`（start-screen、fishbone-start）。單元與 E2E 同時跑不會更快（418 s 且逾時失敗）。開發中用 `npm run v2:check -- --changed`（改到引擎也會自動挑測試；`--changed --dry` 只列出），輸出預設精簡（`--verbose` 逐項）。E2E 用 `settle(page)` 等畫面穩定，不要再加固定 `waitForTimeout`。
-- 改到 `baseValidateDiagram`／`gridStep`（開檔驗證）時，`--changed` 不一定挑到 `io.validate`、`io.roundtrip`，要手動加跑（AQ2 漏掉、AQ3 才發現）。
-- 找死碼：`AF_COVERAGE=<目錄> npm run v2:check` 記錄每個頁面跑過哪些函式（`tests/helpers/coverage.js`，平常不啟用），再 `node tools/coverage-report.mjs <目錄> --out 報告.md` 列出全部測試都沒跑過的引擎函式（行號、大小、名稱在檔內其他出現次數；`--layers` 列重複定義而有一層沒跑過的名稱）。沒跑過不等於死碼（可能只是沒測到的介面路徑），刪前要讀呼叫端。
-- 提案圖用 Playwright 截圖時要注入 `index.html` 第 3 行的 `AF_FONT_CSS`（同 `tests/helpers/load-app.js` 的 `withFont`）。
+**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fq-audit-2026-12-14.md`）。
+
+**工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
 
 ## 使用者回報（2026-12-15：「元件庫的方塊不能使用了」「方塊編輯大小 刪除等功能失效」）
 - [x] LB1 元件庫的 MCU／PMIC／SoC（縮小畫面時所有方塊）拖右下角改不了大小：接點點擊範圍蓋住縮放把手；把手改畫在接點之上（`67-hit-areas.js`）。單元 `hit-areas`、E2E `library-resize`
