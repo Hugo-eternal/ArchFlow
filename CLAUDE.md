@@ -66,7 +66,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
 - `index.html` 是發佈檔，第 2 行為兩份原始碼（gzip＋base64，en 只存與 zh-Hant 不同的行；格式見 `tools/sources.mjs`），不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。
 - `index.html` 第 3 行是內嵌字型（`AF_FONT_CSS`），不要改。
 - 中英兩份檔案行號完全對齊（D27 後），結構只差一處翻譯過的註解；`npm run check:locales` 會擋下其他差異。
-- React 殼層（`af20-shell` bundle）沒有原始碼；它靠點擊隱藏的 V1 按鈕驅動引擎（`docs/v3-audit.md` §4.1 的 42 個 id），這些按鈕不是死碼。要改殼層行為，在殼層之後加補丁層。
+- React 殼層（`af20-shell` bundle）沒有原始碼；它靠點擊隱藏的 V1 按鈕驅動引擎（`docs/v3-audit.md` §4.1 的 42 個 id），這些按鈕不是死碼。要改殼層行為，在殼層之後加補丁層。唯一的例外：OPT1（Antigravity，V2.24.0 併入）直接改了殼層的 `Ng()`，讓 SVG 內嵌字型讀外層的 `__afRawFontCss`（殼層在任何補丁之前就設定好 SVG 字型，補丁改不到）；`font-dedup.spec.js` 會擋下這處被蓋掉。
 - Playwright 一律 `--trace off`，用預裝 chromium，不要執行 `playwright install`。
 
 ## 專案 skill

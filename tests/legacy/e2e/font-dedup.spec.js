@@ -24,6 +24,17 @@ test('fonts load once via Blob URLs with font-display: swap and are not duplicat
   });
   expect(loadedInApp).toBe(true);
 
+  // An SVG blob made in the App (PNG conversion, copy image) still embeds the font itself: blob: URLs do not load
+  // inside an SVG drawn as an image. This is the one direct edit in the shell bundle (Ng reads the outer page's
+  // __afRawFontCss), kept because the shell sets its SVG font before any patch runs (checked 2026-12-15).
+  const svgBlob = await f.evaluate(async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><text font-family="Source Han Sans TC">字</text></svg>';
+    const text = await new Blob([svg], { type: 'image/svg+xml' }).text();
+    const style = /<style id="af2-svg-font">([\s\S]*?)<\/style>/.exec(text)?.[1] || '';
+    return { hasStyle: !!style, data: style.includes('data:font/woff2'), blob: style.includes('blob:'), block: style.includes('font-display:block') };
+  });
+  expect(svgBlob).toEqual({ hasStyle: true, data: true, blob: false, block: true });
+
   // Nested flowchart editor iframe does NOT receive 5.67 MB base64 CSS; it reuses the same blob: URLs
   await createProject(page, app, { name: 'Font Dedup Flow', type: '流程圖設計', start: '範本' });
   await expect.poll(() => f.evaluate(() => !!document.getElementById('af2-flow-frame'))).toBe(true);
