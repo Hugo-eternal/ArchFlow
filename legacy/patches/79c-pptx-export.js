@@ -159,7 +159,7 @@ function pptxWriter(P, fonts) {
   let id = 2;
   const esc = pptxEsc, E = (v) => Math.round(v);
   const nv = (name, extra = '', descr = '') => `<p:nvSpPr><p:cNvPr id="${id++}" name="${esc(afCut(name, 120))}"${descr ? ` descr="${esc(afCut(descr, 250))}"` : ''}/><p:cNvSpPr${extra}/><p:nvPr/></p:nvSpPr>`;
-  const xfrm = (x, y, w, h) => `<a:xfrm><a:off x="${E(x)}" y="${E(y)}"/><a:ext cx="${Math.max(1, E(w))}" cy="${Math.max(1, E(h))}"/></a:xfrm>`;
+  const xfrm = (x, y, w, h, rot = 0) => `<a:xfrm${rot ? ` rot="${Math.round(((rot % 360) + 360) % 360 * 60000)}"` : ''}><a:off x="${E(x)}" y="${E(y)}"/><a:ext cx="${Math.max(1, E(w))}" cy="${Math.max(1, E(h))}"/></a:xfrm>`;
   const color = (hex, alpha) => `<a:srgbClr val="${hex}">${alpha < 0.999 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : ''}</a:srgbClr>`;
   const fill = (f) => f ? `<a:solidFill>${color(f.hex, f.alpha)}</a:solidFill>` : '<a:noFill/>';
   const line = (l) => !l ? '<a:ln><a:noFill/></a:ln>' : `<a:ln w="${Math.max(3175, P.L(l.w))}"${l.cap ? ` cap="${l.cap}"` : ''}><a:solidFill>${color(l.hex, l.alpha)}</a:solidFill>${l.dash ? `<a:custDash>${l.dash.map((v, i, a) => i % 2 ? '' : `<a:ds d="${Math.max(1, Math.round(v / l.w * 100000))}" sp="${Math.max(1, Math.round(a[i + 1] / l.w * 100000))}"/>`).join('')}</a:custDash>` : ''}${l.join === 'round' ? '<a:round/>' : '<a:miter lim="800000"/>'}${l.head ? '<a:headEnd type="triangle" w="med" len="med"/>' : ''}${l.tail ? '<a:tailEnd type="triangle" w="med" len="med"/>' : ''}</a:ln>`;
@@ -183,7 +183,7 @@ function pptxWriter(P, fonts) {
       return `<p:sp>${nv(name)}<p:spPr>${xfrm(P.X(x0), P.Y(y0), W, H)}<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${W}" h="${H}"${f ? '' : ' fill="none"'}>${d}</a:path></a:pathLst></a:custGeom>${fill(f)}${line(l)}</p:spPr></p:sp>`;
     },
     /** text box (no fill, no line, no wrap) */
-    text(name, box, lines, algn) { return `<p:sp>${nv(name, ' txBox="1"')}<p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h))}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>${body(lines, algn, { l: 0, t: 0, r: 0, b: 0, wrap: 'none' })}</p:sp>`; },
+    text(name, box, lines, algn, rot = 0) { return `<p:sp>${nv(name, ' txBox="1"')}<p:spPr>${xfrm(P.X(box.x), P.Y(box.y), P.L(box.w), P.L(box.h), rot)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>${body(lines, algn, { l: 0, t: 0, r: 0, b: 0, wrap: 'none' })}</p:sp>`; },
     /** picture: PNG (every reader) with the SVG for PowerPoint 2016+ (asvg:svgBlip), from the slide's media rIds */
     pic(name, box, png, svgId, descr) {
       const ext = svgId ? `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgId}"/></a:ext></a:extLst>` : '';
@@ -312,7 +312,10 @@ function pptxBlock(b, W, R) {
  * A frame (af40-export: outline, tab, title) is one group with its title inside the tab. A library symbol or LCD
  * module (af24-export) is a picture, cut out of the export with the export's markers: the PNG every program shows,
  * plus the SVG that PowerPoint 2016 and later draws sharp (user 2026-12-12: 「元件庫符號與 LCD 模組嵌入圖片」); its pin
- * names, if any, join it in a group. The texts inside the picture use the computer's fonts, as in the PNG export. */
+ * names, if any, join it in a group. LB4 (user 2026-12-15: 「LCD 模組匯出成 PPT TDDI 文字會跑掉 且不能編輯」): the texts are
+ * not in the picture but text boxes on it, in the same group, where the browser placed them (turned ones are turned
+ * text boxes): editable, and placed without the SVG's dominant-baseline / rotate, which PowerPoint's SVG reader
+ * does not follow (the IC name, centred with dominant-baseline="central" and turned, came out off the chip). */
 function pptxFrame(el, W, R, conv) {
   const rects = [...el.children].filter((c) => c.tagName === 'rect').map((c) => ({ c, box: R.box(c) })).sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h);
   const texts = [...el.children].filter((c) => c.tagName === 'text').map((t) => R.textRun(t)).filter((r) => r.text.trim() && r.w);
@@ -349,15 +352,25 @@ async function pptxSymbolPictures(svg, R) {
   for (const g of main.querySelectorAll(':scope > g.af24-export')) {
     const b = R.box(g); if (!(b.w > 0 && b.h > 0)) continue;
     const pad = 2, box = { x: b.x - pad, y: b.y - pad, w: b.w + 2 * pad, h: b.h + 2 * pad };
-    const src = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${defs ? new XMLSerializer().serializeToString(defs) : ''}${new XMLSerializer().serializeToString(pptxInlineStyles(g))}</svg>`;
+    const texts = [...g.querySelectorAll('text')].filter((t) => getComputedStyle(t).visibility !== 'hidden' && getComputedStyle(t).display !== 'none').map((t) => pptxTurnedRun(t, R)).filter((r) => r.text.trim() && r.w);
+    const art = pptxInlineStyles(g); for (const t of art.querySelectorAll('text')) t.remove();   // LB4: the texts become text boxes
+    const src = `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" width="${box.w}" height="${box.h}">${defs ? new XMLSerializer().serializeToString(defs) : ''}${new XMLSerializer().serializeToString(art)}</svg>`;
     const k = Math.max(1, Math.min(4, 2000 / Math.max(box.w, box.h)));
     let png = null;
     try { png = await pptxRaster(src, Math.ceil(box.w * k), Math.ceil(box.h * k)); } catch (e) { png = null; }
     if (!png) continue;   // a symbol that cannot be drawn stays as shapes
     const node = pptxSymbolNode(b);
-    out.set(g, { box, svg: new TextEncoder().encode(src), png, name: pptxSymbolName(node) });
+    out.set(g, { box, svg: new TextEncoder().encode(src), png, name: pptxSymbolName(node), texts });
   }
   return out;
+}
+/** A text run with its turn: rot (degrees, clockwise as in PowerPoint) and, when turned, the unturned box around the
+ *  same centre (PowerPoint turns a shape about its centre), e.g. the IC name (−90°) and the diagonal size (about −60°). */
+function pptxTurnedRun(el, R) {
+  const r = R.textRun(el), m = R.toWorld(el), rot = Math.atan2(m.b, m.a) * 180 / Math.PI;
+  if (Math.abs(rot) < 0.5) return { ...r, rot: 0 };
+  const b = el.getBBox(), k = Math.hypot(m.a, m.b), [cx, cy] = R.pt(m, b.x + b.width / 2, b.y + b.height / 2), w = b.width * k, h = b.height * k;
+  return { ...r, rot, x: cx - w / 2, y: cy - h / 2, w, h };
 }
 // a copy of the group with the page's computed styles written on each element (class rules do not reach a lone picture)
 // (not visibility: the off-screen host hides everything). A text drawn stroke-first (paint-order: a halo that keeps it
@@ -387,7 +400,11 @@ async function pptxRaster(src, w, h) {
   } finally { URL.revokeObjectURL(url); }
 }
 function pptxSymbol(b, W) {
-  const s = b.pic, parts = [W.pic(b.pins.length ? 'Picture' : 'Symbol ' + s.name, s.box, s.png_id, s.svg_id, s.name)];
+  const s = b.pic, parts = [W.pic(b.pins.length || s.texts.length ? 'Picture' : 'Symbol ' + s.name, s.box, s.png_id, s.svg_id, s.name)];
+  for (const t of s.texts) {   // a turned text is a turned text box (its box is the unturned one)
+    const algn = t.rot || t.anchor === 'middle' ? 'ctr' : t.anchor === 'end' ? 'r' : 'l';
+    parts.push(W.text('Text ' + t.text, t, [{ runs: [t], algn }], algn, t.rot));
+  }
   for (const p of b.pins) parts.push(W.text('Pin ' + p.text, p, pptxLines([p]), p.anchor === 'middle' ? 'ctr' : p.anchor === 'end' ? 'r' : 'l'));
   const all = [s.box, ...b.pins], gx = Math.min(...all.map((x) => x.x)), gy = Math.min(...all.map((x) => x.y));
   return W.group('Symbol ' + s.name, parts, { x: gx, y: gy, w: Math.max(...all.map((x) => x.x + x.w)) - gx, h: Math.max(...all.map((x) => x.y + x.h)) - gy });

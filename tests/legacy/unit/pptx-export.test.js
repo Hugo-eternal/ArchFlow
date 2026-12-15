@@ -240,7 +240,9 @@ describe('PowerPoint export (AX7)', () => {
           legend: legend && [...legend.children].filter(c => c.localName === 'sp').map(text).filter(Boolean),
           // AQ23: the legend's top edge (EMU); it was above the slide (about −5.6 pt)
           legendY: legend && +legend.getElementsByTagNameNS(A, 'off')[0].getAttribute('y'),
-          pics: top.filter(e => e.localName === 'pic').map(e => ({ name: name(e), png: e.getElementsByTagNameNS(A, 'blip')[0].getAttribute('r:embed'), svg: e.getElementsByTagNameNS('http://schemas.microsoft.com/office/drawing/2016/SVG/main', 'svgBlip')[0]?.getAttribute('r:embed') })),
+          // LB4: a part with texts is a group (picture + text boxes); the picture is described by the part's name
+          lcd: (g => g && { kids: [...g.children].filter(c => c.localName === 'sp' || c.localName === 'pic').map(c => [c.localName, name(c), text(c)]), rot: [...g.children].filter(c => c.getElementsByTagNameNS(A, 'xfrm')[0]?.getAttribute('rot')).map(c => [text(c), +c.getElementsByTagNameNS(A, 'xfrm')[0].getAttribute('rot')]) })(top.find(e => e.localName === 'grpSp' && name(e) === 'Symbol 12.9 inch Display')),
+          pics: [...d.getElementsByTagNameNS(Pn, 'pic')].map(e => ({ name: e.getElementsByTagNameNS(Pn, 'cNvPr')[0].getAttribute('descr'), png: e.getElementsByTagNameNS(A, 'blip')[0].getAttribute('r:embed'), svg: e.getElementsByTagNameNS('http://schemas.microsoft.com/office/drawing/2016/SVG/main', 'svgBlip')[0]?.getAttribute('r:embed') })),
         };
       }, xml);
       expect(r.area).toEqual([['Frame', ''], ['Tab', '電源區']]);
@@ -248,7 +250,16 @@ describe('PowerPoint export (AX7)', () => {
       expect(r.hops).toBeGreaterThan(0);
       expect(r.legend).toEqual(['電源', '訊號', '匯流排']);
       expect(r.legendY).toBeGreaterThanOrEqual(0);
-      expect(r.pics.map(p => p.name).sort()).toEqual(['Symbol 12.9 inch Display', 'Symbol 電阻']);
+      expect(r.pics.map(p => p.name).sort()).toEqual(['12.9 inch Display', '電阻']);
+      // LB4 (user 2026-12-15: TDDI 文字會跑掉 且不能編輯): the module's texts are text boxes over the picture, the IC name
+      // turned like on the canvas (270°: bottom to top), and none of them is left in the picture's SVG
+      expect(r.lcd.kids[0][0]).toBe('pic');
+      const lcdTexts = r.lcd.kids.filter(k => k[0] === 'sp').map(k => k[2]);
+      expect(lcdTexts).toContain('TDDI 1');
+      expect(lcdTexts).toContain('12.9 inch Display');
+      expect(r.lcd.rot).toContainEqual(['TDDI 1', 270 * 60000]);
+      const lcdSvg = files.get('ppt/media/' + new RegExp(`Id="${r.pics.find(p => p.name.includes('Display')).svg}"[^>]*Target="\\.\\./media/([^"]+)"`).exec(rels)[1]).toString();
+      expect(lcdSvg).not.toMatch(/<text/);
       for (const p of r.pics) {
         const target = n => new RegExp(`Id="${n}"[^>]*Target="\\.\\./media/([^"]+)"`).exec(rels)?.[1];
         const png = files.get('ppt/media/' + target(p.png)), svg = files.get('ppt/media/' + target(p.svg));
