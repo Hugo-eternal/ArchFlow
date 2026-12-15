@@ -317,13 +317,14 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.23.0**（2026-12-14：AQ、SQ、PQ、FQ 四種設計的稽核修正；發版 PR 見下一步）。前一版 V2.22.0 已由 PR Hugo-eternal/ArchFlow#25 合併到 `release`（6b91913）。
+- 最新發佈 **V2.23.0**（2026-12-14，PR Hugo-eternal/ArchFlow#26 已合併到 `release`，829ecc1）。之後的驗證加速修正（甘特圖標記、開啟加速）與 Antigravity 分支 OPT1–OPT7 併入 `v2-fix`，準備發 V2.24.0。
+- **OPT1–OPT7（Antigravity，2026-12-15 併入）**：字型外層解碼一次成 Blob URL（`index.html` 第 3 行 `afWithFont`）、自動暫存改 IndexedDB＋5 個快照、`40b` 原地存檔、10 個工具延後解壓（`tools/patches.mjs` 的 `data-af-embed`）、Tool Box 浮動模式、`00-core` 共用監聽（`onBodyFrame`／`onBodyToggle`／`onInspectorChange`）、760–1023 px 屬性抽屜、`99c` 狀態列組合鍵提示、`afSanitize`。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 - **已完成系列**（細節查清單各段與 `docs/archive/`）：VS1–VS39（VS7 稽核總項持續開著，新稽核先看那裡）、RV／CT／DV（`/code-review`，已隨 V2.21.1 發佈）、RT1–RT5（自動配線）、DC1–DC7（死碼，剩約 550 個未執行函式多半是沒測到）、AX1–AX7（AX7 可編輯 .pptx，`79c-pptx-export.js`、`node tools/pptx-check.mjs`；AX8 不做）、AQ1–AQ40（架構圖稽核，`aq-audit-2026-12-13.md`）、SQ1–SQ40（時程稽核）。
 - **FQ 系列（流程圖稽核，2026-12-14）**：FQ1–FQ42 **全部完成**（使用者「先做第一批」「完成剩下的 按照你的建議」；FQ28 B 列為已知限制）。補丁 `53`、`54`、`54b`、`86`、`00-core`、`39c`～`39g`、`45`、`47` 修改，新增 `54c`～`54zh`；`54g` 是引擎層 `afFlowClean`／`afFlowOpen`；引擎 L556、L557（開檔）、en L472（存檔通知）。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 - **PQ 系列（上電時序稽核，2026-12-14）**：PQ1–PQ36 全部完成（補丁 `49j`～`49zk`、`84d`；anchor 狀態 `sequence`；紀錄 `docs/archive/pq-audit-2026-12-14.md`）。
-- **最後通過的驗證**：驗證加速後 **完整驗證**（55d5c06）：unit＋golden 172 檔 624 個（236 s）、E2E 442 個（235 s，6 個 worker），共 471 s。V2.23.0 版本 commit 也通過完整驗證。
+- **最後通過的驗證**：併入 Antigravity 後的樹（7fcb9db）**完整驗證**：unit＋golden 176 檔 634 個、E2E 447 個，共 409 s；之後 99eeaf6、5829387 為快速檢查（modifier-hud、font-dedup）。V2.24.0 版本 commit 的完整驗證見封存檔。
 
-**下一步**：V2.23.0 發版 PR（`v2-fix` → `release`）等使用者合併（未打 git 標籤）。AQ、SQ、PQ、FQ 稽核清單都已完成；新工作等使用者指示。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄（FQ23，快速鍵清單註明）；流程圖拖曳改接連線端點沒有 E2E（FQ42）。AX7 尚未用真正的 PowerPoint 開過。
+**下一步**：V2.24.0 發版 PR（`v2-fix` → `release`）等使用者合併（未打 git 標籤）。AQ、SQ、PQ、FQ 稽核清單都已完成；新工作等使用者指示。已知限制：50 方塊／150 線、格線開、線都很長時自動配線仍約 5 s；相距 20 的平行線之間的名稱離上一條線約 1.7；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄（FQ23，快速鍵清單註明）；流程圖拖曳改接連線端點沒有 E2E（FQ42）。AX7 尚未用真正的 PowerPoint 開過。
 
 **待使用者決定**（清單中標「等使用者」的區段，未經同意不要做）
 - AX7：使用者用 PowerPoint 試開 `tools/pptx-check.mjs` 產生的檔案後的回饋（群組拖曳、字型替換、SVG 圖片）。AX8 小地圖不做。
@@ -447,6 +448,9 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] FQ41 用詞：右側「16 步驟／2 判斷」（步驟已含判斷，易讀成 18）、狀態列「16 個圖形」、JSON「16 個步驟」、左側「16 步」；英文 Links 與 connections 混用；英文存檔通知「Editable project exported JSON Project.」文法不通。建議：統一「步驟（含判斷）」或「圖形」、英文用 connections、改寫英文通知。 完成：完成（54zh＋54＋引擎 en L472）：右側統計「步驟（含判斷）／Steps incl. decisions」、英文 Links→Connections、範本說明「16 個步驟」、JSON 匯出大小「個圖形／shapes」（與狀態列一致）；流程圖英文訊息的彎引號改直引號（6 處，45 已改圖片那句），提示改為 four + handles；英文存檔通知改為「Exported the editable JSON project.」。E2E flow-wording（新）、flow-export 斷言改「個圖形」。
 - [x] FQ42 測試缺口：AF_COVERAGE 顯示到得了但沒測到的有分欄（`vc`、`xc`、`Ve`、D2 分欄分支、Mermaid subgraph）、「整理版面」按鈕、拖曳連線與改接、複製貼上、雙擊新增、重做、面板文字 onBlur 重算高度（FQ6、FQ18、FQ4、FQ25、FQ29 就出在這些地方）。建議：修各項時一併補 E2E。 完成：完成：各項修正時已補的測試涵蓋分欄（flow-lane-follow：vc／Ve／Mermaid subgraph／分欄整理）、整理版面（flow.tidy-notes、flow-lane-follow）、複製貼上（flow-paste-text）；新增 E2E flow-gaps：雙擊空白新增步驟、從＋把手拖曳連線、Ctrl＋Z／Ctrl＋Y 重做、右側文字欄失焦後重算高度。改接連線端點仍只有讀程式確認（拖曳目標小，留待之後）。
 - [x] 發佈 V2.23.0（2026-12-14，使用者「發版本v2.23.0」：AQ、SQ、PQ、FQ 稽核修正）
+- [x] 併入 `v2-antigravity-optimize`（OPT1–OPT7，Antigravity 2026-12-14～15；使用者 2026-12-15「把 Antigravity 分支併進 v2-fix 再一起發成 V2.24.0」）：merge 7fcb9db，衝突只有 `CHANGELOG-V2.md` 與 `index.html`（第 3 行用分支的 `afWithFont`、第 7 行保留 `afBytes`）
+- [x] OPT7 狀態列提示：空白畫布「空白鍵+拖曳：平移」改為「拖曳空白處：平移」（直接拖曳就會平移）
+- [x] OPT1 唯一一處直接改殼層 bundle（`Ng()` 的 SVG 字型讀 `__afRawFontCss`）：補丁改不到（殼層在補丁前就設定），加 `font-dedup.spec.js` 檢查並記在 `CLAUDE.md`
 
 ### 上電時序設計完整稽核（PQ 系列；使用者 2026-12-14：「接續稽核 在 v2-fix 上開始稽核上電時序設計。 可以開啟子代理」；**全部等使用者挑選與排序，未經同意不要開始修**）
 **使用者 2026-12-14 決定：「全部按照建議做」**——順序：第一批 PQ1、PQ3、PQ5、PQ6、PQ7、PQ8、PQ10、PQ12、PQ13、PQ15、PQ16、PQ17 → 第二批決定項 PQ2 A（列數上限維持 200，與 PQ11 同根因一起做）、PQ4 B、PQ9 A、PQ11 A、PQ14 A → 第三批其餘 P3（PQ18 A、PQ19 B、PQ24 B、PQ25 A；清單沒標建議的取變動最小的選項：PQ30 A 維持、PQ31 B 維持並在快速鍵清單註明、PQ34 A 接受並記在說明）。
