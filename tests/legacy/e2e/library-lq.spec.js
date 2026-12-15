@@ -1,0 +1,92 @@
+// module: designs:function — v2-fix LQ2 (parts library audit 2026-12-15): symbols, connectors and the LCD module
+// keep their own inspector panel in power view (no 電源設定 / 輸入／輸出 / 外觀 takeover).
+import { test, expect } from '@playwright/test';
+import { openIndex, engine, createProject, settle } from './helpers.js';
+
+async function inspectPart(page, f, id) {
+  await f.evaluate(id => { select({ type: 'node', id }); }, id);
+  await expect.poll(() => f.evaluate(() => !!document.querySelector('#inspector > .af2-arranged-mark'))).toBe(true);
+  await settle(page);
+  return f.evaluate(() => {
+    const ins = document.getElementById('inspector');
+    const visGroups = [...ins.querySelectorAll(':scope > details:not([hidden])')];
+    const hiddenGroups = [...ins.querySelectorAll(':scope > details[hidden]')].map(d => d.dataset.fbGroup || d.dataset.pdGroup);
+    return {
+      summaries: visGroups.map(d => d.querySelector(':scope > summary')?.textContent.trim()),
+      hiddenGroups,
+      // symbol markers
+      segs: [...ins.querySelectorAll('.af24-seg')].map(g => g.getAttribute('aria-label')),
+      hasFlip: !!ins.querySelector('.af24-flip'),
+      hasPresets: !!ins.querySelector('.af24-presets'),
+      // connector markers
+      hasConnSize: !!ins.querySelector('.af41-size'),
+      hasConnCount: !!ins.querySelector('#af41-count'),
+      hasConnNames: !!ins.querySelector('.af41-names'),
+      hasConnMpn: !!ins.querySelector('.af41-mpn'),
+      // LCD markers
+      hasLcdPanel: !!ins.querySelector('.af50-lcd-panel'),
+      hasLcdName: !!ins.querySelector('.af50-name'),
+      hasLcdInch: !!ins.querySelector('#af50-inch'),
+      lcdGroups: [...ins.querySelectorAll('.af50-group > summary')].map(s => s.textContent.trim()),
+    };
+  });
+}
+
+test('LQ2: symbols, connectors and LCD keep their own inspector panel in power view; blocks keep Power settings first', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '空白設計' });
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+
+  const ids = await f.evaluate(() => {
+    const v = document.getElementById('view').getBoundingClientRect();
+    const out = {};
+    for (const [k, x, y] of [['res', 140, 140], ['conn_fpc', 320, 140], ['blk_lcd', 600, 220], ['blk_buck', 200, 440]]) {
+      if (!window.afLib.insert(k, { x: v.left + x, y: v.top + y })) throw new Error('insert failed: ' + k);
+      out[k] = model.nodes.at(-1).id;
+    }
+    select(null);
+    return out;
+  });
+  await settle(page);
+
+  const fnSnap = {};
+  for (const k of ['res', 'conn_fpc', 'blk_lcd']) fnSnap[k] = await inspectPart(page, f, ids[k]);
+
+  await f.evaluate(() => select(null));
+  await settle(page);
+  await app.getByRole('button', { name: '電源檢視' }).click();
+  await expect.poll(() => f.evaluate(() => designMode())).toBe('power');
+  await settle(page);
+
+  for (const k of ['res', 'conn_fpc', 'blk_lcd']) {
+    const pwSnap = await inspectPart(page, f, ids[k]);
+    expect(pwSnap.summaries, k).toEqual(fnSnap[k].summaries);
+    expect(pwSnap.segs, k).toEqual(fnSnap[k].segs);
+    expect(pwSnap.hasFlip, k).toBe(fnSnap[k].hasFlip);
+    expect(pwSnap.hasPresets, k).toBe(fnSnap[k].hasPresets);
+    expect(pwSnap.hasConnSize, k).toBe(fnSnap[k].hasConnSize);
+    expect(pwSnap.hasConnCount, k).toBe(fnSnap[k].hasConnCount);
+    expect(pwSnap.hasConnNames, k).toBe(fnSnap[k].hasConnNames);
+    expect(pwSnap.hasConnMpn, k).toBe(fnSnap[k].hasConnMpn);
+    expect(pwSnap.hasLcdPanel, k).toBe(fnSnap[k].hasLcdPanel);
+    expect(pwSnap.hasLcdName, k).toBe(fnSnap[k].hasLcdName);
+    expect(pwSnap.hasLcdInch, k).toBe(fnSnap[k].hasLcdInch);
+    expect(pwSnap.lcdGroups, k).toEqual(fnSnap[k].lcdGroups);
+    expect(pwSnap.hiddenGroups, k).toEqual(expect.arrayContaining(['electrical', 'io', 'appearance']));
+  }
+  expect(fnSnap.res.summaries).toEqual(['基本資料', '位置與尺寸']);
+  expect(fnSnap.conn_fpc.summaries).toEqual(['基本資料', '位置與尺寸']);
+  expect(fnSnap.blk_lcd.summaries).toEqual(['LCD 模組基本資料']);
+  expect(fnSnap.blk_lcd.lcdGroups).toEqual(['面板', '驅動 IC', 'FPC 與連接器', '背光']);
+
+  // Normal blocks in power view still keep Power settings visible and first
+  const buck = await inspectPart(page, f, ids.blk_buck);
+  expect(buck.summaries[0]).toBe('電源設定');
+  expect(buck.hiddenGroups).not.toContain('electrical');
+
+  // Double-clicking a symbol in power view still focuses its label input
+  await app.locator('#' + ids.res).dblclick();
+  await expect.poll(() => f.evaluate(() => document.activeElement?.closest('#inspector [data-pd-group="basic"] label') ? 'ok' : null)).toBe('ok');
+  expect(errors).toEqual([]);
+});

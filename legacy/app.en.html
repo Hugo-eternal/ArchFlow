@@ -3731,7 +3731,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   const title=block.querySelector('.head .title'),sub=block.querySelector('.part-number');
   const pin=hit.closest?.('.port');
   requestAnimationFrame(()=>{
-   if(block.classList.contains('af24-sym')){showPanel(p=>p.querySelector('[data-fb-group="basic"] label:not([hidden]) input'));return}
+   if(block.classList.contains('af24-sym')){showPanel(p=>p.querySelector('[data-fb-group="basic"] label:not([hidden]) input,[data-pd-group="basic"] label:not([hidden]) input'));return}
    if(hit.closest?.('.af23-rails'))return showPanel(p=>p.querySelector('.af23-rails-input'));
    if(title&&inBox(title,x,y)&&editInline(id,'.head .title','partNumber'))return;
    if(sub&&sub.textContent.trim()&&inBox(sub,x,y)&&editInline(id,'.part-number','title'))return;
@@ -4038,8 +4038,8 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  }
  function symbolPanel(n,panel){
   // a symbol or a shape needs only a few fields: relabel the basic group and hide the rest
-  for(const d of panel.querySelectorAll(':scope > details.fb-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup))d.hidden=true;
-  const basic=panel.querySelector('[data-fb-group="basic"]');if(!basic)return;
+  for(const d of panel.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup||d.dataset.pdGroup))d.hidden=true;
+  const basic=panel.querySelector('[data-fb-group="basic"],[data-pd-group="basic"]');if(!basic)return;
   const labels=[...basic.querySelectorAll('label')],by=re=>labels.find(l=>re.test(l.textContent.trim()));
   const main=by(/^(名稱|Name)/i),sub=by(/^(副標題|Subtitle)/i),ref=by(/^(元件代號|Reference|Ref)/i);
   const rename=(l,txt,ph)=>{if(!l)return;const tn=[...l.childNodes].find(c=>c.nodeType===3);if(tn)tn.textContent=txt;const i=l.querySelector('input');if(i&&ph!==undefined)i.placeholder=ph};
@@ -4050,7 +4050,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   else{rename(main,T('標示（選填）','Label (optional)'),T('例如 D1、狀態燈，可留空','e.g. D1, status LED (optional)'));if(ref)ref.hidden=true}
   const vin=main?.querySelector('input'),item=ITEMS.find(i=>i.sym===k);
   if(vin){const tidy=()=>{const v=normValue(k,vin.value);if(v!==vin.value)vin.value=v};vin.addEventListener('change',tidy,true);vin.addEventListener('keydown',ev=>{if(ev.key==='Enter')tidy()},true);vin.addEventListener('blur',tidy,true)}/* v2-fix 3.6: the part's common values (PARTS presets) as quick picks under the value field; a click enters the value like typing it */if(vin&&item?.presets?.length){const row=document.createElement('div');row.className='af24-presets';row.setAttribute('role','group');row.setAttribute('aria-label',T('常用值','Common values'));for(const v of item.presets){const b=document.createElement('button');b.type='button';b.textContent=v;b.setAttribute('aria-pressed',String(vin.value===v));b.onclick=()=>{vin.value=v;vin.dispatchEvent(new Event('input',{bubbles:true}));vin.dispatchEvent(new Event('change',{bubbles:true}))};row.append(b)}main.after(row)}
-  const body=basic.querySelector('.fb-group-body')||basic;
+  const body=basic.querySelector('.fb-group-body,.pd-body')||basic;
   {const row=document.createElement('div');row.className='af24-orient';const lab=document.createElement('span');lab.textContent=T('大小','Size');row.append(lab);
    const seg=document.createElement('div');seg.className='af24-seg';seg.setAttribute('role','radiogroup');seg.setAttribute('aria-label',T('大小','Size'));
    for(const [sz,txt] of [['S',T('小','S')],['M',T('中','M')],['L',T('大','L')]]){if((k==='gnd'||k==='vcc')&&sz==='S')continue;const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.textContent=txt;b.setAttribute('aria-checked',String((n.afSize||'M')===sz));b.onclick=()=>{if((n.afSize||'M')!==sz)resize(n,sz)};seg.append(b)}
@@ -4493,13 +4493,13 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   row.append(g);return row}
  function panel(n,panelEl){
   if(!n.afConn)return;const c=n.afConn;
-  for(const d of panelEl.querySelectorAll(':scope > details.fb-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup))d.hidden=true;
-  const basic=panelEl.querySelector('[data-fb-group="basic"]');if(!basic)return;
+  for(const d of panelEl.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup||d.dataset.pdGroup))d.hidden=true;
+  const basic=panelEl.querySelector('[data-fb-group="basic"],[data-pd-group="basic"]');if(!basic)return;
   const labels=[...basic.querySelectorAll('label')],by=re=>labels.find(l=>re.test(l.textContent.trim()));
   const main=by(/^(名稱|Name)/i),sub=by(/^(副標題|Subtitle)/i),ref=by(/^(元件代號|Reference|Ref)/i);
   if(sub)sub.hidden=true;if(ref)ref.hidden=true;
   if(main){const tn=[...main.childNodes].find(x=>x.nodeType===3);if(tn)tn.textContent=T('名稱','Name');const i=main.querySelector('input');if(i)i.placeholder=T('例如 CN1 面板 FPC','e.g. CN1 panel FPC')}
-  const body=basic.querySelector('.fb-group-body')||basic;const frag=document.createDocumentFragment();
+  const body=basic.querySelector('.fb-group-body,.pd-body')||basic;const frag=document.createDocumentFragment();
   frag.append(seg(T('類型','Type'),KINDS,c.kind,v=>apply(n,{kind:v})));
   {const r=seg(T('大小','Size'),[[1,'100%','100%'],[1.5,'150%','150%'],[2,'200%','200%'],[3,'300%','300%']],sizeOf(c),v=>apply(n,{scale:v},T(`連接器大小改為 ${v*100}%。`,`Connector size set to ${v*100}%.`)));r.classList.add('af41-size');frag.append(r)} /* v2-fix CN1 */
   frag.append(seg(T('接線側','Wire side'),SIDES,c.side,v=>apply(n,{side:v})));{const row=document.createElement('div');row.className='af24-orient';const lab=document.createElement('span');lab.textContent=T('方向','Direction');const b=document.createElement('button');b.type='button';b.className='af24-flip af24-turn';b.textContent=T(`↻ 旋轉 90°（目前 ${turns(c)*90}°）`,`↻ Turn 90° (now ${turns(c)*90}°)`);b.onclick=()=>rotate(n);row.append(lab,b);frag.append(row)} /* v2-fix V1 */
@@ -14107,7 +14107,7 @@ function powerGroupFirst(){const ins=document.getElementById('inspector');
  if(!ins||!blockDesign()||designMode()!=='power'||selection?.type!=='node'||!ins.querySelector(':scope > .af2-arranged-mark'))return false;
  const groups=[...ins.querySelectorAll(':scope > details.pd-group, :scope > details.fb-group')];
  const p=groups.find(g=>/^(電源設定|Power)/i.test(g.querySelector(':scope > summary')?.textContent.trim()||''));
- if(!p||groups[0]===p)return false;
+ if(!p||p.hidden||groups[0]===p)return false;
  p.after(...groups.slice(0,groups.indexOf(p)));p.classList.add('v2f-power-first');return true}  // move the groups above it, not the group itself: a focused field in it keeps focus
 onInspectorChange(powerGroupFirst);
 window.afPowerFirst=powerGroupFirst;
@@ -17013,10 +17013,10 @@ function lcdGroup(root, key, title) {
 function lcdPanel(n, panel) {
   if (!n.afLcd) return; const a = n.afLcd;
   // the inspector's basic group (open like any block's) holds the module's fields; its own fields and the other groups are hidden
-  for (const d of panel.querySelectorAll(':scope > details.fb-group')) if (d.dataset.fbGroup !== 'basic') d.hidden = true;
-  const sec = panel.querySelector(':scope > details[data-fb-group="basic"]'); if (!sec || sec.querySelector('.af50-name')) return;
+  for (const d of panel.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group')) if ((d.dataset.fbGroup || d.dataset.pdGroup) !== 'basic') d.hidden = true;
+  const sec = panel.querySelector(':scope > details[data-fb-group="basic"],:scope > details[data-pd-group="basic"]'); if (!sec || sec.querySelector('.af50-name')) return;
   sec.classList.add('af50-lcd-panel'); sec.open = true; const sm = sec.querySelector(':scope > summary'); if (sm) sm.textContent = T('LCD 模組基本資料', 'LCD module basics'); // the shell opens the group whose title has 基本資料／Basic (L10374)
-  const root = sec.querySelector(':scope > .fb-group-body') || sec; for (const c of [...root.children]) c.hidden = true;
+  const root = sec.querySelector(':scope > .fb-group-body,:scope > .pd-body') || sec; for (const c of [...root.children]) c.hidden = true;
   const body = lcdGroup(root, 'panel', T('面板', 'Panel'));
   // name: automatic from the size until edited; "back to automatic" when edited
   const name = lcdField(T('名稱', 'Name'), a.nameAuto ? '' : a.name, lcdAutoName(a), v => lcdApply(n, v && v !== lcdAutoName(a) ? { name: v, nameAuto: false } : { name: '', nameAuto: true }, T('已更新面板名稱。', 'Panel name updated.')), 'af50-name');
