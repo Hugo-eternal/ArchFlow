@@ -42,6 +42,25 @@ test('Tool Box switches to non-modal floating PiP, allows selecting canvas block
   expect(noteAfterDiv).toContain('分壓');
   expect(noteAfterDiv).toContain('R1=');
 
+  // Switch to Unit Converter tab and verify clean summary (no description/Copy button text)
+  await dlg.getByRole('tab', { name: '單位換算' }).click();
+  const unitFrame = app.frameLocator('#v2fToolboxScrim iframe[data-app="units"]');
+  await expect(unitFrame.locator('#res li.src')).toBeVisible();
+  const unitSummary = await f.evaluate(() => window.afToolbox.readSummary());
+  expect(unitSummary).toBe('10 mil = 0.254 mm');
+  // All 4 tabs + close button fit cleanly on one single row in PiP header without clipping or wrapping
+  const headerFit = await f.evaluate(() => {
+    const tabs = document.querySelector('#v2fToolboxScrim .v2f-tb-tabs');
+    const closeBtn = document.querySelector('#v2fToolboxScrim .v2f-tb-close');
+    const tr = tabs?.getBoundingClientRect(), cr = closeBtn?.getBoundingClientRect();
+    return {
+      tabClip: tabs ? tabs.scrollWidth - tabs.clientWidth : -1,
+      rowDiff: tr && cr ? Math.abs(Math.round((cr.top + cr.height / 2) - (tr.top + tr.height / 2))) : 999
+    };
+  });
+  expect(headerFit.tabClip).toBeLessThanOrEqual(2);
+  expect(headerFit.rowDiff).toBeLessThanOrEqual(8);
+
   // Collapse & expand in PiP mode
   await dlg.locator('.v2f-tb-min').click();
   await expect(dlg).toHaveClass(/is-min/);
@@ -49,7 +68,15 @@ test('Tool Box switches to non-modal floating PiP, allows selecting canvas block
   await dlg.locator('.v2f-tb-min').click();
   await expect(dlg.locator('.v2f-tb-stage')).toBeVisible();
 
-  // Dock back to modal: inert returns cleanly; close releases inert
+  // Regression: closing directly while in PiP mode MUST actually hide #v2fToolboxScrim
+  await dlg.locator('.v2f-tb-close').click();
+  await expect(scrim).toBeHidden();
+  await expect(dlg).toBeHidden();
+
+  // Reopen (preserves PiP), dock back to modal, verify inert returns and close releases inert
+  await f.evaluate(() => window.afToolbox.open('pcb-trace'));
+  await expect(scrim).toBeVisible();
+  await expect(scrim).toHaveClass(/is-pip/);
   await dlg.locator('.v2f-tb-pip').click();
   await expect(scrim).not.toHaveClass(/is-pip/);
   await expect(dlg).toHaveAttribute('aria-modal', 'true');

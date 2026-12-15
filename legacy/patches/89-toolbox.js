@@ -63,8 +63,11 @@ function readToolboxSummary() {
     return [k, v, s].filter(Boolean).join(' · ');
   }
   if (toolboxApp === 'units') {
-    const first = txt('#res li');
-    return first || '';
+    const src = doc.querySelector('#res li.src .copy')?.dataset.copy?.trim();
+    const dst = doc.querySelector('#res li:not(.src) .copy')?.dataset.copy?.trim();
+    if (src && dst) return `${src} = ${dst}`;
+    const any = [...doc.querySelectorAll('#res li .copy')].map(b => b.dataset.copy?.trim()).filter(Boolean);
+    return any[0] || '';
   }
   return '';
 }
@@ -96,10 +99,12 @@ window.afToolboxHost = { get lang() { return EN() ? 'en' : 'zh'; }, close: () =>
 // TL5: the window (backdrop, Esc, focus return, inert page — CR13 —, clipboard) is toolWindow() in 79b-tool-window.js
 const toolboxWin = toolWindow({ id: 'v2fToolboxScrim', cls: 'is-toolbox', build: d => {
   d.innerHTML = '<div class="v2f-tb-top"><span class="v2f-tb-icon">' + TOOLBOX_ICON + '</span><span class="v2f-tb-title"></span><div class="v2f-tb-tabs" role="tablist"></div><span class="v2f-tb-grow"></span>'
+    + '<div class="v2f-tb-actions">'
     + '<button type="button" class="v2f-tb-act v2f-tb-apply" hidden>' + TB_APPLY + '<span></span></button>'
     + '<button type="button" class="v2f-tb-act v2f-tb-pip" aria-pressed="false">' + TB_PIP + '<span></span></button>'
     + '<button type="button" class="v2f-tb-iconbtn v2f-tb-min" hidden>' + TB_MIN + '</button>'
-    + '<button type="button" class="v2f-tb-close">' + TB_CLOSE + '</button></div><div class="v2f-tb-stage" role="tabpanel"></div>';
+    + '<button type="button" class="v2f-tb-close">' + TB_CLOSE + '</button>'
+    + '</div></div><div class="v2f-tb-stage" role="tabpanel"></div>';
   d.querySelector('.v2f-tb-close').addEventListener('click', closeToolbox);
   d.querySelector('.v2f-tb-pip').addEventListener('click', () => setToolboxPip(!toolboxPip));
   d.querySelector('.v2f-tb-min').addEventListener('click', () => setToolboxMin(!toolboxMin));
@@ -132,8 +137,10 @@ function syncToolboxPipUi() {
   d.classList.toggle('is-min', toolboxPip && toolboxMin);
   if (!toolboxPip) { d.style.left = ''; d.style.top = ''; d.style.right = ''; d.style.bottom = ''; d.style.width = ''; d.style.height = ''; }
   toolboxWin.setModal(!toolboxPip);
+  const inProject = typeof projectMeta !== 'undefined' && projectMeta.started;
   const pipBtn = s.querySelector('.v2f-tb-pip');
   if (pipBtn) {
+    pipBtn.hidden = !inProject;
     pipBtn.setAttribute('aria-pressed', String(toolboxPip));
     pipBtn.querySelector('span').textContent = toolboxPip ? tr('還原視窗', 'Dock') : tr('浮動小窗', 'Float');
     pipBtn.title = toolboxPip ? tr('切回標準大視窗', 'Return to full dialog') : tr('切換為非模態浮動計算機，邊看圖邊算', 'Float as non-modal calculator over canvas');
@@ -144,11 +151,20 @@ function syncToolboxPipUi() {
     minBtn.setAttribute('aria-label', toolboxMin ? tr('展開工具箱', 'Expand toolbox') : tr('收合工具箱', 'Collapse toolbox'));
     minBtn.title = toolboxMin ? tr('展開', 'Expand') : tr('收合為標題列', 'Collapse to title bar');
   }
+  syncToolboxApplyBtn();
+}
+function syncToolboxApplyBtn() {
+  const s = document.getElementById('v2fToolboxScrim'); if (!s) return;
+  const inProject = typeof projectMeta !== 'undefined' && projectMeta.started;
+  const pipBtn = s.querySelector('.v2f-tb-pip');
+  if (pipBtn && pipBtn.hidden === inProject) pipBtn.hidden = !inProject;
   const applyBtn = s.querySelector('.v2f-tb-apply');
   if (applyBtn) {
-    const inEditor = typeof projectMeta !== 'undefined' && projectMeta.started && blockDesign();
-    applyBtn.hidden = !inEditor;
-    applyBtn.querySelector('span').textContent = tr('填入方塊', 'Apply');
+    const inEditor = inProject && blockDesign();
+    if (applyBtn.hidden === inEditor) applyBtn.hidden = !inEditor;
+    const label = tr('填入方塊', 'Apply');
+    const sp = applyBtn.querySelector('span');
+    if (sp && sp.textContent !== label) sp.textContent = label;
     applyBtn.title = tr('將目前計算結果填入選取方塊的備註（未選取時複製）', 'Insert current calculation into selected block note (or copy)');
   }
 }
@@ -189,13 +205,24 @@ function showToolboxApp(id) {
   if (!f) {
     f = toolboxWin.frame({ 'data-app': a.id });
     f.addEventListener('load', () => { try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ } });
-    stage.append(f);
     const cached = window.afEmbeds?.get(a.embed);
-    if (cached != null) f.srcdoc = cached;
-    else afLoadEmbed(a.embed).then(html => { if (f.isConnected) f.srcdoc = html; });
+    if (cached != null) {
+      f.srcdoc = cached;
+      stage.append(f);
+    } else {
+      f.hidden = true;
+      f.dataset.v2fLoading = '1';
+      stage.append(f);
+      afLoadEmbed(a.embed).then(html => {
+        if (!f.isConnected) return;
+        delete f.dataset.v2fLoading;
+        f.srcdoc = html;
+        f.hidden = toolboxApp !== a.id;
+      }).catch(() => {});
+    }
   }
   f.title = tr(...a.name); stage.setAttribute('aria-label', tr(...a.name));
-  for (const x of stage.querySelectorAll('iframe')) x.hidden = x !== f;
+  for (const x of stage.querySelectorAll('iframe')) x.hidden = x !== f || !!x.dataset.v2fLoading;
   try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ }
   return f;
 }
@@ -232,7 +259,7 @@ function toolboxEntries() {
   for (const t of document.querySelectorAll('.af2-tool-tile.is-toolbox')) { const st = t.querySelector('strong'), n = tr(...TOOLBOX.name); if (st && st.textContent !== n) { st.textContent = n; const lg = t.querySelector('.af2-tool-long'), sh = t.querySelector('.af2-tool-short'); if (lg) lg.textContent = tr(...TOOLBOX.long); if (sh) sh.textContent = tr(...TOOLBOX.desc); } }
   for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.dataset.tip = n + ' — ' + tr(...TOOLBOX.desc); } }
 }
-onBodyChange(toolboxEntries);
+onBodyChange(() => { toolboxEntries(); if (toolboxWin.isOpen()) syncToolboxApplyBtn(); });
 new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'); if (s && !s.hidden) { toolboxTexts(); showToolboxApp(toolboxApp); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 toolboxEntries();
 { const css = document.createElement('style'); css.textContent =
@@ -248,19 +275,26 @@ toolboxEntries();
   '.v2f-tb-top{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 18px;background:#fff;border-bottom:1px solid #E1E7EE}' +
   '.v2f-tb-icon{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:#EEEBF8;color:#5E4FA8;flex:none}.v2f-tb-icon svg{width:16px;height:16px}' +
   '.v2f-tb-title{font-size:16px;font-weight:700;letter-spacing:-.2px;color:#14202C;white-space:nowrap;padding-right:14px;margin-right:4px;border-right:1px solid #E1E7EE;line-height:28px}.v2f-tb-grow{flex:1}' +
-  '.v2f-tb-act{display:inline-flex!important;align-items:center;gap:5px;height:30px!important;min-height:0!important;padding:0 10px!important;border:1px solid #D3DCE6!important;border-radius:7px!important;background:#F8FAFC!important;color:#2C3E50!important;font:600 12.5px/1 inherit!important;cursor:pointer;white-space:nowrap;flex:none;box-shadow:none!important}' +
+  '.v2f-tb-actions{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:auto}' +
+  '.v2f-tb-act{display:inline-flex!important;align-items:center;gap:5px;height:30px!important;min-height:0!important;padding:0 10px!important;border:1px solid #D3DCE6!important;border-radius:7px!important;background:#F8FAFC!important;color:#2C3E50!important;font:600 12px/1 inherit!important;cursor:pointer;white-space:nowrap;flex:none;box-shadow:none!important}' +
   '.v2f-tb-act:hover{background:#EEF3F8!important;border-color:#B5C5D6!important;color:#14202C!important}.v2f-tb-act[aria-pressed=true]{background:#E7EFF7!important;border-color:#2B5C8A!important;color:#1E4A73!important}' +
-  '.v2f-tb-act svg{width:14px!important;height:14px!important;flex:none}.v2f-tb-act[hidden],.v2f-tb-iconbtn[hidden]{display:none!important}' +
+  '.v2f-tb-act svg{width:14px!important;height:14px!important;flex:none}' +
   '.v2f-tb-apply{border-color:#B7D4C5!important;background:#EEF8F2!important;color:#1D6B43!important}.v2f-tb-apply:hover{background:#E0F3E8!important;border-color:#82B89B!important}' +
   '.v2f-tb-iconbtn,.v2f-tb-close{width:32px!important;height:32px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border:0!important;border-radius:6px!important;background:transparent!important;cursor:pointer;color:#5B6B7C!important;flex:none}.v2f-tb-iconbtn:hover,.v2f-tb-close:hover{background:#EEF2F6!important;color:#14202C!important}.v2f-tb-iconbtn svg,.v2f-tb-close svg{width:18px!important;height:18px!important}' +
+  '.v2f-tb-act[hidden],.v2f-tb-iconbtn[hidden],#v2fToolboxScrim[hidden]{display:none!important}' +
   // Floating non-modal PiP mode: transparent click-through scrim, corner-docked draggable & resizable panel
-  '#v2fToolboxScrim.is-pip{background:transparent!important;backdrop-filter:none!important;pointer-events:none!important;padding:0!important;display:block!important}' +
-  '#v2fToolboxScrim.is-pip .af2-tooldlg.is-toolbox{position:fixed!important;right:18px;bottom:42px;width:min(760px,calc(100vw - 36px));height:min(540px,calc(100vh - 96px));min-width:420px;min-height:280px;max-width:calc(100vw - 24px);max-height:calc(100vh - 64px);resize:both;overflow:hidden;pointer-events:auto!important;border-radius:12px!important;border:1px solid #B8C6D6!important;box-shadow:0 18px 48px -12px rgba(15,24,33,.34),0 4px 12px -2px rgba(15,24,33,.14)!important}' +
-  '#v2fToolboxScrim.is-pip .v2f-tb-top{cursor:grab;user-select:none;height:48px;padding:0 10px 0 12px}' +
-  '#v2fToolboxScrim.is-pip .v2f-tb-icon,#v2fToolboxScrim.is-pip .v2f-tb-title{display:none}' +
+  '#v2fToolboxScrim.is-pip:not([hidden]){background:transparent!important;backdrop-filter:none!important;pointer-events:none!important;padding:0!important;display:block!important}' +
+  '#v2fToolboxScrim.is-pip .af2-tooldlg.is-toolbox{position:fixed!important;right:18px;bottom:42px;width:min(820px,calc(100vw - 36px));height:min(540px,calc(100vh - 96px));min-width:420px;min-height:280px;max-width:calc(100vw - 24px);max-height:calc(100vh - 64px);resize:both;overflow:hidden;pointer-events:auto!important;border-radius:12px!important;border:1px solid #B8C6D6!important;box-shadow:0 18px 48px -12px rgba(15,24,33,.34),0 4px 12px -2px rgba(15,24,33,.14)!important}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-top{cursor:grab;user-select:none;height:auto;min-height:44px;padding:6px 10px;gap:6px;flex-wrap:wrap}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-icon,#v2fToolboxScrim.is-pip .v2f-tb-title,#v2fToolboxScrim.is-pip .v2f-tb-grow{display:none}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-app{height:26px!important;padding:0 7px 0 5px!important;gap:4px;font-size:12px!important}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-app-icon{width:16px;height:16px}#v2fToolboxScrim.is-pip .v2f-tb-app-icon svg{width:11px;height:11px}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-actions{gap:4px}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-act{height:26px!important;padding:0 8px!important;gap:4px}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-iconbtn,#v2fToolboxScrim.is-pip .v2f-tb-close{width:26px!important;height:26px!important}' +
   '#v2fToolboxScrim.is-pip .af2-tooldlg.is-dragging .v2f-tb-top{cursor:grabbing}' +
   '#v2fToolboxScrim.is-pip .af2-tooldlg.is-dragging iframe{pointer-events:none!important}' +
-  '#v2fToolboxScrim.is-pip .af2-tooldlg.is-min{height:48px!important;min-height:48px!important;resize:none!important}' +
+  '#v2fToolboxScrim.is-pip .af2-tooldlg.is-min{height:auto!important;min-height:44px!important;resize:none!important}' +
   '#v2fToolboxScrim.is-pip .af2-tooldlg.is-min .v2f-tb-stage{display:none!important}' +
   // app tabs: the segmented look of the tools' own tabs (Gamma Tuner), each with its icon; they scroll when there are many
   '.v2f-tb-tabs{display:flex;gap:2px;background:#EEF2F6;border-radius:9px;padding:3px;min-width:0;overflow-x:auto;scrollbar-width:none}.v2f-tb-tabs::-webkit-scrollbar{display:none}' +

@@ -61,7 +61,14 @@ function toolWindow({ id, cls, build }) {
     frame(attrs = {}) {
       const f = document.createElement('iframe'); f.className = 'af2-tool-frame'; f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
       for (const [k, v] of Object.entries(attrs)) f.setAttribute(k, v);
-      f.addEventListener('load', () => { try { f.contentWindow.addEventListener('keydown', ev => esc(ev, true)); } catch (e) { /* ignore */ } });
+      const bind = () => {
+        try {
+          const cw = f.contentWindow;
+          if (cw && !cw.__v2fTwEsc) { cw.__v2fTwEsc = true; cw.addEventListener('keydown', ev => esc(ev, true)); }
+        } catch (e) { /* ignore */ }
+      };
+      f.addEventListener('load', bind);
+      f.addEventListener('focus', bind);
       return f;
     }
   };

@@ -8,7 +8,7 @@ const EN=()=>document.documentElement.lang==='en',T=(z,e)=>EN()?e:z;
 const tr=(zh,en)=>document.documentElement.lang==='en'?en:zh;
 // OPT7: shared XSS / CSS-injection sanitizers for untrusted project JSON fields rendered into HTML or SVG strings
 const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const safeCssColor=(v,fb='#2B5C8A')=>{const s=String(v??'').trim();return /^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\(\s*[\d.\s%,/]+\s*\)|var\(--af[a-z0-9-]+\))$/i.test(s)?s:fb;};
+const safeCssColor=(v,fb='#2B5C8A')=>{const s=String(v??'').trim();return /^(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\(\s*[\d.\s%,/]+\s*\)|var\(--[a-z0-9-]+\))$/i.test(s)?s:fb;};
 const safeHref=v=>{const s=String(v??'').trim();return /^(?:https?:|mailto:|#)/i.test(s)?s:'';};
 window.afSanitize={html:escHtml,color:safeCssColor,href:safeHref};
 function blockDesign(){const d=typeof currentDesign==='function'?currentDesign():null;return !!d&&['function','power'].includes(d.type)&&!(typeof isSchedule==='function'&&isSchedule())}

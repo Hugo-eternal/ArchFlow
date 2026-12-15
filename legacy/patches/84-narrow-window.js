@@ -15,27 +15,45 @@
    stay reachable down to 480 px. The shell's React state is not touched. */
 const NARROW_MIN = 1024;
 const SPLIT_MIN = 760;
-let wasSplit = false;
+let wasSplit = false, splitAutoCollapsed = false, wasEditorAtSplit = false;
 
 function isSplitWidth() { return innerWidth >= SPLIT_MIN && innerWidth < NARROW_MIN; }
+function getInspectorAside() { return document.querySelector('.layout > aside'); }
+function hasInspector() {
+  return !document.body.matches('.af2-seq,.af2-flow,.af2-fish') && !!getInspectorAside();
+}
+
+function setSplitInspectorCollapsed(aside, collapsed, isAuto) {
+  if (!aside) return;
+  if (typeof panelState !== 'undefined') panelState.collapsed = collapsed;
+  aside.classList.toggle('inspector-collapsed', collapsed);
+  aside.classList.toggle('mobile-open', !collapsed && isSplitWidth());
+  document.getElementById('toggleInspector')?.setAttribute('aria-expanded', String(!collapsed));
+  splitAutoCollapsed = isAuto ? collapsed : false;
+}
 
 function syncSplitDrawer(onResize) {
   const split = isSplitWidth();
-  document.body.classList.toggle('v2f-split-screen', split);
-  const aside = document.querySelector('aside');
-  const toggleBtn = document.getElementById('toggleInspector');
-  if (onResize && split && !wasSplit && aside && !aside.classList.contains('inspector-collapsed')) {
+  const inspAvailable = hasInspector();
+  const inEditor = typeof projectMeta !== 'undefined' && projectMeta.started;
+  document.body.classList.toggle('v2f-split-screen', split && inspAvailable);
+  const aside = getInspectorAside();
+  const enteredSplit = onResize && split && !wasSplit;
+  const enteredEditorAtSplit = split && inEditor && !wasEditorAtSplit;
+  if ((enteredSplit || enteredEditorAtSplit) && inspAvailable && aside && !aside.classList.contains('inspector-collapsed')) {
     // Entering 760–1023 px split-screen (e.g. half-screen beside Datasheet PDF): collapse inspector into overlay drawer so canvas gets full width
-    if (typeof panelState !== 'undefined') panelState.collapsed = true;
-    aside.classList.add('inspector-collapsed');
-    aside.classList.remove('mobile-open');
-    toggleBtn?.setAttribute('aria-expanded', 'false');
+    setSplitInspectorCollapsed(aside, true, true);
   }
   if (onResize && !split && wasSplit && aside) {
     aside.classList.remove('mobile-open');
+    if (splitAutoCollapsed && innerWidth >= NARROW_MIN && aside.classList.contains('inspector-collapsed')) {
+      setSplitInspectorCollapsed(aside, false, false);
+    }
+    splitAutoCollapsed = false;
   }
   wasSplit = split;
-  // Status bar quick drawer toggle button in split-screen mode
+  wasEditorAtSplit = split && inEditor;
+  // Status bar quick drawer toggle button in split-screen mode (only for designs that have an inspector)
   const bar = document.querySelector('.af2-status');
   if (bar) {
     let btn = bar.querySelector(':scope > .v2f-split-insp');
@@ -45,19 +63,16 @@ function syncSplitDrawer(onResize) {
       btn.className = 'v2f-split-insp';
       btn.addEventListener('pointerdown', ev => ev.stopPropagation());
       btn.addEventListener('click', () => {
-        const a = document.querySelector('aside'); if (!a) return;
+        const a = getInspectorAside(); if (!a || !hasInspector()) return;
         const open = a.classList.contains('inspector-collapsed');
-        if (typeof panelState !== 'undefined') panelState.collapsed = !open;
-        a.classList.toggle('inspector-collapsed', !open);
-        a.classList.toggle('mobile-open', open);
-        document.getElementById('toggleInspector')?.setAttribute('aria-expanded', String(open));
+        setSplitInspectorCollapsed(a, !open, false);
         syncSplitDrawer(false);
       });
       const hint = bar.querySelector(':scope > .v2f-narrow-hint');
       if (hint) hint.after(btn); else bar.prepend(btn);
     }
     const open = !!aside && !aside.classList.contains('inspector-collapsed');
-    btn.hidden = !split;
+    btn.hidden = !(split && inspAvailable);
     const label = open ? tr('收合屬性', 'Hide panel') : tr('屬性抽屜', 'Inspector');
     if (btn.textContent !== label) btn.textContent = label;
     btn.setAttribute('aria-expanded', String(open));
@@ -82,17 +97,15 @@ function narrowSync(onResize) {
 }
 onBodyChange(() => narrowSync(false));
 addEventListener('resize', () => narrowSync(true));
+document.getElementById('toggleInspector')?.addEventListener('click', () => { splitAutoCollapsed = false; }, true);
 // Dismiss overlay inspector drawer on empty-canvas click in 760–1023 px split-screen
 document.addEventListener('pointerdown', ev => {
-  if (!isSplitWidth()) return;
-  const aside = document.querySelector('aside');
+  if (!isSplitWidth() || !hasInspector()) return;
+  const aside = getInspectorAside();
   if (!aside || aside.classList.contains('inspector-collapsed')) return;
-  if (aside.contains(ev.target) || ev.target.closest?.('.v2f-split-insp,#toggleInspector,.block,.graph-time-label,.graph-edge-hit,.af2-selbar,.af2-menu')) return;
+  if (aside.contains(ev.target) || ev.target.closest?.('.v2f-split-insp,#toggleInspector,.block,.graph-time-label,.graph-edge-hit,.af2-selbar,.af2-menu,.af2-tips')) return;
   if (ev.target.closest?.('#view')) {
-    if (typeof panelState !== 'undefined') panelState.collapsed = true;
-    aside.classList.add('inspector-collapsed');
-    aside.classList.remove('mobile-open');
-    document.getElementById('toggleInspector')?.setAttribute('aria-expanded', 'false');
+    setSplitInspectorCollapsed(aside, true, false);
     syncSplitDrawer(false);
   }
 });
@@ -102,11 +115,11 @@ document.addEventListener('pointerdown', ev => {
     + '.v2f-narrow-hint[hidden],.v2f-split-insp[hidden]{display:none!important}'
     + '.v2f-split-insp{display:inline-flex!important;align-items:center;height:24px!important;min-height:24px!important;padding:0 8px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:var(--af-sheet)!important;color:var(--af-text)!important;font:500 12px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap;flex:0 0 auto}'
     + '.v2f-split-insp:hover{background:var(--af2-hover)!important}'
-    // 760–1023 px split-screen overlay drawer: aside floats over canvas edge instead of squishing diagram width
+    // 760–1023 px split-screen overlay drawer: strictly target .layout > aside (never .af2-tips which is also an <aside>!)
     + '@media (min-width:760px) and (max-width:1023px){'
     + 'body.v2f-split-screen .layout{position:relative}'
-    + 'body.v2f-split-screen aside:not(.inspector-collapsed){position:fixed!important;right:0!important;top:98px!important;bottom:28px!important;width:min(336px,82vw)!important;max-width:82vw!important;z-index:35!important;box-shadow:-10px 0 32px rgba(15,24,33,.22)!important;border-left:1px solid var(--af-rule)!important}'
-    + 'body.v2f-split-screen aside.inspector-collapsed{display:none!important}'
+    + 'body.v2f-split-screen:not(.af2-seq):not(.af2-flow):not(.af2-fish) .layout>aside:not(.inspector-collapsed){position:absolute!important;right:0!important;top:0!important;bottom:0!important;width:min(336px,82vw)!important;max-width:82vw!important;z-index:700!important;box-shadow:-10px 0 32px rgba(15,24,33,.22)!important;border-left:1px solid var(--af-rule)!important}'
+    + 'body.v2f-split-screen:not(.af2-seq):not(.af2-flow):not(.af2-fish) .layout>aside.inspector-collapsed{display:none!important}'
     + '}'
     + '@media (max-width:720px){.af2-appbar .af2-ver{display:none!important}'
     + '.af2-appbar .af2-crumbs{flex-shrink:1!important;min-width:0!important;overflow:hidden}'

@@ -11,12 +11,20 @@ const SAVE_KEY = 'archflow-v2-autosave';
 const IDB_NAME = 'archflow-v2-autosave-db';
 const IDB_STORE = 'snapshots';
 const LS_MIRROR_MAX = 1500000;
+const LS_FALLBACK_MAX = 4500000;
 const MAX_SNAPSHOTS = 5;
 const SNAP_INTERVAL_MS = 60000;
 let lastSig = null, lastTop = null, memRec = null, lastSnapAt = 0, lastSnapDesigns = -1, debounceT = 0, idbProm = null;
+let idbQueue = Promise.resolve(), idbHasData = true, idbFailed = false, tooBig = false, clearEpoch = 0, saveSeq = 0;
+
+function queueIdb(fn) {
+  const next = idbQueue.then(fn, fn);
+  idbQueue = next.then(() => {}, () => {});
+  return next;
+}
 
 function openAutosaveDb() {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (typeof indexedDB === 'undefined') { idbFailed = true; return Promise.resolve(null); }
   if (idbProm) return idbProm;
   idbProm = new Promise(resolve => {
     try {
@@ -25,46 +33,51 @@ function openAutosaveDb() {
         const db = req.result;
         if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, { keyPath: 'id' });
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => { idbProm = null; resolve(null); };
-    } catch (e) { idbProm = null; resolve(null); }
+      req.onsuccess = () => { idbFailed = false; resolve(req.result); };
+      req.onerror = () => { idbProm = null; idbFailed = true; resolve(null); };
+    } catch (e) { idbProm = null; idbFailed = true; resolve(null); }
   });
   return idbProm;
 }
 
-async function idbPutAutosave(rec, forceNewSnap) {
-  const db = await openAutosaveDb();
-  if (!db) return false;
-  try {
-    const dCount = rec.project?.designs?.length || 0;
-    const makeSnap = forceNewSnap || !lastSnapAt || (rec.savedAt - lastSnapAt >= SNAP_INTERVAL_MS) || dCount !== lastSnapDesigns;
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      const store = tx.objectStore(IDB_STORE);
-      store.put({ id: 'latest', savedAt: rec.savedAt, name: rec.name, project: rec.project });
-      if (makeSnap) {
-        const snapId = 'snap-' + String(rec.savedAt).padStart(15, '0');
-        store.put({ id: snapId, savedAt: rec.savedAt, name: rec.name, project: rec.project });
-        lastSnapAt = rec.savedAt;
-        lastSnapDesigns = dCount;
-      }
-      tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error);
-    });
-    // Prune older snapshots beyond MAX_SNAPSHOTS
-    const all = await idbListSnapshots();
-    if (all.length > MAX_SNAPSHOTS) {
-      const drop = all.slice(MAX_SNAPSHOTS);
-      await new Promise(resolve => {
+function idbPutAutosave(rec, forceNewSnap, cEpoch) {
+  idbHasData = true;
+  return queueIdb(async () => {
+    if (cEpoch !== clearEpoch) return true; // superseded by clearAutosave()
+    const db = await openAutosaveDb();
+    if (!db) return false;
+    try {
+      const dCount = rec.project?.designs?.length || 0;
+      const makeSnap = forceNewSnap || !lastSnapAt || (rec.savedAt - lastSnapAt >= SNAP_INTERVAL_MS) || dCount !== lastSnapDesigns;
+      await new Promise((resolve, reject) => {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         const store = tx.objectStore(IDB_STORE);
-        for (const s of drop) store.delete(s.id);
+        store.put({ id: 'latest', savedAt: rec.savedAt, name: rec.name, project: rec.project });
+        if (makeSnap) {
+          const snapId = 'snap-' + String(rec.savedAt).padStart(15, '0');
+          store.put({ id: snapId, savedAt: rec.savedAt, name: rec.name, project: rec.project });
+          lastSnapAt = rec.savedAt;
+          lastSnapDesigns = dCount;
+        }
         tx.oncomplete = resolve;
-        tx.onerror = resolve;
+        tx.onerror = () => reject(tx.error);
       });
-    }
-    return true;
-  } catch (e) { return false; }
+      // Prune older snapshots beyond MAX_SNAPSHOTS
+      const all = await idbListSnapshots();
+      if (all.length > MAX_SNAPSHOTS) {
+        const drop = all.slice(MAX_SNAPSHOTS);
+        await new Promise(resolve => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          for (const s of drop) store.delete(s.id);
+          tx.oncomplete = resolve;
+          tx.onerror = resolve;
+        });
+      }
+      idbFailed = false;
+      return true;
+    } catch (e) { idbFailed = true; return false; }
+  });
 }
 
 async function idbGetRecord(id = 'latest') {
@@ -100,23 +113,28 @@ async function idbListSnapshots() {
   } catch (e) { return []; }
 }
 
-async function idbClearAll() {
-  const db = await openAutosaveDb();
-  if (!db) return;
-  try {
-    await new Promise(resolve => {
-      const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).clear();
-      tx.oncomplete = resolve;
-      tx.onerror = resolve;
-    });
-  } catch (e) {}
+function idbClearAll(seq) {
+  return queueIdb(async () => {
+    const db = await openAutosaveDb();
+    if (!db) { if (seq === saveSeq) idbHasData = false; return; }
+    try {
+      await new Promise(resolve => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    } catch (e) {}
+    if (seq === saveSeq) idbHasData = false;
+  });
 }
 
 function clearAutosave() {
-  memRec = null; lastSig = null; lastTop = null; lastSnapAt = 0; lastSnapDesigns = -1;
+  clearEpoch++;
+  const seq = ++saveSeq;
+  memRec = null; lastSig = null; lastTop = null; lastSnapAt = 0; lastSnapDesigns = -1; tooBig = false;
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  return idbClearAll();
+  return idbClearAll(seq);
 }
 
 function readAutosave() {
@@ -151,9 +169,20 @@ async function readAutosaveAsync() {
   return fromIdb;
 }
 
+function hasLsSave() { try { return localStorage.getItem(SAVE_KEY) !== null; } catch { return false; } }
+
+function warnTooBig() {
+  if (tooBig) return;
+  tooBig = true;
+  if (typeof notify === 'function') notify(tr('專案太大，無法在瀏覽器自動暫存；請記得儲存 JSON。', 'The project is too large to autosave in the browser; remember to save the JSON.'));
+}
+
 function autosaveNow(force) {
   if (typeof projectMeta === 'undefined' || !projectMeta.started || (typeof drag !== 'undefined' && drag) || document.getElementById('v2fRecover')?.open) return;
-  if (!projectMeta.dirty) { clearAutosave(); return; }
+  if (!projectMeta.dirty) {
+    if (memRec !== null || lastSig !== null || idbHasData || hasLsSave()) clearAutosave();
+    return;
+  }
   const top = past.at(-1);
   const sig = [past.length, future.length, activeDesignId, projectMeta.name, designs.map(d => d.id + ':' + d.name + ':' + (d.state?.view || '') + ':' + JSON.stringify(d.state?.gantt || '')).join('|') /* GT1: switching the schedule view is a change too */].join('/');
   if (sig === lastSig && top === lastTop && force !== 'snapshot') return;
@@ -163,21 +192,41 @@ function autosaveNow(force) {
   try {
     const rec = { savedAt: Date.now(), name: projectMeta.name, project: projectData() };
     if (act && act !== document.body && !typing && act.isConnected && document.activeElement !== act) act.focus({ preventScroll: true });
+    const cEpoch = clearEpoch, seq = ++saveSeq;
     memRec = rec;
     lastSig = sig;
     lastTop = top;
-    idbPutAutosave(rec, force === 'snapshot');
-    try {
-      const text = JSON.stringify(rec);
-      if (text.length <= LS_MIRROR_MAX) {
-        localStorage.setItem(SAVE_KEY, text);
-      } else {
-        // Large project (> 1.5 MB, e.g. with flowchart images): full payload lives in IndexedDB; store only a compact pointer in localStorage
-        localStorage.setItem(SAVE_KEY, JSON.stringify({ __afIdb: true, savedAt: rec.savedAt, name: rec.name, designs: rec.project.designs.length, bytes: text.length }));
+    const text = JSON.stringify(rec);
+    const putProm = idbPutAutosave(rec, force === 'snapshot', cEpoch);
+    const writeLs = () => {
+      try {
+        if (text.length <= LS_MIRROR_MAX || (idbFailed && text.length <= LS_FALLBACK_MAX)) {
+          localStorage.setItem(SAVE_KEY, text);
+        } else if (!idbFailed) {
+          // Large project (> 1.5 MB, e.g. with flowchart images): full payload lives in IndexedDB; store only a compact pointer in localStorage
+          localStorage.setItem(SAVE_KEY, JSON.stringify({ __afIdb: true, savedAt: rec.savedAt, name: rec.name, designs: rec.project.designs.length, bytes: text.length }));
+        } else {
+          warnTooBig();
+        }
+      } catch (e) {
+        // Even if localStorage is full or unavailable, write compact pointer when IDB is active
+        if (!idbFailed) {
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify({ __afIdb: true, savedAt: rec.savedAt, name: rec.name, designs: rec.project.designs.length })); } catch (e2) {}
+        }
       }
-    } catch (e) {
-      // Even if localStorage is full or unavailable, write compact pointer or rely on IndexedDB
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ __afIdb: true, savedAt: rec.savedAt, name: rec.name, designs: rec.project.designs.length })); } catch (e2) {}
+    };
+    writeLs();
+    if (text.length > LS_MIRROR_MAX) {
+      putProm.then(ok => {
+        if (ok || seq !== saveSeq) return;
+        // IndexedDB failed (e.g. strict file:// sandbox or quota): fall back to localStorage up to 4.5 MB instead of leaving a broken __afIdb pointer
+        if (text.length <= LS_FALLBACK_MAX) {
+          try { localStorage.setItem(SAVE_KEY, text); } catch (e) { try { localStorage.removeItem(SAVE_KEY); } catch (e2) {} warnTooBig(); }
+        } else {
+          try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+          warnTooBig();
+        }
+      });
     }
   } catch (e) {}
 }
@@ -261,12 +310,12 @@ function renderRecoverDialog(rec, snaps) {
 async function offerAutosave() {
   if (typeof projectMeta !== 'undefined' && projectMeta.started) return false;
   const syncRec = readAutosave();
-  if (syncRec && syncRec.project && Array.isArray(syncRec.project.designs)) {
-    return renderRecoverDialog(syncRec);
-  }
-  const rec = await readAutosaveAsync();
+  const rec = (syncRec && syncRec.project && Array.isArray(syncRec.project.designs))
+    ? syncRec
+    : await readAutosaveAsync();
   if (!rec || (typeof projectMeta !== 'undefined' && projectMeta.started)) return false;
   const snaps = await idbListSnapshots();
+  if (typeof projectMeta !== 'undefined' && projectMeta.started) return false;
   return renderRecoverDialog(rec, snaps);
 }
 {

@@ -38,7 +38,8 @@ function toolPage(f) {
   if (!/clipboard-write \*/.test(f.getAttribute('allow') || '')) f.setAttribute('allow', 'clipboard-read *; clipboard-write *');
   const cached = window.afEmbeds?.get(cfg.embed);
   if (cached != null) { f.srcdoc = formatToolHtml(cfg, cached); return; }
-  afLoadEmbed(cfg.embed).then(html => { if (f.isConnected) f.srcdoc = formatToolHtml(cfg, html); });
+  f.srcdoc = '';
+  afLoadEmbed(cfg.embed).then(html => { if (f.isConnected) f.srcdoc = formatToolHtml(cfg, html); }).catch(() => {});
 }
 onBodyChange(() => { for (const f of document.querySelectorAll('iframe.af2-tool-frame[title]')) toolPage(f); });
 window.afToolPages = {
