@@ -203,5 +203,4 @@
 | LM6 | 引擎 | LCD 模組 GOA：在與 IC 邊垂直的玻璃邊畫淡紫色斜線帶並標「GOA」，可選無／單側／雙側（示意，不能接線） | `legacy/patches/97-lcd-goa.js` | — |
 | LM10 | 殼層 | 選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」 | `legacy/patches/98-lcd-head.js` | selected: `.af2-insp-head .af2-insp-kind` |
 | LM12c | 引擎 | LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方 | `legacy/patches/99-lcd-panel.js` | — |
-| OPT6 | 殼層 | 工程深色模式（跟隨系統 prefers-color-scheme 與手動切換）：UI 外框深藍灰、畫布獨立支援「簡報白底」與「深色藍圖」切換，不影響匯出色彩 | `legacy/patches/99b-dark-theme.js` | editor: `.af2-status`<br>start: `.af2-start-top` |
 | OPT7 | 殼層 | 底部動態組合鍵提示列（Contextual Modifier HUD）：游標懸停接腳、線路、方塊、文字或畫布時即時提示可用修飾鍵操作，消除隱藏操作門檻 | `legacy/patches/99c-modifier-hud.js` | editor: `.af2-status` |
