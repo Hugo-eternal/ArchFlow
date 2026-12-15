@@ -51,5 +51,5 @@ function watchShellModalFrames() {
   }
 }
 window.addEventListener('keydown', shellModalTab, true);
-new MutationObserver(watchShellModalFrames).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchShellModalFrames);
 window.afShellModalTab = { top: topShellModal, install: watchShellModalFrames };

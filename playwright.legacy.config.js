@@ -8,6 +8,9 @@ export default defineConfig({
   // (tools.spec.js alone was 49 s on one worker); measured 4 workers: 207 s → 170 s, 42/42 passed
   fullyParallel: true,
   reporter: 'list',
-  use: { trace: 'off', viewport: { width: 1500, height: 950 } },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1500, height: 950 } } }],
+  // Speed (2026-12-14): the start screen's drifting icons (the shell's canvas, af2-start-fx) are drawn about 30 times a
+  // second for as long as it shows, half a core per test before its project is made (it stops under reduced motion,
+  // as every animation of the app does). Tests that check motion ask for it again: test.use({ reducedMotion: 'no-preference' }).
+  use: { trace: 'off', viewport: { width: 1500, height: 950 }, reducedMotion: 'reduce' },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1500, height: 950 }, reducedMotion: 'reduce' } }],
 });

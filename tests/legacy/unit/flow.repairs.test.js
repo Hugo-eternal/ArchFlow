@@ -14,7 +14,7 @@ describe('FQ7 flowchart repairs on opening a file', () => {
   afterAll(async () => { await app?.close(); });
   const open = async p => {
     await app.eval(() => { document.querySelector('#notice').textContent = ''; });
-    app.page.once('dialog', d => d.accept());
+    app.page.once('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(p)) });
     await expect.poll(() => app.eval(() => document.querySelector('#notice')?.textContent || '')).toMatch(/已開啟/);
     return app.eval(() => ({ notice: document.querySelector('#notice').textContent, flow: model.flowchart }));

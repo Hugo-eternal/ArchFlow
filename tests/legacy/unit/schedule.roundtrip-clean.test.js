@@ -6,7 +6,7 @@ import { describe, it, expect, afterAll, beforeAll } from 'vitest';
 import { openApp } from '../../helpers/load-app.js';
 
 const reopen = async (app, data) => {
-  const on = async d => { await d.accept(); };
+  const on = async d => { await d.accept().catch(() => {}); };
   app.page.on('dialog', on);
   await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
   await app.page.waitForTimeout(900);

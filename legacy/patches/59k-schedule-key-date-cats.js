@@ -22,7 +22,7 @@ function kdCatPalette(cur, kind) {
   const used = new Set(kdCatsRaw().map(c => c.color.toLowerCase())), lc = cur.toLowerCase(), custom = !KD_PALETTE.some(c => c.toLowerCase() === lc);
   return `<div class="v2f-kc-pal" role="radiogroup" aria-label="${kind === 'new' ? tr('新類別的顏色', 'Colour of the new category') : tr('顏色', 'Colour')}">`
     + KD_PALETTE.map(c => `<button type="button" role="radio" data-kc="swatch" data-for="${kind}" data-color="${c}" aria-checked="${c.toLowerCase() === lc}" aria-label="${c}${used.has(c.toLowerCase()) && c.toLowerCase() !== lc ? tr('（已有類別使用）', ' (used by a category)') : ''}" style="--c:${c}"></button>`).join('')
-    + `<label class="v2f-kc-custom${custom ? ' on' : ''}"><input type="color" name="${kind === 'new' ? 'kcNewColor' : 'kcRowColor'}" value="${gtEsc(lc)}" aria-label="${tr('自訂顏色', 'Custom colour')}">${tr('自訂', 'Custom')}</label></div>`;
+    + `<label class="v2f-kc-custom${custom ? ' on' : ''}"><input type="color" name="${kind === 'new' ? 'kcNewColor' : 'kcRowColor'}" value="${safeCssColor(lc)}" aria-label="${tr('自訂顏色', 'Custom colour')}">${tr('自訂', 'Custom')}</label></div>`;
 }
 function kdCatDialog(forKey = null) {
   let d = document.getElementById('v2fKdCats');
@@ -87,7 +87,7 @@ function kdCatFill() {
     const n = kdCatUsed(c.id), open = KDC.row === c.id;
     const why = list.length < 2 ? tr('至少要保留一個類別', 'At least one category stays') : n ? tr('有 ' + n + ' 個關鍵日期使用這個類別，先把它們改到其他類別才能刪除', n + ' key date' + (n > 1 ? 's use' : ' uses') + ' this category: move ' + (n > 1 ? 'them' : 'it') + ' to another one first') : '';
     return `<li data-id="${gtEsc(c.id)}"${open ? ' class="open"' : ''}>`
-      + `<button type="button" class="v2f-kc-sw" data-kc="pick" aria-expanded="${open}" aria-label="${gtEsc(tr('變更「' + c.name + '」的顏色', 'Change the colour of "' + c.name + '"'))}" style="--c:${gtEsc(c.color)}"></button>`
+      + `<button type="button" class="v2f-kc-sw" data-kc="pick" aria-expanded="${open}" aria-label="${gtEsc(tr('變更「' + c.name + '」的顏色', 'Change the colour of "' + c.name + '"'))}" style="--c:${safeCssColor(c.color)}"></button>`
       + `<input name="kcName" maxlength="20" value="${gtEsc(c.name)}" aria-label="${gtEsc(tr('類別名稱', 'Category name'))}" spellcheck="false">`
       + `<small${n ? ' class="used"' : ''}>${n ? tr(n + ' 個關鍵日期', n + ' key date' + (n > 1 ? 's' : '')) : tr('未使用', 'Unused')}</small>`
       + `<button type="button" class="v2f-kc-del" data-kc="del"${why ? ` disabled title="${gtEsc(why)}"` : ` title="${gtEsc(tr('刪除', 'Delete'))}"`} aria-label="${gtEsc(tr('刪除「' + c.name + '」', 'Delete "' + c.name + '"'))}">${KD_TRASH}</button>`

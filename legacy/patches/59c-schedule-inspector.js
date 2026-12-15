@@ -62,7 +62,7 @@ function sdArrange() {
   let watched = null;
   const mo = new MutationObserver(sdArrange);
   const hook = () => { const i = document.getElementById('inspector'); if (i && i !== watched) { watched = i; mo.disconnect(); mo.observe(i, { childList: true }); sdArrange(); } };
-  new MutationObserver(hook).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(hook);
   hook();
 }
 window.afScheduleInspector = { order: () => [...(document.getElementById('inspector')?.querySelectorAll(':scope > .af2-tsec, :scope > .af2-tfold, :scope > .af2-tdanger') || [])].map(s => s.className.replace(/^af2-t\w+\s*/, '').trim() || s.className) };

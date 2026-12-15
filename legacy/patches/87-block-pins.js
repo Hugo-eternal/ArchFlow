@@ -57,5 +57,5 @@ function pinsButton() {
   b.addEventListener('click', () => { const ids = window.afMulti?.size?.() > 1 ? window.afMulti.ids() : [n.id]; pinsRelayout(ids.map(id => model.nodes.find(x => x.id === id)).filter(Boolean)); });
   box.append(b);
 }
-{ const insp = document.getElementById('inspector'); if (insp) new MutationObserver(() => pinsButton()).observe(insp, { childList: true, subtree: false }); }
+onInspectorChange(() => pinsButton());
 window.afBlocks = { repitch: pinsRelayout, pitch: pinsPitch };

@@ -5,7 +5,7 @@ import { openApp } from '../../helpers/load-app.js';
 
 async function reload(app, data) {
   const dialogs = [];
-  const onDialog = async d => { dialogs.push(d.message()); await d.accept(); };
+  const onDialog = async d => { dialogs.push(d.message()); await d.accept().catch(() => {}); };
   app.page.on('dialog', onDialog);
   await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
   await app.page.waitForTimeout(800);

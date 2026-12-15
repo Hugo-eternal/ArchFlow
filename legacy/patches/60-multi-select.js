@@ -18,7 +18,7 @@ function multiRow(){const insp=document.getElementById('inspector');if(!insp)ret
  const names=document.createElement('p');names.className='v2f-hint';names.textContent=ids.map(id=>{const n=model.nodes.find(n=>n.id===id);return (n.partNumber||n.title||n.ref||'').trim()||tr('未命名','unnamed')}).join('、');
  const acts=document.createElement('div');acts.className='v2f-multi-acts';for(const[zh,en,run]of[['複製','Copy',copySelection],['加區域框','Frame',()=>window.afFrames?.startDraw?.()],['刪除','Delete',deleteMulti],['取消選取','Clear',clearMulti]]){const b=document.createElement('button');b.type='button';b.textContent=tr(zh,en);b.onclick=()=>run();acts.append(b)}
  row.append(t,names,acts);alignRow(row);insp.prepend(row)}
-{const insp=document.getElementById('inspector');if(insp)new MutationObserver(multiRow).observe(insp,{childList:true})}
+onInspectorChange(multiRow);
 if(typeof afSettle==='function')afSettle(1050,multiRow);
 afRenderLayers[afRenderLayers.length]=function multiSelectLayer(next,...a){const r=next(...a);paintMulti();return r};
 let marquee=null;

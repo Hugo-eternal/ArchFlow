@@ -138,7 +138,7 @@ describe('LCD module driver ICs and connectors (LM2)', () => {
     const svg = await app.eval(() => exportSvgDocument(false).source);
     expect(svg).toContain('CN1'); expect(svg).toContain('class="lcd-cn"'); expect(svg).toContain('Source IC');
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     const s = await state(app);

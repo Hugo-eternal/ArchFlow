@@ -144,7 +144,7 @@ describe('LCD module (LM1)', () => {
     expect(svg).toContain('Cluster');
     expect(svg).toContain('class="lcd-glass"');
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     const r = await app.eval(() => { const n = model.nodes.find(x => x.afSym === 'lcd'); return n && { a: n.afLcd, name: n.partNumber, w: n.w, h: n.h }; });

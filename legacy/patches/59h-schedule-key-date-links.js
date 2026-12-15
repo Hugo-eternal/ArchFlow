@@ -49,7 +49,7 @@ window.afKeyDateIssues = n => {
 function kdHitsHtml(k) {
   const h = kdHits(k);
   if (!h.length) return '';
-  return `<div class="v2f-kd-f"><span>${tr('會受影響的任務', 'Tasks running across it')}</span><div class="v2f-kd-hits">${h.map(x => `<button type="button" data-task="${gtEsc(x.n.id)}">${gtEsc(x.n.title || tr('未命名任務', 'Untitled task'))}<small>${tr('結束於 ' + x.n.endDate.slice(5).replace('-', '/') + '，晚 ' + x.late + ' 天', 'ends ' + x.n.endDate.slice(5).replace('-', '/') + ', ' + x.late + ' days later')}</small></button>`).join('')}</div></div>`;
+  return `<div class="v2f-kd-f"><span>${tr('會受影響的任務', 'Tasks running across it')}</span><div class="v2f-kd-hits">${h.map(x => `<button type="button" data-task="${gtEsc(x.n.id)}">${gtEsc(x.n.title || tr('未命名任務', 'Untitled task'))}<small>${escHtml(tr('結束於 ' + String(x.n.endDate || '').slice(5).replace('-', '/') + '，晚 ' + x.late + ' 天', 'ends ' + String(x.n.endDate || '').slice(5).replace('-', '/') + ', ' + x.late + ' days later'))}</small></button>`).join('')}</div></div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest?.('#inspector .v2f-kd-hits [data-task]');
@@ -74,8 +74,8 @@ function kdOverview() {
   sec.className = 'v2f-kd-ov'; sec.dataset.sig = sig;
   const cats = [...new Map(all.map(k => [kdCat(k).id, kdCat(k)])).values()], shown = all.filter(k => !KD_HIDDEN.has(kdCat(k).id)).sort((a, b) => a.date.localeCompare(b.date));
   sec.innerHTML = `<p class="af15-sub">${tr('關鍵日期', 'Key dates')} · ${all.length}</p>`
-    + `<div class="v2f-kd-chips" role="group" aria-label="${tr('顯示的類別', 'Categories shown')}">${cats.map(c => `<button type="button" data-cat="${gtEsc(c.id)}" aria-pressed="${!KD_HIDDEN.has(c.id)}"><i style="background:${gtEsc(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}<button type="button" class="v2f-kd-catman" data-act="cats" aria-haspopup="dialog">${tr('管理類別', 'Categories…')}</button></div>`
-    + `<div class="af16-list">${shown.map(k => `<button type="button" data-kd="${gtEsc(k.id)}" class="${k.status === 'done' ? 'done' : ''}"><span><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${k.date.replace(/-/g, '/')} · ${kdLeft(k)}${kdHits(k).length ? tr(' · ' + kdHits(k).length + ' 個任務越過', ' · ' + kdHits(k).length + ' tasks run across') : ''}</small></button>`).join('')}</div>`;
+    + `<div class="v2f-kd-chips" role="group" aria-label="${tr('顯示的類別', 'Categories shown')}">${cats.map(c => `<button type="button" data-cat="${gtEsc(c.id)}" aria-pressed="${!KD_HIDDEN.has(c.id)}"><i style="background:${safeCssColor(c.color)}"></i>${gtEsc(c.name)}</button>`).join('')}<button type="button" class="v2f-kd-catman" data-act="cats" aria-haspopup="dialog">${tr('管理類別', 'Categories…')}</button></div>`
+    + `<div class="af16-list">${shown.map(k => `<button type="button" data-kd="${gtEsc(k.id)}" class="${k.status === 'done' ? 'done' : ''}"><span><b style="color:${safeCssColor(kdCat(k).color)}">◆</b> ${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><small>${escHtml(String(k.date || '').replace(/-/g, '/'))} · ${escHtml(kdLeft(k))}${kdHits(k).length ? tr(' · ' + kdHits(k).length + ' 個任務越過', ' · ' + kdHits(k).length + ' tasks run across') : ''}</small></button>`).join('')}</div>`;
   const warn = [...ov.querySelectorAll(':scope > .af15-sub')].find(p => /^(需注意|Needs attention)/.test(p.textContent.trim()));
   if (warn) warn.before(sec); else ov.append(sec);
 }
@@ -93,10 +93,10 @@ function kdNav() {
   const item = k => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'navitem schedule-navitem v2f-kd-nav v2f-kd-navpart' + (KDE.sel === k.id ? ' active' : ''); b.dataset.kd = k.id; b.dataset.sig = sig;
-    b.innerHTML = `<span class="schedule-navtitle">${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><span class="schedule-navdate"><b style="color:${gtEsc(kdCat(k).color)}">◆</b> ${k.date.replace(/-/g, '/')}${k.status === 'done' ? tr(' · 已完成', ' · done') : k.status === 'moved' ? tr(' · 已延期', ' · moved') : ''}</span>`;
+    b.innerHTML = `<span class="schedule-navtitle">${gtEsc(k.title || tr('（未命名）', '(untitled)'))}</span><span class="schedule-navdate"><b style="color:${safeCssColor(kdCat(k).color)}">◆</b> ${escHtml(String(k.date || '').replace(/-/g, '/'))}${k.status === 'done' ? tr(' · 已完成', ' · done') : k.status === 'moved' ? tr(' · 已延期', ' · moved') : ''}</span>`;
     return b;
   };
-  const head = (color, text) => { const h = document.createElement('div'); h.className = 'schedule-navgroup v2f-kd-navpart'; h.dataset.sig = sig; h.innerHTML = `<i style="background:${gtEsc(color)};transform:rotate(45deg) scale(.8)"></i>${gtEsc(text)}`; return h; };
+  const head = (color, text) => { const h = document.createElement('div'); h.className = 'schedule-navgroup v2f-kd-navpart'; h.dataset.sig = sig; h.innerHTML = `<i style="background:${safeCssColor(color)};transform:rotate(45deg) scale(.8)"></i>${gtEsc(text)}`; return h; };
   if (!ev) { list.append(head('#C7832F', tr('關鍵日期', 'Key dates')), ...all.map(item)); return; }
   // KD11: grouped like the event view's rows (projects or categories)
   const parts = [];
@@ -107,7 +107,7 @@ function kdNav() {
   let q = 0;
   const run = () => { q = 0; kdOverview(); kdNav(); };
   const ours = m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && (n.classList?.contains('v2f-kd-ov') || n.classList?.contains('v2f-kd-navpart')));
-  new MutationObserver(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(ms => { if (ms.every(ours)) return; if (!q) q = requestAnimationFrame(run); });
   // VS17: the first run waits until every patch has run. When the app starts with a schedule already open (a language
   // switch reloads it with the project), run() drew the task list at once and kdNav's `typeof evActive` threw: evActive
   // and EV are consts of 59i, still uninitialised at this point (typeof does not guard a const before its line runs).

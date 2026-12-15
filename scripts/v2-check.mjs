@@ -21,7 +21,9 @@ const changed = process.argv.includes('--changed');
 // about 700, which is what an agent reads back). --verbose keeps the per-test list.
 const verbose = process.argv.includes('--verbose');
 const unitRep = verbose ? [] : ['--reporter=dot'], e2eRep = verbose ? [] : ['--reporter=dot'];
-const workers = process.env.V2_E2E_WORKERS || String(Math.max(1, Math.min(4, os.cpus().length)));
+// 2026-12-14 (reduced motion, 4 cores): 4 workers 234 s, 6 workers 211 s, 8 workers 218 s: a test waits for the page
+// part of its time, so more workers than cores help a little (as for the unit tests)
+const workers = process.env.V2_E2E_WORKERS || String(Math.max(1, Math.min(6, Math.floor(os.cpus().length * 1.5))));
 
 // --changed: tests related to the files changed since HEAD (staged, unstaged and new)
 function relatedTests() {

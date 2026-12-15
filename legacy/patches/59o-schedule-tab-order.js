@@ -64,6 +64,9 @@ document.addEventListener('close', e => {
   // the panel may be redrawn again in the next frames: try for a few frames while the focus is on the page
   let tries = 4;
   const put = () => {
+    // Recovering or replacing a project leaves the start screen for the editor: returning focus by aria-label
+    // fallback would match the editor's .af2-project-name input and hijack focus away from the canvas.
+    if ((o.dialog.id === 'v2fRecover' || o.dialog.id === 'v2fProjectChoice') && document.getElementById('startScreen')?.hidden) return;
     const a = document.activeElement;
     if (a && a !== document.body && !a.closest('dialog:not([open])')) return;   // still in the closed dialog: not given back
     const el = o.el.isConnected ? o.el : o.key ? document.querySelector(o.key) : null;

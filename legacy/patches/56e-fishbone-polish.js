@@ -51,10 +51,10 @@ function fishKeys(sheet) {
   const flow = [...grid.querySelectorAll('section')].find(x => /^(流程圖|Flowchart)$/.test(x.querySelector('h3')?.textContent.trim() || ''));
   if (fishActive()) grid.prepend(sec); else if (flow) flow.after(sec); else grid.append(sec);
 }
-new MutationObserver(() => {
+onBodyChange(() => {
   const menu = document.querySelector('[role=menu].af2-menu');
   if (menu && menu.querySelector('[role=menuitemradio]')) fishMenu(menu);
   const sheet = document.querySelector('[role=dialog].af2-keys');
   if (sheet) fishKeys(sheet);
-}).observe(document.body, { childList: true, subtree: true });
+});
 window.afFishPolish = { menu: fishMenu, keys: fishKeys };

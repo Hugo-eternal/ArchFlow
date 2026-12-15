@@ -39,7 +39,7 @@ const SEQ_KEY_TEXT = {
   key: () => tr('上電時序沒有 A、T、B、P、G、F 單鍵；新增列請用工具列的「新增電源軌」或「新增訊號」，適合寬度在右上角。',
     'A power sequence has no A, T, B, P, G or F keys; add rows with Add rail or Add signal on the toolbar; Fit width is at the top right.'),
 };
-new MutationObserver(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillSequenceSheet(s); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillSequenceSheet(s); });
 window.addEventListener('keydown', e => {
   if (!seqOn() || e.altKey || e.shiftKey || editingText(e) || widgetKeys(e) || document.querySelector('dialog[open], [role=dialog]:not([hidden]):not(.af2-keys)')) return;
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;

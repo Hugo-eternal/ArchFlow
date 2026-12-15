@@ -67,9 +67,19 @@ window.afProjectChoice = create => {
     `The project 「${pname}」 has ${n} design${n > 1 ? 's' : ''}${dirty ? ' and unsaved changes' : ''}. What should happen with the new ${tname || 'design'}?`);
   const set = (act, a, b) => { const o = d.querySelector(`[data-act="${act}"]`); o.querySelector('strong').textContent = a; o.querySelector('span').textContent = b; return o; };
   set('add', tr('加入目前專案', 'Add it to the current project'), tr(`在「${pname}」新增一張設計，原有的 ${n} 張都保留。`, `Adds a design to 「${pname}」; the ${n} existing design${n > 1 ? 's stay' : ' stays'}.`)).onclick = () => { d.close(); addDesignFromStart(); };
-  set('save', tr('儲存 JSON，再建立新專案', 'Save the JSON, then create a new project'), tr('先下載目前專案的 JSON，再以新專案取代。', 'Downloads the current project as JSON first, then replaces it.')).onclick = () => { d.close(); document.getElementById('saveProject')?.click(); create(); };
+  set('save', tr('儲存 JSON，再建立新專案', 'Save the JSON, then create a new project'), tr('先下載目前專案的 JSON，再以新專案取代。', 'Downloads the current project as JSON first, then replaces it.')).onclick = async () => {
+    d.close();
+    if (window.afFileSave?.willIntercept?.()) {
+      const ok = await window.afFileSave.save();
+      if (!ok) return;
+    } else {
+      document.getElementById('saveProject')?.click();
+    }
+    window.afFileSave?.clearHandle?.();
+    create();
+  };
   d.querySelector('[data-act="save"]').hidden = !dirty;
-  set('replace', tr('建立新專案（取代目前專案）', 'Create a new project (replace this one)'), dirty ? tr('目前所有設計與未儲存的變更都會被取代，無法復原。', 'All designs and unsaved changes are replaced; this cannot be undone.') : tr('目前所有設計都會被取代。', 'All current designs are replaced.')).onclick = () => { d.close(); create(); };
+  set('replace', tr('建立新專案（取代目前專案）', 'Create a new project (replace this one)'), dirty ? tr('目前所有設計與未儲存的變更都會被取代，無法復原。', 'All designs and unsaved changes are replaced; this cannot be undone.') : tr('目前所有設計都會被取代。', 'All current designs are replaced.')).onclick = () => { d.close(); window.afFileSave?.clearHandle?.(); create(); };
   d.querySelector('.v2f-pc-cancel').textContent = tr('取消', 'Cancel');
   d.showModal(); d.querySelector('[data-act="add"]').focus();
 };
@@ -82,6 +92,6 @@ function designAddButton() {
   trig.after(b);
 }
 function designAddTexts() { for (const b of document.querySelectorAll('.af2-design-add')) { b.setAttribute('aria-label', tr('新增設計', 'Add a design')); b.title = tr('新增設計（加入目前專案）', 'Add a design to this project'); } }
-new MutationObserver(() => { designAddButton(); designAddTexts(); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { designAddButton(); designAddTexts(); });
 designAddButton(); designAddTexts();
 window.afDesignAdd = { button: () => document.querySelector('.af2-design-add'), addFromStart: addDesignFromStart };

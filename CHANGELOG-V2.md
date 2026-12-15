@@ -7,6 +7,24 @@
 
 （目前沒有）
 
+## V2.24.0（2026-12-15）
+效能、操作體驗與安全性（OPT1–OPT7，Antigravity 分支併入）：字型只解碼一次、自動暫存改 IndexedDB 並保留 5 個時間點、支援的瀏覽器可原地覆寫 JSON、10 個小工具與魚骨圖第一次開啟時才解壓（啟動要處理的程式約減半）、Tool Box 浮動視窗與「填入方塊」、760–1023 px 屬性抽屜、狀態列組合鍵提示、匯出與時程畫面的特殊字元與色碼檢查；另含驗證加速時找到的甘特圖日期標記按住無效修正，以及開啟 App 快約 0.1 秒。
+
+### 驗證加速時發現的修正（使用者 2026-12-14：「加速E2E驗證」）
+- **開啟 App 快約 0.1 秒**：`index.html` 把內嵌原始碼從 base64 轉成位元組時，用的是每個字元呼叫一次函式的寫法（約 90 ms），改成簡單迴圈（約 7 ms）；解壓與內容不變。測試：E2E smoke、language-switch-cover、svg-fonts、patch-anchors。
+- **甘特圖「→ 日期」「← 日期」按住後放開沒有作用**：App 共用的按鈕按下效果（`button:active` 縮放）蓋掉了標記本身的定位，按住時標記跳離游標，放開時點不到它，畫面不會捲到那個任務（快速點一下有時可以）。現在按下時保留標記的定位。測試：E2E `schedule-gantt-long.spec.js`（按住 150 ms 後放開仍會捲動；修正前失敗）。
+### 效能、操作體驗與安全性優化（OPT1–OPT7，`v2-antigravity-optimize` 分支）
+- **OPT1（思源黑體單次 Blob URL 去重與 `font-display: swap`）**：`index.html` 的 `afWithFont()` 改為在最外層僅解碼一次 `Source Han Sans TC`（保留完整繁中字集，零缺字），透過 `window.__afFontBlobCss`（`< 1 KB`）共享至主編輯器與流程圖／上電時序／魚骨圖／小工具等所有子 iframe，並於執行期套用 `font-display: swap` 消除 FOIT；獨立 SVG 匯出（`79-svg-fonts.js`）與 PNG 轉檔（`Ng()`）仍延遲讀取 `window.parent.__afRawFontCss` 保留 `font-display: block` 與內嵌字型。實測 `svg-fonts.spec.js`（realFonts）由 45.0 s 縮短至 18.0 s（−60%）。測試：`font-dedup.spec.js`、`svg-fonts.spec.js`
+- **OPT2（IndexedDB 大檔自動暫存、5 點歷史快照恢復與 File System Access API 原地存檔）**：`40-autosave.js` 升級為 `IndexedDB`（`archflow-v2-autosave-db`）突破 `localStorage` 4.5 MB 上限（支援 > 500 MB 專案），新增事件驅動 `af:history` 800 ms 防抖、序列佇列避免清除／寫入競態與閒置重複清除、最多 5 個時間點快照供 `#v2fRecover` 下拉挑選恢復（小檔同步鏡像至 `localStorage`，若 IDB 遭 `file://` 沙盒封鎖則自動回退 `localStorage` 至 4.5 MB）；`40b-file-save.js` 整合 File System Access API，於支援的桌面瀏覽器環境透過 `FileSystemFileHandle` 原地覆寫 JSON，不支援環境透明降級為原本下載流程，並與 `42-project-choice.js` 同步避免「加入目前專案／先儲存再建立新專案」的檔案控制代碼競態。同步修正 `59o-schedule-tab-order.js` 於關閉起始恢復視窗切入編輯器時誤將焦點轉移至 `.af2-project-name` 的問題。測試：`autosave.idb-and-fs.test.js`、`autosave.spec.js`、`project-choice.spec.js`
+- **OPT3（10 個 `@embed` 內嵌工具與魚骨圖 Gzip 惰性解壓）**：`tools/patches.mjs` 將 10 個工具與魚骨圖原始檔以 Gzip level 9 編碼存入惰性 `<script type="application/octet-stream" data-af-embed="...">` 區塊，於首次開啟工具時透過 `DecompressionStream('gzip')` 非同步解壓並快取於 `window.afEmbeds`（`55a-tool-pages.js` 同步清空舊殼層 stub 避免閃爍、解壓失敗自快取移除供重試；`56d-fishbone-frame.js`、`80-gamma-tuner.js`、`89-toolbox.js`）；同步補強 `20-tool-esc.js` 內部對話框 `Escape` 優先權與 `56d-fishbone-frame.js` 選卡預熱／匯出佇列。啟動解析 `<script id="v2-fix">` JS 體積由 **2.08 MB → 1.06 MB（−49%）**，`legacy/app.*.html` 由 **4.02 MB → 3.41 MB（−15%）**。測試：`embeds.lazy-gzip.test.js`、`tools.spec.js`、`toolbox.spec.js`、`gamma-tool.spec.js`、`edid-layout.spec.js`、`export-focus-return.spec.js`
+- **OPT4（Tool Box 非模態懸浮子母畫面 PiP 與一鍵套用至選取方塊）**：`79b-tool-window.js` 新增 `setModal(on)`／`isModal()` 切換模態與懸浮模式；`89-toolbox.js` 新增可拖曳／角落停靠／可折疊為標題列的浮動 PiP 模式（精簡 12 px 單列標題列與群組動作列避免分頁或關閉鈕換行裁切、修正懸浮模式下按 `×`／`Esc` 被 `display:block!important` 蓋過 `[hidden]` 無法隱藏的問題，並隨設計切換即時同步「填入方塊」按鈕顯示），一鍵將 PCB 線寬、分壓、延遲／緩啟動、單位換算（精準擷取如 `10 mil = 0.254 mm`）結果寫入目前選取方塊備註（未選取時改為複製至剪貼簿）。測試：`toolbox-pip.spec.js`
+- **OPT5（統一 `MutationObserver` 觀測中樞）**：`00-core.js` 擴充統一觀測中樞（`onBodyChange`、`onBodyFrame` 單一 rAF 合併佇列、`onBodyToggle`、`onInspectorChange`、`window.afObserverHub`），將 51 個補丁檔收斂至中樞，使 `legacy/patches/` 內 `new MutationObserver` 總數由 **81 → 32（−60.5%）**；同步修正 `33-context-menu.js` 多選右鍵選單於版面微移時的目標回退，以及 `42-start-inert.js` 離開起始畫面時同步解除 `#af2-appbar` 的 `inert` 鎖定。測試：`observer-hub.test.js`、`context-menu.spec.js`、`frame-modal-tab.spec.js`
+- **OPT6（760–1023 px 雙視窗覆蓋式屬性抽屜）**：`84-narrow-window.js` 強化 760–1023 px 半螢幕並排操作，精準限定 `.layout > aside`（不影響同為 `<aside>` 的 `.af2-tips` 操作提示），錨定於 `.layout` 內無縫對齊工具列，進入分屏自動收合並於拉回 ≥ 1024 px 自動恢復，於無屬性面板的子編輯器（上電時序／流程圖／魚骨圖）自動隱藏抽屜切換按鈕。測試：`split-screen-drawer.spec.js`、`narrow-window.spec.js`、`tips-compact.spec.js`、`target-size.spec.js`、`type-scale.spec.js`
+- **OPT7（底部動態組合鍵提示列與 XSS／CSS 注入防護強化）**：`99c-modifier-hud.js` 於狀態列實作動態組合鍵提示（Contextual Modifier HUD），游標懸停方塊、接腳、線路、文字或畫布時即時提示修飾鍵操作，狀態通知顯示時自動退讓、視窗寬於 `< 1120 px` 自動隱藏（並修正 `38b-notice-clear.js` 語系切換後預設通知未初始化的問題）；`00-core.js` 提供共用 `window.afSanitize`（`escHtml`、`safeCssColor`、`safeHref`），全面強化時程／甘特／事件補丁（`57`、`57c`、`59f`–`59l`）與 `rsi-bom.html` 剪貼簿 HTML 產生的跳脫與色碼白名單驗證。測試：`xss-hardening.test.js`、`modifier-hud.spec.js`
+
+### 併入 Antigravity 分支後的整理（使用者 2026-12-15：「把 Antigravity 分支併進 v2-fix 再一起發成 V2.24.0」）
+- **狀態列提示「空白鍵+拖曳：平移」改為「拖曳空白處：平移」**：架構圖的畫布直接拖曳空白處就會平移，不需要按空白鍵；提示順序改為平移、框選、縮放。測試：`modifier-hud.spec.js`（停在空白畫布時的提示文字，並實際拖曳確認會平移）
+
 ## V2.23.0（2026-12-14）
 四種設計的完整稽核修正：架構圖（AQ1–AQ40：存檔後打不開的上限與拖曳問題、特殊字元匯出、圖面檢查與操作細節）、專案時程（SQ1–SQ40：任務與關鍵日期上限 100、日期與逾期、匯出與鍵盤）、上電時序（PQ1–PQ36：存檔與匯入、匯出檔名、快速鍵與無障礙）、流程圖（FQ1–FQ42：焦點與輸入法、存檔一致、復原紀錄依設計保留、連線端點與標示位置、思源黑體與匯出、Mermaid、剪貼簿、匯出對話框、Tab 順序與用詞）。已知限制：流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系會清空復原紀錄。
 

@@ -12,8 +12,12 @@
 const SVG_FONT_KEY = 'archflow-export-svg-fonts';
 function svgFontsOn() { try { return localStorage.getItem(SVG_FONT_KEY) !== '0'; } catch { return true; } }
 // the @font-face rules the app carries: [{css, lo, hi}] (weight range); empty when the page has no embedded font
+function rawFontCss() {
+  try { if (window.parent && window.parent !== window && window.parent.__afRawFontCss) return window.parent.__afRawFontCss; } catch {}
+  return document.getElementById('af2-fonts')?.textContent || '';
+}
 function fontFaces() {
-  const css = document.getElementById('af2-fonts')?.textContent || '';
+  const css = rawFontCss();
   return [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map(m => {
     const w = /font-weight:\s*(\d+)(?:\s+(\d+))?/.exec(m[0]);
     const lo = w ? +w[1] : 400, hi = w ? +(w[2] || w[1]) : 400;

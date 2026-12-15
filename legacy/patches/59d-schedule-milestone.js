@@ -41,6 +41,6 @@ function sdMilestone() {
   let watched = null;
   const mo = new MutationObserver(sdMilestone);
   const hook = () => { const i = document.getElementById('inspector'); if (i && i !== watched) { watched = i; mo.disconnect(); mo.observe(i, { childList: true }); sdMilestone(); } };
-  new MutationObserver(hook).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(hook);
   hook();
 }

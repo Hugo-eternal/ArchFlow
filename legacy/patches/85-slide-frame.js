@@ -212,7 +212,7 @@ function slideRow(force) {
   const after = document.getElementById('v2fKindColors') || document.getElementById('v2fViewRow');
   if (after && after.parentElement === insp) after.after(row); else insp.prepend(row);
 }
-{ const insp = document.getElementById('inspector'); if (insp) new MutationObserver(() => slideRow()).observe(insp, { childList: true }); }
+onInspectorChange(() => slideRow());
 
 /* export dialog: a "Slide frame" page option, chosen by default while the frame is on */
 function syncSlideExport(pick) {

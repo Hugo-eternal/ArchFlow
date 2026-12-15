@@ -20,7 +20,7 @@ describe('LCD module GOA band (LM6)', () => {
   it('follows R (IC edge on top → GOA left and right) and is saved', async () => {
     await app.eval(() => { select({ type: 'node', id: model.nodes.find(x => x.afSym === 'lcd').id }); window.afLib.rotate(); });
     expect((await look()).bands.sort()).toEqual(['l', 'r']);
-    const saved = await app.eval(() => projectData()); app.page.on('dialog', d => d.accept());
+    const saved = await app.eval(() => projectData()); app.page.on('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) }); await app.page.waitForTimeout(800);
     expect((await look()).goa).toBe('both');
     expect(await app.eval(() => exportSvgDocument(false).source.includes('lcd-goa'))).toBe(true);

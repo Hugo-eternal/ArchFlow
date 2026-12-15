@@ -18,7 +18,12 @@ const GAMMA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const gammaWin = toolWindow({ id: 'v2fGammaScrim', cls: 'is-gamma', build: d => { d.setAttribute('aria-label', 'Gamma Tuner'); d.append(gammaWin.frame({ title: 'Gamma Tuner' })); } });
 function openGamma() {
   const f = gammaWin.scrim().querySelector('iframe');
-  if (!f.srcdoc) f.srcdoc = GAMMA_TUNER_HTML;  // loaded once; later openings keep the tool's state
+  if (!f.dataset.v2fLoaded) {
+    f.dataset.v2fLoaded = '1';
+    const cached = window.afEmbeds?.get('GAMMA_TUNER_HTML');
+    if (cached != null) f.srcdoc = cached;
+    else afLoadEmbed('GAMMA_TUNER_HTML').then(html => { if (f.isConnected) f.srcdoc = html; });
+  }
   gammaWin.open(); requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
 }
 function closeGamma() { gammaWin.close(); }
@@ -51,7 +56,7 @@ function gammaTiles() {
    room (plus its 28 px offset and a 20 px gap) and the preview shrinks to the height that is left. */
 const toolsRO = new ResizeObserver(es => { for (const e of es) { const b = e.target.closest('.af2-board'); if (!b) continue; const h = Math.ceil(e.target.getBoundingClientRect().height) + 'px'; if (b.style.getPropertyValue('--v2f-tools-h') !== h) b.style.setProperty('--v2f-tools-h', h); } });
 function watchToolsPanel() { for (const p of document.querySelectorAll('.af2-board .af2-tools-home.is-board')) if (!p.dataset.v2fRo) { p.dataset.v2fRo = '1'; toolsRO.observe(p); } }
-new MutationObserver(() => { gammaTiles(); watchToolsPanel(); }).observe(document.body, { childList: true, subtree: true }); gammaTiles(); watchToolsPanel();
+onBodyChange(() => { gammaTiles(); watchToolsPanel(); }); gammaTiles(); watchToolsPanel();
 { const css = document.createElement('style'); css.textContent =
   '.af2-tool-entry.is-gamma svg{color:#1F7A6B!important}.af2-tool-tile.is-gamma .af2-tool-tile-icon{background:#E3F2EF;color:#1F7A6B}.af2-tool-tile.is-gamma:hover{border-color:#9CCFC4!important;box-shadow:0 4px 14px -6px rgba(31,122,107,.28)!important}' +
   // tools on the start board: compact cards (icon above the name); names never break inside a word

@@ -73,7 +73,7 @@ describe('connector rotation (V1)', () => {
       const C = model.nodes.find(n => n.afConn); window.afConn.rotate(C); window.afConn.rotate(C); window.afConn.rotate(C);
     });
     const saved = await app.eval(() => projectData());
-    app.page.on('dialog', d => d.accept());
+    app.page.on('dialog', d => d.accept().catch(() => {}));
     await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
     await app.page.waitForTimeout(800);
     const r = await app.eval(() => { const C = model.nodes.find(n => n.afConn); return { rot: C.afConn.rot, sides: [...new Set(C.ports.map(p => p.side))], w: C.w, h: C.h }; });

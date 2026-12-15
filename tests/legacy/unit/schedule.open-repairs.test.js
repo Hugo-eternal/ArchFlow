@@ -12,7 +12,7 @@ const base = () => ({ schedule: true, nodes: [N('a1', 70), N('b1', 360, { startD
 
 const open = async (app, body) => {
   await app.eval(() => { window.__notes = []; new MutationObserver(() => window.__notes.push(document.querySelector('#notice').textContent.trim())).observe(document.querySelector('#notice'), { childList: true, characterData: true, subtree: true }); });
-  const dialogs = [], on = async d => { if (d.type() !== 'confirm') dialogs.push(d.message()); await d.accept(); };
+  const dialogs = [], on = async d => { if (d.type() !== 'confirm') dialogs.push(d.message()); await d.accept().catch(() => {}); };
   app.page.on('dialog', on);
   await app.page.setInputFiles('#file', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(body)) });
   await app.page.waitForFunction(() => window.__notes.some(t => /已開啟|Opened/.test(t)) || document.querySelector('dialog[open]'), null, { timeout: 3000 }).catch(() => {});

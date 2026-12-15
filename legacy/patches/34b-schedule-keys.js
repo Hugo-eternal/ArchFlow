@@ -38,10 +38,10 @@ function scheduleMenu(menu) {
   menu.dataset.v2fSched = '1';
   for (const it of menu.querySelectorAll('[role=menuitem]')) if (/^(格線與對齊|Grid)/.test(it.querySelector('.af2-menu-label')?.textContent.trim() || it.textContent.trim())) it.classList.add('v2f-ctx-hidden');
 }
-new MutationObserver(() => {
+onBodyChange(() => {
   const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillScheduleSheet(s);
   const m = document.querySelector('[role=menu].af2-ctx'); if (m) scheduleMenu(m);
-}).observe(document.body, { childList: true, subtree: true });
+});
 window.addEventListener('keydown', e => {
   if (!schedOn() || e.altKey || editingText(e) || document.querySelector('dialog[open], [role=dialog]:not([hidden]):not(.af2-keys)')) return;
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;

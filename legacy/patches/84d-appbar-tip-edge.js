@@ -16,7 +16,7 @@ function appbarTipEdge() {
   }
 }
 { const css = document.createElement('style'); css.textContent = '.af2-appbar .v2f-tip-end[data-tip]::before{left:auto;right:0;translate:0 -3px}.af2-appbar .v2f-tip-end[data-tip]:hover::before,.af2-appbar .v2f-tip-end[data-tip]:focus-visible::before{translate:0 0}'; document.head.append(css); }
-new MutationObserver(() => requestAnimationFrame(appbarTipEdge)).observe(document.body, { childList: true, subtree: true });
+onBodyFrame(appbarTipEdge);
 addEventListener('resize', appbarTipEdge);
 requestAnimationFrame(appbarTipEdge);
 window.afAppbarTipEdge = appbarTipEdge;

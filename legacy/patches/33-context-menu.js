@@ -8,9 +8,12 @@
 // The shell builds the context menu when it opens; the items are added to it then, with the shell's own
 // classes, before the delete group. Right-clicking a block outside a multi-selection clears it; inside one,
 // the menu works on all selected blocks and the multi-selection is restored when the menu closes.
-let ctxTarget=null,ctxShown=false; // ctxShown: the menu for ctxTarget has been seen open (IS5 fix, see watchContextMenus)
+let ctxTarget=null,ctxShown=false,lastRight=null; // ctxShown: the menu for ctxTarget has been seen open (IS5 fix, see watchContextMenus)
 const CTX_ICONS={cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>',copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',paste:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',del:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>'};
-function onContextMenu(ev){if(!blockDesign())return;const block=ev.target.closest?.('#blocks .block'),text=ev.target.closest?.('.free-text');
+window.addEventListener('pointerdown',ev=>{if(ev.button!==2||!blockDesign()){lastRight=null;return}const b=ev.target.closest?.('#blocks .block');lastRight=b?{id:b.id,t:performance.now()}:null},true);
+function onContextMenu(ev){if(!blockDesign())return;let block=ev.target.closest?.('#blocks .block');const text=ev.target.closest?.('.free-text');
+ if(!block&&!text&&(ev.target===view||ev.target.id==='world')&&lastRight&&performance.now()-lastRight.t<400)block=document.getElementById(lastRight.id);
+ lastRight=null;
  ctxShown=false;ctxTarget=block?{kind:'block',id:block.id}:text?{kind:'text',id:text.dataset.textId}:(ev.target===view||ev.target.id==='world')?{kind:'canvas'}:null;
  if(ctxTarget?.kind==='block'&&multi.size>1){if(!multi.has(ctxTarget.id))clearMulti();else ctxTarget.multi=multiIds()}else if(multi.size&&ctxTarget)clearMulti()}
 // The shell closes its menu on Esc, and Esc also clears the selection: run the action first, then close,
@@ -53,6 +56,6 @@ function menuKeys(ev){const m=document.querySelector('[role=menu].af2-ctx');if(!
  if((ev.key==='Enter'||ev.key===' ')&&document.activeElement?.classList.contains('v2f-ctx-item')){ev.preventDefault();ev.stopImmediatePropagation();document.activeElement.click()}}
 window.addEventListener('keydown',menuKeys,true);
 window.addEventListener('contextmenu',onContextMenu,true);
-new MutationObserver(watchContextMenus).observe(document.body,{childList:true,subtree:true});
+onBodyChange(watchContextMenus);
 {const css=document.createElement('style');css.textContent='[role=menu] .v2f-ctx-hidden{display:none!important}';document.head.append(css)}
 window.afContextMenu={fill:fillContextMenu,fit:fitMenuInView};
