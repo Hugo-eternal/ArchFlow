@@ -350,6 +350,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [ ] LB2（等使用者）新增方塊後名稱欄自動取得焦點（AD4），此時按 Delete 刪的是名稱文字，不是方塊；是否改成「名稱未修改時按 Delete／Esc 先回到畫布」
 - [x] LB3 編輯方塊文字要按 Enter 才看到（使用者 2026-12-15）：右側面板的名稱／副標題／元件代號與 LCD 模組名稱／副標題，打字時畫布即時更新；離開欄位或 Enter 才存一次復原，Esc 還原（`99d-live-block-text.js`，`afRenderBase` 的 `window.afHoldInspector`）。E2E `live-block-text`
 - [x] LB4 LCD 模組匯出 PPT：TDDI 文字跑掉、不能編輯（使用者 2026-12-15）。元件庫符號與 LCD 模組的圖片只留圖形，文字改成同一群組裡的文字方塊（瀏覽器量的位置，轉向的文字用旋轉的文字方塊），可編輯，也不再依賴 PowerPoint 不支援的 SVG `dominant-baseline`（`79c-pptx-export.js`）。單元 `pptx-export` AX7c，`tools/pptx-check.mjs --only stress` 以 LibreOffice 看過
+- [x] LB5 完整驗證發現：App 裡的 RSI BOM 開著「轉換規則」按 Esc，有時整個小工具被關掉（約一半；V2.24.1 也一樣）。App 的 Esc 關工具監聽有時比工具自己的 Esc 先註冊（OPT3 延後解壓），改成等事件跑完工具自己的處理再決定（`20-tool-esc.js`）。E2E `rsi-bom` 重複 8 次通過
 
 ## 未完成與待決定的區段
 
