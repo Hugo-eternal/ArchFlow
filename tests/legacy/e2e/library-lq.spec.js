@@ -90,3 +90,57 @@ test('LQ2: symbols, connectors and LCD keep their own inspector panel in power v
   await expect.poll(() => f.evaluate(() => document.activeElement?.closest('#inspector [data-pd-group="basic"] label') ? 'ok' : null)).toBe('ok');
   expect(errors).toEqual([]);
 });
+
+test('LQ3: symbols, connectors and LCD keep their exact sizes when grid snapping is turned off or inserted with grid off', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '空白設計' });
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+
+  const res = await f.evaluate(() => {
+    const syms = window.afLib.items.filter(i => !i.hidden && i.sym);
+    const insertAll = () => {
+      const sizes = {};
+      syms.forEach(item => {
+        if (!window.afLib.insert(item.id)) throw new Error('insert failed: ' + item.id);
+        const n = model.nodes.at(-1);
+        sizes[item.id] = [n.w, n.h];
+      });
+      return sizes;
+    };
+    const readSaved = () => Object.fromEntries(syms.map((item, idx) => {
+      const n = projectData().designs[0].diagram.nodes[idx];
+      return [item.id, [n.w, n.h]];
+    }));
+
+    const gridOnWas = !!model.afGrid?.enabled;
+    const onSizes = insertAll();
+    model.afGrid.enabled = false;
+    render();
+    const afterOffSizes = Object.fromEntries(syms.map((item, idx) => {
+      const n = model.nodes[idx];
+      return [item.id, [n.w, n.h]];
+    }));
+    const afterOffSaved = readSaved();
+
+    model.nodes = [];
+    model.edges = [];
+    render();
+    commit();
+    const offSizes = insertAll();
+    const offSaved = readSaved();
+    return { gridOnWas, count: syms.length, onSizes, afterOffSizes, afterOffSaved, offSizes, offSaved };
+  });
+
+  expect(res.gridOnWas).toBe(true);
+  expect(res.count).toBeGreaterThanOrEqual(16);
+  expect(res.onSizes.gnd[0]).toBe(40);
+  expect(res.onSizes.res[0]).toBe(100);
+  expect(res.onSizes.nmos[0]).toBe(60);
+  expect(res.onSizes.conn_fpc[0]).toBe(30);
+  expect(res.afterOffSizes).toEqual(res.onSizes);
+  expect(res.afterOffSaved).toEqual(res.onSizes);
+  expect(res.offSizes).toEqual(res.onSizes);
+  expect(res.offSaved).toEqual(res.onSizes);
+  expect(errors).toEqual([]);
+});
