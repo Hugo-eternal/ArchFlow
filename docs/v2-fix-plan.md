@@ -317,7 +317,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊的逐日紀錄（2026-11-26 – 2026-12-10，188 則）原文在 `docs/archive/v2-fix-handoff-2026-11-26_2026-12-10.md`，要查某項為什麼這樣做時再搜尋（例：`grep -n "KD11" docs/archive/*.md`），不必整份讀。
 
 **現況**
-- 最新發佈 **V2.23.0**（2026-12-14，PR Hugo-eternal/ArchFlow#26 已合併到 `release`，829ecc1）。之後的驗證加速修正（甘特圖標記、開啟加速）與 Antigravity 分支 OPT1–OPT7 併入 `v2-fix`，準備發 V2.24.0。
+- 最新發佈 **V2.24.0**（2026-12-15：Antigravity OPT1–OPT7、甘特圖日期標記修正、開啟加速；發版 PR 見下一步）。前一版 V2.23.0 已由 PR Hugo-eternal/ArchFlow#26 合併到 `release`（829ecc1）。
 - **OPT1–OPT7（Antigravity，2026-12-15 併入）**：字型外層解碼一次成 Blob URL（`index.html` 第 3 行 `afWithFont`）、自動暫存改 IndexedDB＋5 個快照、`40b` 原地存檔、10 個工具延後解壓（`tools/patches.mjs` 的 `data-af-embed`）、Tool Box 浮動模式、`00-core` 共用監聽（`onBodyFrame`／`onBodyToggle`／`onInspectorChange`）、760–1023 px 屬性抽屜、`99c` 狀態列組合鍵提示、`afSanitize`。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 - **已完成系列**（細節查清單各段與 `docs/archive/`）：VS1–VS39（VS7 稽核總項持續開著，新稽核先看那裡）、RV／CT／DV（`/code-review`，已隨 V2.21.1 發佈）、RT1–RT5（自動配線）、DC1–DC7（死碼，剩約 550 個未執行函式多半是沒測到）、AX1–AX7（AX7 可編輯 .pptx，`79c-pptx-export.js`、`node tools/pptx-check.mjs`；AX8 不做）、AQ1–AQ40（架構圖稽核，`aq-audit-2026-12-13.md`）、SQ1–SQ40（時程稽核）。
 - **FQ 系列（流程圖稽核，2026-12-14）**：FQ1–FQ42 **全部完成**（使用者「先做第一批」「完成剩下的 按照你的建議」；FQ28 B 列為已知限制）。補丁 `53`、`54`、`54b`、`86`、`00-core`、`39c`～`39g`、`45`、`47` 修改，新增 `54c`～`54zh`；`54g` 是引擎層 `afFlowClean`／`afFlowOpen`；引擎 L556、L557（開檔）、en L472（存檔通知）。紀錄 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
@@ -451,6 +451,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] 併入 `v2-antigravity-optimize`（OPT1–OPT7，Antigravity 2026-12-14～15；使用者 2026-12-15「把 Antigravity 分支併進 v2-fix 再一起發成 V2.24.0」）：merge 7fcb9db，衝突只有 `CHANGELOG-V2.md` 與 `index.html`（第 3 行用分支的 `afWithFont`、第 7 行保留 `afBytes`）
 - [x] OPT7 狀態列提示：空白畫布「空白鍵+拖曳：平移」改為「拖曳空白處：平移」（直接拖曳就會平移）
 - [x] OPT1 唯一一處直接改殼層 bundle（`Ng()` 的 SVG 字型讀 `__afRawFontCss`）：補丁改不到（殼層在補丁前就設定），加 `font-dedup.spec.js` 檢查並記在 `CLAUDE.md`
+- [x] 發佈 V2.24.0（2026-12-15，使用者「把 Antigravity 分支併進 v2-fix 再一起發成 V2.24.0」：OPT1–OPT7、甘特圖標記、開啟加速）
 
 ### 上電時序設計完整稽核（PQ 系列；使用者 2026-12-14：「接續稽核 在 v2-fix 上開始稽核上電時序設計。 可以開啟子代理」；**全部等使用者挑選與排序，未經同意不要開始修**）
 **使用者 2026-12-14 決定：「全部按照建議做」**——順序：第一批 PQ1、PQ3、PQ5、PQ6、PQ7、PQ8、PQ10、PQ12、PQ13、PQ15、PQ16、PQ17 → 第二批決定項 PQ2 A（列數上限維持 200，與 PQ11 同根因一起做）、PQ4 B、PQ9 A、PQ11 A、PQ14 A → 第三批其餘 P3（PQ18 A、PQ19 B、PQ24 B、PQ25 A；清單沒標建議的取變動最小的選項：PQ30 A 維持、PQ31 B 維持並在快速鍵清單註明、PQ34 A 接受並記在說明）。
