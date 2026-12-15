@@ -1,6 +1,6 @@
 # Third-party notices
 
-## Lucide icons (`src/shell/icons.tsx`)
+## Lucide icons (the React shell bundle in `legacy/app.zh-Hant.html` and `legacy/app.en.html`)
 
 The interface icons are Lucide icons, as used by the ArchFlow V2.10.1 shell (react-icons/lu).
 

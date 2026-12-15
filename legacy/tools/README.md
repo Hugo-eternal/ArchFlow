@@ -10,7 +10,7 @@ npm run patches
 node tools/pack.mjs
 ```
 
-補丁產生器會把檔案以 `@embed 常數名 legacy/tools/檔名` 嵌入成字串常數（`<` 寫成 `<`），所以頁面裡的 `</script>` 不必跳脫。
+補丁產生器會依補丁檔頭的 `@embed 常數名 legacy/tools/檔名`，把頁面以 gzip 壓縮、存進 App 裡的 `<script type="application/octet-stream" data-af-embed="常數名">` 區塊（OPT3，V2.24.0 起），所以頁面裡的 `</script>` 不必跳脫。頁面在第一次開啟時才解壓：補丁用 `afLoadEmbed(常數名)`（Promise）取得內容，已解壓過的可用 `window.afEmbeds.get(常數名)` 同步取得；`window.afEmbeds.names()` 列出全部。
 
 ## 頁面一覽
 
