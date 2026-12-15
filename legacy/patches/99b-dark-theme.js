@@ -112,7 +112,7 @@ function syncThemeControls() {
     if (!b) {
       b = document.createElement('button');
       b.type = 'button';
-      b.className = 'af2-btn icon ghost v2f-theme-start-btn';
+      b.className = 'v2f-theme-start-btn';
       b.addEventListener('click', toggleTheme);
       const seg = top.querySelector('.af2-seg.dark');
       if (seg) seg.after(b); else top.append(b);
@@ -134,11 +134,15 @@ onBodyChange(syncThemeControls);
   const css = document.createElement('style');
   css.id = 'v2f-dark-theme-css';
   css.textContent =
-    // Status bar & start screen theme toggle controls
+    // Status bar & start screen theme toggle controls (24px min target height per AU12, 12px scale per type-scale)
     '.v2f-theme-wrap{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}' +
-    '.v2f-theme-btn,.v2f-canvas-btn{display:inline-flex!important;align-items:center;gap:4px;height:22px!important;padding:0 7px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:transparent!important;color:var(--af-muted)!important;font:500 11.5px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap}' +
+    '.v2f-theme-btn,.v2f-canvas-btn{display:inline-flex!important;align-items:center;gap:4px;height:24px!important;min-height:24px!important;padding:0 7px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:transparent!important;color:var(--af-muted)!important;font:500 12px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap}' +
     '.v2f-theme-btn:hover,.v2f-canvas-btn:hover{background:var(--af2-hover)!important;color:var(--af-text)!important}' +
     '.v2f-theme-btn svg,.v2f-canvas-btn svg{width:12px!important;height:12px!important;flex:none}' +
+    '.v2f-theme-start-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--af-on-ink-2,#9FB2C6);cursor:pointer;flex:none;transition:background .12s,color .12s}' +
+    '.v2f-theme-start-btn:hover{background:rgba(255,255,255,.1);color:#fff}' +
+    '.v2f-theme-start-btn:focus-visible{outline:2px solid var(--af-trace);outline-offset:1px}' +
+    '.v2f-theme-start-btn svg{width:15px;height:15px}' +
     '.v2f-canvas-btn[hidden]{display:none!important}' +
     '@media (max-width:720px){.v2f-theme-btn span,.v2f-canvas-btn span{display:none}}' +
 

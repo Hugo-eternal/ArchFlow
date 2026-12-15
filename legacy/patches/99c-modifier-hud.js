@@ -70,7 +70,7 @@ onBodyFrame(syncModHud);
   const css = document.createElement('style');
   css.id = 'v2f-mod-hud-css';
   css.textContent =
-    '.v2f-mod-hud{color:var(--af-muted);font-size:11.5px;padding:2px 8px;border-radius:4px;background:var(--af2-hover);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;pointer-events:none}' +
+    '.v2f-mod-hud{color:var(--af-muted);font-size:12px;padding:2px 8px;border-radius:4px;background:var(--af2-hover);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;pointer-events:none}' +
     '.v2f-mod-hud[hidden]{display:none!important}' +
     '@media (max-width:1120px){.v2f-mod-hud{display:none!important}}';
   document.head.append(css);

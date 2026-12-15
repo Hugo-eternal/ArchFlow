@@ -100,7 +100,7 @@ document.addEventListener('pointerdown', ev => {
   const css = document.createElement('style'); css.id = 'v2f-narrow-css';
   css.textContent = '.v2f-narrow-hint{color:#7A4B12;background:#F7EBDD;border-radius:4px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}'
     + '.v2f-narrow-hint[hidden],.v2f-split-insp[hidden]{display:none!important}'
-    + '.v2f-split-insp{display:inline-flex!important;align-items:center;height:21px!important;padding:0 8px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:var(--af-sheet)!important;color:var(--af-text)!important;font:500 11.5px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap;flex:0 0 auto}'
+    + '.v2f-split-insp{display:inline-flex!important;align-items:center;height:24px!important;min-height:24px!important;padding:0 8px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:var(--af-sheet)!important;color:var(--af-text)!important;font:500 12px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap;flex:0 0 auto}'
     + '.v2f-split-insp:hover{background:var(--af2-hover)!important}'
     // 760–1023 px split-screen overlay drawer: aside floats over canvas edge instead of squishing diagram width
     + '@media (min-width:760px) and (max-width:1023px){'

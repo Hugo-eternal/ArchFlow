@@ -7251,6 +7251,7 @@ function syncStartInert() {
 }
 let startInertQueued = false;
 onBodyChange(() => {
+  if (startInert.size && !document.querySelector('#af2-layer .af2-start')) { syncStartInert(); return; }
   if (startInertQueued) return; startInertQueued = true;
   // the shell mounts the start screen in one render; one check per frame is enough (the editor redraws often)
   requestAnimationFrame(() => { startInertQueued = false; syncStartInert(); });
@@ -15584,7 +15585,7 @@ document.addEventListener('pointerdown', ev => {
   const css = document.createElement('style'); css.id = 'v2f-narrow-css';
   css.textContent = '.v2f-narrow-hint{color:#7A4B12;background:#F7EBDD;border-radius:4px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}'
     + '.v2f-narrow-hint[hidden],.v2f-split-insp[hidden]{display:none!important}'
-    + '.v2f-split-insp{display:inline-flex!important;align-items:center;height:21px!important;padding:0 8px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:var(--af-sheet)!important;color:var(--af-text)!important;font:500 11.5px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap;flex:0 0 auto}'
+    + '.v2f-split-insp{display:inline-flex!important;align-items:center;height:24px!important;min-height:24px!important;padding:0 8px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:var(--af-sheet)!important;color:var(--af-text)!important;font:500 12px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap;flex:0 0 auto}'
     + '.v2f-split-insp:hover{background:var(--af2-hover)!important}'
     // 760–1023 px split-screen overlay drawer: aside floats over canvas edge instead of squishing diagram width
     + '@media (min-width:760px) and (max-width:1023px){'
@@ -17790,7 +17791,7 @@ function syncThemeControls() {
     if (!b) {
       b = document.createElement('button');
       b.type = 'button';
-      b.className = 'af2-btn icon ghost v2f-theme-start-btn';
+      b.className = 'v2f-theme-start-btn';
       b.addEventListener('click', toggleTheme);
       const seg = top.querySelector('.af2-seg.dark');
       if (seg) seg.after(b); else top.append(b);
@@ -17812,11 +17813,15 @@ onBodyChange(syncThemeControls);
   const css = document.createElement('style');
   css.id = 'v2f-dark-theme-css';
   css.textContent =
-    // Status bar & start screen theme toggle controls
+    // Status bar & start screen theme toggle controls (24px min target height per AU12, 12px scale per type-scale)
     '.v2f-theme-wrap{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto}' +
-    '.v2f-theme-btn,.v2f-canvas-btn{display:inline-flex!important;align-items:center;gap:4px;height:22px!important;padding:0 7px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:transparent!important;color:var(--af-muted)!important;font:500 11.5px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap}' +
+    '.v2f-theme-btn,.v2f-canvas-btn{display:inline-flex!important;align-items:center;gap:4px;height:24px!important;min-height:24px!important;padding:0 7px!important;border:1px solid var(--af-rule)!important;border-radius:5px!important;background:transparent!important;color:var(--af-muted)!important;font:500 12px/1 var(--af-ui)!important;cursor:pointer;white-space:nowrap}' +
     '.v2f-theme-btn:hover,.v2f-canvas-btn:hover{background:var(--af2-hover)!important;color:var(--af-text)!important}' +
     '.v2f-theme-btn svg,.v2f-canvas-btn svg{width:12px!important;height:12px!important;flex:none}' +
+    '.v2f-theme-start-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--af-on-ink-2,#9FB2C6);cursor:pointer;flex:none;transition:background .12s,color .12s}' +
+    '.v2f-theme-start-btn:hover{background:rgba(255,255,255,.1);color:#fff}' +
+    '.v2f-theme-start-btn:focus-visible{outline:2px solid var(--af-trace);outline-offset:1px}' +
+    '.v2f-theme-start-btn svg{width:15px;height:15px}' +
     '.v2f-canvas-btn[hidden]{display:none!important}' +
     '@media (max-width:720px){.v2f-theme-btn span,.v2f-canvas-btn span{display:none}}' +
 
@@ -17965,7 +17970,7 @@ onBodyFrame(syncModHud);
   const css = document.createElement('style');
   css.id = 'v2f-mod-hud-css';
   css.textContent =
-    '.v2f-mod-hud{color:var(--af-muted);font-size:11.5px;padding:2px 8px;border-radius:4px;background:var(--af2-hover);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;pointer-events:none}' +
+    '.v2f-mod-hud{color:var(--af-muted);font-size:12px;padding:2px 8px;border-radius:4px;background:var(--af2-hover);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto;pointer-events:none}' +
     '.v2f-mod-hud[hidden]{display:none!important}' +
     '@media (max-width:1120px){.v2f-mod-hud{display:none!important}}';
   document.head.append(css);
