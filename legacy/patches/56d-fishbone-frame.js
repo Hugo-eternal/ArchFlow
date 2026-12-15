@@ -15,7 +15,7 @@
  * preview is a small fishbone, drawn in like the shell's own previews (IS5), and the template list is replaced by one line saying what 範本 / 空白設計 gives. The status
  * bar says 魚骨圖 and counts the causes. IS3: in a fishbone design the top bar's 匯出 opens the editor's export dialog. */
 const FISH_ICON = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h16"/><path d="M18 8.5 22 12l-4 3.5z"/><path d="M6 12 4 8M10 12 8 8M14 12l-2-4M6 12l-2 4M10 12l-2 4M14 12l-2 4"/></svg>';
-const FISH = { last: null };
+const FISH = { last: null, pendingExport: false };
 const fishStart = () => !document.getElementById('startScreen')?.hidden;
 const fishChosen = () => fishStart() && document.querySelector('#startScreen [name=projectType]:checked')?.value === 'fishbone';
 const fishActive = () => !fishStart() && typeof currentDesign === 'function' && currentDesign()?.type === 'fishbone';
@@ -37,6 +37,13 @@ function fishSync() {
   if (on && !frame && layout) {
     frame = document.createElement('iframe'); frame.id = 'af2-fish-frame'; frame.className = 'af2-fish-frame';
     frame.title = tr('魚骨圖編輯器', 'Fishbone editor'); frame.setAttribute('allow', 'clipboard-read *; clipboard-write *');   // EX1: a srcdoc frame from file:// needs the * form
+    frame.addEventListener('load', () => {
+      const api = frame.contentWindow?.afFishApi;
+      if (FISH.pendingExport && fishActive() && api?.openExport) {
+        FISH.pendingExport = false;
+        try { api.openExport(); } catch (err) {}
+      }
+    });
     FISH.last = { id: activeDesignId, model };
     layout.append(frame);
     const cached = window.afEmbeds?.get('FISH_HTML');
@@ -66,6 +73,7 @@ function fishStartScreen() {
   const card = document.querySelector('.af2-types .af2-type[data-kind="fishbone"] .af2-type-icon');
   if (card && !card.querySelector('.v2f-fish-icon')) card.innerHTML = FISH_ICON.replace('<svg ', '<svg class="v2f-fish-icon" ');
   const chosen = fishChosen(), board = document.querySelector('.af2-board'), stage = board?.querySelector('.af2-board-stage');
+  if (chosen && window.afEmbeds?.get('FISH_HTML') == null) afLoadEmbed('FISH_HTML').catch(() => {});
   if (board && board.classList.contains('v2f-fish-pv') !== chosen) board.classList.toggle('v2f-fish-pv', chosen);
   if (stage) {
     const mine = stage.querySelector(':scope > svg.v2f-fpv');
@@ -141,6 +149,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest?.('.af2-appbar .af2-actions button');
   if (!b || !fishActive() || b.getAttribute('aria-label') !== tr('匯出', 'Export')) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  try { document.getElementById('af2-fish-frame')?.contentWindow?.afFishApi?.openExport(); } catch (err) {}
+  const api = document.getElementById('af2-fish-frame')?.contentWindow?.afFishApi;
+  if (api?.openExport) { FISH.pendingExport = false; try { api.openExport(); } catch (err) {} }
+  else FISH.pendingExport = true;
 }, true);
 window.afFishFrame = { sync: fishSync, active: fishActive, page: fishPage, load: fishPageAsync };

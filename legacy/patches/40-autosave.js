@@ -204,7 +204,7 @@ async function restoreAutosave(rec) {
   if (rec.name) projectMeta.name = rec.name;
   projectMeta.dirty = true;
   if (typeof syncProjectChrome === 'function') syncProjectChrome();
-  // Returning from the modal dialog can restore focus to the project-name input, which would make autosave think the user is typing
+  // Clear focus returned to the start-screen input by d.close() so autosave does not think the user is typing
   if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) document.activeElement.blur();
   lastSig = null;
   autosaveNow();
@@ -262,8 +262,7 @@ async function offerAutosave() {
   if (typeof projectMeta !== 'undefined' && projectMeta.started) return false;
   const syncRec = readAutosave();
   if (syncRec && syncRec.project && Array.isArray(syncRec.project.designs)) {
-    const snaps = await idbListSnapshots();
-    return renderRecoverDialog(syncRec, snaps);
+    return renderRecoverDialog(syncRec);
   }
   const rec = await readAutosaveAsync();
   if (!rec || (typeof projectMeta !== 'undefined' && projectMeta.started)) return false;
