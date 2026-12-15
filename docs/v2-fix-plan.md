@@ -317,7 +317,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ 稽核、本節 2026-12-15 前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.2**（LB2–LB5、LQ1–LQ4；發版 PR 見下一步）。PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`、`e54904d`，含 V2.24.1 與當時未發佈的 LB3–LB5）已於 2026-12-15 合併，未打標籤；V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
+- 發佈：**V2.24.2**（LB2–LB5、LQ1–LQ4；發版 PR Hugo-eternal/ArchFlow#30）。PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`、`e54904d`，含 V2.24.1 與當時未發佈的 LB3–LB5）已於 2026-12-15 合併，未打標籤；V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
 - **未發佈（已在 `v2-fix`）**：（目前沒有）
 - 稽核 AQ、SQ、PQ、FQ、LQ（只讀）全部完成；OPT1–OPT7（Antigravity）已併入。
 - **最後通過的驗證**：
@@ -325,7 +325,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
   - 00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s，細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
 
 **下一步**
-1. V2.24.2 發版 PR（`v2-fix` → `release`）待使用者合併與確認是否打 git 標籤。
+1. V2.24.2 發版 PR Hugo-eternal/ArchFlow#30（`v2-fix` → `release`、`e8d3a59`）待使用者合併與確認是否打 git 標籤。
 2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 3. 待使用者挑選元件庫稽核第二批 **LQ5–LQ11**。
 
