@@ -1,7 +1,7 @@
 # 元件庫：新增零件或模組
 
 元件庫（「元件庫」面板、拖放插入、電路符號）的所有資料都在**一張登錄表** `PARTS`：
-`legacy/app.zh-Hant.html` 與 `legacy/app.en.html` 約 L3878 起（兩份內容相同，英文版行號多 8；兩份都要改）。
+`legacy/app.zh-Hant.html` 與 `legacy/app.en.html` 的 `const PARTS=[`（V2.24.0 在 L3850；兩份行號對齊、內容相同，兩份都要改）。
 清單 `ITEMS`、清單圖示 `IC`、電路符號 `GLYPH`、尺寸 `SYM_SIZE`／`SIZES`、接腳名稱、數值單位、模組範本都由它推導，**不要再改其他地方**。
 
 ## 1. 新增一個被動元件／符號

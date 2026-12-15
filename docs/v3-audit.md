@@ -3,6 +3,8 @@
 範圍：`legacy/app.zh-Hant.html`（行號以此檔為準；en 版 L2361 之後約 +8 行）。
 產生方式：`node scripts/audit/find-overrides.mjs`（只讀分析），再逐層人工閱讀。
 
+> **閱讀注意（2026-12-15，V2.24.0）**：本報告寫於 V2.10.1，行號與層數是當時的。之後 `v2-fix` 刪了死層、攤平了部分覆寫鏈（O2、O3，見 `docs/v2-fix-plan.md` 與 `CHANGELOG-V2.md`），兩份語系檔也已行號完全對齊；修補丁改到 `legacy/patches/`。要找某函式現在生效的定義，用函式名稱 `grep` 兩份 App 檔，不要用這裡的行號。產生腳本 `scripts/audit/` 已於 2026-12-07 移除（commit `42cd49c`）。
+
 - §1 覆寫鏈
 - §2 model 與專案 JSON 欄位（待 1.3、1.4）
 - §3 zh-Hant / en 非翻譯差異（待 1.5）

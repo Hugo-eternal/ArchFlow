@@ -12,7 +12,7 @@ web
 
 ## Product Purpose
 
-ArchFlow 是離線的架構設計工作台：在一個 HTML 檔裡畫出硬體架構圖、專案時程、上電時序與流程圖，並內建工程小工具。成功的樣子是：工程師不必另外安裝軟體或上傳資料，就能做出可以直接放進規格書、簡報或客戶報告的圖。
+ArchFlow 是離線的架構設計工作台：在一個 HTML 檔裡畫出硬體架構圖、專案時程、上電時序、流程圖與魚骨圖，並內建工程小工具。成功的樣子是：工程師不必另外安裝軟體或上傳資料，就能做出可以直接放進規格書、簡報或客戶報告的圖。
 
 ## Positioning
 
@@ -21,16 +21,16 @@ ArchFlow 是離線的架構設計工作台：在一個 HTML 檔裡畫出硬體�
 ## Operating Context
 
 - 在公司電腦或內網用瀏覽器直接開啟 `index.html`；不依賴伺服器，也不上傳資料。
-- 專案存成 JSON 檔，之後再用「開啟」載入；可自動暫存。
-- 一個專案可有多張設計：架構圖（功能／電源檢視）、專案時程、上電時序、流程圖。
-- 匯出 SVG／PNG 給規格書、簡報與客戶報告，匯出品質是成果的一部分。
-- 內建小工具不必建立專案就能用：RSI BOM Converter、EDID Generator、Hex/Bin Editor & Compare、Pattern Generator、Gamma Tuner。
+- 專案存成 JSON 檔，之後再用「開啟」載入。編輯中自動暫存在瀏覽器（IndexedDB，保留 5 個時間點，不寫入任何檔案）；Chrome／Edge 以 http(s) 開啟時，「儲存」可原地覆寫第一次選定的檔案（`file://` 開啟時一律下載新檔）。
+- 一個專案可有多張設計：架構圖（功能／電源檢視）、專案時程、上電時序、流程圖、魚骨圖（8D 根因分析）。
+- 匯出 SVG／PNG 給規格書、簡報與客戶報告，匯出品質是成果的一部分；架構圖另可匯出可編輯的 PowerPoint，流程圖可匯出 Mermaid。
+- 內建小工具不必建立專案就能用：RSI BOM Converter、EDID Generator、Hex/Bin Editor & Compare、Pattern Generator、Gamma Tuner，以及 Tool Box（PCB 線寬、電阻分壓、延遲／緩啟動、單位換算）。
 
 ## Capabilities and Constraints
 
 - **必須離線、單一 HTML 檔。** 發佈檔 `index.html` 內含中英兩份 App 與嵌入字型；不可加入需要網路的相依。
 - **中英雙語。** 繁體中文為主，英文版必須同步；兩份原始碼（`legacy/app.zh-Hant.html`、`legacy/app.en.html`）結構一致，由 `npm run check:locales` 把關。
-- **只支援桌機。** 不需要手機／平板版面；最小支援寬度 1024 px（使用者決定 2026-12-02）：更窄時狀態列提示，480 px 以上仍可儲存、開啟、匯出（AU8）。
+- **只支援桌機。** 不需要手機／平板版面；最小支援寬度 1024 px（使用者決定 2026-12-02）；760–1023 px 時屬性面板改成可收合的抽屜（OPT6，V2.24.0），更窄時狀態列提示，480 px 以上仍可儲存、開啟、匯出（AU8）。
 - 程式以 V2.10.1 為主體修正（`docs/v2-fix-plan.md`）；React 殼層沒有原始碼，改殼層行為只能用 `legacy/patches/` 的補丁。
 - 術語：方塊、接腳／接點、線路（電源／訊號／匯流排）、區域框、元件庫、連接器、格線與對齊、整理預覽、重新配線。
 
