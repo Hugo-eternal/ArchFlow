@@ -35,6 +35,6 @@ function watchStartTop() {
   document.head.append(css);
 }
 // the shell renders the bar again when it returns to the start screen: look for new bars (cheap: no layout read)
-new MutationObserver(watchStartTop).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchStartTop);
 watchStartTop();
 window.afStartTop = { fit: () => document.querySelectorAll('.af2-start-top').forEach(fitStartTop), clipped: () => [...document.querySelectorAll('.af2-start-top>*')].filter(e => { const b = e.getBoundingClientRect(), r = e.parentElement.getBoundingClientRect(); return b.width && b.right > r.right + 1; }).map(e => e.textContent.trim()) };

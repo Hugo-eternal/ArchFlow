@@ -102,6 +102,6 @@ document.addEventListener('input', e => { if (e.target.closest?.('.af2-palette')
     '.v2f-pal-tools{padding:0 8px 8px}.v2f-pal-tool:hover,.v2f-pal-tool.is-active{background:#EEF2F6}';
   document.head.append(css);
 }
-new MutationObserver(() => { grabShellTools(); toolsButton(); toolsTexts(); paletteTools(); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { grabShellTools(); toolsButton(); toolsTexts(); paletteTools(); });
 grabShellTools(); toolsButton();
 window.afEditorTools = { list: () => EDITOR_TOOLS.filter(toolAvailable).map(t => t.id), open: openToolsMenu, close: closeToolsMenu };

@@ -14,5 +14,5 @@ function fillShortcutSheet(sheet){if(sheet.dataset.v2fKeys)return;const grid=she
  const sec=document.createElement('section');sec.className='v2f-keys-section';const h=document.createElement('h3');h.textContent=tr('多選與移動','Multiple blocks');const dl=document.createElement('dl');
  dl.append(keyRow(['Shift',tr('點選','Click')],tr('把方塊加入或移出多選（Ctrl 也可以）','Add a block to the selection or remove it (Ctrl works too)')),keyRow(['Shift',tr('拖曳','Drag')],tr('在空白處框選方塊','Draw a box on empty canvas to select blocks')),keyRow(['←','→','↑','↓'],tr('移動選取的方塊或文字框一格（加 Shift 一次五格）','Move the selected blocks or text box one grid cell (Shift: five)')),keyRow(['Shift','V'],tr('切換功能方塊／電源架構檢視','Switch between the function and power views')));
  sec.append(h,dl);const canvas=[...grid.querySelectorAll('section')].find(x=>/^(畫布|Canvas)$/.test(x.querySelector('h3')?.textContent.trim()||''));if(canvas)canvas.after(sec);else grid.append(sec)}
-new MutationObserver(()=>{const s=document.querySelector('[role=dialog].af2-keys');if(s)fillShortcutSheet(s)}).observe(document.body,{childList:true,subtree:true});
+onBodyChange(()=>{const s=document.querySelector('[role=dialog].af2-keys');if(s)fillShortcutSheet(s)});
 window.afShortcutSheet={fill:fillShortcutSheet};

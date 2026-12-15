@@ -61,7 +61,7 @@ function checkRow(){const insp=document.getElementById('inspector');if(!insp)ret
  groups.push(...hints.map((g,i)=>({...g,hint:true,first:i===0})));
  for(const g of groups){if(g.first){const t=document.createElement('p');t.className='v2f-check-sub';t.textContent=tr('建議','Suggestions');row.append(t)}const h=document.createElement('p');h.className='v2f-check-head'+(g.hint?' v2f-check-hint':'');h.textContent=g.label+' '+g.items.length;row.append(h);const list=document.createElement('div');list.className='v2f-check-list';for(const it of g.items.slice(0,8)){const b=document.createElement('button');b.type='button';b.textContent=it.text;b.title=tr('選取並顯示','Select and show');b.onclick=()=>showIssue(it.sel);list.append(b);if(it.act){const x=document.createElement('button');x.type='button';x.className='v2f-check-act';x.textContent=it.act.label;x.title=it.act.title||'';x.onclick=()=>it.act.run();list.append(x)}}if(g.items.length>8){const more=document.createElement('span');more.textContent=tr('另 '+(g.items.length-8)+' 項','+'+(g.items.length-8)+' more');list.append(more)}row.append(list)}
  insp.append(row)}
-{const insp=document.getElementById('inspector');if(insp)new MutationObserver(checkRow).observe(insp,{childList:true})}
+onInspectorChange(checkRow);
 if(typeof afSettle==='function')afSettle(1100,checkRow);
 /* v2-fix VA2: the check also follows the wires: after a redraw (wire names moved by AX3, routes changed) it is worked out again, once the drawing is quiet (a covered name listed before the names were placed stayed listed) */
 let checkQ=0;afDrawPost.push(function checkAfterDraw(r){clearTimeout(checkQ);checkQ=setTimeout(checkRow,200);return r});

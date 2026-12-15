@@ -26,7 +26,7 @@ function dualPreviewSvg(){const NS='http://www.w3.org/2000/svg',fn=tr('功能檢
  return svg}
 function syncStartPreview(){const stage=document.querySelector('.af2-board .af2-board-stage');if(!stage)return;const type=document.querySelector('#startScreen [name=projectType]:checked')?.value,on=type==='function'&&!document.getElementById('startScreen')?.hidden;
  const mine=stage.querySelector(':scope > svg.v2f-pv');stage.classList.toggle('v2f-dual',on);if(!on){mine?.remove();return}if(!mine)stage.append(dualPreviewSvg())}
-new MutationObserver(()=>requestAnimationFrame(syncStartPreview)).observe(document.body,{childList:true,subtree:true});
+onBodyFrame(syncStartPreview);
 document.addEventListener('change',ev=>{if(ev.target?.name==='projectType')requestAnimationFrame(syncStartPreview)},true);
 {const css=document.createElement('style');css.textContent=`.af2-board-stage.v2f-dual>svg:not(.v2f-pv){display:none!important}
 svg.v2f-pv{font-family:var(--af-ui,inherit)}

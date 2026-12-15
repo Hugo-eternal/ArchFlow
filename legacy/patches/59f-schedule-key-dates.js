@@ -144,7 +144,7 @@ function gtKdBody(r, H, W) {
     return `<g class="v2f-gt-kdout"><title>${gtEsc((right ? tr('圖表範圍之後：', 'After the chart: ') : tr('圖表範圍之前：', 'Before the chart: ')) + ks.map(x => x.date.replace(/-/g, '/') + ' ' + (x.title || '')).join('、'))}</title><text x="${right ? W - 8 : 8}" y="${rowY + p.h - 5}"${right ? ' text-anchor="end"' : ''} font-size="12" font-weight="600" fill="#4F6175">${gtEsc(t)}</text></g>`; };
   labels += hint(p.before, false) + hint(p.after, true);
   for (const it of p.items) {
-    const cy = rowY + 15 + it.level * KD_LEVEL, col = gtEsc(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
+    const cy = rowY + 15 + it.level * KD_LEVEL, col = safeCssColor(it.c.color), op = it.k.status === 'done' ? ' opacity="0.5"' : '';
     s += `<g class="v2f-gt-kd" data-kd="${gtEsc(it.k.id)}"${op}><title>${gtEsc(kdTitleOf(it.k, it.t, it.c))}</title>`
       + `<line x1="${it.x}" x2="${it.x}" y1="${cy}" y2="${H}" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 4"/>`
       + (it.wx === null ? '' : kdMoveSvg(it.wx, it.x, cy, col))   // KD5

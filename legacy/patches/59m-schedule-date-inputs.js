@@ -108,7 +108,7 @@ document.addEventListener('blur', e => {
   // every schedule date field carries its range as soon as it is drawn
   let q = 0;
   const run = () => { q = 0; if (!(typeof isSchedule === 'function' && isSchedule())) return; for (const el of document.querySelectorAll('input[type=date]')) sdPrepare(el); };
-  new MutationObserver(() => { if (!q) q = requestAnimationFrame(run); }).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(() => { if (!q) q = requestAnimationFrame(run); });
   run();
   const css = document.createElement('style');
   css.textContent = `input[type=date].v2f-sd-invalid,#inspector input[type=date].v2f-sd-invalid:focus,#view input[type=date].v2f-sd-invalid:focus,body input.af16-date-edit.v2f-sd-invalid{border-color:#B4362B!important;box-shadow:0 0 0 2px rgba(180,54,43,.16)!important;color:#B4362B!important}

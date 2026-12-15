@@ -179,7 +179,7 @@ function gtChart(opts = {}) {
     const lx = inside ? x + 8 : x + w + (n.afMilestone ? 14 : model.edges.some(e => e.a?.node === n.id) ? 13 : 6);
     used.status.add(st); if (n.afMilestone) used.mile = true;
     g += `<g class="v2f-gt-task" data-id="${gtEsc(n.id)}"><rect x="${x}" y="${cy - 10}" width="${w}" height="20" rx="4" fill="${GT_COL[st]}" fill-opacity="${light ? 0.32 : 1}" stroke="${isSel ? GT_COL.sel : out || 'none'}" stroke-width="${isSel || out ? 2.5 : 0}"/>`
-      + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${gtEsc(colorOf.get(n.graphLane) || GT_LANE)}"/>` : '')
+      + (n.graphLane ? `<rect x="${x}" y="${cy - 10}" width="4" height="20" rx="1" fill="${safeCssColor(colorOf.get(n.graphLane), GT_LANE)}"/>` : '')
       + `<text x="${lx}" y="${cy + 4}" ${inside && !light ? GT_TXT.in : GT_TXT.lab}>${label}</text>`
       + (n.afMilestone ? `<path d="M${x + w} ${cy - 8}L${x + w + 8} ${cy}L${x + w} ${cy + 8}L${x + w - 8} ${cy}Z" fill="${GT_COL.mile}" stroke="#fff" stroke-width="1.5"/>` : '')
       + `<title>${tip}</title></g>`;
@@ -211,7 +211,7 @@ function gtDraw() {
   const laneCol = new Map(c.layout.filter(r => r.g).map(r => [r.g.lane, r.g.color]));
   const names = c.layout.map(r => r.kd ? `<div class="grp kd" style="height:${r.h}px"><span>${tr('關鍵日期', 'Key dates')}</span></div>` : r.g ? gtLaneHead(r, c.GH)
     : r.sum ? gtLaneSummaryName(r, c.RH)
-    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + gtEsc(laneCol.get(r.n.graphLane) || GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span title="${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}">${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}</span></div>`).join('');
+    : `<div class="v2f-gt-task row${r.n.id === c.sel ? ' sel' : ''}" data-id="${gtEsc(r.n.id)}" style="height:${c.RH}px${r.n.graphLane ? ';box-shadow:inset 3px 0 0 ' + safeCssColor(laneCol.get(r.n.graphLane), GT_LANE) : ''}"><i style="background:${GT_COL[GT_COL[r.n.afStatus] ? r.n.afStatus : 'none']}"></i><span title="${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}">${gtEsc(r.n.title || tr('未命名任務', 'Untitled task'))}</span></div>`).join('');
   const keep = box.dataset.drawn ? [box.scrollLeft, box.scrollTop] : null, fk = gtFocusKey(box);
   box.innerHTML = `<div class="v2f-gt-grid" style="grid-template-columns:${NAMES}px ${c.W}px">
     <div class="v2f-gt-corner" style="height:${c.HH}px"><div class="af2-seg v2f-gt-zoom" role="radiogroup" aria-label="${tr('時間刻度', 'Time scale')}">${[['day', tr('日', 'D'), tr('日', 'Day')], ['week', tr('週', 'W'), tr('週', 'Week')], ['month', tr('月', 'M'), tr('月', 'Month')], ['quarter', tr('季', 'Q'), tr('季', 'Quarter')]].map(([z, t, full]) => `<button type="button" role="radio" data-zoom="${z}" aria-checked="${zoom === z}" aria-label="${full}" data-tip="${full}">${t}</button>`).join('')}</div>${GTL_FITBTN()}</div>
@@ -373,11 +373,11 @@ html[data-af-gantt] .af2-cmdbar :is([data-cmd="auto"],[data-cmd="snap"],[data-cm
   let world = null;
   const watchWorld = new MutationObserver(queue);
   // the engine redraws #world on every edit, undo and selection; the shell rebuilds the toolbar
-  new MutationObserver(() => {
+  onBodyChange(() => {
     const w = document.getElementById('world');
     if (w && w !== world) { world = w; watchWorld.disconnect(); watchWorld.observe(w, { childList: true, subtree: true, attributes: true, characterData: true }); }
     if (!document.querySelector('.af2-cmdbar .v2f-viewseg') || !!gtActive() !== ('afGantt' in document.documentElement.dataset)) queue();
-  }).observe(document.body, { childList: true, subtree: true });
+  });
   document.addEventListener('af-schedule-view', queue);
   document.addEventListener('af-gantt-settings', queue);   // GT6–GT8: scale and folds
   queue();

@@ -40,7 +40,7 @@ const FLOW_KEY_TEXT = {
   key: () => tr('流程圖沒有 A、T、B、P、G、F 單鍵；新增步驟請從左側「圖形」點選或拖曳，整理在工具列的「整理版面」，適合畫面在右下角。',
     'A flowchart has no A, T, B, P, G or F keys; add steps from Shapes on the left, use Tidy layout on the toolbar; Fit is at the bottom right.'),
 };
-new MutationObserver(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillFlowSheet(s); }).observe(document.body, { childList: true, subtree: true });
+onBodyChange(() => { const s = document.querySelector('[role=dialog].af2-keys'); if (s) fillFlowSheet(s); });
 window.addEventListener('keydown', e => {
   if (!flowOn() || e.altKey || e.shiftKey || editingText(e) || widgetKeys(e) || document.querySelector('dialog[open], [role=dialog]:not([hidden]):not(.af2-keys)')) return;
   const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;

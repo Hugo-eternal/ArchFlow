@@ -29,7 +29,7 @@ function placeSelbar(){const bar=document.querySelector('.af2-selbar');if(!bar||
  const next=`${Math.round(best.x-offX)}px ${Math.round(best.y-offY)}px`;bar.dataset.v2fPlaced=next;if(next!==cur)bar.style.translate=next}
 const selbarWatch=new MutationObserver(()=>requestAnimationFrame(placeSelbar));let watchedBar=null;
 function watchSelbar(){const bar=document.querySelector('.af2-selbar');if(bar===watchedBar)return;selbarWatch.disconnect();watchedBar=bar;if(bar){selbarWatch.observe(bar,{attributes:true,attributeFilter:['style']});requestAnimationFrame(placeSelbar)}}
-new MutationObserver(watchSelbar).observe(document.body,{childList:true,subtree:true});watchSelbar();
+onBodyChange(watchSelbar);watchSelbar();
 window.afPlaceSelbar=placeSelbar;
 // U4: the floating bar steps aside while a context menu is open (two menus for one item at once)
 {const css=document.createElement('style');css.textContent='body:has(.af2-ctx[data-state=open]) .af2-selbar{visibility:hidden}';document.head.append(css)}

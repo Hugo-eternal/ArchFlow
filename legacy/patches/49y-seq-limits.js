@@ -56,5 +56,5 @@ function watchSeqLimit() {
   f.addEventListener('load', () => seqRowLimit(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqRowLimit(f);
 }
-new MutationObserver(watchSeqLimit).observe(document.body, { childList: true, subtree: true });
+onBodyChange(watchSeqLimit);
 window.afSeqRowLimit = { attach: watchSeqLimit };

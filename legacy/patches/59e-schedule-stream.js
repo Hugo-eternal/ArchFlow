@@ -35,6 +35,6 @@ function sdStream() {
   let watched = null;
   const mo = new MutationObserver(sdStream);
   const hook = () => { const i = document.getElementById('inspector'); if (i && i !== watched) { watched = i; mo.disconnect(); mo.observe(i, { childList: true }); sdStream(); } };
-  new MutationObserver(hook).observe(document.body, { childList: true, subtree: true });
+  onBodyChange(hook);
   hook();
 }

@@ -29,7 +29,8 @@
 | FC3 | 殼層 | 流程圖文字換行時，數值與單位（含 ≥、≤ 等符號）留在同一行，例如「≥ 10 ms」「3.3 V」 | `legacy/patches/39f-flow-units.js` | flow: `#af2-flow-frame` |
 | FC4 | 殼層 | 流程圖匯出的 PNG／SVG 上方加標題（流程圖名稱）與「流程圖 · 日期」 | `legacy/patches/39g-flow-export-title.js` | flow: `#af2-flow-frame` |
 | AQ19 | 殼層 | 復原或重做之後，關閉殼層通知裡帶「復原」按鈕的通知（例如「已刪除 1 個方塊［復原］」） | `legacy/patches/39h-toast-undo.js` | editor: `.af2-toasts` |
-| N3 | 引擎 | 自動暫存到瀏覽器與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
+| N3 | 引擎 | 自動暫存到瀏覽器（IndexedDB 大容量＋多時間點快照）與下次開啟時恢復 | `legacy/patches/40-autosave.js` | — |
+| OPT2 | 引擎 | 原地儲存本機 JSON（File System Access API）：Ctrl+S / 儲存直接寫回原檔案，避免重複下載副本；不支援環境自動降級為下載 | `legacy/patches/40b-file-save.js` | — |
 | UX1 | 殼層 | 起始畫面上方列放不下時，先藏標語、再把小工具改成只顯示圖示；「開啟 JSON 專案」「返回編輯」永遠完整可見 | `legacy/patches/41-start-top-fit.js` | start: `.af2-start-top .af2-tool-entry` |
 | UX2 | 殼層 | 有專案開著時按「建立專案」：對話框選「加入目前專案」（新增一張設計）、先儲存再取代、或直接取代；設計名稱旁多一個「＋ 新增設計」 | `legacy/patches/42-project-choice.js` | editor: `.af2-crumbs .af2-design-trigger` |
 | AC1 | 殼層 | 起始畫面顯示時，被蓋住的編輯器上方列、工具列與狀態列設為 inert：Tab 與螢幕閱讀器不再走進 25 個看不見的按鈕 | `legacy/patches/42-start-inert.js` | start: `#af2-layer .af2-start`<br>start: `#af2-appbar`<br>start: `#af2-cmdbar` |
@@ -202,3 +203,4 @@
 | LM6 | 引擎 | LCD 模組 GOA：在與 IC 邊垂直的玻璃邊畫淡紫色斜線帶並標「GOA」，可選無／單側／雙側（示意，不能接線） | `legacy/patches/97-lcd-goa.js` | — |
 | LM10 | 殼層 | 選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」 | `legacy/patches/98-lcd-head.js` | selected: `.af2-insp-head .af2-insp-kind` |
 | LM12c | 引擎 | LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方 | `legacy/patches/99-lcd-panel.js` | — |
+| OPT7 | 殼層 | 底部動態組合鍵提示列（Contextual Modifier HUD）：游標懸停接腳、線路、方塊、文字或畫布時即時提示可用修飾鍵操作，消除隱藏操作門檻 | `legacy/patches/99c-modifier-hud.js` | editor: `.af2-status` |

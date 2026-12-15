@@ -47,4 +47,4 @@ function watchSeqFrame() {
   f.addEventListener('load', () => seqTableFollow(f));
   if (f.contentDocument?.readyState === 'complete' && f.contentDocument.querySelector('.tbl-wrap')) seqTableFollow(f);
 }
-new MutationObserver(watchSeqFrame).observe(document.body, { childList: true, subtree: true });   // PQ36: the frame is always inserted later, so no call at start
+onBodyChange(watchSeqFrame);   // PQ36: the frame is always inserted later, so no call at start
