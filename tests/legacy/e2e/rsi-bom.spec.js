@@ -149,6 +149,7 @@ test('Copy table works inside the App, and Esc closes the rules before the tool'
   await rsi.getByRole('button', { name: '轉換規則' }).click();
   await expect(rsi.locator('.rules')).toBeVisible();
   await rsi.locator('.rules').getByRole('button').first().focus();
+  await expect(rsi.locator('.rules').getByRole('button').first()).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(rsi.locator('.rules')).toHaveCount(0);
   await expect(app.locator(`iframe.af2-tool-frame[title="${TITLE}"]`)).toBeVisible();

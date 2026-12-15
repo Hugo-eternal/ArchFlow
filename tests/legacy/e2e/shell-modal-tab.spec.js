@@ -48,3 +48,29 @@ test('VS28: Tab stays in the help sheet, the command palette and a tool window; 
   await tabAround('EDID tool window');
   expect(errors).toEqual([]);
 });
+
+test('VS28b: Tab stays in a tool window while its page is still being put in (empty frame)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { name: '視窗焦點', start: '範本' });
+  await engine(page).evaluate(() => { localStorage.setItem('archflow-v2-tips-seen', '1'); document.querySelector('.af2-tips button')?.click(); });
+  const tools = app.locator('button', { hasText: '小工具' }).first();
+  await tools.focus();
+  await page.keyboard.press('Enter');
+  await app.getByRole('menuitem', { name: /EDID Generator/ }).first().click();
+  const frame = app.locator('.af2-tooldlg iframe.af2-tool-frame');
+  await expect(frame).toHaveCount(1);
+  // the state before the decompressed page arrives: an empty document in the frame, with the focus in it
+  await frame.evaluate(f => new Promise(done => { f.addEventListener('load', done, { once: true }); f.srcdoc = ''; }));
+  await engine(page).evaluate(() => window.afShellModalTab.install());
+  await frame.evaluate(f => f.focus());
+  const inModal = () => page.evaluate(() => {
+    let a = document.activeElement;
+    while (a?.tagName === 'IFRAME' && a.contentDocument?.activeElement && a.contentDocument.activeElement !== a.contentDocument.body) a = a.contentDocument.activeElement;
+    let el = a; while (el && !el.closest?.('[role=dialog][aria-modal=true]')) el = el.ownerDocument.defaultView.frameElement;
+    return !!el;
+  });
+  for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) { await page.keyboard.press(key); expect(await inModal(), key).toBe(true); }
+  expect(errors).toEqual([]);
+});
+
