@@ -162,7 +162,9 @@ window.addEventListener('keydown', e => {
   const order = gtRows().flatMap(g => g.tasks), cur = selection?.type === 'node' ? order.findIndex(n => n.id === selection.id) : -1;
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
     const i = cur < 0 ? 0 : Math.max(0, Math.min(order.length - 1, cur + (e.key === 'ArrowUp' ? -1 : 1)));
-    if (order[i]) select({ type: 'node', id: order[i].id });
+    // drawn now, as Enter on a row does (57): the chart was redrawn on the next frame, so for that frame the keyboard
+    // focus stayed on the row left behind (schedule.keyboard failed about 1 run in 10, 2026-12-15)
+    if (order[i]) { select({ type: 'node', id: order[i].id }); gtDraw(); }
     return;
   }
   if (cur < 0) return;
