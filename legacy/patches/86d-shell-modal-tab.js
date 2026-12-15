@@ -37,9 +37,10 @@ function toolFrameTab(ev) {                               // in a tool page: at 
   if (ev.key !== 'Tab' || ev.altKey || ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return;
   const w = ev.currentTarget, f = w.frameElement, dlg = f?.closest('[role=dialog][aria-modal=true]');
   if (!dlg || dlg !== topShellModal()) return;
-  const doc = w.document, inner = frameModalTabbables(doc.body); if (!inner.length) return;
-  const a = doc.activeElement, back = ev.shiftKey;
-  if (back ? !(a === inner[0] || a === doc.body) : a !== inner.at(-1)) return;
+  const doc = w.document, inner = frameModalTabbables(doc.body), a = doc.activeElement, back = ev.shiftKey;
+  // VS28b: a tool page is put in after it is decompressed (OPT3); until then the frame is empty and is an edge both
+  // ways (Tab there went out to the top page under load: shell-modal-tab failed once, 2026-12-15)
+  if (inner.length && (back ? !(a === inner[0] || a === doc.body) : a !== inner.at(-1))) return;
   ev.preventDefault();
   const list = frameModalTabbables(dlg), i = list.indexOf(f), d = back ? -1 : 1;
   shellModalEnter(list[(i + d + list.length) % list.length] || f, d);
