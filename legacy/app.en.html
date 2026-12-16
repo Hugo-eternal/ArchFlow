@@ -2036,7 +2036,7 @@ rfApply();
  input.value=displayCurrent(n);input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();input.value=displayCurrent(n);return}const v=input.value;n.current=v===''?'':unitOf(n)==='mA'?fmt(Number(v)/1000):v;render();commit()};
  const select=document.createElement('select');select.id='pdCurrentUnit';select.setAttribute('aria-label',t('電流單位','Current unit'));
  for(const u of ['A','mA']){const o=document.createElement('option');o.value=u;o.textContent=u;select.append(o)}select.value=unitOf(n);
- select.onchange=()=>{n.afCurrentUnit=select.value;render();commit()};row.querySelector('.pd-unit')?.replaceWith(select);return r};
+ select.onchange=()=>{/* v2-fix AR9: the field reads number then unit, so the number shown stays and the stored current (always in A) follows: 500 typed, then mA, is 500 mA (it became 500000 mA) */const shown=displayCurrent(n);n.afCurrentUnit=select.value;if(shown!==''&&Number.isFinite(Number(shown)))n.current=select.value==='mA'?fmt(Number(shown)/1000):shown;render();commit()};row.querySelector('.pd-unit')?.replaceWith(select);return r};
  const css=document.createElement('style');css.textContent=`
  #inspector .pd-metric{grid-template-columns:36px minmax(42px,1fr) 56px 48px;gap:5px}
  #inspector #pdCurrentUnit{width:56px;min-width:0;padding:6px 2px;margin:0;font-size:12px}
