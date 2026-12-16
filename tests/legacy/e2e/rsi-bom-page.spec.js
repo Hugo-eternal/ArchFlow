@@ -154,3 +154,19 @@ test('RV7: sheets with the same name in an Excel 2003 XML file are numbered from
   expect(names).toEqual(['BOM', 'BOM_2', 'BOM_3']);
   expect(errors).toEqual([]);
 });
+
+test('DR3: the project name field is labelled in Chinese too; the Excel header stays Project Name', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  await expect(rsi.locator('label.grow > span')).toHaveText('專案名稱（Project Name）');
+  await rsi.getByLabel('專案名稱（Project Name）').fill('Demo Board');
+  const out = await download(page, rsi);
+  const book = JSON.stringify(workbook(out.buf));
+  expect(book).toContain('"Project Name:"');                 // the header written into the workbook is unchanged
+  expect(book).toContain('Demo Board');
+  expect(book).not.toContain('專案名稱');
+  await page.goto(page.url().split('?')[0] + '?lang=en');
+  await load(rsi, 'basic.xlsx');
+  await expect(rsi.locator('label.grow > span')).toHaveText('Project Name');
+  expect(errors).toEqual([]);
+});

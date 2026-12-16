@@ -51,6 +51,7 @@
 - 從元件庫加入符號或 LCD 模組後，焦點也進入名稱欄（LQ10）：原本方塊與連接器加入後可直接打名稱（AD4），符號與 LCD 模組卻留在畫布。現在符號進入「標示」欄（電源符號是「電壓」，已選取可直接重打）、LCD 模組進入「名稱」欄；名稱尚未修改時按 Delete 一樣刪除剛加入的元件（LB2）。GND 沒有名稱欄，仍留在畫布。用 A 等快速鍵連續新增時照舊不搶焦點。測試：E2E `new-block-name` LQ10
 - 英文元件庫底部說明的 `part’s` 改成直引號 `part's`（LQ11），和其他英文字串一致（文字在殼層 bundle，用補丁 `76b-parts-quote.js` 在視窗畫好後修正）。測試：E2E `en-copy` LQ11
 - 英文流程圖泳道面板的提示「Drag a column’s right edge」改用直引號（LQ11b，LQ11 時順帶發現；加在 FQ41 的流程圖用詞修正清單 `54zh-flow-wording.js`）。測試：E2E `flow-wording`
+- RSI BOM Converter 的「Project Name」欄位在中文介面改標「專案名稱（Project Name）」（DR3）；寫進 Excel 的欄名仍是「Project Name:」，英文介面不變。測試：E2E `rsi-bom-page` DR3
 
 ## V2.24.2（2026-12-15）
 修正版：新增方塊 Delete、面板文字即時預覽、PPT 可編輯文字、小工具 Esc（LB2–LB5）與元件庫稽核第一批修正（LQ1–LQ4）。

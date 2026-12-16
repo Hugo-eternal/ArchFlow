@@ -2517,7 +2517,7 @@ function work() {
       h('div', { class: 'fmt-pick' }, h('label', null, h('span', null, T('輸出格式', 'Output format')),
         h('select', { class: 'fmt-select', onChange: e => useFormat(e.target.value) })),
         h('button', { type: 'button', class: 'btn ghost-l edge', 'data-act': 'formats', onClick: openFormats }, icon('table'), T('管理格式', 'Formats'))),
-      h('label', { class: 'grow' }, h('span', null, 'Project Name'),
+      h('label', { class: 'grow' }, h('span', null, T('專案名稱（Project Name）', 'Project Name')), /* DR3: the Excel header stays Project Name */
         h('input', { class: 'project', value: S.project, maxLength: 120, onInput: e => { S.project = e.target.value; } }))),
     h('div', { class: 'results' }));
 }
