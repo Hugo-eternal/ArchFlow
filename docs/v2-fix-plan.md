@@ -327,7 +327,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 3. 有機會在別的環境重跑 `flow-paste-text`，確認只是剪貼簿環境問題。
 
-**待使用者決定**：英文流程圖泳道提示「Drag a column’s right edge」也是彎引號（LQ11 順帶發現，流程圖 iframe 原始碼 L5534，可用 `frameSrcFix` 改）；AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做。
+**待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做。
 
 **已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
@@ -359,6 +359,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] LQ9（P3）元件庫彈出視窗擋住畫布，拖曳磚塊時不讓開。複查：**不是程式問題，未改程式**。殼層在 dragstart 後一個畫面給視窗加 `.is-dragging`，殼層樣式（兩份 L5217）`opacity:0; pointer-events:none`，真的用滑鼠拖時視窗會消失、可以放到被蓋住的方塊；稽核時是 Playwright `dragTo` 在開始拖曳前做可點檢查才報「intercepts pointer events」。補 E2E `library-lq` LQ9（1024×768，用滑鼠拖電阻到被視窗蓋住的 LDO 左緣：新增並接線）鎖住這個行為
 - [x] LQ10（P3）插入後焦點不一致：方塊、連接器進名稱欄，符號、LCD 不會。決定（2026-12-16，使用者要求做 LQ5–LQ11）：統一進名稱欄，與 AD4／LB2 一致。完成：`72-new-block-name.js` 的 `nameField()` 先找看得到的 `.af50-name input`、`input[data-af-live="partNumber"]`（LQ6 的標記），再找沒有隱藏的「名稱」標籤；GND 沒有名稱欄則留在畫布。E2E `new-block-name` LQ10
 - [x] LQ11（P3）英文元件庫說明用了彎引號 `part’s`（殼層 bundle），改成直引號。完成：殼層補丁 `76b-parts-quote.js`（`onBodyChange`，只改 `.af2-parts-foot` 的文字節點）。E2E `en-copy` LQ11（含搜尋後重畫）。另發現流程圖英文提示「Drag a column’s right edge」（流程圖 iframe 原始碼，兩份 L5534）也是彎引號，不在 LQ 範圍，記在接手指南待決定
+- [x] LQ11b（使用者 2026-12-16「先做兩項小修正」）英文流程圖泳道提示「Drag a column’s right edge」的彎引號改直引號：加在 FQ41 的 `FLOW_WORDS`（`54zh-flow-wording.js`，`frameSrcFix`），沒有新增覆寫層。E2E `flow-wording`（點泳道標題，提示為 `column's`）
 
 ## 未完成與待決定的區段
 

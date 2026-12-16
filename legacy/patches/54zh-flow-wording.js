@@ -9,7 +9,8 @@
  * - English said Links there and connections everywhere else; it says Connections;
  * - the start example read 「16 步」 where the rest says 步驟 (JSON export: 個圖形, as the status bar, FQ41 in 54);
  * - the English messages quoted step names with curly quotes, which Source Han Sans (FQ12) draws full width
- *   (「Hover a shape for four “+” handles」 had wide gaps): they use straight quotes, and the hint none.
+ *   (「Hover a shape for four “+” handles」 had wide gaps): they use straight quotes, and the hint none; the lanes tip
+ *   「Drag a column’s right edge」 too (2026-12-16, found with LQ11).
  * The English save notice (engine L472) reads 「Exported the editable JSON project.」 (was 「Editable project exported JSON
  * Project.」). */
 const FLOW_WORDS = [
@@ -22,5 +23,7 @@ const FLOW_WORDS = [
   ['stops quotes', '`Flow stops after \\u201C${n(h)}\\u201D.`', '`Flow stops after "${n(h)}".`'],
   ['reach quotes', '`\\u201C${n(f)}\\u201D cannot be reached from the start.`', '`"${n(f)}" cannot be reached from the start.`'],
   ['example quotes', '`Loaded \\u201C${l.en}\\u201D.', '`Loaded "${l.en}".'],
+  // 2026-12-16 (found with LQ11): the lanes tip under the column list still had a curly apostrophe
+  ['lane tip apostrophe', 'Drag a column\\u2019s right edge', "Drag a column's right edge"],
 ];
 for (const [id, find, replace] of FLOW_WORDS) frameSrcFix('af2-flow-frame', 'FQ41 ' + id, find, replace);

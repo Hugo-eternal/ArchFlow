@@ -1,6 +1,6 @@
 // FQ41 (flowchart audit 2026-12-14): 「16 步驟／2 判斷」 read as 18, English said Links beside connections, the start
 // example said 16 步, English messages used curly quotes (full width in Source Han Sans), the English save notice read
-// 「Editable project exported JSON Project.」.
+// 「Editable project exported JSON Project.」. 2026-12-16 (found with LQ11): the column panel's tip had a curly apostrophe.
 import { test, expect } from '@playwright/test';
 import { openIndex, createProject, engine } from './helpers.js';
 
@@ -21,6 +21,13 @@ test('flowchart words: steps include decisions, Connections, straight quotes, th
   await fl.evaluate(id => window.afFlowApi.load(id, { title: 't', lanes: [], edges: [], nodes: [{ id: 'a', type: 'process', text: 'Read ID', x: 0, y: 0, w: 160, h: 60 }] }), id);
   await expect.poll(() => fl.evaluate(() => window.__flow.issues().map(i => i.text).join('|'))).toContain('"Read ID"');
   expect(await fl.evaluate(() => window.__flow.issues().map(i => i.text).join('|'))).not.toMatch(/[“”]/);
+  // the column panel's tip (found with LQ11, 2026-12-16): a straight apostrophe as well
+  await fl.evaluate(id => window.afFlowApi.load(id, { title: 't', lanes: [{ id: 'L1', title: 'Host', w: 320 }], edges: [], nodes: [{ id: 'a', type: 'process', text: 'Read ID', x: 40, y: 80, w: 160, h: 60, lane: 'L1' }] }), id);
+  const head = fl.locator('.fl-lanehead[data-lane="L1"]');
+  await expect(head).toBeVisible();
+  await head.click();
+  await expect(fl.locator('.fl-tip').filter({ hasText: 'Drag a column' })).toContainText("column's right edge");
+  expect(await fl.locator('.fl-tip').filter({ hasText: 'Drag a column' }).textContent()).not.toContain('\u2019');
   const [d] = await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: 'Save', exact: true }).click()]);
   expect(d).toBeTruthy();
   // the engine's notice (the shell shows its own toast for Save; the engine's line stays in the page)
