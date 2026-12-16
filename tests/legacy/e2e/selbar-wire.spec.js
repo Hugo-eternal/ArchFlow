@@ -43,3 +43,28 @@ test('wire selection bar: one colour button opens the dots; picking one recolour
   await expect(dots.first()).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+// v2-fix AR18 (architecture re-audit 2026-12-16): with a wire selected the bar's style changed about 4 times a frame
+// (the shell writes its own translate back each frame; the placement patch measured everything and wrote its spot again)
+test('AR18: with a wire selected the bar is placed once, not every frame', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '入門' });
+  const f = engine(page);
+  await f.evaluate(() => { select({ type: 'edge', id: model.edges[0].id }); render(); });
+  await expect(app.locator('.af2-selbar')).toBeVisible();
+  const r = await f.evaluate(async () => {
+    await new Promise(r => setTimeout(r, 300));
+    const bar = document.querySelector('.af2-selbar'); let styles = 0, runs = 0;
+    const mo = new MutationObserver(l => { styles += l.filter(m => m.attributeName === 'style').length; }); mo.observe(bar, { attributes: true });
+    const rects = Element.prototype.getBoundingClientRect, count = { n: 0 };
+    Element.prototype.getBoundingClientRect = function () { count.n++; return rects.call(this); };
+    await new Promise(r => setTimeout(r, 1000));
+    Element.prototype.getBoundingClientRect = rects; mo.disconnect();
+    const cs = getComputedStyle(bar).translate, placed = bar.dataset.v2fPlaced || null;
+    return { styles, measures: count.n, placedApplied: !placed || cs.replace(/\s+/g, ' ') === placed };
+  });
+  expect(r.styles).toBeLessThan(10);          // was ~240 a second
+  expect(r.placedApplied).toBe(true);
+  expect(errors).toEqual([]);
+});
