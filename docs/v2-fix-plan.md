@@ -317,14 +317,14 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ／LQ 稽核、本節以前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.3**（2026-12-16，使用者「發佈 V2.24.3」：LQ5–LQ11、LQ11b、DR3）；發版 PR Hugo-eternal/ArchFlow#31（`v2-fix` → `release`、`5de3b61`）。V2.24.2（#30）已合併進 `release`，未打標籤。
-- **未發佈（已在 `v2-fix`）**：（目前沒有）
-- 稽核 AQ、SQ、PQ、FQ、LQ 全部完成並修完；OPT1–OPT7（Antigravity）已併入。LQ1–LQ4 開始第二批前複查過，沒有問題；LQ9 不是程式問題（殼層已有 `.is-dragging` 樣式），只補測試。
-- **最後通過的驗證**：`5f82ac9`（DR3 後、改版號前）**完整驗證** `npm run v2:check` 全過：unit＋golden 176 檔 636 個（200 s）、E2E 467/467（231 s，6 worker；上一輪失敗的 `flow-paste-text` 這次也通過，之前的失敗在 V2.24.2 也會發生，是容器剪貼簿環境）。改版號後快速檢查見發版 commit。細節在 `docs/archive/lq-audit-2026-12-15.md` 檔尾。
+- 發佈：**V2.24.3**（2026-12-16：LQ5–LQ11、LQ11b、DR3）；發版 PR Hugo-eternal/ArchFlow#31（`v2-fix` → `release`）待合併，未打標籤。
+- **未發佈（已在 `v2-fix`）**：AR 系列 P2 九項 AR1–AR9（使用者 2026-12-16「先修全部 P2」），每項一個 commit（`b2d4951`..`a3eb624`）：改接把手、插入後 R 旋轉、拖到方塊邊緣的復原、複本的值、連接器編號、舊檔 b2b、語系切換後 LCD 與紅線誤報、電流單位。AR9 的方向是主 session 決定的（改單位時保留畫面上的數字），使用者可改。內容見 `CHANGELOG-V2.md`「未發佈」。
+- 架構圖重新稽核 AR（2026-12-16，四個子代理）：30 項，P2 已修，**P3 21 項（AR10–AR30）等使用者挑選**。
+- **最後通過的驗證**：`a3eb624`（AR9 後）**完整驗證** `npm run v2:check`：unit＋golden **179 檔 641 個全過**；E2E **471/473**，失敗的 `designs-save-reopen`、`flow-json-open` 都是 6 worker 時等 `filechooser` 逾時，單 worker 各重跑 3 次全過（`designs-save-reopen` 在 AR8 前的 HEAD 同樣組合也會失敗，`flow-json-open` 以前的交接已記為偶發）。細節在 `docs/archive/ar-audit-2026-12-16.md` 檔尾。
 
 **下一步**
-1. **AR 系列（架構圖重新稽核，2026-12-16）**：30 項（P2 9、P3 21）等使用者挑選，見「架構圖重新稽核（AR 系列）」；建議先做 AR2（LQ10 副作用：插入後按 R 變成改名）與其他 P2。
-2. V2.24.3 發版 PR Hugo-eternal/ArchFlow#31 待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
+1. 等使用者挑選 AR10–AR30（P3），或決定是否發佈 V2.24.4（AR1–AR9）。
+2. V2.24.3 發版 PR #31 待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
 3. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 
 **待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1、DR2、DR4、DR5 與顏色統一（先放著；DR3 已做）；AX8 不做。
@@ -346,7 +346,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] LB5 完整驗證發現：App 裡的 RSI BOM 開著「轉換規則」按 Esc，有時整個小工具被關掉（約一半；V2.24.1 也一樣）。App 的 Esc 關工具監聽有時比工具自己的 Esc 先註冊（OPT3 延後解壓），改成等事件跑完工具自己的處理再決定（`20-tool-esc.js`）。E2E `rsi-bom` 重複 8 次通過
 
 ## 架構圖重新稽核（AR 系列，2026-12-16，使用者「請重新完整針對架構圖設計包含元件庫進行稽核 可以使用代理」）
-只讀稽核（四個子代理＋主 session 重現 AR1–AR10），程式未改；方法、重現腳本、四份報告原文在 `docs/archive/ar-audit-2026-12-16.md`。沒有 P1；P2 9 項、P3 21 項。**等使用者挑選**後才修（使用者：「稽核完成後列出 AR 清單給我挑」）。AR2 是 LQ10 的副作用。
+只讀稽核（四個子代理＋主 session 重現 AR1–AR10），程式未改；方法、重現腳本、四份報告原文在 `docs/archive/ar-audit-2026-12-16.md`。沒有 P1；P2 9 項、P3 21 項。**等使用者挑選**後才修（使用者：「稽核完成後列出 AR 清單給我挑」）；P2（AR1–AR9）已依使用者「先修全部 P2」修完，P3 待挑。AR2 是 LQ10 的副作用。
 - [x] AR1（P2）選取線路後兩端的改接把手不能用，從把手拖曳反而新增一條線。原因：L302 把手畫在 `#edges` 下層，被 `.port`／`circle.junction-hit` 蓋住；L319 reconnect 分支走不到（代理 B1） 完成：新補丁 `68b-wire-reconnect.js` 在捕獲階段接下落在選取線端把手（10 px，縮小時至少 16 螢幕 px）上的按下，改走引擎原有的 `reconnect`；選取線的端點把手改為看得到；鎖定的線與鎖定方塊的端點不改接；引擎 `finish()` 的改接分支（兩份 L319）比照 AQ14 拒絕改接成重複的線。E2E `wire-reconnect`（2 個）
 - [x] AR2（P2）插入元件後按 R 不旋轉，名稱變成「r」（LQ10 副作用；連接器在 LQ10 前就會）。原因：`72-new-block-name.js` `nameField()` 讓符號／LCD 進名稱欄並全選（代理 C4） 完成：`72-new-block-name.js` 名稱欄自動取得焦點且未修改時，按小寫 r（無修飾鍵；大寫 R 仍可打 R1 這類標示）改呼叫 `afLib.rotate()` 並離開欄位，下一次 R 由畫布快速鍵處理；不能轉的元件（GND、一般方塊）照常打字。E2E `new-block-name` AR2
 - [x] AR3（P2）元件拖到方塊邊緣但自動接線失敗時，一次復原連前一個無關操作一起拿掉。原因：L4231 `attach()` 假設兩筆紀錄 `past.splice(past.length-2,1)`（代理 C1） 完成：兩份引擎 `insert()` 在按下 Add 前記下 `past.length`，`attach()` 結束後把這次新增的紀錄合併成剛好一步（保留最後一筆）；`attach()` 兩處 `past.splice(past.length-2,1)` 刪除。單元 `parts.attach-undo`
