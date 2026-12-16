@@ -5897,6 +5897,7 @@ try{render()}catch(e){}
 })();
 </script><style id="af-v290-free-css">
 #world .block.af-free{min-width:0!important;min-height:0!important;max-width:none!important}
+/* v2-fix AR12: a free-size block can shrink to two grid cells; the head's 16 px side padding then outgrew the block and the name stuck out past its right edge. Below 72 px the padding shrinks (to 2 px) and the head clips its text, centred, inside the block */#world .block.af-free>.head{padding-left:clamp(2px,calc((100% - 40px)/2),16px)!important;padding-right:clamp(2px,calc((100% - 40px)/2),16px)!important;max-width:100%;overflow:hidden}#world .block.af-free>.head .title{min-width:0;overflow:hidden}
 #world .block.af-noname .title{display:none!important}
 #world .block.af-free-drag{outline:2px dashed #2b5c8a;outline-offset:2px}
 #inspector .af-free-row{display:flex;align-items:flex-start;gap:8px;margin:8px 0 4px;font-size:13px;cursor:pointer}
