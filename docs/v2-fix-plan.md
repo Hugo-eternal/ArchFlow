@@ -318,12 +318,12 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 發佈：**V2.24.2**（LB2–LB5、LQ1–LQ4；發版 PR Hugo-eternal/ArchFlow#30 已合併進 `release`，未打標籤）。
-- **未發佈（已在 `v2-fix`）**：元件庫稽核第二批 **LQ5–LQ11**（2026-12-16，使用者「先稽核LQ1~LQ4 修正是否有問題, 再開始做 LQ5 到 LQ11」）。開始前複查 LQ1–LQ4：沒有發現問題（探測紀錄在封存檔）。LQ9 複查後不是程式問題（殼層已有 `.is-dragging` 樣式），只補測試；其餘 6 項都有程式修改與測試。內容見 `CHANGELOG-V2.md`「未發佈」。
+- **未發佈（已在 `v2-fix`）**：元件庫稽核第二批 **LQ5–LQ11**（2026-12-16，使用者「先稽核LQ1~LQ4 修正是否有問題, 再開始做 LQ5 到 LQ11」）。開始前複查 LQ1–LQ4：沒有發現問題（探測紀錄在封存檔）。LQ9 複查後不是程式問題（殼層已有 `.is-dragging` 樣式），只補測試；其餘 6 項都有程式修改與測試。另有兩項小修正（使用者 2026-12-16「先做兩項小修正」）：LQ11b 英文流程圖泳道提示改直引號、DR3 RSI BOM「專案名稱（Project Name）」中文標籤。內容見 `CHANGELOG-V2.md`「未發佈」。
 - 稽核 AQ、SQ、PQ、FQ、LQ 全部完成並修完；OPT1–OPT7（Antigravity）已併入。
-- **最後通過的驗證**：`66c9317`（LQ11 後）**完整驗證** `npm run v2:check`：unit＋golden **176 檔 636 個全過**（217 s，golden SVG 快照這次也全過）；E2E **465/466**（238 s，6 worker）。唯一失敗 `flow-paste-text`（流程圖 Ctrl+V 剪貼簿提示）：單 worker 重跑 5/5 失敗，在 V2.24.2 的 `e1cb95f`（另開 detached worktree，未建分支）也 5/5 失敗，與本批無關，是這個容器的剪貼簿環境；之前的 session 單 worker 可通過。每項的快速檢查與測試寫在各 commit 與 `docs/archive/lq-audit-2026-12-15.md` 檔尾「第二批」。
+- **最後通過的驗證**：`66c9317`（LQ11 後）**完整驗證** `npm run v2:check`：unit＋golden **176 檔 636 個全過**（217 s，golden SVG 快照這次也全過）；E2E **465/466**（238 s，6 worker）。唯一失敗 `flow-paste-text`（流程圖 Ctrl+V 剪貼簿提示）：單 worker 重跑 5/5 失敗，在 V2.24.2 的 `e1cb95f`（另開 detached worktree，未建分支）也 5/5 失敗，與本批無關，是這個容器的剪貼簿環境；之前的 session 單 worker 可通過。LQ11b、DR3 之後只跑快速檢查（`v2:check --changed`，相關 E2E：`flow-wording`、`patch-anchors`、RSI 6 檔），只改了提示文字與工具頁標籤。每項的快速檢查與測試寫在各 commit 與 `docs/archive/lq-audit-2026-12-15.md` 檔尾「第二批」。
 
 **下一步**
-1. 等使用者決定是否發佈 **V2.24.3**（LQ5–LQ11），以及 V2.24.2 是否打 git 標籤。
+1. 等使用者決定是否發佈 **V2.24.3**（LQ5–LQ11、LQ11b、DR3），以及 V2.24.2 是否打 git 標籤。
 2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 3. 有機會在別的環境重跑 `flow-paste-text`，確認只是剪貼簿環境問題。
 
