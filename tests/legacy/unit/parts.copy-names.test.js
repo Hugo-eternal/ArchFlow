@@ -31,4 +31,17 @@ describe('copies of parts keep their values (AR4)', () => {
     expect(r.blk_buck[1]).toBe(r.blk_buck[0] + ' 2');            // ordinary blocks are still numbered by name
     expect(app.errors).toEqual([]);
   });
+
+  it('AR5: connectors from the library are numbered CN1, CN2, CN3 (FPC and harness share the numbers)', async () => {
+    const r = await app.eval(() => {
+      select(null); model.nodes = []; model.edges = []; model.junctions = []; render(); commit();
+      const out = [];
+      for (const k of ['conn_fpc', 'conn_har', 'conn_fpc']) { window.afLib.insert(k); out.push(model.nodes.at(-1).partNumber); }
+      model.nodes.find(n => n.partNumber === 'CN2').partNumber = 'J5';   // a renamed connector frees its number
+      window.afLib.insert('conn_fpc'); out.push(model.nodes.at(-1).partNumber);
+      return out;
+    });
+    expect(r).toEqual(['CN1', 'CN2', 'CN3', 'CN4']);
+    expect(app.errors).toEqual([]);
+  });
 });

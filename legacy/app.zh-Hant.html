@@ -3912,7 +3912,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   const turned=PART[k]?.pins3&&n.afRot?`<g transform="rotate(${n.afRot} ${w/2} ${h/2})">${GLYPH[k]}</g>`:n.afRot===90&&isTwoPin(k)?`<g transform="translate(40 0) rotate(90)">${GLYPH[k]}</g>`:GLYPH[k],body=n.afFlip&&isTwoPin(k)?(n.afRot===90?`<g transform="translate(0 100) scale(1 -1)">${turned}</g>`:`<g transform="translate(100 0) scale(-1 1)">${turned}</g>`):turned; /* v2-fix E3b: afFlip mirrors a two-pin part end to end (e.g. a battery's + and −) */
   return `<svg class="af24-glyph" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
  }
- function nextRef(prefix){if(!prefix)return '';let max=0;for(const m of model.nodes){const r=new RegExp('^'+prefix+'(\\d+)$').exec(m.ref||'');if(r)max=Math.max(max,+r[1])}return prefix+(max+1)}
+ function nextRef(prefix){if(!prefix)return '';let max=0;for(const m of model.nodes)for(const v of[m.ref,m.afSym==='conn'?m.partNumber:''] /* v2-fix AR5: a connector keeps its CN number in partNumber (ref is empty), so every new one was CN1 */){const r=new RegExp('^'+prefix+'(\\d+)$').exec(v||'');if(r)max=Math.max(max,+r[1])}return prefix+(max+1)}
  function placeSymbolPins(n){
   const k=n.afSym;
   if(k==='gnd'){n.ports=[{...(n.ports[0]||makePin('GND','t',.5,'gnd')),name:'GND',side:'t',t:.5,type:'gnd',showLabel:false}];return}

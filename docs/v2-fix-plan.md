@@ -351,7 +351,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] AR2（P2）插入元件後按 R 不旋轉，名稱變成「r」（LQ10 副作用；連接器在 LQ10 前就會）。原因：`72-new-block-name.js` `nameField()` 讓符號／LCD 進名稱欄並全選（代理 C4） 完成：`72-new-block-name.js` 名稱欄自動取得焦點且未修改時，按小寫 r（無修飾鍵；大寫 R 仍可打 R1 這類標示）改呼叫 `afLib.rotate()` 並離開欄位，下一次 R 由畫布快速鍵處理；不能轉的元件（GND、一般方塊）照常打字。E2E `new-block-name` AR2
 - [x] AR3（P2）元件拖到方塊邊緣但自動接線失敗時，一次復原連前一個無關操作一起拿掉。原因：L4231 `attach()` 假設兩筆紀錄 `past.splice(past.length-2,1)`（代理 C1） 完成：兩份引擎 `insert()` 在按下 Add 前記下 `past.length`，`attach()` 結束後把這次新增的紀錄合併成剛好一步（保留最後一筆）；`attach()` 兩處 `past.splice(past.length-2,1)` 刪除。單元 `parts.attach-undo`
 - [x] AR4（P2）複製／貼上／Ctrl+D／Alt 複製把符號的值當名稱加編號（10kΩ 2、3.3V 2、CN1 2）。原因：`30-clipboard.js:38` `placeSet()` 對所有 `partNumber` 套 `nameFor()`（代理 C2） 完成：`30-clipboard.js` 的 `placeSet()`：符號（`afSym`）的 `partNumber` 改用 `refFor`（只有像 CN1、R1、D1 這種代號才換下一個沒用過的號碼，數值與電壓不變），LCD 模組不改；一般方塊照舊依名稱編號。單元 `parts.copy-names`
-- [ ] AR5（P2）元件庫插入的連接器一律叫 CN1。原因：L3915 `nextRef()` 只看 `ref`，連接器代號存在 `partNumber`（代理 C3）
+- [x] AR5（P2）元件庫插入的連接器一律叫 CN1。原因：L3915 `nextRef()` 只看 `ref`，連接器代號存在 `partNumber`（代理 C3） 完成：兩份引擎 `nextRef()`（L3915）也看連接器的 `partNumber`。單元 `parts.copy-names` AR5
 - [ ] AR6（P2）舊檔的 B2B 連接器開檔後變成 FPC，再存檔就永久改掉。原因：L4547 `clean()` 只接受 `KINDS`（E2 已移除 b2b）（代理 C6）
 - [ ] AR7（P2）切換語系後 LCD 模組只剩接腳點，要等下一次重畫。原因：L975 還原時補丁尚未定義 `afLcd`，`90-lcd-module.js` 安裝後不補畫（代理 C5）
 - [ ] AR8（P2）切換語系後狀態列說「N 條路徑無法避開方塊（紅色）」，實際沒有紅線。原因：L975 還原時格線繞線未裝好，L303 `notify` 寫入後從不清除（代理 D1）
