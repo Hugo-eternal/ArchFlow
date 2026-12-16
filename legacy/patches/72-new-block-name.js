@@ -1,6 +1,6 @@
 /**
  * @patch AD4
- * @title 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字；元件庫的符號、連接器、LCD 模組同樣進入名稱／標示／電壓欄（LQ10）；名稱尚未修改時按 Delete 刪除此方塊，Esc 回畫布）；用 A 快捷鍵連續新增時不搶焦點（含 LB2）
+ * @title 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字；元件庫的符號、連接器、LCD 模組同樣進入名稱／標示／電壓欄（LQ10）；名稱尚未修改時按 Delete 刪除此方塊、可旋轉的元件按 R 旋轉（AR2），Esc 回畫布）；用 A 快捷鍵連續新增時不搶焦點（含 LB2）
  * @layer engine
  */
 // LB2 (user 2026-12-15): AD4 focuses and selects the new block's name field right after inserting a block (from the
@@ -11,14 +11,24 @@
 let lastKeyAt=0;
 let newNameAuto=null; // { el, id, initial } while the AD4-focused name field is untouched
 function clearNewNameAuto(ev){if(newNameAuto&&(!ev||ev.target===newNameAuto.el))newNameAuto=null}
+// AR2 (architecture re-audit 2026-12-16; a side effect of LQ10): the status bar says 「按 R 旋轉」 for a new LCD module, but
+// R in the auto-focused name field typed an r over the selected name (symbols, connectors, LCD). While the field is
+// untouched, a plain r (no Shift, no Caps Lock: a capital R starts a label such as R1) turns the part
+// (window.afLib.rotate, the shell's own R) and leaves the field, so the next R turns it again from the canvas; a part
+// that cannot turn (GND, blocks) keeps typing the letter.
+function newNameUntouched(){const a=newNameAuto,el=a?.el;return !!el&&selection?.type==='node'&&selection.id===a.id&&el.value===a.initial&&el.selectionStart===0&&el.selectionEnd===el.value.length}
 window.addEventListener('keydown',ev=>{
  if(!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&ev.key.length===1)lastKeyAt=Date.now();
  if(!newNameAuto||ev.target!==newNameAuto.el)return;
- if((ev.key==='Delete'||ev.key==='Del')&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.shiftKey&&!ev.isComposing&&!ev.defaultPrevented&&!document.querySelector('dialog[open]')){
-  const el=newNameAuto.el;
-  const untouched=selection?.type==='node'&&selection.id===newNameAuto.id&&el.value===newNameAuto.initial&&el.selectionStart===0&&el.selectionEnd===el.value.length;
+ const plain=!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&!ev.shiftKey&&!ev.isComposing&&!ev.defaultPrevented&&!document.querySelector('dialog[open]');
+ if((ev.key==='Delete'||ev.key==='Del')&&plain){
+  const untouched=newNameUntouched();
   newNameAuto=null;
   if(untouched){ev.preventDefault();ev.stopImmediatePropagation();removeSelection()}
+  return;
+ }
+ if(ev.key==='r'&&plain&&newNameUntouched()&&window.afLib?.canRotate?.()){
+  const el=newNameAuto.el;newNameAuto=null;ev.preventDefault();ev.stopImmediatePropagation();el.blur();window.afLib.rotate();
   return;
  }
  if(!['Shift','Control','Alt','Meta'].includes(ev.key))newNameAuto=null;

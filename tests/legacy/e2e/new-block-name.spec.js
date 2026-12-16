@@ -202,3 +202,44 @@ test('LQ10: symbols, connectors and the LCD module from the parts library also s
   await expect.poll(() => f.evaluate(() => model.nodes.some(x => x.afSym === 'cap'))).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('AR2: R right after inserting a part turns it (untouched name field), the next R turns it again', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app);
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+  const insert = async (id) => {
+    await f.evaluate(() => select(null));
+    await settle(page);
+    await page.waitForTimeout(600);   // AD4: a part added within 0.5 s of a key press (the A shortcut) keeps the canvas focus
+    const zh = await f.evaluate((id) => window.afLib.items.find(i => i.id === id).zh, id);
+    await app.getByRole('button', { name: '元件庫' }).click();
+    await app.locator('.af2-parts-grid li.af2-tile > b').getByText(zh, { exact: true }).click();
+    await expect.poll(() => f.evaluate(() => !!document.activeElement?.closest('#inspector'))).toBe(true);
+  };
+  const state = (sym) => f.evaluate((sym) => { const n = model.nodes.findLast(x => x.afSym === sym); return { pn: n.partNumber, rot: n.afRot || 0, conn: n.afConn?.rot || 0, lcd: n.afLcd?.orient || null, name: n.afLcd?.name ?? null }; }, sym);
+  // resistor: 0 → 90 → 0
+  await insert('res');
+  await page.keyboard.press('r');
+  await expect.poll(() => state('res')).toMatchObject({ pn: '', rot: 90 });
+  await page.keyboard.press('r');
+  await expect.poll(() => state('res')).toMatchObject({ pn: '', rot: 0 });
+  // connector: the name stays CN1, the connector turns
+  await insert('conn_fpc');
+  const c0 = await state('conn');
+  await page.keyboard.press('r');
+  await expect.poll(() => state('conn')).toMatchObject({ pn: c0.pn, conn: 90 });
+  // LCD module: its notice says 「按 R 旋轉」
+  await insert('blk_lcd');
+  const l0 = await state('lcd');
+  await page.keyboard.press('r');
+  await expect.poll(async () => (await state('lcd')).lcd).not.toBe(l0.lcd);
+  expect((await state('lcd')).name).toBe(l0.name);
+  // once the name is typed, r is a letter again
+  await insert('cap');
+  await page.keyboard.type('Cr');
+  await page.keyboard.press('Enter');
+  await settle(page);
+  expect(await state('cap')).toMatchObject({ pn: 'Cr', rot: 0 });
+  expect(errors).toEqual([]);
+});
