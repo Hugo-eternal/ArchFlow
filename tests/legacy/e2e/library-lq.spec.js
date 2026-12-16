@@ -181,3 +181,47 @@ test('LQ5: a part dropped beside a block goes to the nearest free spot instead o
   expect(r.saved).toBe(4);
   expect(errors).toEqual([]);
 });
+
+test('LQ7: Alt-dragging the LCD module a short way copies it to the nearest free spot', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '空白設計' });
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+  await f.evaluate(() => { const v = document.getElementById('view').getBoundingClientRect(); window.afLib.insert('blk_lcd', { x: v.left + 400, y: v.top + 300 }); window.afLib.insert('res', { x: v.left + 900, y: v.top + 150 }); select(null); });
+  await settle(page);
+  // a point on the module's glass and on the resistor, in page coordinates
+  const at = (k) => f.evaluate((k) => {
+    const n = model.nodes.find(x => k === 'lcd' ? x.afLcd : x.afSym === 'res'), r = document.getElementById(n.id).getBoundingClientRect(), fe = window.frameElement.getBoundingClientRect();
+    const z = n.afLcd ? window.afLcd.geom(n).panel : { x: size(n).w / 2, y: size(n).h / 2, w: 0, h: 0 };
+    return { x: fe.left + r.left + (z.x + z.w / 2) * camera.z, y: fe.top + r.top + (z.y + z.h / 2) * camera.z };
+  }, k);
+  const altDrag = async (p, dx, dy) => {
+    await page.mouse.move(p.x, p.y);
+    await page.keyboard.down('Alt');
+    await page.mouse.down();
+    await page.mouse.move(p.x + dx, p.y + dy, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+    await settle(page);
+  };
+  const state = () => f.evaluate(() => {
+    const box = n => { const s = size(n); return { l: n.x, r: n.x + s.w, t: n.y, b: n.y + s.h }; };
+    const over = model.nodes.some((a, i) => model.nodes.some((b, j) => j > i && box(a).l < box(b).r && box(b).l < box(a).r && box(a).t < box(b).b && box(b).t < box(a).b));
+    return { lcd: model.nodes.filter(n => n.afLcd).length, res: model.nodes.filter(n => n.afSym === 'res').length, over, text: document.body.innerText };
+  });
+  const p0 = await at('lcd');
+  await altDrag(p0, 80, 40);
+  let s = await state();
+  expect(s.lcd).toBe(2);
+  expect(s.over).toBe(false);
+  expect(s.text).toContain('放在最近的空位');
+  await f.evaluate(() => undo());
+  await settle(page);
+  expect((await state()).lcd).toBe(1);
+  // the resistor too (small: a short Alt-drag used to snap back as well)
+  await altDrag(await at('res'), 20, 0);
+  s = await state();
+  expect(s.res).toBe(2);
+  expect(s.over).toBe(false);
+  expect(errors).toEqual([]);
+});
