@@ -323,14 +323,15 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **最後通過的驗證**：`5f82ac9`（DR3 後、改版號前）**完整驗證** `npm run v2:check` 全過：unit＋golden 176 檔 636 個（200 s）、E2E 467/467（231 s，6 worker；上一輪失敗的 `flow-paste-text` 這次也通過，之前的失敗在 V2.24.2 也會發生，是容器剪貼簿環境）。改版號後快速檢查見發版 commit。細節在 `docs/archive/lq-audit-2026-12-15.md` 檔尾。
 
 **下一步**
-1. V2.24.3 發版 PR Hugo-eternal/ArchFlow#31 待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
-2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
+1. **AR 系列（架構圖重新稽核，2026-12-16）**：30 項（P2 9、P3 21）等使用者挑選，見「架構圖重新稽核（AR 系列）」；建議先做 AR2（LQ10 副作用：插入後按 R 變成改名）與其他 P2。
+2. V2.24.3 發版 PR Hugo-eternal/ArchFlow#31 待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
+3. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 
 **待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1、DR2、DR4、DR5 與顏色統一（先放著；DR3 已做）；AX8 不做。
 
 **已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
-**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
+**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
 
@@ -343,6 +344,39 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] LB3 編輯方塊文字要按 Enter 才看到（使用者 2026-12-15）：右側面板的名稱／副標題／元件代號與 LCD 模組名稱／副標題，打字時畫布即時更新；離開欄位或 Enter 才存一次復原，Esc 還原（`99d-live-block-text.js`，`afRenderBase` 的 `window.afHoldInspector`）。E2E `live-block-text`
 - [x] LB4 LCD 模組匯出 PPT：TDDI 文字跑掉、不能編輯（使用者 2026-12-15）。元件庫符號與 LCD 模組的圖片只留圖形，文字改成同一群組裡的文字方塊（瀏覽器量的位置，轉向的文字用旋轉的文字方塊），可編輯，也不再依賴 PowerPoint 不支援的 SVG `dominant-baseline`（`79c-pptx-export.js`）。單元 `pptx-export` AX7c，`tools/pptx-check.mjs --only stress` 以 LibreOffice 看過
 - [x] LB5 完整驗證發現：App 裡的 RSI BOM 開著「轉換規則」按 Esc，有時整個小工具被關掉（約一半；V2.24.1 也一樣）。App 的 Esc 關工具監聽有時比工具自己的 Esc 先註冊（OPT3 延後解壓），改成等事件跑完工具自己的處理再決定（`20-tool-esc.js`）。E2E `rsi-bom` 重複 8 次通過
+
+## 架構圖重新稽核（AR 系列，2026-12-16，使用者「請重新完整針對架構圖設計包含元件庫進行稽核 可以使用代理」）
+只讀稽核（四個子代理＋主 session 重現 AR1–AR10），程式未改；方法、重現腳本、四份報告原文在 `docs/archive/ar-audit-2026-12-16.md`。沒有 P1；P2 9 項、P3 21 項。**等使用者挑選**後才修（使用者：「稽核完成後列出 AR 清單給我挑」）。AR2 是 LQ10 的副作用。
+- [ ] AR1（P2）選取線路後兩端的改接把手不能用，從把手拖曳反而新增一條線。原因：L302 把手畫在 `#edges` 下層，被 `.port`／`circle.junction-hit` 蓋住；L319 reconnect 分支走不到（代理 B1）
+- [ ] AR2（P2）插入元件後按 R 不旋轉，名稱變成「r」（LQ10 副作用；連接器在 LQ10 前就會）。原因：`72-new-block-name.js` `nameField()` 讓符號／LCD 進名稱欄並全選（代理 C4）
+- [ ] AR3（P2）元件拖到方塊邊緣但自動接線失敗時，一次復原連前一個無關操作一起拿掉。原因：L4231 `attach()` 假設兩筆紀錄 `past.splice(past.length-2,1)`（代理 C1）
+- [ ] AR4（P2）複製／貼上／Ctrl+D／Alt 複製把符號的值當名稱加編號（10kΩ 2、3.3V 2、CN1 2）。原因：`30-clipboard.js:38` `placeSet()` 對所有 `partNumber` 套 `nameFor()`（代理 C2）
+- [ ] AR5（P2）元件庫插入的連接器一律叫 CN1。原因：L3915 `nextRef()` 只看 `ref`，連接器代號存在 `partNumber`（代理 C3）
+- [ ] AR6（P2）舊檔的 B2B 連接器開檔後變成 FPC，再存檔就永久改掉。原因：L4547 `clean()` 只接受 `KINDS`（E2 已移除 b2b）（代理 C6）
+- [ ] AR7（P2）切換語系後 LCD 模組只剩接腳點，要等下一次重畫。原因：L975 還原時補丁尚未定義 `afLcd`，`90-lcd-module.js` 安裝後不補畫（代理 C5）
+- [ ] AR8（P2）切換語系後狀態列說「N 條路徑無法避開方塊（紅色）」，實際沒有紅線。原因：L975 還原時格線繞線未裝好，L303 `notify` 寫入後從不清除（代理 D1）
+- [ ] AR9（P2）電源檢視「電流單位」A→mA 把已輸入的數值放大 1000 倍。原因：L2039 只改顯示單位，`displayCurrent`（L2022）換算（代理 A1）
+- [ ] AR10（P3）存開檔丟掉 `afTextScale`，縮小後重開再拉回，字級回不到原值。原因：L356 驗證的 `out` 沒有帶 `afTextScale`（代理 A2）
+- [ ] AR11（P3）復原／重做一律清掉選取（區域框則保留），無法方向鍵→復原→繼續微調。原因：L330–331 `selection=null`（代理 A3）
+- [ ] AR12（P3）右下角把手縮到最小 2 格時名稱超出方塊。原因：`afOnResized`（L5961）字級下限 12 對上 `ggEnd`（L1538）最小 2 格（代理 A4）
+- [ ] AR13（P3）「基本資料」欄位順序：功能檢視 名稱→副標題→代號，電源檢視 代號→名稱→副標題。原因：`afInspectorBase`（L314）為代號在前，後層只重排功能檢視（代理 A5）
+- [ ] AR14（P3）「未套用：方塊不重疊」與「未套用，原圖已保留：…」兩種用字，且停留到之後不相關的成功操作。原因：各欄位各自 notify（代理 A6）
+- [ ] AR15（P3）對自動路徑的線按「重新配線」多一個看不出效果的復原步驟（並標為已修改）。原因：L1437 一律 `commit()`（代理 B2）
+- [ ] AR16（P3）格距轉換被鎖定的線擋下時，訊息顯示內部 id（xfho0rgb0k）。原因：L1480 `+e.id`（代理 B3）
+- [ ] AR17（P3）「車用顯示器架構」無法轉成格距 20／40，訊息叫人「解除衝突鎖定」但圖上沒有鎖定。原因：`ggConvert` 只對齊不拉開間距；L1469–1510 直接串檢查名稱（代理 B4）
+- [ ] AR18（P3）選取線路時選取列每一畫格重新定位（量測全部方塊），選線後 `settle()` 永遠等滿。原因：`32-selbar-placement.js` L18／L29–30，殼層每格寫回 translate（代理 B5）
+- [ ] AR19（P3）電源符號改電壓後，接腳名稱（含 attach 在方塊上建立的接腳）仍是舊值。原因：`placeSymbolPins`（L3916）、`addBlockPin` 只在建立時命名（代理 C7）
+- [ ] AR20（P3）數值正規化不一致（`100N` 不轉、`47`→`47F`、`1M`→`1MF`、`2.2u`→`2.2µΩ`、`24m`→`24mHz`、`12v` 不轉）。原因：`normValue()` L4237（代理 C8）
+- [ ] AR21（P3）焦點在面板「常用值」或「⇄ 對調」按鈕時，方向鍵移動畫布上的元件。原因：L13659 用 `widgetKeys()`（L6022）只排除 radiogroup 等（代理 C9）
+- [ ] AR22（P3）切換語系後，元件庫加入的預設名稱（Buck 降壓、電阻）不跟著換。原因：元件庫節點沒有登記到 `afBindings`（代理 C10）
+- [ ] AR23（P3）分段鈕（role=radio）每顆都是 Tab 停駐點，方向鍵不能在組內移動。原因：面板分段鈕沒有 roving tabindex（代理 C11）
+- [ ] AR24（P3）開檔錯誤露出內部代碼（`載入失敗：pin ref …`，B9 回歸）；中文介面預設名稱「Design」「Imported Project」；多餘空白、「between 1 to 100」。原因：L560 用「含空白」判斷句子；L556 英文預設名（代理 D2）
+- [ ] AR25（P3）自動暫存「恢復」視窗：「捨棄」被擠成直排、時間點只到分鐘看不出差別。原因：`40-autosave.js` L271 `export-action`、L268 `timeStyle:'short'`（代理 D3）
+- [ ] AR26（P3）切換語系後「範本」視窗預選跳回「入門」，按「使用所選範本」會換掉；「5 個節點／5 個方塊」用字不一。原因：L3483 開機設 `afTemplateMode='simple'`，session（L951）未保存（代理 D4）
+- [ ] AR27（P3）投影片框 16:9 匯出的 .pptx 寬 12192120 EMU，不是標準 12192000（PowerPoint 視為自訂大小）。原因：`85-slide-frame.js` L14 33.867 cm、`79c-pptx-export.js` L112（代理 D5）
+- [ ] AR28（P3）JSON 檔名規則和圖片／PPT 不同（「AR-匯出.json」、v2.1→v2-1、Café→Caf-、長度不限）。原因：L472 `afJsonFileName` vs L562 `afDownloadBase`（代理 D6）
+- [ ] AR29（P3）英文介面截字：1366 寬搜尋框「Search co…」；1024 寬電源欄「≈ 0.49」。原因：英文標籤較寬（代理 D7）
+- [ ] AR30（P3）線路顏色色票的無障礙名稱是色碼（#44546A）。原因：L2937 `swatches()` `aria-label:c`（代理 D8）
 
 ## 元件庫稽核（LQ 系列，2026-12-15，使用者「幫我開始做元件庫稽核」）
 只讀稽核，程式未改；方法、證據、重現步驟與「測過沒有問題」在 `docs/archive/lq-audit-2026-12-15.md`。24 項 × 插入／點擊範圍／移動／縮放／旋轉／複製／刪除＋復原／拖線／面板／存開檔／SVG・PNG・PPT 匯出／中英／格線開關／電源檢視。修正前等使用者挑選（建議第一批 LQ1–LQ4）。
