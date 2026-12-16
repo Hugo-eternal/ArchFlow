@@ -313,27 +313,25 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 ## 進度與交接
 
-### ★ 接手指南（2026-12-15 改寫；換帳號／新 session 先讀這節）
-舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ 稽核、本節 2026-12-15 前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
+### ★ 接手指南（2026-12-16 改寫；換帳號／新 session 先讀這節）
+舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ／LQ 稽核、本節以前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.2**（LB2–LB5、LQ1–LQ4；發版 PR Hugo-eternal/ArchFlow#30）。PR Hugo-eternal/ArchFlow#29（`v2-fix` → `release`、`e54904d`，含 V2.24.1 與當時未發佈的 LB3–LB5）已於 2026-12-15 合併，未打標籤；V2.24.0（#27）、文件整理（#28）、V2.23.0（#26）已合併。
-- **未發佈（已在 `v2-fix`）**：（目前沒有）
-- 稽核 AQ、SQ、PQ、FQ、LQ（只讀）全部完成；OPT1–OPT7（Antigravity）已併入。
-- **最後通過的驗證**：
-  - V2.24.2（LB2–LB5、LQ1–LQ4）改版號後快速檢查（`patches --check`、`pack`、`check:locales`、版本／golden／LB2＋LQ1–LQ4 unit 與 E2E）；前一個提交 `fb4e963`（同程式碼、僅差版本常數與文件）已完成**完整驗證**：單元 `tests/legacy/unit/` **168/168 檔、603/603 個通過**（2 vCPU 分 3 shard＋`--testTimeout=180000`；`flow.repairs`、`io.roundtrip` 單獨重跑均全過）；E2E **191 檔 458/458 個通過**（3 shard、`--workers=3`；`flow-json-open`、`flow-paste-text` 單 worker 重跑 2/2 通過；本機補 `Noto Sans TC` 別名）；golden **5/8 檔（30/33）通過**，僅 `flowchart`/`function`/`power` 3 個 SVG 快照因 Chromium 1255 與 1243 次像素文字座標差異未過（未改快照）。細節在 `docs/archive/lq-audit-2026-12-15.md` 檔尾。
-  - 00c0b91（LB5 後）**完整驗證**：unit＋golden 635 個 196 s、E2E 451 個 202 s，細節在 `docs/archive/fq-audit-2026-12-14.md` 檔尾。
+- 發佈：**V2.24.2**（LB2–LB5、LQ1–LQ4；發版 PR Hugo-eternal/ArchFlow#30 已合併進 `release`，未打標籤）。
+- **未發佈（已在 `v2-fix`）**：元件庫稽核第二批 **LQ5–LQ11**（2026-12-16，使用者「先稽核LQ1~LQ4 修正是否有問題, 再開始做 LQ5 到 LQ11」）。開始前複查 LQ1–LQ4：沒有發現問題（探測紀錄在封存檔）。LQ9 複查後不是程式問題（殼層已有 `.is-dragging` 樣式），只補測試；其餘 6 項都有程式修改與測試。內容見 `CHANGELOG-V2.md`「未發佈」。
+- 稽核 AQ、SQ、PQ、FQ、LQ 全部完成並修完；OPT1–OPT7（Antigravity）已併入。
+- **最後通過的驗證**：`66c9317`（LQ11 後）**完整驗證** `npm run v2:check`：unit＋golden **176 檔 636 個全過**（217 s，golden SVG 快照這次也全過）；E2E **465/466**（238 s，6 worker）。唯一失敗 `flow-paste-text`（流程圖 Ctrl+V 剪貼簿提示）：單 worker 重跑 5/5 失敗，在 V2.24.2 的 `e1cb95f`（另開 detached worktree，未建分支）也 5/5 失敗，與本批無關，是這個容器的剪貼簿環境；之前的 session 單 worker 可通過。每項的快速檢查與測試寫在各 commit 與 `docs/archive/lq-audit-2026-12-15.md` 檔尾「第二批」。
 
 **下一步**
-1. V2.24.2 發版 PR Hugo-eternal/ArchFlow#30（`v2-fix` → `release`、`e8d3a59`）待使用者合併與確認是否打 git 標籤。
+1. 等使用者決定是否發佈 **V2.24.3**（LQ5–LQ11），以及 V2.24.2 是否打 git 標籤。
 2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
-3. 待使用者挑選元件庫稽核第二批 **LQ5–LQ11**。
+3. 有機會在別的環境重跑 `flow-paste-text`，確認只是剪貼簿環境問題。
 
-**待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做；LQ5–LQ11（第二批，視需要挑選）。
+**待使用者決定**：英文流程圖泳道提示「Drag a column’s right edge」也是彎引號（LQ11 順帶發現，流程圖 iframe 原始碼 L5534，可用 `frameSrcFix` 改）；AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1–DR5 與顏色統一（先放著）；AX8 不做。
 
 **已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
-**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fq-audit-2026-12-14.md`；LQ 系列寫在 `docs/archive/lq-audit-2026-12-15.md`）。
+**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
 
