@@ -154,3 +154,51 @@ test('LB2: after Backspace, typing, moving the caret, or manually refocusing, De
   expect(await f.evaluate(() => model.nodes.length)).toBe(4);
   expect(errors).toEqual([]);
 });
+
+test('LQ10: symbols, connectors and the LCD module from the parts library also start in their name field', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app);
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+  const insert = async (id) => {   // click the tile, as a user does (the tile's name, exactly)
+    await f.evaluate(() => select(null));
+    await settle(page);
+    const zh = await f.evaluate((id) => window.afLib.items.find(i => i.id === id).zh, id);
+    await app.getByRole('button', { name: '元件庫' }).click();
+    await app.locator('.af2-parts-grid li.af2-tile > b').getByText(zh, { exact: true }).click();
+    await settle(page);
+  };
+  const focus = () => f.evaluate(() => {
+    const a = document.activeElement, n = model.nodes.find(x => x.id === selection?.id);
+    return { inInspector: !!a?.closest('#inspector'), lcd: !!a?.closest('.af50-name'), live: a?.dataset?.afLive || null, value: a?.value ?? null, sel: a ? [a.selectionStart, a.selectionEnd] : null, kind: n?.afSym || n?.afPart || null };
+  });
+  await insert('res');
+  await expect.poll(focus).toMatchObject({ inInspector: true, live: 'partNumber', value: '', kind: 'res' });
+  await page.keyboard.type('R1');                            // typing labels it at once
+  await page.keyboard.press('Enter');
+  await settle(page);
+  expect(await f.evaluate(() => model.nodes.find(x => x.afSym === 'res').partNumber)).toBe('R1');
+
+  await insert('vcc');
+  await expect.poll(focus).toMatchObject({ inInspector: true, live: 'partNumber', kind: 'vcc' });
+  const v = await focus();
+  expect(v.sel).toEqual([0, v.value.length]);              // the voltage is selected, ready to retype
+
+  await insert('conn_fpc');
+  await expect.poll(focus).toMatchObject({ inInspector: true, live: 'partNumber', value: 'CN1', kind: 'conn' });
+
+  await insert('blk_lcd');
+  await expect.poll(focus).toMatchObject({ inInspector: true, lcd: true, kind: 'lcd' });
+
+  // GND has no name field: the canvas keeps the keyboard
+  await insert('gnd');
+  await expect.poll(() => f.evaluate(() => model.nodes.some(x => x.afSym === 'gnd'))).toBe(true);
+  expect((await focus()).inInspector).toBe(false);
+
+  // as for blocks (LB2): an untouched, auto-focused name field lets Delete remove the new part
+  await insert('cap');
+  await expect.poll(focus).toMatchObject({ inInspector: true, kind: 'cap' });
+  await page.keyboard.press('Delete');
+  await expect.poll(() => f.evaluate(() => model.nodes.some(x => x.afSym === 'cap'))).toBe(false);
+  expect(errors).toEqual([]);
+});

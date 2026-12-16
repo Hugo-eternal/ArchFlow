@@ -154,11 +154,12 @@
 | FB5o | 引擎 | 接腳排序：屬性面板拖曳接腳列，或 Alt＋↑↓ 移動選取的接腳（同一邊內換位置；鎖定的接腳不動；一次復原） | `legacy/patches/68-pin-order.js` | — |
 | AD1c | 引擎 | 畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈） | `legacy/patches/70-wire-legend.js` | — |
 | AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視；「同時顯示電源與功能」開啟時都不淡化、數值都顯示（VB1） | `legacy/patches/71-view-emphasis.js` | — |
-| AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字；名稱尚未修改時按 Delete 刪除此方塊，Esc 回畫布）；用 A 快捷鍵連續新增時不搶焦點（含 LB2） | `legacy/patches/72-new-block-name.js` | — |
+| AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字；元件庫的符號、連接器、LCD 模組同樣進入名稱／標示／電壓欄（LQ10）；名稱尚未修改時按 Delete 刪除此方塊，Esc 回畫布）；用 A 快捷鍵連續新增時不搶焦點（含 LB2） | `legacy/patches/72-new-block-name.js` | — |
 | AD7 | 殼層 | 電源檢視選取方塊時，屬性面板的「電源設定」排在最上方 | `legacy/patches/73-power-first.js` | selected: `#inspector > .af2-arranged-mark`<br>selected: `#inspector > details` |
 | AD8 | 引擎 | 匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇） | `legacy/patches/74-export-legend.js` | — |
 | E1 | 引擎 | 方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI | `legacy/patches/75-vertical-text.js` | — |
 | E7 | 殼層 | 元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方 | `legacy/patches/76-parts-scroll.js` | editor: `[data-cmd="parts"]` |
+| LQ11 | 殼層 | 英文元件庫底部說明的彎引號（part’s）改成直引號，與其他英文字串一致 | `legacy/patches/76b-parts-quote.js` | editor: `[data-cmd="parts"]` |
 | W1 | 引擎 | 統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線 | `legacy/patches/77-wire-kind-colors.js` | — |
 | W2 | 引擎 | 多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有 | `legacy/patches/78-wire-multi.js` | — |
 | AX1 | 引擎 | 同一接腳出去的線共用主幹時，在分岔處畫實心圓（畫面與匯出圖片都有）；交叉處不畫 | `legacy/patches/78b-net-split-dots.js` | — |
@@ -204,4 +205,4 @@
 | LM10 | 殼層 | 選取 LCD 模組時，屬性面板標題的類型顯示「LCD 模組」而不是「電路符號」 | `legacy/patches/98-lcd-head.js` | selected: `.af2-insp-head .af2-insp-kind` |
 | LM12c | 引擎 | LCD 模組屬性面板：常用在上、各類別「進階」收起；欄位一律標籤在左；評估移到背光最上方 | `legacy/patches/99-lcd-panel.js` | — |
 | OPT7 | 殼層 | 底部動態組合鍵提示列（Contextual Modifier HUD）：游標懸停接腳、線路、方塊、文字或畫布時即時提示可用修飾鍵操作，消除隱藏操作門檻 | `legacy/patches/99c-modifier-hud.js` | editor: `.af2-status` |
-| LB3 | 引擎 | 方塊文字即時預覽：在右側面板打「名稱 / 型號」、「副標題」、「元件代號」或 LCD 模組的名稱與副標題時，畫布上的方塊跟著更新，不必先按 Enter；離開欄位或 Enter 才記一次復原，Esc 還原 | `legacy/patches/99d-live-block-text.js` | — |
+| LB3 | 引擎 | 方塊文字即時預覽：在右側面板打「名稱 / 型號」、「副標題」、「元件代號」、接腳名稱，或符號的標示／電壓、連接器名稱時，畫布上的方塊跟著更新，不必先按 Enter；離開欄位或 Enter 才記一次復原，Esc 還原（LCD 模組的文字欄位在 90-lcd-module.js 的 lcdField） | `legacy/patches/99d-live-block-text.js` | — |

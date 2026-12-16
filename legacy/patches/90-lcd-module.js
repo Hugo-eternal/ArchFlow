@@ -182,12 +182,14 @@ function lcdResizeEnd() {
 }
 
 /* ---------- changes: one undo step each, centre kept, on the grid ---------- */
+let lcdLive = false;   // LQ6: true while lcdField previews a keystroke: change the module and redraw, nothing else
 function lcdApply(n, patch, msg) {
   // the glass keeps its centre (connectors and FPCs grow around it)
   const c = z => [z.panel.x + z.panel.w / 2, z.panel.y + z.panel.h / 2], [px, py] = c(lcdGeom(n)), cx = n.x + px, cy = n.y + py;
   Object.assign(n.afLcd, patch); const lost = lcdLayout(n), [qx, qy] = c(lcdGeom(n));
   const g = typeof ggSize === 'function' && model.afGrid?.enabled ? ggSize() : 10;
   n.x = Math.round((cx - qx) / g) * g; n.y = Math.round((cy - qy) / g) * g;
+  if (lcdLive) { window.afHoldInspector = true; try { render(); } finally { window.afHoldInspector = false; } return; } // the field being typed in stays
   render(); commit(); if (!model.nodes.includes(n)) return; // the grid check (L1535) refused it and restored the model with its own message
   inspector(); if (lost) notify(T(`${msg || '已更新 LCD 模組。'}${lost} 條接在已移除腳位上的線已刪除。`, `${msg || 'LCD module updated.'} ${lost} wire(s) on removed pins were deleted.`)); else if (msg) notify(msg);
 }
@@ -204,10 +206,22 @@ function lcdSeg(label, opts, cur, on) {
   for (const [v, txt] of opts) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = txt; b.setAttribute('aria-checked', String(cur === v)); b.onclick = () => { if (cur !== v) on(v); }; g.append(b); }
   row.append(g); return row;
 }
+/* LQ6 (parts library audit; LB3 covered only the name and subtitle): every text field of the module previews on the
+ * canvas while typing. Each keystroke runs the field's own save with lcdLive set (lcdApply changes the module and
+ * redraws, without saving, an undo step or rebuilding the panel); Enter or leaving the field saves once as before; Esc,
+ * or leaving with the text it had, puts the module back as it was before the first keystroke. */
 function lcdField(label, value, ph, save, cls) {
   const l = document.createElement('label'); l.className = 'af50-field ' + (cls || ''); const cap = document.createElement('span'); cap.textContent = label;
   const i = document.createElement('input'); i.type = 'text'; i.maxLength = 60; i.value = value; i.placeholder = ph || '';
-  const done = () => { if (i.value.trim() !== value.trim()) save(i.value.trim()); };
+  // before the first previewed keystroke: the module (restored in place: the panel's closures hold that object), the
+  // position and the wires (a half-typed name must not drop a wire for good: each preview starts from these wires)
+  let before = null;
+  const node = () => model.nodes.find(x => x.id === selection?.id && x.afLcd);
+  const back = (b, layout) => { const a = b.n.afLcd; for (const k of Object.keys(a)) delete a[k]; Object.assign(a, JSON.parse(JSON.stringify(b.a))); b.n.x = b.x; b.n.y = b.y; model.edges = b.edges.slice(); if (layout) lcdLayout(b.n); };
+  const restore = () => { const b = before; before = null; if (b && model.nodes.includes(b.n)) { back(b, true); window.afHoldInspector = true; try { render(); } finally { window.afHoldInspector = false; } } };
+  const preview = () => { const n = before?.n || node(); if (!n) return; if (!before) before = { n, a: JSON.parse(JSON.stringify(n.afLcd)), x: n.x, y: n.y, edges: model.edges.slice() }; else model.edges = before.edges.slice(); lcdLive = true; try { save(i.value.trim()); } finally { lcdLive = false; } };
+  const done = () => { const b = before; before = null; if (i.value.trim() === value.trim()) { before = b; restore(); return; } if (b && model.nodes.includes(b.n)) back(b, false); save(i.value.trim()); };
+  i.addEventListener('input', ev => { if (!ev.isComposing) preview(); }); i.addEventListener('compositionend', preview);
   i.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); done(); } if (ev.key === 'Escape') { i.value = value; i.blur(); } });
   i.addEventListener('blur', done); l.append(cap, i); return l;
 }
