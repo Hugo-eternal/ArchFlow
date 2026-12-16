@@ -359,7 +359,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] LQ7（P3）LCD 模組 Alt＋拖曳不會複製（其他 23 項會）。原因：模組大，短距離拖曳時複本疊在原模組上，`endGroupDrag` 的重疊檢查取消複製（其他元件拖得夠遠就不會疊）。完成：`61-multi-move.js` 的 `dupFreeOffset`，Alt 複製的複本重疊時移到最近的空位（整格位移、相隔一格，範圍為群組本身大小），移動仍照舊放回。E2E `library-lq` LQ7
 - [x] LQ8（P3）符號面板的「方塊寬度／寬／高」會把圖形拉長。完成：`symbolPanel` 與 `afConn.panel`（兩份引擎，同一行）隱藏「位置與尺寸」裡的 `.size-controls`（方塊寬度）、「依內容縮合」「恢復自動高度」、`#ggNodeW`／`#ggNodeH`；格線關閉時整組沒有欄位就隱藏。E2E `library-lq` LQ8
 - [x] LQ9（P3）元件庫彈出視窗擋住畫布，拖曳磚塊時不讓開。複查：**不是程式問題，未改程式**。殼層在 dragstart 後一個畫面給視窗加 `.is-dragging`，殼層樣式（兩份 L5217）`opacity:0; pointer-events:none`，真的用滑鼠拖時視窗會消失、可以放到被蓋住的方塊；稽核時是 Playwright `dragTo` 在開始拖曳前做可點檢查才報「intercepts pointer events」。補 E2E `library-lq` LQ9（1024×768，用滑鼠拖電阻到被視窗蓋住的 LDO 左緣：新增並接線）鎖住這個行為
-- [ ] LQ10（P3）插入後焦點不一致：方塊、連接器進名稱欄，符號、LCD 不會（與 LB2 一起決定）。
+- [x] LQ10（P3）插入後焦點不一致：方塊、連接器進名稱欄，符號、LCD 不會。決定（2026-12-16，使用者要求做 LQ5–LQ11）：統一進名稱欄，與 AD4／LB2 一致。完成：`72-new-block-name.js` 的 `nameField()` 先找看得到的 `.af50-name input`、`input[data-af-live="partNumber"]`（LQ6 的標記），再找沒有隱藏的「名稱」標籤；GND 沒有名稱欄則留在畫布。E2E `new-block-name` LQ10
 - [ ] LQ11（P3）英文元件庫說明用了彎引號 `part’s`（殼層 bundle），改成直引號（殼層補丁改文字）。
 
 ## 未完成與待決定的區段

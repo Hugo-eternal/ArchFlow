@@ -154,7 +154,7 @@
 | FB5o | 引擎 | 接腳排序：屬性面板拖曳接腳列，或 Alt＋↑↓ 移動選取的接腳（同一邊內換位置；鎖定的接腳不動；一次復原） | `legacy/patches/68-pin-order.js` | — |
 | AD1c | 引擎 | 畫布左上角的線路圖例：只列出圖上用到的類型（電源、訊號、匯流排、時脈） | `legacy/patches/70-wire-legend.js` | — |
 | AD2 | 引擎 | 兩種檢視確實不同：功能檢視強調訊號線並隱藏數值，電源檢視強調電源線並顯示數值；另一種線淡化保留，匯出跟著目前檢視；「同時顯示電源與功能」開啟時都不淡化、數值都顯示（VB1） | `legacy/patches/71-view-emphasis.js` | — |
-| AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字；名稱尚未修改時按 Delete 刪除此方塊，Esc 回畫布）；用 A 快捷鍵連續新增時不搶焦點（含 LB2） | `legacy/patches/72-new-block-name.js` | — |
+| AD4 | 引擎 | 新增方塊後直接進入名稱輸入（面板的「名稱 / 型號」欄位選取文字，可直接打字；元件庫的符號、連接器、LCD 模組同樣進入名稱／標示／電壓欄（LQ10）；名稱尚未修改時按 Delete 刪除此方塊，Esc 回畫布）；用 A 快捷鍵連續新增時不搶焦點（含 LB2） | `legacy/patches/72-new-block-name.js` | — |
 | AD7 | 殼層 | 電源檢視選取方塊時，屬性面板的「電源設定」排在最上方 | `legacy/patches/73-power-first.js` | selected: `#inspector > .af2-arranged-mark`<br>selected: `#inspector > details` |
 | AD8 | 引擎 | 匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇） | `legacy/patches/74-export-legend.js` | — |
 | E1 | 引擎 | 方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI | `legacy/patches/75-vertical-text.js` | — |
