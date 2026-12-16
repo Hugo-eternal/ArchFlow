@@ -27,4 +27,20 @@ describe('locked wire named in the grid conversion message (AR16)', () => {
     expect(r.unnamed).not.toContain(r.id);
     expect(app.errors).toEqual([]);
   });
+
+  // v2-fix AR17: the same example without any lock cannot take a 20 grid either (blocks too close); the advice no longer
+  // tells the user to release locks that do not exist
+  it('AR17: with nothing locked, the advice is to spread the blocks, not to release locks', async () => {
+    const r = await app.eval(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      for (const e of model.edges) delete e.afGridLocked; render(); commit();
+      const b = document.getElementById('gg20'); if (b) b.click(); else { document.getElementById('ggSize').value = 20; document.getElementById('ggPreview').click(); } await wait(300);
+      const out = { error: document.getElementById('ggError').textContent, summary: document.getElementById('ggSummary').textContent, disabled: document.getElementById('ggApply').disabled };
+      document.getElementById('ggCancel').click(); return out;
+    });
+    expect(r.disabled).toBe(true);
+    expect(r.summary).toMatch(/拉開方塊/);
+    expect(r.summary).not.toMatch(/鎖定/);
+    expect(app.errors).toEqual([]);
+  });
 });
