@@ -318,14 +318,14 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 發佈：**V2.24.3**（2026-12-16：LQ5–LQ11、LQ11b、DR3）；發版 PR Hugo-eternal/ArchFlow#31（`v2-fix` → `release`）待合併，未打標籤。
-- **未發佈（已在 `v2-fix`）**：AR 系列 P2 九項 AR1–AR9（使用者 2026-12-16「先修全部 P2」），每項一個 commit（`b2d4951`..`a3eb624`）：改接把手、插入後 R 旋轉、拖到方塊邊緣的復原、複本的值、連接器編號、舊檔 b2b、語系切換後 LCD 與紅線誤報、電流單位。AR9 的方向是主 session 決定的（改單位時保留畫面上的數字），使用者可改。內容見 `CHANGELOG-V2.md`「未發佈」。
-- 架構圖重新稽核 AR（2026-12-16，四個子代理）：30 項，P2 已修，**P3 21 項（AR10–AR30）等使用者挑選**。
-- **最後通過的驗證**：`a3eb624`（AR9 後）**完整驗證** `npm run v2:check`：unit＋golden **179 檔 641 個全過**；E2E **471/473**，失敗的 `designs-save-reopen`、`flow-json-open` 都是 6 worker 時等 `filechooser` 逾時，單 worker 各重跑 3 次全過（`designs-save-reopen` 在 AR8 前的 HEAD 同樣組合也會失敗，`flow-json-open` 以前的交接已記為偶發）。細節在 `docs/archive/ar-audit-2026-12-16.md` 檔尾。
+- **未發佈（已在 `v2-fix`）**：AR 系列 P2 九項 AR1–AR9（`b2d4951`..`a3eb624`），以及 P3 的 **AR10–AR20**（使用者「接著修 P3」，再「ar20 修完就暫停」；`447ae97`（AR10）..`38fa759`（AR20），每項一個 commit；另有 `7560e6b` 為 AR13 更新兩個 golden 面板快照）。內容見 `CHANGELOG-V2.md`「未發佈」。AR9 的方向（改單位時保留畫面上的數字）與 AR17 只改訊息（沒有自動拉開方塊）是主 session 的決定，使用者可改。
+- **暫停中**：使用者 2026-12-16「ar20 修完就暫停」。P3 還剩 **AR21–AR30** 未做。
+- **最後通過的驗證**：`a3eb624`（AR9 後）**完整驗證**：unit＋golden 179 檔 641 個全過；E2E 471/473（`designs-save-reopen`、`flow-json-open` 在 6 worker 時等 `filechooser` 逾時，單 worker 各 3 次全過）。AR10–AR20 只跑**快速檢查**（每項 `v2:check --changed` 與相關單元／E2E，另跑全部 golden）；**AR10–AR20 的完整驗證未跑**。其中 AR18 改了殼層補丁（`32-selbar-placement.js`）、AR11 改了 `undo`／`redo`，依規則下一次推送前要跑完整驗證。細節在 `docs/archive/ar-audit-2026-12-16.md` 檔尾。
 
 **下一步**
-1. 等使用者挑選 AR10–AR30（P3），或決定是否發佈 V2.24.4（AR1–AR9）。
-2. V2.24.3 發版 PR #31 待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
-3. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
+1. 繼續前先跑一次完整驗證 `npm run v2:check`（AR10–AR20 尚未完整驗證）。
+2. 等使用者指示：繼續 AR21–AR30，或發佈 V2.24.4（AR1–AR20）。
+3. V2.24.3 發版 PR #31 待合併、標籤待決定；LB4 請使用者用 PowerPoint 確認。
 
 **待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1、DR2、DR4、DR5 與顏色統一（先放著；DR3 已做）；AX8 不做。
 
