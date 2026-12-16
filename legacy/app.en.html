@@ -4040,7 +4040,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  }
  function symbolPanel(n,panel){
   // a symbol or a shape needs only a few fields: relabel the basic group and hide the rest
-  for(const d of panel.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup||d.dataset.pdGroup))d.hidden=true;
+  for(const d of panel.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup||d.dataset.pdGroup))d.hidden=true;{const geo=panel.querySelector('[data-fb-group="geometry"],[data-pd-group="geometry"]');if(geo){for(const r of geo.querySelectorAll('.size-controls'))r.hidden=true;for(const el of geo.querySelectorAll('button'))if(/^(依內容縮合|恢復自動高度|Fit to content|Restore automatic height)/.test(el.textContent.trim()))el.hidden=true;for(const i of geo.querySelectorAll('#ggNodeW,#ggNodeH,input[data-af-free]'))(i.closest('label')||i).hidden=true;if(![...geo.querySelectorAll('input,select,button')].some(i=>!i.closest('[hidden]')))geo.hidden=true}} /* v2-fix LQ8: block width, W / H and the height buttons stretched the drawing; a symbol's size is S / M / L (a connector's 100–300 %), position stays (a group left empty, grid off, is hidden) */
   const basic=panel.querySelector('[data-fb-group="basic"],[data-pd-group="basic"]');if(!basic)return;
   const labels=[...basic.querySelectorAll('label')],by=re=>labels.find(l=>re.test(l.textContent.trim()));
   const main=by(/^(名稱|Name)/i),sub=by(/^(副標題|Subtitle)/i),ref=by(/^(元件代號|Reference|Ref)/i);{const mi=main?.querySelector('input');if(mi)mi.dataset.afLive='partNumber'} /* v2-fix LQ6: renamed below (標示／電壓／名稱): live preview by this mark, not by the label text */
@@ -4495,7 +4495,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   row.append(g);return row}
  function panel(n,panelEl){
   if(!n.afConn)return;const c=n.afConn;
-  for(const d of panelEl.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup||d.dataset.pdGroup))d.hidden=true;
+  for(const d of panelEl.querySelectorAll(':scope > details.fb-group,:scope > details.pd-group'))if(!['basic','geometry'].includes(d.dataset.fbGroup||d.dataset.pdGroup))d.hidden=true;{const geo=panelEl.querySelector('[data-fb-group="geometry"],[data-pd-group="geometry"]');if(geo){for(const r of geo.querySelectorAll('.size-controls'))r.hidden=true;for(const el of geo.querySelectorAll('button'))if(/^(依內容縮合|恢復自動高度|Fit to content|Restore automatic height)/.test(el.textContent.trim()))el.hidden=true;for(const i of geo.querySelectorAll('#ggNodeW,#ggNodeH,input[data-af-free]'))(i.closest('label')||i).hidden=true;if(![...geo.querySelectorAll('input,select,button')].some(i=>!i.closest('[hidden]')))geo.hidden=true}} /* v2-fix LQ8: block width, W / H and the height buttons stretched the drawing; a symbol's size is S / M / L (a connector's 100–300 %), position stays (a group left empty, grid off, is hidden) */
   const basic=panelEl.querySelector('[data-fb-group="basic"],[data-pd-group="basic"]');if(!basic)return;
   const labels=[...basic.querySelectorAll('label')],by=re=>labels.find(l=>re.test(l.textContent.trim()));
   const main=by(/^(名稱|Name)/i),sub=by(/^(副標題|Subtitle)/i),ref=by(/^(元件代號|Reference|Ref)/i);{const mi=main?.querySelector('input');if(mi)mi.dataset.afLive='partNumber'} /* v2-fix LQ6: renamed below (標示／電壓／名稱): live preview by this mark, not by the label text */

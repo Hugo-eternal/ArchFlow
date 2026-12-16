@@ -225,3 +225,30 @@ test('LQ7: Alt-dragging the LCD module a short way copies it to the nearest free
   expect(s.over).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('LQ8: symbols and connectors keep only position fields (no block width, W / H or height buttons)', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '空白設計' });
+  const f = engine(page);
+  await f.evaluate(() => { localStorage.setItem('archflow-v2-tips-seen', '1'); for (const k of ['res', 'gnd', 'conn_fpc', 'blk_buck']) window.afLib.insert(k); select(null); });
+  await settle(page);
+  const geo = async (k) => {
+    await f.evaluate((k) => { const n = model.nodes.find(x => x.afPart === k || (x.afSym && (k === 'conn_fpc' ? x.afSym === 'conn' : x.afSym === k))); select({ type: 'node', id: n.id }); }, k);
+    await settle(page);
+    return f.evaluate(() => {
+      const g = document.querySelector('#inspector [data-fb-group="geometry"]');
+      if (!g || g.hidden) return null;
+      g.open = true;
+      return [...g.querySelectorAll('label, button')].filter(e => e.getClientRects().length).map(e => e.textContent.trim().split(/\s/)[0]);
+    });
+  };
+  for (const k of ['res', 'gnd', 'conn_fpc']) expect(await geo(k), k).toEqual(['鎖定方塊位置與尺寸', 'X', 'Y']);
+  const buck = await geo('blk_buck');
+  expect(buck).toContain('方塊寬度（px）');
+  expect(buck).toContain('寬');
+  // grid off: the symbol's group would be empty, so it is hidden
+  await f.evaluate(() => { model.afGrid.enabled = false; select(null); render(); });
+  expect(await geo('res')).toBe(null);
+  expect(await geo('blk_buck')).toContain('方塊寬度（px）');
+  expect(errors).toEqual([]);
+});
