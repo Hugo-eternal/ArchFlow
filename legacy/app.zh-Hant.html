@@ -4235,10 +4235,11 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 
  /* ---------- values: units filled in, common values offered ---------- */
  function normValue(k,v){
-  /* B5: only resistive parts (res, bead) read a bare k / M as ohms; other parts keep the prefix and get their own unit below */ let s=String(v||'').trim().replace(/(\d)\s*u(?=[FHA]?$|$)/i,'$1µ');s=k==='res'||k==='bead'?s.replace(/(\d)\s*([kKmM])\s*(ohm|Ω)?$/,(m,d,u)=>d+(u==='K'?'k':u)+'Ω'):s.replace(/(\d)\s*K$/,'$1k');
+  /* B5: only resistive parts (res, bead) read a bare k / M as ohms; other parts keep the prefix and get their own unit below. v2-fix AR20: each part takes only the prefixes that make sense for it (cap p n µ m, ind n µ m, xtal k M with m read as M, fuse m µ, res/bead m k M), case slips are fixed (100N → 100nF), R notation for ohms (120R → 120Ω, 4R7 → 4.7Ω), a bare number gets a unit only for Ω, V and A (47 on a capacitor became 47F), and 12v becomes 12V */ const PRE={res:'mkM',bead:'mkM',cap:'pnµm',capp:'pnµm',ind:'nµm',xtal:'kM',fuse:'mµ',bat:'m',vcc:''}[k]??'pnµmkMG',OHM=k==='res'||k==='bead';
+  let s=String(v||'').trim();if(PRE.includes('µ'))s=s.replace(/(\d)\s*u(?=[FHA]?$|$)/i,'$1µ');if(OHM)s=s.replace(/^(\d+)[Rr](\d*)$/,(m,a,b)=>a+(b?'.'+b:'')+'Ω').replace(/(\d)\s*([kKmM])\s*(ohm|Ω)?$/,(m,d,u)=>d+(u==='K'?'k':u)+'Ω');else s=s.replace(/(\d)\s*K$/,'$1k');
   if(!s)return s;
-  const unit=PART[k]?.unit;
-  if(unit&&/^\d+(\.\d+)?\s*[pnµmkKMG]?$/.test(s))s=s.replace(/\s+/g,'')+(k==='xtal'&&/[kKM]$/.test(s)?'Hz':unit);
+  const unit=PART[k]?.unit;if(PRE.includes('n'))s=s.replace(/(\d)\s*N$/,'$1n');if(PRE.includes('p'))s=s.replace(/(\d)\s*P$/,'$1p');if(k==='xtal')s=s.replace(/(\d)\s*m$/,'$1M');if(unit==='V')s=s.replace(/^(\d+(\.\d+)?)\s*v$/,'$1V');
+  const m=unit&&/^(\d+(?:\.\d+)?)\s*([pnµmkKMG]?)$/.exec(s);if(m&&(m[2]?PRE.includes(m[2]):['Ω','V','A'].includes(unit)))s=m[1]+m[2]+unit;
   if(k==='vcc')s=normRail(s)||s;
   return s.slice(0,24);
  }
