@@ -41,7 +41,7 @@ describe('moving several blocks together (N9b)', () => {
     expect((await pos())[ids[0]][0]).toBe(p0[ids[0]][0] - 6 * g);
     // move the group onto the third block: refused, nothing moves
     const blocked = await app.eval(() => { for (let i = 0; i < 400; i++) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); return { notice: document.getElementById('notice').textContent }; });
-    expect(blocked.notice).toMatch(/前方有其他方塊|未套用，原圖已保留/);
+    expect(blocked.notice).toMatch(/前方有其他方塊|未套用：/);   // AR14: one wording
     expect(await app.eval(() => { const b = model.nodes.map(n => ({ ...size(n), x: n.x, y: n.y })); return b.some((a, i) => b.some((c, j) => j > i && a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h)); })).toBe(false);
     await app.page.locator('#' + ids[1] + ' .head').click();
     expect(await app.eval(() => [window.afMulti.ids().length, selection?.id])).toEqual([0, ids[1]]);
