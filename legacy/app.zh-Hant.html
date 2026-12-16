@@ -3985,10 +3985,10 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   if(at){const v=document.getElementById('view').getBoundingClientRect();world={x:(at.x-v.left-camera.x)/camera.z,y:(at.y-v.top-camera.y)/camera.z};cam={...camera}}
   const onBlock=world&&item.sym?blockAt(world,null):null;  // dropped on a block: create it in free space, then attach() moves it beside the edge
   pending={item,at:onBlock&&!onBlock.afSym?null:world,before:new Set(model.nodes.map(n=>n.id)),labels:world?netLabelBoxes():[]};
-  try{add.click()}finally{pending=null}
+  const undoBase=past.length;try{add.click()}finally{pending=null}
   if(cam&&(camera.x!==cam.x||camera.y!==cam.y||camera.z!==cam.z)){Object.assign(camera,cam);if(typeof applyCamera==='function')applyCamera();else render()}
   const n=model.nodes.at(-1);const ok=!!n&&(n.afPart===id||n.afSym===item.sym);
-  if(ok&&n.afSym&&n.afSym!=='lcd'&&onBlock&&!onBlock.afSym)attach(n,onBlock,world);
+  if(ok&&n.afSym&&n.afSym!=='lcd'&&onBlock&&!onBlock.afSym){attach(n,onBlock,world);if(past.length>undoBase+1)past.splice(undoBase,past.length-undoBase-1)} /* v2-fix AR3: insert + attach is one undo step, whichever way attach ended (it used to drop the entry before last, which was the user's previous step when the fallback committed only once) */
   if(ok){try{localStorage.setItem(recentKey,JSON.stringify([id,...recent().filter(x=>x!==id)].slice(0,6)))}catch{}}
   return ok;
  }
@@ -4228,9 +4228,9 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
    sym.x=Math.round((side==='l'?blk.x-sym.w-40:side==='r'?blk.x+z.w+40:p.x-sym.w/2)/g)*g;sym.y=Math.round((side==='t'?blk.y-sym.h-60:side==='b'?blk.y+z.h+60:p.y-sym.h/2)/g)*g;
    const busy=()=>overlaps()||crossing({x:sym.x,y:sym.y,w:sym.w,h:sym.h});
    for(let k=0;k<30&&busy();k++){const d=2*g*(1+(k>>2)),dir=k%4;if(dir===0)sym.x+=d;else if(dir===1)sym.x-=2*d;else if(dir===2){sym.x+=d;sym.y-=d}else sym.y+=2*d}
-   selection={type:'node',id:sym.id};render();commit();if(past.length>=3)past.splice(past.length-2,1);
+   selection={type:'node',id:sym.id};render();commit();
    notify(T('這個位置的線路太密，已把元件放在旁邊；請從元件端點拉線到方塊。','Too many wires here to connect automatically; the part is placed beside it. Drag from its end to the block.'));return false}
-  selection={type:'node',id:sym.id};render();commit();if(past.length>=3)past.splice(past.length-2,1);return true;
+  selection={type:'node',id:sym.id};render();commit();return true;
  }
 
  /* ---------- values: units filled in, common values offered ---------- */
