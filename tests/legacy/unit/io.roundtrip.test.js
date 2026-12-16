@@ -118,6 +118,22 @@ describe('save → load round trip', () => {
     expect(app.errors).toEqual([]);
   });
 
+  // v2-fix AR10: the text-scaling base (afTextScale, R1) was dropped on reopen, so a block shrunk, saved, reopened and
+  // grown back came back with smaller text (title 20 → 18.97)
+  it('a resized block keeps its text-scaling base, so growing it back after reopening restores the text', async () => {
+    await app.createProject('function');
+    const shrink = await app.eval(() => { const n = model.nodes[0], w = n.w, h = size(n).h; n.afFree = true; n.w = Math.round(w / 2); n.h = Math.round(h * 0.8); afOnResized(n, w, h); render(); commit(); return { id: n.id, w, h, title: n.appearance.titleSize }; });
+    const { loaded } = await saveAndReload(app);
+    const saved = loaded.designs[0].diagram.nodes.find(n => n.id === shrink.id).afTextScale;
+    expect(saved).toMatchObject({ dir: 'h' });
+    const grown = await app.eval(({ id, w, h }) => { const n = model.nodes.find(x => x.id === id), w0 = n.w, h0 = n.h; n.w = w; n.h = h; afOnResized(n, w0, h0); return n.appearance.titleSize; }, shrink);
+    expect(grown).toBe(20);
+    // a damaged base is dropped, not trusted
+    const bad = await app.eval(() => { const d = JSON.parse(JSON.stringify(model)); d.nodes[0].afTextScale = { dir: 'x', w: 'a' }; return validateDiagram(d).nodes[0].afTextScale ?? null; });
+    expect(bad).toBe(null);
+    expect(app.errors).toEqual([]);
+  });
+
   // v2-fix B2/D9: V2.10.1 saved '1.8-rc4' (the last of 8 projectData layers won); now one constant.
   it('saved applicationVersion and the on-screen version are the single AF_VERSION constant', async () => {
     await app.createProject('function');
