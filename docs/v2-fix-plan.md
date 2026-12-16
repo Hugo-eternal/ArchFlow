@@ -317,13 +317,13 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ／LQ 稽核、本節以前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.3**（2026-12-16，使用者「發佈 V2.24.3」：LQ5–LQ11、LQ11b、DR3）；發版 PR 見下一步。V2.24.2（#30）已合併進 `release`，未打標籤。
+- 發佈：**V2.24.3**（2026-12-16，使用者「發佈 V2.24.3」：LQ5–LQ11、LQ11b、DR3）；發版 PR Hugo-eternal/ArchFlow#31（`v2-fix` → `release`、`5de3b61`）。V2.24.2（#30）已合併進 `release`，未打標籤。
 - **未發佈（已在 `v2-fix`）**：（目前沒有）
 - 稽核 AQ、SQ、PQ、FQ、LQ 全部完成並修完；OPT1–OPT7（Antigravity）已併入。LQ1–LQ4 開始第二批前複查過，沒有問題；LQ9 不是程式問題（殼層已有 `.is-dragging` 樣式），只補測試。
 - **最後通過的驗證**：`5f82ac9`（DR3 後、改版號前）**完整驗證** `npm run v2:check` 全過：unit＋golden 176 檔 636 個（200 s）、E2E 467/467（231 s，6 worker；上一輪失敗的 `flow-paste-text` 這次也通過，之前的失敗在 V2.24.2 也會發生，是容器剪貼簿環境）。改版號後快速檢查見發版 commit。細節在 `docs/archive/lq-audit-2026-12-15.md` 檔尾。
 
 **下一步**
-1. V2.24.3 發版 PR（`v2-fix` → `release`）待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
+1. V2.24.3 發版 PR Hugo-eternal/ArchFlow#31 待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
 2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
 
 **待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1、DR2、DR4、DR5 與顏色統一（先放著；DR3 已做）；AX8 不做。
