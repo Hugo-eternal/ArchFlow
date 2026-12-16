@@ -159,6 +159,7 @@
 | AD8 | 引擎 | 匯出圖片可加入線路圖例（匯出視窗的「加入線路圖例」，記住上次的選擇） | `legacy/patches/74-export-legend.js` | — |
 | E1 | 引擎 | 方塊文字方向「橫／直」：直書時名稱與副標題轉 90°，可畫出細長的 Source IC／TDDI | `legacy/patches/75-vertical-text.js` | — |
 | E7 | 殼層 | 元件庫面板不超出視窗：清單區可捲動，搜尋列固定在上方 | `legacy/patches/76-parts-scroll.js` | editor: `[data-cmd="parts"]` |
+| LQ11 | 殼層 | 英文元件庫底部說明的彎引號（part’s）改成直引號，與其他英文字串一致 | `legacy/patches/76b-parts-quote.js` | editor: `[data-cmd="parts"]` |
 | W1 | 引擎 | 統一設定線路類型顏色（電源、訊號、匯流排）：圖面設定的「線路顏色」，套用到沿用預設色的線 | `legacy/patches/77-wire-kind-colors.js` | — |
 | W2 | 引擎 | 多條線符號：線路面板「線數」≥2 時在線中央畫斜線與數字（LVDS、Sync 這類），與線路類型無關，匯出圖片也有 | `legacy/patches/78-wire-multi.js` | — |
 | AX1 | 引擎 | 同一接腳出去的線共用主幹時，在分岔處畫實心圓（畫面與匯出圖片都有）；交叉處不畫 | `legacy/patches/78b-net-split-dots.js` | — |

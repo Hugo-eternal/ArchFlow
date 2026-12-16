@@ -76,3 +76,16 @@ test('AQ33: the folded save state has the app\'s tooltip and an accessible name'
   await expect.poll(() => b.evaluate(el => { const s = getComputedStyle(el, '::before'); return s.opacity; })).toBe('1');
   expect(errors).toEqual([]);
 });
+
+test('LQ11: the English parts library footer uses a straight apostrophe', async ({ page }) => {
+  const { app, errors, f } = await english(page, { start: '空白設計' });
+  await app.locator('[data-cmd="parts"]').click();
+  const foot = app.locator('.af2-parts .af2-parts-foot');
+  await expect(foot).toContainText("a part's end");
+  expect(await foot.textContent()).not.toContain('’');
+  // still straight after the panel re-renders (a search, then clearing it)
+  await app.locator('.af2-parts-search input').fill('res');
+  await app.locator('.af2-parts-search input').fill('');
+  await expect(foot).toContainText("a part's end");
+  expect(errors).toEqual([]);
+});
