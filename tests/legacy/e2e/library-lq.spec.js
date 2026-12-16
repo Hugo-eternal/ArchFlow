@@ -144,3 +144,40 @@ test('LQ3: symbols, connectors and LCD keep their exact sizes when grid snapping
   expect(res.offSaved).toEqual(res.onSizes);
   expect(errors).toEqual([]);
 });
+
+test('LQ5: a part dropped beside a block goes to the nearest free spot instead of cancelling the insert', async ({ page }) => {
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '空白設計' });
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+  const r = await f.evaluate(() => {
+    const v = document.getElementById('view').getBoundingClientRect();
+    const scr = (x, y) => ({ x: v.left + camera.x + x * camera.z, y: v.top + camera.y + y * camera.z });
+    const box = n => { const s = size(n); return { l: n.x, r: n.x + s.w, t: n.y, b: n.y + s.h, cx: n.x + s.w / 2, cy: n.y + s.h / 2 }; };
+    const gap = (a, b) => Math.max(a.l - b.r, b.l - a.r, a.t - b.b, b.t - a.b);
+    if (!window.afLib.insert('blk_ldo', { x: v.left + 300, y: v.top + 260 })) throw new Error('ldo');
+    const ldo = model.nodes.at(-1), L = box(ldo);
+    const out = { cancelled: [] };
+    const watch = () => /新增已取消/.test(document.body.innerText);
+    // 40 px right of the LDO (the symbol would overlap it), then a block just below it, then empty space
+    for (const [k, wx, wy] of [['res', L.r + 40, L.cy], ['blk_buck', L.cx, L.b + 30], ['cap', L.r + 400, L.t - 200]]) {
+      const before = model.nodes.length, ok = window.afLib.insert(k, scr(wx, wy));
+      const n = model.nodes.at(-1), B = box(n);
+      if (watch()) out.cancelled.push(k);
+      out[k] = { ok, added: model.nodes.length - before, gap: Math.min(...model.nodes.filter(o => o !== n).map(o => gap(box(o), B))), dist: Math.hypot(B.cx - wx, B.cy - wy) };
+    }
+    out.saved = projectData().designs[0].diagram.nodes.length;
+    return out;
+  });
+  expect(r.cancelled).toEqual([]);
+  for (const k of ['res', 'blk_buck', 'cap']) {
+    expect(r[k].ok, k).toBe(true);
+    expect(r[k].added, k).toBe(1);
+    expect(r[k].gap, k).toBeGreaterThanOrEqual(24);
+  }
+  expect(r.res.dist).toBeLessThan(120);   // beside the LDO, not wherever Add found room
+  expect(r.blk_buck.dist).toBeLessThan(200);
+  expect(r.cap.dist).toBeLessThan(15);    // free space: exactly where it was dropped
+  expect(r.saved).toBe(4);
+  expect(errors).toEqual([]);
+});

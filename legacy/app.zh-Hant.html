@@ -3984,7 +3984,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
   let world=null,cam=null;
   if(at){const v=document.getElementById('view').getBoundingClientRect();world={x:(at.x-v.left-camera.x)/camera.z,y:(at.y-v.top-camera.y)/camera.z};cam={...camera}}
   const onBlock=world&&item.sym?blockAt(world,null):null;  // dropped on a block: create it in free space, then attach() moves it beside the edge
-  pending={item,at:onBlock&&!onBlock.afSym?null:world,before:new Set(model.nodes.map(n=>n.id))};
+  pending={item,at:onBlock&&!onBlock.afSym?null:world,before:new Set(model.nodes.map(n=>n.id)),labels:world?netLabelBoxes():[]};
   try{add.click()}finally{pending=null}
   if(cam&&(camera.x!==cam.x||camera.y!==cam.y||camera.z!==cam.z)){Object.assign(camera,cam);if(typeof applyCamera==='function')applyCamera();else render()}
   const n=model.nodes.at(-1);const ok=!!n&&(n.afPart===id||n.afSym===item.sym);
@@ -4006,8 +4006,10 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
  }
  function placeAt(n,at){
   const g=typeof ggSize==='function'?ggSize():10,w=n.w||260,h=n.h||160;
-  if(at){n.x=Math.round((at.x-w/2)/g)*g;n.y=Math.round((at.y-h/2)/g)*g}  // at: canvas point fixed before Add moved the camera
+  if(!at)return;const ax=n.x,ay=n.y,x0=Math.round((at.x-w/2)/g)*g,y0=Math.round((at.y-h/2)/g)*g,z=typeof size==='function'?size(n):{w,h};  // at: canvas point fixed before Add moved the camera
+  /* v2-fix LQ5: a drop beside a block overlapped it and Add cancelled the insert ("Addition cancelled"): take the free spot nearest the drop point, with the obstacles Add sees (blocks, wires, wire labels, text boxes, 24 px apart), else keep the spot Add found */const obs=[...model.nodes.filter(o=>o!==n).map(o=>{const s=size(o);return{l:o.x,r:o.x+s.w,t:o.y,b:o.y+s.h}}),...(pending?.labels||[])];for(const e of model.edges){let ps=[];try{ps=simplify(fullPath(e).ps)}catch{}for(let i=1;i<ps.length;i++){const a=ps[i-1],b=ps[i];obs.push({l:Math.min(a.x,b.x),r:Math.max(a.x,b.x),t:Math.min(a.y,b.y),b:Math.max(a.y,b.y)})}}if(typeof freeTextBounds==='function')for(const t of freeTextBounds())obs.push({l:t.x,r:t.x+t.w,t:t.y,b:t.y+t.h});const free=(x,y)=>!obs.some(o=>x-24<=o.r&&x+z.w+24>=o.l&&y-24<=o.b&&y+z.h+24>=o.t),R=30,cands=[];for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++)cands.push([i,j]);cands.sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]));for(const[i,j]of cands){const x=x0+i*g,y=y0+j*g;if(free(x,y)){n.x=x;n.y=y;return}}n.x=ax;n.y=ay;
  }
+ function netLabelBoxes(){const vr=document.getElementById('view').getBoundingClientRect();return[...document.querySelectorAll('#edges .netlabel')].map(el=>{const b=el.getBoundingClientRect();return{l:(b.left-vr.left-camera.x)/camera.z,r:(b.right-vr.left-camera.x)/camera.z,t:(b.top-vr.top-camera.y)/camera.z,b:(b.bottom-vr.top-camera.y)/camera.z}})}
  afRenderLayers[afRenderLayers.length]=function partsLayer(baseRender,...a){
   if(pending&&isFn())for(const n of model.nodes)if(!pending.before.has(n.id)){pending.before.add(n.id);shape(n,pending.item,pending.at)}
   const r=baseRender(...a);decorate();return r;
