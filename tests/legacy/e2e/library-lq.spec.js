@@ -252,3 +252,39 @@ test('LQ8: symbols and connectors keep only position fields (no block width, W /
   expect(await geo('blk_buck')).toContain('方塊寬度（px）');
   expect(errors).toEqual([]);
 });
+
+test('LQ9: while a tile is dragged the parts panel lets the drop reach a block it covers', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const { app, errors } = await openIndex(page);
+  await createProject(page, app, { start: '空白設計' });
+  const f = engine(page);
+  await f.evaluate(() => localStorage.setItem('archflow-v2-tips-seen', '1'));
+  await app.locator('[data-cmd="parts"]').click();
+  const panel = app.locator('.af2-parts');
+  await expect(panel).toBeVisible();
+  const pr = await f.evaluate(() => { const r = document.querySelector('.af2-parts').getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
+  // an LDO under the panel (its top-left part), then the panel stays open
+  const ldo = await f.evaluate((pr) => { window.afLib.insert('blk_ldo', { x: pr.l + 200, y: pr.b - 120 }); const n = model.nodes.at(-1); select(null); return n.id; }, pr);
+  await settle(page);
+  if (!(await panel.isVisible())) await app.locator('[data-cmd="parts"]').click();
+  await expect(panel).toBeVisible();
+  const fe = await page.locator('#app').boundingBox();
+  const target = await f.evaluate(([id, pr]) => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2, covered: r.left + 4 < pr.r && r.top + r.height / 2 < pr.b }; }, [ldo, pr]);
+  expect(target.covered).toBe(true);
+  const tile = app.locator('.af2-tile', { hasText: /電阻/ }).first();
+  const tb = await tile.boundingBox();
+  const n0 = await f.evaluate(() => model.nodes.length);
+  await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(tb.x + tb.width / 2 + 10, tb.y + tb.height / 2 + 10, { steps: 3 });
+  await expect(panel).toHaveClass(/is-dragging/);
+  expect(await panel.evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none');
+  await page.mouse.move(fe.x + target.x, fe.y + target.y, { steps: 8 });
+  await page.mouse.up();
+  await settle(page);
+  const r = await f.evaluate((id) => ({ n: model.nodes.length, res: model.nodes.filter(x => x.afSym === 'res').length, wired: model.edges.some(e => e.a.node === id || e.b.node === id) }), ldo);
+  expect(r.n).toBe(n0 + 1);
+  expect(r.res).toBe(1);
+  expect(r.wired).toBe(true);    // dropped on the block's edge: wired to it
+  expect(errors).toEqual([]);
+});
