@@ -19,10 +19,10 @@ function coverScore(r,obstacles){let s=0;for(const[o,wt]of obstacles){const w=Ma
 // so the old guard (our value still there) failed every frame: the whole placement (every block, wire label and text box
 // measured) ran ~60 times a second and the observer, the status of `settle()` in tests, never went quiet. Our spot is now
 // applied through a CSS variable and an !important rule the shell's inline translate cannot override; the shell's value
-// and what it depends on (selection, camera, undo depth) are remembered, so a frame where none changed costs one compare.
-function selbarKey(cur){return cur+'|'+(selection?.type||'')+':'+(selection?.id||'')+'|'+camera.x+','+camera.y+','+camera.z+'|'+past.length}
+// and what it depends on (bar size, selection and multi-selection, camera, undo depth) are remembered, so a frame where none changed costs one compare.
+function selbarKey(cur,bar){return cur+'|'+bar.offsetWidth+'x'+bar.offsetHeight+'|'+(selection?.type||'')+':'+(selection?.id||'')+'|'+(window.afMulti?.ids?.().join(',')||'')+'|'+camera.x+','+camera.y+','+camera.z+'|'+past.length} // the bar's size and the multi-selection too: a second selected block changes the bar (wider) without moving the shell's spot
 function placeSelbar(){const bar=document.querySelector('.af2-selbar');if(!bar||!blockDesign())return;const cur=bar.style.translate||'';
- const key=selbarKey(cur);if(bar.dataset.v2fKey===key)return;bar.dataset.v2fKey=key;
+ const key=selbarKey(cur,bar);if(bar.dataset.v2fKey===key)return;bar.dataset.v2fKey=key;
  const sel=selectionRect(),m=/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(cur);if(!sel||!m){selbarRelease(bar);return}
  // the box is drawn at our spot while one is applied: measure from there, place relative to the shell's own spot
  const shown=bar.dataset.v2fPlaced?/(-?[\d.]+)px\s+(-?[\d.]+)px/.exec(bar.dataset.v2fPlaced):m;
