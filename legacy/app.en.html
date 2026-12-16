@@ -4545,7 +4545,7 @@ body.af40-drawing #view,body.af40-drawing #view *{cursor:crosshair!important}
 
  /* ---------- keep connector data in saved files ---------- */
  const clean=(a)=>{if(!a||typeof a!=='object')return null;const pins=Array.isArray(a.pins)?a.pins.slice(0,MAXP).map(x=>typeof x==='string'?x.slice(0,24):''):[];if(!pins.length)return null;
-  const rot=[90,180,270].includes(a.rot)?a.rot:0;const sc=[1.5,2,3].includes(+a.scale)?+a.scale:0;return{kind:KINDS.some(k=>k[0]===a.kind)?a.kind:'fpc',side:SIDES.some(s=>s[0]===a.side)?a.side:'r',pins,only:!!a.only,...(rot?{rot}:{}),...(sc?{scale:sc}:{})}};
+  const rot=[90,180,270].includes(a.rot)?a.rot:0;const sc=[1.5,2,3].includes(+a.scale)?+a.scale:0;return{kind:KINDS.some(k=>k[0]===a.kind)||a.kind==='b2b'/* v2-fix AR6: E2 keeps an old file's b2b connector (drawn, not offered); opening turned it into an FPC */?a.kind:'fpc',side:SIDES.some(s=>s[0]===a.side)?a.side:'r',pins,only:!!a.only,...(rot?{rot}:{}),...(sc?{scale:sc}:{})}};
  afValidatePost[afValidatePost.length]=function connectorStep(__r,raw,...rest){const c=__r;
   try{if(raw&&Array.isArray(raw.nodes)&&c&&Array.isArray(c.nodes))for(const n of c.nodes){const s=raw.nodes.find(x=>x&&x.id===n.id);if(!s||s.afSym!=='conn')continue;const a=clean(s.afConn);if(!a)continue;
    n.afSym='conn';n.afRot=0;n.afSize='M';n.afConn=a;n.afMpn=typeof s.afMpn==='string'?s.afMpn.slice(0,60):'';
