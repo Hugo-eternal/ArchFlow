@@ -317,15 +317,14 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ／LQ 稽核、本節以前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.2**（LB2–LB5、LQ1–LQ4；發版 PR Hugo-eternal/ArchFlow#30 已合併進 `release`，未打標籤）。
-- **未發佈（已在 `v2-fix`）**：元件庫稽核第二批 **LQ5–LQ11**（2026-12-16，使用者「先稽核LQ1~LQ4 修正是否有問題, 再開始做 LQ5 到 LQ11」）。開始前複查 LQ1–LQ4：沒有發現問題（探測紀錄在封存檔）。LQ9 複查後不是程式問題（殼層已有 `.is-dragging` 樣式），只補測試；其餘 6 項都有程式修改與測試。另有兩項小修正（使用者 2026-12-16「先做兩項小修正」）：LQ11b 英文流程圖泳道提示改直引號、DR3 RSI BOM「專案名稱（Project Name）」中文標籤。內容見 `CHANGELOG-V2.md`「未發佈」。
-- 稽核 AQ、SQ、PQ、FQ、LQ 全部完成並修完；OPT1–OPT7（Antigravity）已併入。
-- **最後通過的驗證**：`66c9317`（LQ11 後）**完整驗證** `npm run v2:check`：unit＋golden **176 檔 636 個全過**（217 s，golden SVG 快照這次也全過）；E2E **465/466**（238 s，6 worker）。唯一失敗 `flow-paste-text`（流程圖 Ctrl+V 剪貼簿提示）：單 worker 重跑 5/5 失敗，在 V2.24.2 的 `e1cb95f`（另開 detached worktree，未建分支）也 5/5 失敗，與本批無關，是這個容器的剪貼簿環境；之前的 session 單 worker 可通過。LQ11b、DR3 之後只跑快速檢查（`v2:check --changed`，相關 E2E：`flow-wording`、`patch-anchors`、RSI 6 檔），只改了提示文字與工具頁標籤。每項的快速檢查與測試寫在各 commit 與 `docs/archive/lq-audit-2026-12-15.md` 檔尾「第二批」。
+- 發佈：**V2.24.3**（2026-12-16，使用者「發佈 V2.24.3」：LQ5–LQ11、LQ11b、DR3）；發版 PR 見下一步。V2.24.2（#30）已合併進 `release`，未打標籤。
+- **未發佈（已在 `v2-fix`）**：（目前沒有）
+- 稽核 AQ、SQ、PQ、FQ、LQ 全部完成並修完；OPT1–OPT7（Antigravity）已併入。LQ1–LQ4 開始第二批前複查過，沒有問題；LQ9 不是程式問題（殼層已有 `.is-dragging` 樣式），只補測試。
+- **最後通過的驗證**：`5f82ac9`（DR3 後、改版號前）**完整驗證** `npm run v2:check` 全過：unit＋golden 176 檔 636 個（200 s）、E2E 467/467（231 s，6 worker；上一輪失敗的 `flow-paste-text` 這次也通過，之前的失敗在 V2.24.2 也會發生，是容器剪貼簿環境）。改版號後快速檢查見發版 commit。細節在 `docs/archive/lq-audit-2026-12-15.md` 檔尾。
 
 **下一步**
-1. 等使用者決定是否發佈 **V2.24.3**（LQ5–LQ11、LQ11b、DR3），以及 V2.24.2 是否打 git 標籤。
+1. V2.24.3 發版 PR（`v2-fix` → `release`）待使用者合併，並決定 V2.24.2／V2.24.3 是否打 git 標籤。
 2. 請使用者用 PowerPoint 開含 LCD 模組的匯出檔，確認 LB4。
-3. 有機會在別的環境重跑 `flow-paste-text`，確認只是剪貼簿環境問題。
 
 **待使用者決定**：AX7 PowerPoint 實機回饋；SF2 多頁投影片框、SF8（先不做）；DR1、DR2、DR4、DR5 與顏色統一（先放著；DR3 已做）；AX8 不做。
 
@@ -360,6 +359,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] LQ10（P3）插入後焦點不一致：方塊、連接器進名稱欄，符號、LCD 不會。決定（2026-12-16，使用者要求做 LQ5–LQ11）：統一進名稱欄，與 AD4／LB2 一致。完成：`72-new-block-name.js` 的 `nameField()` 先找看得到的 `.af50-name input`、`input[data-af-live="partNumber"]`（LQ6 的標記），再找沒有隱藏的「名稱」標籤；GND 沒有名稱欄則留在畫布。E2E `new-block-name` LQ10
 - [x] LQ11（P3）英文元件庫說明用了彎引號 `part’s`（殼層 bundle），改成直引號。完成：殼層補丁 `76b-parts-quote.js`（`onBodyChange`，只改 `.af2-parts-foot` 的文字節點）。E2E `en-copy` LQ11（含搜尋後重畫）。另發現流程圖英文提示「Drag a column’s right edge」（流程圖 iframe 原始碼，兩份 L5534）也是彎引號，不在 LQ 範圍，記在接手指南待決定
 - [x] LQ11b（使用者 2026-12-16「先做兩項小修正」）英文流程圖泳道提示「Drag a column’s right edge」的彎引號改直引號：加在 FQ41 的 `FLOW_WORDS`（`54zh-flow-wording.js`，`frameSrcFix`），沒有新增覆寫層。E2E `flow-wording`（點泳道標題，提示為 `column's`）
+- [x] 發佈 V2.24.3（2026-12-16，使用者「發佈 V2.24.3」：LQ5–LQ11、LQ11b、DR3）
 
 ## 未完成與待決定的區段
 
