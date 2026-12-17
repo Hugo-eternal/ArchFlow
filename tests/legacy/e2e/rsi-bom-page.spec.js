@@ -26,8 +26,8 @@ test('Function cells and a cleared part-number column', async ({ page }) => {
   await rsi.getByLabel('Function 33.10002.0F1').fill('Pull-up');
   let out = await download(page, rsi);
   expect({ file: out.name, ui: await screen(rsi), rsi: workbook(out.buf).rsi }).toEqual(readGolden('basic-edited'));
-  await load(rsi, 'basic.xlsx'); // opening a file starts over: Function cells are cleared
-  await expect(rsi.getByLabel('Function 28.10404.0K1')).toHaveValue('');
+  await load(rsi, 'basic.xlsx'); // RM3: opening the file again fills in the Functions kept for its part numbers
+  await expect(rsi.getByLabel('Function 28.10404.0K1')).toHaveValue('Decoupling');
   await rsi.locator('.src label', { hasText: '料號欄位' }).locator('select').selectOption('');
   out = await download(page, rsi);
   expect({ file: out.name, ui: await screen(rsi), rsi: workbook(out.buf).rsi }).toEqual(readGolden('basic-no-pn'));
@@ -227,5 +227,37 @@ test('RM2: a whole part number fits the prefix; narrowing a rule warns and can a
   const p33 = rsi.locator('.rrow[data-prefix="33"] input.pfx');
   await p33.click(); await p33.fill('33.');
   await expect(rsi.locator('.pfx-warn')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// RM3 (2026-12-17): Function cells were typed again for every BOM. A Function typed for a part number is kept in this browser,
+// filled in the next time a BOM has the part, and goes out and comes back with the rules file.
+test('RM3: Functions are kept per part number, across files and through the rules file', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  await rsi.getByLabel('Function 28.10404.0K1').fill('Decoupling');
+  await rsi.getByLabel('Function 02.ASIC0001.001').fill('TCON');
+  await rsi.getByLabel('Function 02.ASIC0001.001').fill('');                // cleared: not kept
+  await page.reload();
+  await expect(page.locator('body')).toContainText('把 BOM 轉成 RSI 格式');
+  await load(rsi, 'variants.xlsx');                                          // another BOM with the same part
+  const cell = rsi.getByLabel('Function 28.10404.0K1');
+  if (await cell.count()) await expect(cell.first()).toHaveValue('Decoupling');
+  await load(rsi, 'basic.xlsx');
+  await expect(rsi.getByLabel('Function 28.10404.0K1')).toHaveValue('Decoupling');
+  await expect(rsi.getByLabel('Function 02.ASIC0001.001')).toHaveValue('');
+  expect(JSON.stringify(workbook((await download(page, rsi)).buf).rsi)).toContain('"Decoupling"');
+  // the rules file carries them; importing it into a fresh browser brings them back
+  await rsi.getByRole('button', { name: /轉換規則/ }).first().click();
+  const { json, extra } = await exportRules(page, rsi);
+  expect(extra.functions).toEqual({ '28.10404.0K1': 'Decoupling' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator('body')).toContainText('把 BOM 轉成 RSI 格式');
+  await load(rsi, 'basic.xlsx');
+  await expect(rsi.getByLabel('Function 28.10404.0K1')).toHaveValue('');
+  await rsi.getByRole('button', { name: /轉換規則/ }).first().click();
+  await rsi.locator('.rules-foot input[type=file]').setInputFiles({ name: 'rules.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...json, ...extra })) });
+  await expect(rsi.getByLabel('Function 28.10404.0K1')).toHaveValue('Decoupling');
   expect(errors).toEqual([]);
 });

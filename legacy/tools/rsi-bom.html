@@ -1080,6 +1080,15 @@ function loadCfg() {
   return clone(DEFAULTS);
 }
 function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.cfg)); } catch {} }
+/* RM3 (2026-12-17): Function cells were typed again for every BOM (opening a file cleared them). A Function typed for a
+ * row with a part number is kept for that part number in this browser and filled in when a BOM has the part again (a
+ * cell typed in the open file wins); the list goes out and comes back with the rules file. */
+const FN_KEY = 'archflow-rsi-functions-v1', FN_MAX = 5000;
+const pnKey = pn => String(pn ?? '').trim().toUpperCase();
+const cleanFns = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([k, v]) => k.trim() && typeof v === 'string' && v.trim()).slice(0, FN_MAX).map(([k, v]) => [pnKey(k), v.slice(0, 200)])) : {};
+function loadFns() { try { return cleanFns(JSON.parse(localStorage.getItem(FN_KEY))); } catch { return {}; } }
+function saveFns() { try { localStorage.setItem(FN_KEY, JSON.stringify(S.fnByPn)); } catch {} }
+function setFn(pn, v) { const k = pnKey(pn); if (!k) return; if (String(v).trim()) S.fnByPn[k] = String(v).slice(0, 200); else delete S.fnByPn[k]; saveFns(); }
 
 /* RBA1: what the rules file says about itself (name, version, notes, the date the rules last changed). It is kept next
  * to the rules (INFO_KEY) and written to the rules file beside `config`: earlier versions read only `config`, so files
@@ -1104,7 +1113,7 @@ function readRulesFile(content) {
   const data = JSON.parse(content), c = data?.config || data;
   if (!c || !Array.isArray(c.rules)) throw new Error('rules');
   if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
-  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null), samples: data.config && Array.isArray(data.samples) ? cleanSamples(data.samples) : null };
+  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null), samples: data.config && Array.isArray(data.samples) ? cleanSamples(data.samples) : null, functions: data.config ? cleanFns(data.functions) : {} };
 }
 
 /* RBA3: rule tests. A sample is a BOM row kept with the result it had: its part number, its cells, the part-number
@@ -1303,14 +1312,15 @@ function addRule(prefix = '', from = null) {
 }
 function exportRules() {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta, ...(S.info.samples.length ? { samples: S.info.samples } : {}) }, null, 2)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta, ...(S.info.samples.length ? { samples: S.info.samples } : {}), ...(Object.keys(S.fnByPn).length ? { functions: S.fnByPn } : {}) }, null, 2)], { type: 'application/json' }));
   a.download = rulesFileName(S.info.meta); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 async function importRules(file) {
   try {
-    const { config, meta, samples } = readRulesFile(await file.text()), n = config.rules.length;
+    const { config, meta, samples, functions } = readRulesFile(await file.text()), n = config.rules.length;
     S.cfg = config; saveCfg();
+    if (Object.keys(functions).length) { Object.assign(S.fnByPn, functions); saveFns(); } // RM3: a file's Functions are added to yours (the file wins for the same part number)
     S.info.meta = meta; if (samples) S.info.samples = samples; // a file without rule tests keeps yours: they show what changed
     saveInfo();
     renderRules(); if (S.book) reread();
@@ -2331,7 +2341,7 @@ async function readCompare() {
 }
 const itemsOf = (table, keyField, fns = {}) => {
   const byRow = new Map(table.rows.map((r, i) => [r.__row ?? i, r]));
-  return convert(S.cfg, table.rows, keyField).map(x => ({ ...x, fn: fns[x.src] || '', row: byRow.get(x.src) }));
+  return convert(S.cfg, table.rows, keyField).map(x => ({ ...x, fn: (x.src in fns ? fns[x.src] : x.pn && S.fnByPn[pnKey(x.pn)]) || '', row: byRow.get(x.src) })); // RM3
 };
 /** The changes, or null with the reason when the old version cannot be compared yet. */
 function compareNow() {
@@ -2423,7 +2433,7 @@ function compareView(res) {
 const S = {
   cfg: loadCfg(), info: loadInfo(), base: loadBase(), rulesOpen: false, infoOpen: false, baseOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
-  project: '', fns: {}, pfxEdit: null, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null, cmp: null, cmpError: '',
+  project: '', fns: {}, fnByPn: loadFns(), pfxEdit: null, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null, cmp: null, cmpError: '',
 };
 let readToken = 0;
 const root = document.getElementById('root');
@@ -2597,7 +2607,7 @@ function renderResults({ check = true } = {}) {
       q ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'check'), onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
         T(`與${q.sheet}比對`, `Check against ${q.sheet}`), bad ? h('span', { class: 'badge' }, bad) : null) : null,
       h('span', { class: 'spacer' }),
-      S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel', 'Click a type to change it; Function goes into the Excel file')) : null),
+      S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel，依料號記住', 'Click a type to change it; Function goes into the Excel file and is kept per part number')) : null),
     S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
     S.tab === 'group' ? groupTable(withPn, noPn, st) : null,
     S.tab === 'checks' ? checksView(issues) : null,
@@ -2613,7 +2623,7 @@ const specCell = segs => segs.length ? segs.map(s => s.mpn ? h('b', { style: `co
 function resultRow(x, nopn) {
   return h('tr', { class: nopn ? 'nopn' : '', title: x.pn ? T(`規則：${x.prefix || '其他'} → ${x.ruleType}`, `Rule: ${x.prefix || 'other'} → ${x.ruleType}`) : '' },
     h('td', { class: 'c-src' }, x.src),
-    h('td', { class: 'c-fn' }, h('input', { value: x.fn, 'aria-label': `Function ${x.pn || x.src}`, placeholder: '—', onInput: e => { S.fns[x.src] = e.target.value; } })),
+    h('td', { class: 'c-fn' }, h('input', { value: x.fn, 'aria-label': `Function ${x.pn || x.src}`, placeholder: '—', title: x.pn ? T('依料號記住：下次開含這個料號的 BOM 會自動帶入', 'Kept for this part number: filled in the next time a BOM has it') : '', onInput: e => { S.fns[x.src] = e.target.value; if (x.pn) setFn(x.pn, e.target.value); } })),
     h('td', { class: 'c-type' }, h('button', { type: 'button', class: 'type-btn', title: T('點一下修改這一類的類型', 'Click to change the type for this group'), onClick: e => openPop(x, e.currentTarget) }, x.type || h('span', { class: 'muted' }, T('（空白）', '(blank)')))),
     h('td', { class: 'c-spec' }, specCell(x.segs)),
     h('td', null, x.vendor),
