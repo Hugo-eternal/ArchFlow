@@ -1,15 +1,15 @@
-// OPT3: All 10 @embed tool/editor HTMLs are stored as gzip-compressed inert octet-stream script tags
-// (zero startup JS parsing) and lazily decompressed via DecompressionStream on first open.
+// OPT3: All 10 @embed tool/editor HTMLs are stored in inert script tags (zero startup JS parsing) and read on first open.
+// AV1: as plain text (<script type="text/plain">), no longer gzip + base64 (the company antivirus blocked the decoding).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
 import { openApp } from '../../helpers/load-app.js';
 
-describe('lazy gzip decompression for embedded tools', () => {
+describe('lazy embedded tools', () => {
   let app;
   beforeAll(async () => { app = await openApp(); });
   afterAll(async () => { await app?.close(); });
 
-  it('stores all 10 embeds as inert octet-stream blocks so <script id="v2-fix"> contains zero raw tool HTML', () => {
+  it('stores all 10 embeds as inert text/plain blocks so <script id="v2-fix"> contains zero raw tool HTML', () => {
     const html = fs.readFileSync('legacy/app.zh-Hant.html', 'utf8');
     const v2Start = html.lastIndexOf('<script id="v2-fix">');
     const v2Code = html.slice(v2Start);
@@ -17,11 +17,12 @@ describe('lazy gzip decompression for embedded tools', () => {
     expect(v2Code).not.toContain('const PATTERN_TOOL_HTML=');
     expect(v2Code).not.toContain('const GAMMA_TUNER_HTML=');
     expect(v2Code).not.toContain('const FISH_HTML=');
-    const embedTags = html.match(/<script type="application\/octet-stream" data-af-embed="[A-Z0-9_]+">/g) || [];
+    const embedTags = html.match(/<script type="text\/plain" data-af-embed="[A-Z0-9_]+">/g) || [];
     expect(embedTags.length).toBe(10);
+    expect(html).not.toContain('application/octet-stream" data-af-embed');
   });
 
-  it('decompresses zero tools at cold startup and decodes each tool lazily on first open', async () => {
+  it('reads zero tools at cold startup and each tool lazily on first open', async () => {
     const before = await app.eval(() => ({
       names: window.afEmbeds.names(),
       loaded: window.afEmbeds.loaded()
@@ -47,5 +48,15 @@ describe('lazy gzip decompression for embedded tools', () => {
     expect(afterTb).toEqual(['GAMMA_TUNER_HTML', 'PCB_TRACE_HTML']);
     await app.eval(() => window.afToolbox.close());
     expect(app.errors).toEqual([]);
+  });
+
+  it('AV1: every embed reads back exactly as its legacy/tools page', async () => {
+    const want = {};
+    for (const f of fs.readdirSync('legacy/patches')) {
+      for (const m of fs.readFileSync('legacy/patches/' + f, 'utf8').matchAll(/@embed\s+([A-Z0-9_]+)\s+(\S+)/g)) want[m[1]] = fs.readFileSync(m[2], 'utf8');
+    }
+    expect(Object.keys(want).length).toBe(10);
+    const got = await app.eval(async names => { const out = {}; for (const n of names) out[n] = await window.afEmbeds.load(n); return out; }, Object.keys(want));
+    for (const [name, text] of Object.entries(want)) expect(got[name] === text, name).toBe(true);
   });
 });

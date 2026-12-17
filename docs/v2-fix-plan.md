@@ -318,11 +318,12 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 發佈：**V2.24.5**（2026-12-17，使用者「發佈 V2.24.5」：RSI BOM RM1–RM4）。V2.24.4（AR1–AR20）與 V2.24.5 都在發版 PR Hugo-eternal/ArchFlow#32（`v2-fix` → `release`，V2.24.4 時建立、尚未合併，標題與說明已更新為兩版）。V2.24.2～V2.24.5 未打標籤。
-- **未發佈（已在 `v2-fix`）**：（目前沒有）
+- **未發佈（已在 `v2-fix`）**：AV1（公司防毒 Scr.Malscript!gen 擋下 `index.html`：原始碼、字型、小工具頁改存純文字，不再由程式解碼）。等使用者在公司電腦確認不再被擋，再決定是否發佈 V2.24.6。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
-- **最後通過的驗證**：`6457a2b`（RM4 後；之後到改版號前只有文件變更）**完整驗證**：unit＋golden 186 檔 665 個全過；E2E 476/478（`flow-json-open`、`flow-paste-text` 6 worker 時逾時，單 worker 各 3 次全過）。改版號後快速檢查見發版 commit。
+- **最後通過的驗證**：AV1（本 commit）**完整驗證**：unit＋golden 187 檔 669 個全過；E2E 478/478。第一次完整驗證 `en-quotes`（掃描範圍誤含純文字的小工具頁，已排除）與 `seq.repairs`（偶發逾時；單獨 22 次 21 過，HEAD 8 次全過）失敗。
 
 **下一步**
+0. 請使用者在公司電腦開新的 `index.html` 確認 AV1 有效（仍被擋時：問防毒產品與偵測名稱，可能是 App 內的 `new Function`（殼層 bundle）或小工具的檔案下載）。
 1. 發版 PR #32（V2.24.4＋V2.24.5）待使用者合併；決定是否打 git 標籤。
 2. 請使用者用 PowerPoint 確認 LB4。
 
@@ -333,6 +334,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
+
+## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
+細節在 `docs/archive/av-antivirus-2026-12-17.md`。
+- [x] AV1 `index.html` 不再有「base64／gzip 資料由程式解碼後寫進畫面」的打包手法：App 原始碼（AU9）、內嵌字型（OPT1 的 Blob URL）、10 個小工具頁（OPT3 的 gzip）都改存純文字。`tools/sources.mjs`（新格式 `{html}`／`{base,lines,diff}`，`sourcesLine` 跳脫 `</script`、`<!--`；舊格式仍可 unpack）、`tools/pack.mjs`、`tools/patches.mjs`（`<script type="text/plain" data-af-embed>`＋`embedEscape`）、`index.html` 第 3、7 行。`index.html` 7.5 → 約 10.2 MB；子畫面又各帶一份字型 CSS。單元 `no-packed-script`（新）、`embeds.lazy`（原 `embeds.lazy-gzip`）、`smoke`、`en-quotes`（不掃描小工具頁區塊，範圍同前）；E2E `font-dedup`、`svg-fonts`；完整驗證通過
 
 ## 使用者回報（2026-12-15：「元件庫的方塊不能使用了」「方塊編輯大小 刪除等功能失效」）
 - [x] LB1 元件庫的 MCU／PMIC／SoC（縮小畫面時所有方塊）拖右下角改不了大小：接點點擊範圍蓋住縮放把手；把手改畫在接點之上（`67-hit-areas.js`）。單元 `hit-areas`、E2E `library-resize`

@@ -50,7 +50,7 @@
 
 | 路徑 | 用途 |
 |---|---|
-| `index.html` | **發佈檔**。第 2 行是兩份 App 原始碼（gzip＋base64），第 3 行是內嵌字型，由工具產生，不要手改 |
+| `index.html` | **發佈檔**。第 2 行是兩份 App 原始碼（純文字），第 3 行是內嵌字型，由工具產生，不要手改 |
 | `legacy/app.zh-Hant.html`、`legacy/app.en.html` | 可讀的 App 原始碼（繁中／English，行號對齊；兩份都要改） |
 | `legacy/patches/*.js` | 修正與新功能的補丁，產生到兩份 App 檔尾的 `<script id="v2-fix">`；清單見 [`docs/patches.md`](docs/patches.md) |
 | `legacy/tools/*.html` | 小工具與魚骨圖編輯器的頁面，由補丁嵌入；說明見 [`legacy/tools/README.md`](legacy/tools/README.md) |

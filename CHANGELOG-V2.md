@@ -46,7 +46,10 @@
 
 ## 未發佈
 
-（目前沒有）
+### 公司防毒誤判（AV1，使用者 2026-12-17：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
+- `index.html` 不再被當成「打包過的惡意程式」：原本 App 的兩份原始碼（AU9）、內嵌字型（OPT1）與 10 個小工具頁（OPT3）都是 base64 編碼（原始碼與小工具還先 gzip 壓縮），開啟時用 `atob`／`DecompressionStream`／`Blob` 解碼後寫進畫面。這正是惡意網頁藏程式的手法，防毒軟體（Scr.Malscript!gen 是依手法判斷的通用偵測）看不到內容，只看到「解碼一大段資料再執行」。現在三者都以可讀的純文字存放：原始碼是 JSON 字串（英文版仍只存與中文版不同的行），字型以 CSS `data:` 網址直接放進 App 與子畫面（瀏覽器自己讀，程式不解碼），小工具頁放在不會執行的 `<script type="text/plain">` 區塊、第一次開啟時才讀出（仍不在啟動時解析）。功能與畫面不變。
+- 代價：`index.html` 由 7.5 MB 變成約 10.2 MB；流程圖、上電時序、魚骨圖與小工具的子畫面又各自帶一份字型 CSS（回到 V2.24.0 OPT1 之前的做法），這些子畫面第一次開啟會稍慢。
+- 測試：單元 `no-packed-script`（新增：外層不解碼、原始碼是純文字、只剩兩份字型是長 base64）、`embeds.lazy`（原 `embeds.lazy-gzip`；新增每個小工具頁讀回來與 `legacy/tools/` 原檔完全相同）、`smoke`、`en-quotes`（小工具頁現在以純文字出現在 App 裡，掃描時排除，範圍與以前相同）；E2E `font-dedup`（改為檢查 `data:` 字型、無 `blob:`、流程圖子畫面字型載入）、`svg-fonts`。
 
 ## V2.24.5（2026-12-17）
 修正版：RSI BOM Converter 的四項修正（RM1–RM4）。

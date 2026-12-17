@@ -14,7 +14,9 @@ describe('VS22: English strings use straight quotes', () => {
   it('no ’ ‘ “ ” in the English half of T()/tr() pairs', () => {
     const bad = [];
     for (const f of files) {
-      const src = fs.readFileSync(f, 'utf8').replace(/<script id="v2-fix">[\s\S]*?<\/script>/, '');   // generated from the patches
+      // generated from the patches; the tool pages before it (AV1: stored as plain text since then) are legacy/tools, of
+      // which only the fishbone page is checked, as before
+      const src = fs.readFileSync(f, 'utf8').replace(/<!-- v2-fix-embeds -->[\s\S]*?(?=<script id="v2-fix">)/, '').replace(/<script id="v2-fix">[\s\S]*?<\/script>/, '');
       for (const m of src.matchAll(PAIR)) if (/[‘’“”]/.test(m[1])) bad.push(`${f}: ${m[1].slice(0, 80)}`);
     }
     expect(bad).toEqual([]);
