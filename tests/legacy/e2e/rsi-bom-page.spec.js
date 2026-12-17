@@ -202,3 +202,30 @@ test('RM1: one part of a prefix group gets its own type; the rest of the group k
   expect(book).toContain('"Capacitor"');
   expect(errors).toEqual([]);
 });
+
+// RM2 (2026-12-17): the prefix field took 12 characters (04.TCON0001.001 was cut), and editing a rule's prefix to one part
+// number sent the rows the old prefix covered to Other without a word.
+test('RM2: a whole part number fits the prefix; narrowing a rule warns and can add a rule instead', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  await rsi.getByRole('button', { name: /轉換規則/ }).first().click();
+  const pfx = rsi.locator('.rrow[data-prefix="28"] input.pfx');
+  await pfx.click();
+  await pfx.fill('28.10404.0K1');
+  await expect(rsi.locator('.rrow[data-prefix="28.10404.0K1"] input.pfx')).toHaveValue('28.10404.0K1');      // not cut at 12
+  const warn = rsi.locator('.pfx-warn');
+  await expect(warn).toContainText('原本符合「28」的 2 列會變成「Other」');   // 28.22606.0M1 and 28c0402.lower
+  const typeOf = pn => rsi.locator('.tbl tbody tr', { has: rsi.locator('td.mono', { hasText: pn }) }).locator('.type-btn');
+  await expect(typeOf('28.22606.0M1')).toHaveText('Other');
+  await warn.getByRole('button', { name: '改成另外新增一條規則' }).click();
+  await expect(warn).toHaveCount(0);
+  await expect(typeOf('28.22606.0M1')).toHaveText('Capacitor');
+  await expect(typeOf('28.10404.0K1')).toHaveText('Capacitor');
+  await expect(rsi.locator('.rrow[data-prefix="28"]')).toHaveCount(1);
+  await expect(rsi.locator('.rrow[data-prefix="28.10404.0K1"]')).toHaveCount(1);
+  // a prefix that is long but still covers the same rows: no warning
+  const p33 = rsi.locator('.rrow[data-prefix="33"] input.pfx');
+  await p33.click(); await p33.fill('33.');
+  await expect(rsi.locator('.pfx-warn')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
