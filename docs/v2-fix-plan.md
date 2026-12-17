@@ -318,12 +318,13 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 發佈：**V2.24.6**（2026-12-17，使用者「發佈 V2.24.6」：AV1 公司防毒不再擋下）。V2.24.4＋V2.24.5 已由發版 PR Hugo-eternal/ArchFlow#32 合併進 `release`（2026-12-17 01:15 UTC）；V2.24.6 的發版 PR Hugo-eternal/ArchFlow#33（`v2-fix` → `release`，2026-12-17 使用者「開發版 PR」）待使用者合併。V2.24.2～V2.24.6 未打標籤。
-- **未發佈（已在 `v2-fix`）**：（目前沒有）
+- **V2.25.1（版號已改，`v2-fix`）**：V2.25.0（VR1、VR2、TB12、TB13、FP1–FP5）＋ V2.25.1（FP6 視窗位置與英文版面、FP7 快捷 NC 直接填備註）。使用者 2026-12-17：V2.25.1 驗證後隨 V2.25.0 一起發版；發版 PR Hugo-eternal/ArchFlow#34 待合併。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
-- **最後通過的驗證**：AV1（`33cde1a`；之後到改版號前只有文件變更）**完整驗證**：unit＋golden 187 檔 669 個全過；E2E 478/478。第一次完整驗證 `en-quotes`（已修）與 `seq.repairs`（偶發逾時）失敗。改版號後快速檢查見發版 commit。
+- **最後通過的驗證**：V2.25.1（版號 commit）**完整驗證**：unit＋golden 669 全過；E2E 483/484，`flow-json-open` 偶發逾時（V2.25.0 的 `index.html` 平行重跑也會失敗，單獨重跑通過；與本批無關，待調查）。
 
 **下一步**
-1. 發版 PR #33（V2.24.6）待使用者合併；決定是否打 git 標籤。
+0. 發版 PR Hugo-eternal/ArchFlow#34（V2.25.0＋V2.25.1）待使用者合併；合併後更新「發佈」。各項紀錄見封存檔。
+1. 決定是否為已發佈版本打 git 標籤（V2.24.6 的 PR #33 已合併）。
 2. 請使用者用 PowerPoint 確認 LB4。
 3. 若公司防毒又擋：問產品與偵測名稱（剩下可能被注意的：殼層 `new Function`、小工具檔案下載）；不要加回編碼後解碼的寫法（`no-packed-script`）。
 
@@ -331,9 +332,23 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
-**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
+**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fp-tb-2026-12-17.md`；AR 系列在 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
+
+## FPC Pinout Planner 與 Tool Box 新應用（FP／TB 系列；TB 接續 Tool Box 的 TB1–TB11，2026-12-17，使用者：PinBridge 改名整合進 ArchFlow，並整合老闆提供的兩個附件；評估問答 Q1–Q18 已定案）
+細節與決定在 `docs/archive/fp-tb-2026-12-17.md`。目標版本 V2.25.0；每項只跑快速檢查即推送，完整驗證在發佈前跑（VR1）。
+- [x] VR1 驗證規則：只改單一小工具自己的檔案時，commit 與推送只需快速檢查，完整驗證只在發佈前（`CLAUDE.md`「每完成一項」第 3 點）
+- [x] VR2 `v2:check --changed` 不把兩份 App 裡產生的區塊（小工具頁嵌入 `data-af-embed`、補丁區塊 `<script id="v2-fix">`）當成引擎變更：改一個小工具原本會挑出 70 多個無關的 spec，現在只挑工具頁與補丁檔名相關的測試；引擎本身的變更照舊（`scripts/v2-check.mjs` `engineKeys`）
+- [x] TB12 Tool Box「LCD 介面頻寬計算」（附件 LCD Interface Bandwidth Calculator V1.2）。完成：`legacy/tools/lcd-bandwidth.html`（Tool Box 風格、中英雙語、輸入即時計算；公式原樣搬移，20 個黃金案例與原版一致，含 7 個錯誤訊息）；匯出真正的 .xlsx（明細、各連結、IC 數量比較、簡化假設、原版的 Data 表）、JSON（原版格式，可再開啟，原版的 JSON 也能開）、PNG、列印；「簡化假設」卡片標明 P2P 平均分配、LVDS 檢查只看色深與資料對數、eDP 保守估算；不顯示版本號。Tool Box：小應用可用 `afToolSummary()` 提供「填入方塊」的內容；分頁太多時在一列內捲動（滾輪可橫向捲、邊緣淡出、選到的分頁自動捲入；浮動小窗不再換行）。原版放 `vendor/toolbox/`，黃金資料 `tests/legacy/fixtures/lcd-bandwidth/`（`make.mjs`）。E2E `toolbox-lcd-bandwidth`（新）、`toolbox-pip`（分頁捲動）、`editor-tools`（多一項）；單元 `embeds.lazy`（嵌入數改依 `@embed` 計算）
+- [x] TB13 Tool Box「TDDI 觸控設計評估」（附件 TDDI Touch Design Evaluator V1.2）。完成：`legacy/tools/tddi-touch.html`（Tool Box 風格、中英雙語、輸入即時計算；公式與矩陣搜尋原樣搬移，16 個黃金案例與原版一致，含點選其他矩陣與 4 個錯誤）；修正：觸控「容量檢查」改為實際比較（原版寫死 PASS），顯示「PASS (1,420 ≤ 1,440)」；輸入錯誤時清掉舊結果（原版留著舊數字）；開啟 JSON 保留選定的矩陣（原版回到第一名）。感測矩陣圖（顯示區比例＋格線）、.xlsx（明細、其他矩陣、簡化假設、原版的 Data 表）、JSON、PNG、列印；不顯示版本號。6 個分頁在 1024 寬的視窗以捲動呈現（TB12）。黃金資料 `tests/legacy/fixtures/tddi-touch/`。E2E `toolbox-tddi-touch`（新）、`editor-tools`
+- [x] FP1 FPC Pinout Planner（PinBridge 1.28 移植）：獨立小工具視窗、完整中英雙語、`.fpcpin.json` 專案檔（含完整 Pad，不讀舊 Excel 專案檔）、自動暫存存完整專案；起始畫面小工具改兩排 3＋4（第一排置中）、工具列與選單入口。完成：`legacy/tools/fpc-pinout.html`（唯一原始碼；中文字串包成 `tL()`，英文依段查 `L_EN` 1,060 段；`afSetLang` 存暫存後重載）＋`80b-fpc-pinout.js`（`toolWindow`、`afFpcHost`、Gamma Tuner 後的卡片與工具列按鈕）；`43-editor-tools` 加 `fpc-pinout`；`89-toolbox` 起始畫面改 8 欄格線（3＋4、第一排置中、卡片寬不變；窄時 3 欄、第 7 張置中）。虛構 pad 表 `tests/legacy/fixtures/fpc-pinout/`。E2E `fpc-pinout`（新）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`
+- [x] FP2 起始畫面小工具改一排 7 張、只顯示圖示與名稱（說明改成滑鼠提示），不再擋住架構圖說明動畫（使用者試用 FP1 後 2026-12-17）。E2E `fpc-pinout`、`start-*`、`gamma-tool`
+- [x] FP3 FPC Pinout Planner 視窗加寬：與 Pattern Generator 相同，視窗四周各留 12 px（最大 2200×1400）。E2E `fpc-pinout`
+- [x] FP4 所有小工具頁都用 App 內嵌的思源黑體（Source Han Sans TC）：EDID、Hex、Pattern、Gamma Tuner、Tool Box 各小應用與 FPC Pinout Planner 的 iframe 都放入 `#af2-fonts`（`withFonts`，原本只有 RSI BOM）；EDID／Hex／Pattern 字型清單補上思源黑體；FPC 等寬字型清單與其他頁一致。單元 `vendor`、E2E 工具相關 169 個
+- [x] FP5 FPC Pinout Planner 左右邊對齊：頂列與狀態列的左右內距改成與工具列、工作表卡片相同（10px），頂列按鈕靠右對齊（使用者 2026-12-17：「感覺邊框沒有左右對齊」）。E2E `fpc-pinout`
+- [x] FP6 FPC Pinout Planner 稽核（使用者 2026-12-17）：視窗偏右下、右邊與下緣被切（遮罩自帶 24 px 內距，視窗只扣 24 px；改成與 Pattern Generator 相同的 12 px）；英文版面：狀態／快捷欄的「To review＋Assign／NC」擠在一起、上方分頁與篩選互相重疊、搜尋提示被截、側欄標題換行、腳位設定類別選單被截、「table Left」等用詞。E2E `fpc-pinout`（位置、英文版面不擠壓）
+- [x] FP7 FPC Pinout Planner：狀態欄的快捷「NC」直接跳出 NC 原因／備註對話框，按確定才標 NC（取消不改；原本先標 NC，要再按「備註」）。快捷鍵 N 不變（批次用）。E2E `fpc-pinout`
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。

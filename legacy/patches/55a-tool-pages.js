@@ -25,10 +25,12 @@
  * file:// never matches (as EX1, 39c-frame-clipboard.js), so copy buttons fell back or failed; the policy is read when the
  * frame navigates, so it is set before the page is put in. */
 const withFonts = html => html.replace('<head>', () => `<head><style>${document.getElementById('af2-fonts')?.textContent || ''}</style>`);
+// FP4 (user 2026-12-17: 請確定所有導入字體都有套用一致): every tool page gets the App's embedded Source Han Sans TC
+// (withFonts; also used by the tool windows in 80, 80b and 89), so a computer without the font installed shows the same type.
 const TOOL_PAGES = {
-  'EDID Generator': { embed: 'EDID_TOOL_HTML', fonts: false },
-  'Hex/Bin Editor & Compare': { embed: 'HEX_TOOL_HTML', fonts: false },
-  'Pattern Generator': { embed: 'PATTERN_TOOL_HTML', fonts: false },
+  'EDID Generator': { embed: 'EDID_TOOL_HTML', fonts: true },
+  'Hex/Bin Editor & Compare': { embed: 'HEX_TOOL_HTML', fonts: true },
+  'Pattern Generator': { embed: 'PATTERN_TOOL_HTML', fonts: true },
   'RSI BOM Converter': { embed: 'RSI_TOOL_HTML', fonts: true },
 };
 function formatToolHtml(cfg, html) { return cfg.fonts ? withFonts(html) : html; }

@@ -6,6 +6,8 @@
 
 | 版本 | 日期 | 重點 |
 |---|---|---|
+| [V2.25.1](#v22512026-12-17) | 2026-12-17 | 修正版：FPC Pinout Planner 視窗位置、英文版面、快捷 NC 直接填備註 |
+| [V2.25.0](#v22502026-12-17) | 2026-12-17 | FPC Pinout Planner、Tool Box 新增 LCD 介面頻寬與 TDDI 觸控評估、起始畫面小工具一排 7 張、小工具字型一致 |
 | [V2.24.6](#v22462026-12-17) | 2026-12-17 | 修正版：公司防毒（Scr.Malscript!gen）不再擋下 `index.html`（AV1：原始碼、字型、小工具頁改存純文字） |
 | [V2.24.5](#v22452026-12-17) | 2026-12-17 | 修正版：RSI BOM Converter（RM1–RM4：單一料號自訂類型、料號開頭 40 字與改開頭提醒、Function 依料號記住、輸出欄寬／列高依內容） |
 | [V2.24.4](#v22442026-12-16) | 2026-12-16 | 修正版：架構圖重新稽核（AR）的 P2 九項（AR1–AR9）與 P3 十一項（AR10–AR20） |
@@ -48,6 +50,39 @@
 ## 未發佈
 
 （目前沒有）
+
+## V2.25.1（2026-12-17）
+FPC Pinout Planner 試用後的修正，與 V2.25.0 一起發佈。
+
+### FPC Pinout Planner 修正（FP6、FP7，使用者 2026-12-17 試用回饋）
+- 視窗原本偏右下、右緣與下緣被切掉（遮罩自帶的留白沒扣掉），改為四邊各留 12 px（FP6）。
+- 英文版面：狀態／快捷欄與 FPC 腳位欄加寬（「To review」與 Assign／NC 不再擠在一起）；上方分頁、篩選、搜尋、側欄按鈕放不下時換行而不重疊；搜尋提示、側欄標題、腳位設定類別選單不再被截；修正幾處用詞（FP6）。
+- 狀態欄的快捷「NC」直接跳出 NC 原因／備註，按確定才標成 NC；取消則不改（FP7；快捷鍵 N 仍直接標 NC）。
+- 測試：E2E `fpc-pinout`（視窗四邊位置、英文版面不擠壓、快捷 NC 對話框）。
+
+## V2.25.0（2026-12-17）
+新功能：FPC Pinout Planner（第 7 個小工具）、Tool Box 新增 LCD 介面頻寬計算與 TDDI 觸控設計評估；起始畫面小工具一排 7 張；所有小工具使用內嵌字型。
+
+### FPC Pinout Planner（FP1，使用者 2026-12-17：PinBridge 改名整合進 ArchFlow，評估問答 Q1–Q18）
+- 新的小工具 **FPC Pinout Planner**（原 PinBridge 1.28）：匯入各家 IC 的 pad 座標 Excel、依位置對齊、分配共用的 FPC 腳位、1:1 扇出走線檢查與匯出。獨立的工具視窗，起始畫面卡片與上方列按鈕在 Gamma Tuner 後面，編輯畫面的「小工具」選單與 Ctrl+K 也找得到。
+- 專案存成檔案 `.fpcpin.json`（頂列「開啟專案」「儲存專案」、Ctrl+S、可拖曳開啟），含全部 pad 座標與分配，不依賴瀏覽器；不讀 PinBridge 舊的 Excel 隱藏工作表專案。自動暫存改存完整專案，首頁提供「繼續上次的專案」（原本開啟時自動還原）。
+- 完整中英雙語，跟著 ArchFlow 的語言。
+- 修正：匯出 bump 表時判斷「不使用」的方式在英文介面下會錯。
+- 起始畫面的小工具改成一排 7 張，只顯示圖示與名稱（說明改成滑鼠提示），不再擋住右側的設計說明動畫（FP2；看板窄時每排 3 張，第 7 張置中）。
+- FPC Pinout Planner 視窗加寬到幾乎整個畫面（FP3，與 Pattern Generator 相同）。頂列、工具列、工作表與狀態列的左右邊對齊（FP5）。
+- 所有小工具（EDID、Hex/Bin、Pattern、Gamma Tuner、Tool Box、FPC Pinout Planner）都使用 App 內嵌的思源黑體，沒安裝這個字型的電腦也顯示一致（FP4；原本只有 RSI BOM Converter）。
+- 測試：E2E `fpc-pinout`（新；虛構的 pad 表）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`。
+
+### Tool Box 新增兩個小應用（TB12、TB13，使用者 2026-12-17：整合老闆提供的兩個附件）
+- **LCD 介面頻寬計算**（LCD Interface Bandwidth Calculator V1.2）：LVDS／eDP 的像素時脈、各連結頻寬與 IC 數量比較。公式不變（20 個黃金案例與原版一致）；輸入即時計算；LVDS 架構顯示名稱改為「點對點／多點共用」（原版顯示內部代碼）。
+- **TDDI 觸控設計評估**（TDDI Touch Design Evaluator V1.2）：感測矩陣候選、Source 容量與觸控容量。公式與矩陣搜尋不變（16 個黃金案例）；原版寫死 PASS 的觸控容量檢查改為實際比較並顯示數字；輸入錯誤時不再留著舊結果；開啟 JSON 保留選定的矩陣。
+- 兩者都有 Tool Box 風格、中英雙語、真正的 `.xlsx` 匯出（明細、比較、簡化假設、原版 Data 表）、JSON（與原版相同格式，可互相開啟）、PNG、列印；不顯示版本號。原版保留在 `vendor/toolbox/`。
+- Tool Box 分頁變多：一般視窗與浮動小窗都維持一列，放不下時左右捲動並淡出邊緣，切換時捲到選到的分頁。
+- 測試：E2E `toolbox-lcd-bandwidth`、`toolbox-tddi-touch`（新）、`toolbox-pip`、`editor-tools`；黃金資料 `tests/legacy/fixtures/lcd-bandwidth/`、`tddi-touch/`。
+
+### 驗證規則（VR1、VR2）
+- VR1：只改單一小工具自己的檔案時，commit 與推送只跑快速檢查，完整驗證留到發佈前（`CLAUDE.md`）。
+- VR2：`npm run v2:check -- --changed` 不再把兩份 App 裡產生的區塊（小工具頁嵌入、補丁區塊）當成引擎變更（改一個小工具原本挑出 70 多個 spec）。
 
 ## V2.24.6（2026-12-17）
 修正版：公司防毒把 `index.html` 當成惡意程式擋下（AV1）。使用者 2026-12-17 在公司電腦確認不再被擋。

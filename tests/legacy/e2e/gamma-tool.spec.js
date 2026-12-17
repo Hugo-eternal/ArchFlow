@@ -13,9 +13,9 @@ test('Gamma Tuner: listed with the other tools, works inside, closes and keeps i
   // Pattern Generator; a button in the top bar
   const homes = app.locator('.af2-tools-home'), n = await homes.count();
   expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < n; i++) await expect(homes.nth(i).locator('.af2-tool-tile')).toHaveCount(6); // TB1 adds Toolbox as the sixth card
+  for (let i = 0; i < n; i++) await expect(homes.nth(i).locator('.af2-tool-tile')).toHaveCount(7); // TB1 adds Toolbox, FP1 FPC Pinout Planner
   const home = app.locator('.af2-tools-home:visible').first();
-  expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner', 'Tool Box']);
+  expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner', 'FPC Pinout Planner', 'Tool Box']);
   await expect(app.locator('.af2-tools-home.is-board .af2-tool-tile.is-gamma')).toBeVisible();
 
   // open from the tile; the tool is in ArchFlow mode (close button, no language switch of its own)

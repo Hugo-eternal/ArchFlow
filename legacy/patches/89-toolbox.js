@@ -1,6 +1,6 @@
 /**
  * @patch TB1
- * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
+ * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算、LCD 介面頻寬計算、TDDI 觸控設計評估）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
  * @layer shell
  * @anchor start .af2-tools-home .af2-tool-tile
  * @anchor start .af2-start-top .af2-tool-entry
@@ -8,6 +8,8 @@
  * @embed DIVIDER_HTML legacy/tools/resistor-divider.html
  * @embed UNIT_HTML legacy/tools/unit-converter.html
  * @embed DELAY_HTML legacy/tools/delay-softstart.html
+ * @embed LCD_BW_HTML legacy/tools/lcd-bandwidth.html
+ * @embed TDDI_HTML legacy/tools/tddi-touch.html
  */
 // The toolbox is one tool window (the shell's .af2-tool-scrim / .af2-tooldlg classes). Its title bar holds the name
 // "Tool Box" (English in both languages, like the other tools), one tab per app (icon + name, ←/→ to move) and ×;
@@ -28,6 +30,14 @@ const TOOLBOX_APPS = [
   { id: 'delay-softstart', name: ['RC 延遲／軟啟動計算', 'RC delay / soft-start'], desc: ['EN／RESET 的 RC 延遲（含公差與門檻）、Load switch 軟啟動的湧浪電流與開關能量', 'EN / RESET RC delays with tolerances and thresholds; load-switch soft-start inrush and switch energy'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19c3 0 5-11 18-13"/><path d="M3 11h18" stroke-dasharray="2 3"/></svg>',
     embed: 'DELAY_HTML' },
+  // TB12: ported from LCD Interface Bandwidth Calculator V1.2 (vendor/toolbox/)
+  { id: 'lcd-bandwidth', name: ['LCD 介面頻寬計算', 'LCD interface bandwidth'], desc: ['LVDS／eDP 的像素時脈、視訊頻寬、每 lane 速率與 IC 數量比較', 'LVDS / eDP pixel clock, video bandwidth, per-lane rate and IC quantity comparison'],
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6"/><path d="M9 14v4"/><path d="M19 7v10"/><path d="M22 9v6"/></svg>',
+    embed: 'LCD_BW_HTML' },
+  // TB13: ported from TDDI Touch Design Evaluator V1.2 (vendor/toolbox/)
+  { id: 'tddi-touch', name: ['TDDI 觸控設計評估', 'TDDI touch evaluator'], desc: ['PPI、TDDI Source 容量與觸控感測矩陣（節點數、間距）', 'PPI, TDDI source capacity and the touch sensor matrix (nodes, pitch)'],
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>',
+    embed: 'TDDI_HTML' },
 ];
 const TOOLBOX = { name: ['Tool Box', 'Tool Box'], desc: ['小應用合集：PCB 線寬、電阻分壓等', 'Small apps: PCB trace width, resistor divider and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬、電阻分壓與回授計算。', 'Small calculators and helpers in one place, such as PCB trace width and resistor dividers.'] };
 const TOOLBOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/><path d="M10 12v2h4v-2"/></svg>';
@@ -42,6 +52,8 @@ function readToolboxSummary() {
   let doc;
   try { doc = f?.contentDocument; } catch { return ''; }
   if (!doc) return '';
+  // TB12: newer apps describe their own result
+  try { if (typeof f.contentWindow.afToolSummary === 'function') return String(f.contentWindow.afToolSummary() || ''); } catch { return ''; }
   const txt = sel => (doc.querySelector(sel)?.textContent || '').replace(/\s+/g, ' ').trim();
   const val = sel => (doc.querySelector(sel)?.value || '').trim();
   if (toolboxApp === 'pcb-trace') {
@@ -189,6 +201,11 @@ function toolboxTexts() {
       b.innerHTML = '<span class="v2f-tb-app-icon">' + a.icon + '</span><span class="v2f-tb-app-name"></span>';
       b.addEventListener('click', () => showToolboxApp(a.id)); tabs.append(b);
     }
+    // TB12: with more apps than fit (narrow window, floating PiP) the tabs scroll in one row: the wheel scrolls them
+    // sideways and a faded edge shows there is more
+    tabs.addEventListener('scroll', syncToolboxTabEdges, { passive: true });
+    tabs.addEventListener('wheel', ev => { if (tabs.scrollWidth <= tabs.clientWidth || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return; ev.preventDefault(); tabs.scrollLeft += ev.deltaY; }, { passive: false });
+    new ResizeObserver(syncToolboxTabEdges).observe(tabs);
     tabs.addEventListener('keydown', ev => { // ←/→/Home/End move between apps (tab pattern)
       const list = [...tabs.children], i = list.indexOf(document.activeElement); if (i < 0) return;
       const j = ev.key === 'ArrowRight' ? (i + 1) % list.length : ev.key === 'ArrowLeft' ? (i - 1 + list.length) % list.length : ev.key === 'Home' ? 0 : ev.key === 'End' ? list.length - 1 : -1;
@@ -198,16 +215,28 @@ function toolboxTexts() {
   for (const b of tabs.children) { const a = TOOLBOX_APPS.find(x => x.id === b.dataset.app); b.querySelector('.v2f-tb-app-name').textContent = tr(...a.name); b.title = tr(...a.desc); }
   syncToolboxPipUi();
 }
+function syncToolboxTabEdges() {
+  const tabs = document.querySelector('#v2fToolboxScrim .v2f-tb-tabs'); if (!tabs) return;
+  const l = tabs.scrollLeft > 1, r = tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1;
+  if (tabs.classList.contains('is-more-l') !== l) tabs.classList.toggle('is-more-l', l);
+  if (tabs.classList.contains('is-more-r') !== r) tabs.classList.toggle('is-more-r', r);
+}
+function showToolboxTab(b) {
+  const tabs = b?.parentElement; if (!tabs || tabs.scrollWidth <= tabs.clientWidth) return syncToolboxTabEdges();
+  const pad = 28, l = b.offsetLeft - tabs.offsetLeft, r = l + b.offsetWidth;
+  if (l - pad < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, l - pad); else if (r + pad > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r + pad - tabs.clientWidth;
+  syncToolboxTabEdges();
+}
 function showToolboxApp(id) {
   const s = toolboxScrim(), a = TOOLBOX_APPS.find(x => x.id === id) || TOOLBOX_APPS[0]; toolboxApp = a.id;
-  for (const b of s.querySelectorAll('.v2f-tb-app')) { const on = b.dataset.app === a.id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; }
+  for (const b of s.querySelectorAll('.v2f-tb-app')) { const on = b.dataset.app === a.id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on) requestAnimationFrame(() => showToolboxTab(b)); }
   const stage = s.querySelector('.v2f-tb-stage'); let f = stage.querySelector(`iframe[data-app="${a.id}"]`);
   if (!f) {
     f = toolboxWin.frame({ 'data-app': a.id });
     f.addEventListener('load', () => { try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ } });
     const cached = window.afEmbeds?.get(a.embed);
     if (cached != null) {
-      f.srcdoc = cached;
+      f.srcdoc = withFonts(cached);   // FP4: the App's font (55a)
       stage.append(f);
     } else {
       f.hidden = true;
@@ -216,7 +245,7 @@ function showToolboxApp(id) {
       afLoadEmbed(a.embed).then(html => {
         if (!f.isConnected) return;
         delete f.dataset.v2fLoading;
-        f.srcdoc = html;
+        f.srcdoc = withFonts(html);
         f.hidden = toolboxApp !== a.id;
       }).catch(() => {});
     }
@@ -257,6 +286,8 @@ function toolboxEntries() {
   }
   // the clones keep their text when the language changes: refresh it (the shell re-renders its own tiles)
   for (const t of document.querySelectorAll('.af2-tool-tile.is-toolbox')) { const st = t.querySelector('strong'), n = tr(...TOOLBOX.name); if (st && st.textContent !== n) { st.textContent = n; const lg = t.querySelector('.af2-tool-long'), sh = t.querySelector('.af2-tool-short'); if (lg) lg.textContent = tr(...TOOLBOX.long); if (sh) sh.textContent = tr(...TOOLBOX.desc); } }
+  // FP2: the start board shows icon and name only; the description becomes the tile's tooltip
+  for (const t of document.querySelectorAll('.af2-tools-home.is-board .af2-tool-tile')) { const d = t.querySelector('.af2-tool-short')?.textContent.trim() || ''; if (t.title !== d) t.title = d; }
   for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.dataset.tip = n + ' — ' + tr(...TOOLBOX.desc); } }
 }
 onBodyChange(() => { toolboxEntries(); if (toolboxWin.isOpen()) syncToolboxApplyBtn(); });
@@ -264,12 +295,17 @@ new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'
 toolboxEntries();
 { const css = document.createElement('style'); css.textContent =
   '.af2-tool-entry.is-toolbox svg{color:#5E4FA8!important}.af2-tool-tile.is-toolbox .af2-tool-tile-icon{background:#EEEBF8;color:#5E4FA8}.af2-tool-tile.is-toolbox:hover{border-color:#C3BBE6!important;box-shadow:0 4px 14px -6px rgba(94,79,168,.28)!important}' +
-  // six cards on the start board: one row of six; UX13: the board (not the window) decides, since the board is only the
-  // right half of the start screen: three-and-three (names only, the line under them in the tooltip) when it is narrower
-  // than 760 px, two per row below 300 px
+  // seven cards on the start board (FP2, user 2026-12-17: 「小工具版面佔據架構圖設計說明動畫, 取消小工具說明. 把小工具改成一排
+  // 7個」): one row of seven, icon and name only (the description stays in the tile's tooltip), so the panel is short
+  // and the preview above it keeps its room (AU13 measures the panel). UX13: the board (not the window) decides, since
+  // the board is only the right half of the start screen: three per row when it is narrower than 760 px, the last card
+  // centred; two per row below 300 px
   '.af2-board{container-type:inline-size}' +
-  '.af2-tools-home.is-board{grid-template-columns:repeat(6,minmax(0,1fr))!important;width:min(1180px,calc(100% - 48px))!important}' +
-  '@container (max-width:760px){.af2-tools-home.is-board{grid-template-columns:repeat(3,minmax(0,1fr))!important}.af2-tools-home.is-board .af2-tool-short{display:none!important}.af2-tools-home.is-board .af2-tool-tile{padding:10px 12px!important}}@container (max-width:300px){.af2-tools-home.is-board{grid-template-columns:repeat(2,minmax(0,1fr))!important}}' +
+  '.af2-tools-home.is-board{grid-template-columns:repeat(7,minmax(0,1fr))!important;width:min(1180px,calc(100% - 48px))!important}' +
+  '.af2-tools-home.is-board .af2-tool-short,.af2-tools-home.is-board .af2-tool-long{display:none!important}' +
+  '.af2-tools-home.is-board .af2-tool-tile{padding:12px!important}' +
+  '@container (max-width:760px){.af2-tools-home.is-board{grid-template-columns:repeat(6,minmax(0,1fr))!important}.af2-tools-home.is-board>.af2-tool-tile{grid-column:span 2}.af2-tools-home.is-board>.af2-tool-tile:nth-child(7 of .af2-tool-tile):last-child{grid-column:3/span 2}.af2-tools-home.is-board .af2-tool-tile{padding:10px 12px!important}}' +
+  '@container (max-width:300px){.af2-tools-home.is-board{grid-template-columns:repeat(2,minmax(0,1fr))!important}.af2-tools-home.is-board>.af2-tool-tile,.af2-tools-home.is-board>.af2-tool-tile:nth-child(n of .af2-tool-tile){grid-column:auto!important}}' +
   // the toolbox window: title bar, app list, app
   '.af2-tooldlg.is-toolbox{display:flex;flex-direction:column;background:#F3F5F8}' +
   '.v2f-tb-top{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 18px;background:#fff;border-bottom:1px solid #E1E7EE}' +
@@ -285,7 +321,7 @@ toolboxEntries();
   // Floating non-modal PiP mode: transparent click-through scrim, corner-docked draggable & resizable panel
   '#v2fToolboxScrim.is-pip:not([hidden]){background:transparent!important;backdrop-filter:none!important;pointer-events:none!important;padding:0!important;display:block!important}' +
   '#v2fToolboxScrim.is-pip .af2-tooldlg.is-toolbox{position:fixed!important;right:18px;bottom:42px;width:min(820px,calc(100vw - 36px));height:min(540px,calc(100vh - 96px));min-width:420px;min-height:280px;max-width:calc(100vw - 24px);max-height:calc(100vh - 64px);resize:both;overflow:hidden;pointer-events:auto!important;border-radius:12px!important;border:1px solid #B8C6D6!important;box-shadow:0 18px 48px -12px rgba(15,24,33,.34),0 4px 12px -2px rgba(15,24,33,.14)!important}' +
-  '#v2fToolboxScrim.is-pip .v2f-tb-top{cursor:grab;user-select:none;height:auto;min-height:44px;padding:6px 10px;gap:6px;flex-wrap:wrap}' +
+  '#v2fToolboxScrim.is-pip .v2f-tb-top{cursor:grab;user-select:none;height:auto;min-height:44px;padding:6px 10px;gap:6px;flex-wrap:nowrap}' +
   '#v2fToolboxScrim.is-pip .v2f-tb-icon,#v2fToolboxScrim.is-pip .v2f-tb-title,#v2fToolboxScrim.is-pip .v2f-tb-grow{display:none}' +
   '#v2fToolboxScrim.is-pip .v2f-tb-app{height:26px!important;padding:0 7px 0 5px!important;gap:4px;font-size:12px!important}' +
   '#v2fToolboxScrim.is-pip .v2f-tb-app-icon{width:16px;height:16px}#v2fToolboxScrim.is-pip .v2f-tb-app-icon svg{width:11px;height:11px}' +
@@ -297,7 +333,10 @@ toolboxEntries();
   '#v2fToolboxScrim.is-pip .af2-tooldlg.is-min{height:auto!important;min-height:44px!important;resize:none!important}' +
   '#v2fToolboxScrim.is-pip .af2-tooldlg.is-min .v2f-tb-stage{display:none!important}' +
   // app tabs: the segmented look of the tools' own tabs (Gamma Tuner), each with its icon; they scroll when there are many
-  '.v2f-tb-tabs{display:flex;gap:2px;background:#EEF2F6;border-radius:9px;padding:3px;min-width:0;overflow-x:auto;scrollbar-width:none}.v2f-tb-tabs::-webkit-scrollbar{display:none}' +
+  '.v2f-tb-tabs{display:flex;gap:2px;background:#EEF2F6;border-radius:9px;padding:3px;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none}.v2f-tb-tabs::-webkit-scrollbar{display:none}' +
+  '.v2f-tb-tabs.is-more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}' +
+  '.v2f-tb-tabs.is-more-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px);mask-image:linear-gradient(90deg,transparent,#000 36px)}' +
+  '.v2f-tb-tabs.is-more-l.is-more-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 36px,#000 calc(100% - 36px),transparent)}' +
   '.v2f-tb-app{display:inline-flex!important;align-items:center;gap:7px;height:30px!important;min-height:0!important;padding:0 12px 0 8px!important;border:0!important;border-radius:7px!important;background:none!important;cursor:pointer;color:#4A5B6C!important;font:500 13px/1 inherit!important;white-space:nowrap;flex:none;box-shadow:none!important}' +
   '.v2f-tb-app:hover{color:#14202C!important;background:rgba(255,255,255,.55)!important}.v2f-tb-app[aria-selected=true]{background:#fff!important;color:#14202C!important;font-weight:600!important;box-shadow:0 1px 2px rgba(15,24,33,.12)!important}' +
   '.v2f-tb-app:focus-visible,.v2f-tb-close:focus-visible,.v2f-tb-act:focus-visible,.v2f-tb-iconbtn:focus-visible{outline:2px solid #2B5C8A;outline-offset:1px}' +

@@ -48,17 +48,20 @@ test('Tool Box switches to non-modal floating PiP, allows selecting canvas block
   await expect(unitFrame.locator('#res li.src')).toBeVisible();
   const unitSummary = await f.evaluate(() => window.afToolbox.readSummary());
   expect(unitSummary).toBe('10 mil = 0.254 mm');
-  // All 4 tabs + close button fit cleanly on one single row in PiP header without clipping or wrapping
+  // the tabs and the close button stay on one row in the PiP header; TB12: with more apps than fit, the tabs scroll
+  // (faded edge) and the chosen one is shown
   const headerFit = await f.evaluate(() => {
     const tabs = document.querySelector('#v2fToolboxScrim .v2f-tb-tabs');
     const closeBtn = document.querySelector('#v2fToolboxScrim .v2f-tb-close');
     const tr = tabs?.getBoundingClientRect(), cr = closeBtn?.getBoundingClientRect();
     return {
-      tabClip: tabs ? tabs.scrollWidth - tabs.clientWidth : -1,
+      tabClip: tabs ? tabs.scrollWidth - tabs.clientWidth : -1, more: tabs?.classList.contains('is-more-r') || tabs?.classList.contains('is-more-l'),
+      selIn: (() => { const b = tabs?.querySelector('[aria-selected=true]')?.getBoundingClientRect(); return !!b && b.left >= tr.left - 1 && b.right <= tr.right + 1; })(),
       rowDiff: tr && cr ? Math.abs(Math.round((cr.top + cr.height / 2) - (tr.top + tr.height / 2))) : 999
     };
   });
-  expect(headerFit.tabClip).toBeLessThanOrEqual(2);
+  expect(headerFit.more).toBe(headerFit.tabClip > 2);
+  expect(headerFit.selIn).toBe(true);
   expect(headerFit.rowDiff).toBeLessThanOrEqual(8);
 
   // Collapse & expand in PiP mode

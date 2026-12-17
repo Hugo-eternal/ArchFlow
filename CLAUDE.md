@@ -1,6 +1,6 @@
 # ArchFlow — 工作規則（v2-fix）
 
-**目前方向**：目前版本 **V2.24.6**（`v2-fix` 線；最初以 V2.10.1 為起點修正，使用者決定 V2 的視覺化 UI／UX 體驗較好）。清單、順序與進度：`docs/v2-fix-plan.md`；V2 盤點報告：`docs/v3-audit.md`；現行程式地圖：`docs/code-map.html`。
+**目前方向**：目前版本 **V2.25.1**（`v2-fix` 線；最初以 V2.10.1 為起點修正，使用者決定 V2 的視覺化 UI／UX 體驗較好）。清單、順序與進度：`docs/v2-fix-plan.md`；V2 盤點報告：`docs/v3-audit.md`；現行程式地圖：`docs/code-map.html`。
 V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該分支 `docs/v3-progress.md` 的「交接」）；本分支已移除 V3 的 `src/`、測試與設定（使用者 2026-12-07 決定），不在這裡繼續 V3。
 
 ## 分支（使用者 2026-12-03 決定：以後不要再新增分支）
@@ -30,6 +30,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
    - 發佈新版本前（必跑）；
    - 改到共用核心時：`render`、匯出管線（`exportSvgDocument`／`baseSvgExport`／`afExportSteps`）、
      補丁產生器 `tools/patches.mjs`、殼層補丁（`@layer shell`）。
+   - **只改單一小工具時例外**（使用者 2026-12-17 決定，VR1）：改動只限某個小工具自己的檔案——工具頁 `legacy/tools/<名稱>.html`、只服務它的補丁檔、它自己的測試與測試資料（與其產生的 `index.html`、兩份 App 的嵌入區塊）——commit 與推送都只需快速檢查（`npm run v2:check -- --changed`），交接註明「完整驗證未跑」。完整驗證只在**發佈新版本前**跑；若同時改到共用部分（工具視窗外框 `79b-tool-window.js`、Tool Box 外框 `89-toolbox.js`、起始畫面／工具列／選單入口、`tools/patches.mjs`、`tools/pack.mjs`、`tools/sources.mjs`、引擎、殼層補丁），照上面的時機跑。新增小工具時，它的測試檔要含工具頁檔名（例 `fpc-pinout`），`--changed` 才挑得到。
 4. **完整驗證失敗**：先修好再推送；在交接中記錄是哪一項造成的、怎麼修的。
 5. **其餘步驟不變**：
    - 有新行為就補 `tests/legacy` 的測試；刪死碼前先用測試確認它真的沒有作用。
@@ -62,7 +63,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。
 - 補丁啟動時（檔案頂層）不要同步呼叫會用到**後面檔案** `const`／`let` 的函式：全部補丁在同一個 IIFE，還沒執行到的 const 連 `typeof` 也會拋錯，之後的補丁全部不會安裝（VS17）。第一次繪製用 `queueMicrotask`／`requestAnimationFrame`；`window.afPatches.loaded` 為 true 表示全部跑完（`patch-anchors.spec.js` 檢查）。
 
-## V2.24.6 程式注意事項
+## V2.25.1 程式注意事項
 - `index.html` 是發佈檔，第 2 行為兩份原始碼（純文字 JSON 字串，en 只存與 zh-Hant 不同的行；格式見 `tools/sources.mjs`），不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。
 - `index.html` 第 3 行是內嵌字型（`AF_FONT_CSS`）與 `afWithFont`（AV1：字型 CSS 以 `data:` 網址原樣放進 App，子畫面複製 `#af2-fonts`；原始 CSS 留在 `window.__afRawFontCss` 給 SVG 匯出），字型資料不要改。
 - **不要把程式或頁面編碼後再用程式解碼執行**（AV1，使用者公司的防毒以 Scr.Malscript!gen 擋下 V2.24.5）：`index.html` 與 App 裡不可有 base64／gzip 的程式或 HTML 再用 `atob`、`DecompressionStream`、`Blob`／object URL 解開寫進畫面；原始碼、小工具頁（`<script type="text/plain">`）都存純文字，長 base64 只允許兩份字型。單元 `no-packed-script` 會擋下。

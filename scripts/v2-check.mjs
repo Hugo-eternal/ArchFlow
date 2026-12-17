@@ -40,8 +40,8 @@ function relatedTests() {
     } else if (f.startsWith('legacy/tools/')) keys.add(base);
     else if (f.startsWith('tests/legacy/fixtures/')) keys.add('fixtures/' + f.split('/')[3]); // RB0: test files and golden outputs
     else if (/^tests\/legacy\/e2e\/[^/]+\.js$/.test(f)) keys.add('./' + f.split('/').pop()); // a module the specs import
-    else if (f === 'legacy/app.zh-Hant.html') { engineChanged = true; for (const k of engineKeys(git, f)) engine.add(k); }  // en mirrors zh-Hant line for line
-    else if (f === 'legacy/app.en.html') { engineChanged = true; for (const k of engineKeys(git, f, true)) engine.add(k); } // only its English messages differ
+    else if (f === 'legacy/app.zh-Hant.html') { const ks = engineKeys(git, f); if (ks.real) engineChanged = true; for (const k of ks) engine.add(k); }  // en mirrors zh-Hant line for line
+    else if (f === 'legacy/app.en.html') { const ks = engineKeys(git, f, true); if (ks.real) engineChanged = true; for (const k of ks) engine.add(k); } // only its English messages differ
   }
   const tests = [];
   for (const [dir, kind] of [['tests/legacy/unit', 'unit'], ['tests/legacy/golden', 'unit'], ['tests/legacy/e2e', 'e2e']])
@@ -69,6 +69,13 @@ function engineKeys(git, file, textOnly = false) {
   const oldLines = spawnSync('git', ['show', 'HEAD:' + file], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n');
   const newLines = fs.readFileSync(root + file, 'utf8').split('\n');
   const keys = new Set();
+  // VR2: the tool pages embedded as text (data-af-embed) and the patch block (<script id="v2-fix">) are generated from
+  // legacy/tools/ and legacy/patches/, whose own names already pick the tests; reading them as engine code pulled in
+  // dozens of unrelated specs for any change to one small tool
+  const generated = lines => { const out = new Uint8Array(lines.length + 1); let on = false;
+    lines.forEach((l, i) => { if (!on && /^<script (type="text\/plain" data-af-embed=|id="v2-fix">)/.test(l)) on = true; if (on) out[i + 1] = 1; if (on && /<\/script>\s*$/.test(l)) on = false; });
+    return out; };
+  const genOld = generated(oldLines), genNew = generated(newLines);
   const fnBefore = (text, at) => {
     const head = text.slice(Math.max(0, at - 20000), at);
     let m, last = null;
@@ -93,6 +100,8 @@ function engineKeys(git, file, textOnly = false) {
   for (const h of diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)) {
     const [o, oc, n, nc] = [+h[1], h[2] === undefined ? 1 : +h[2], +h[3], h[4] === undefined ? 1 : +h[4]];
     for (let k = 0; k < Math.max(oc, nc); k++) {
+      if ((k >= oc || genOld[o + k]) && (k >= nc || genNew[n + k])) continue;
+      keys.real = true;
       const a = k < oc ? oldLines[o - 1 + k] : '', b = k < nc ? newLines[n - 1 + k] : '';
       let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
       let s = 0; while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;

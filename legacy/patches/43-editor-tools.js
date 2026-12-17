@@ -15,7 +15,7 @@ const shellToolOpen = {};
 function grabShellTools() {
   for (const e of document.querySelectorAll('.af2-start-top .af2-tool-entry')) {
     const id = [...e.classList].find(c => c.startsWith('is-'))?.slice(3);
-    if (!id || shellToolOpen[id] || ['toolbox', 'gamma'].includes(id)) continue;
+    if (!id || shellToolOpen[id] || ['toolbox', 'gamma', 'fpc'].includes(id)) continue;
     const k = Object.keys(e).find(x => x.startsWith('__reactProps'));
     if (k && typeof e[k]?.onClick === 'function') shellToolOpen[id] = e[k].onClick;
   }
@@ -25,13 +25,16 @@ const EDITOR_TOOLS = [
   { id: 'divider', group: 'box', name: ['電阻分壓／回授計算', 'Resistor divider'], kw: 'resistor divider feedback vfb e24 e96 standard value 分壓 回授 電阻 標準值 串聯 並聯', run: () => window.afToolbox?.open('divider') },
   { id: 'units', group: 'box', name: ['單位換算', 'Unit converter'], kw: 'unit convert mil mm oz awg 換算 單位', run: () => window.afToolbox?.open('units') },
   { id: 'delay-softstart', group: 'box', name: ['RC 延遲／軟啟動計算', 'RC delay / soft-start'], kw: 'rc delay enable reset soft start inrush load switch 延遲 軟啟動 湧浪 上電', run: () => window.afToolbox?.open('delay-softstart') },
+  { id: 'lcd-bandwidth', group: 'box', name: ['LCD 介面頻寬計算', 'LCD interface bandwidth'], kw: 'lcd lvds edp bandwidth pixel clock pclk lane link rate 頻寬 像素時脈 介面', run: () => window.afToolbox?.open('lcd-bandwidth') },
+  { id: 'tddi-touch', group: 'box', name: ['TDDI 觸控設計評估', 'TDDI touch evaluator'], kw: 'tddi touch sensor matrix pitch ppi source mux node 觸控 感測 節點 間距 源極', run: () => window.afToolbox?.open('tddi-touch') },
   { id: 'bom', group: 'app', name: ['RSI BOM Converter', 'RSI BOM Converter'], kw: 'rsi bom excel 料表', run: () => shellToolOpen.bom?.() },
   { id: 'edid', group: 'app', name: ['EDID Generator', 'EDID Generator'], kw: 'edid timing 時序', run: () => shellToolOpen.edid?.() },
   { id: 'hex', group: 'app', name: ['Hex/Bin Editor & Compare', 'Hex/Bin Editor & Compare'], kw: 'hex bin compare 比對 燒錄', run: () => shellToolOpen.hex?.() },
   { id: 'pg', group: 'app', name: ['Pattern Generator', 'Pattern Generator'], kw: 'pattern 測試圖樣 灰階', run: () => shellToolOpen.pg?.() },
   { id: 'gamma', group: 'app', name: ['Gamma Tuner', 'Gamma Tuner'], kw: 'gamma vlc 灰階 曲線', run: () => window.afGamma?.open() },
+  { id: 'fpc-pinout', group: 'app', name: ['FPC Pinout Planner', 'FPC Pinout Planner'], kw: 'fpc pinout pad ilb olb bump cog cof fan-out 腳位 排 pin 扇出 走線', run: () => window.afFpc?.open() },
 ];
-const toolAvailable = t => t.group === 'box' ? !!window.afToolbox : t.id === 'gamma' ? !!window.afGamma : !!shellToolOpen[t.id];
+const toolAvailable = t => t.group === 'box' ? !!window.afToolbox : t.id === 'gamma' ? !!window.afGamma : t.id === 'fpc-pinout' ? !!window.afFpc : !!shellToolOpen[t.id];
 const TOOLS_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>';
 
 // --- top bar: 「小工具」 menu

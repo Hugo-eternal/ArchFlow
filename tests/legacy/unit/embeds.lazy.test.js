@@ -1,15 +1,18 @@
-// OPT3: All 10 @embed tool/editor HTMLs are stored in inert script tags (zero startup JS parsing) and read on first open.
+// OPT3: All @embed tool/editor HTMLs are stored in inert script tags (zero startup JS parsing) and read on first open.
 // AV1: as plain text (<script type="text/plain">), no longer gzip + base64 (the company antivirus blocked the decoding).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
 import { openApp } from '../../helpers/load-app.js';
+
+// one per @embed line in the patch files (11 since TB12 added the LCD bandwidth app)
+const EMBEDS = fs.readdirSync('legacy/patches').filter(f => f.endsWith('.js')).reduce((n, f) => n + (fs.readFileSync(`legacy/patches/${f}`, 'utf8').match(/^ \* @embed /gm) || []).length, 0);
 
 describe('lazy embedded tools', () => {
   let app;
   beforeAll(async () => { app = await openApp(); });
   afterAll(async () => { await app?.close(); });
 
-  it('stores all 10 embeds as inert text/plain blocks so <script id="v2-fix"> contains zero raw tool HTML', () => {
+  it('stores all embeds as inert text/plain blocks so <script id="v2-fix"> contains zero raw tool HTML', () => {
     const html = fs.readFileSync('legacy/app.zh-Hant.html', 'utf8');
     const v2Start = html.lastIndexOf('<script id="v2-fix">');
     const v2Code = html.slice(v2Start);
@@ -18,7 +21,7 @@ describe('lazy embedded tools', () => {
     expect(v2Code).not.toContain('const GAMMA_TUNER_HTML=');
     expect(v2Code).not.toContain('const FISH_HTML=');
     const embedTags = html.match(/<script type="text\/plain" data-af-embed="[A-Z0-9_]+">/g) || [];
-    expect(embedTags.length).toBe(10);
+    expect(embedTags.length).toBe(EMBEDS);
     expect(html).not.toContain('application/octet-stream" data-af-embed');
   });
 
@@ -27,7 +30,7 @@ describe('lazy embedded tools', () => {
       names: window.afEmbeds.names(),
       loaded: window.afEmbeds.loaded()
     }));
-    expect(before.names.length).toBe(10);
+    expect(before.names.length).toBe(EMBEDS);
     expect(before.loaded).toEqual([]);
 
     // Opening Gamma Tuner decodes ONLY GAMMA_TUNER_HTML
@@ -55,7 +58,7 @@ describe('lazy embedded tools', () => {
     for (const f of fs.readdirSync('legacy/patches')) {
       for (const m of fs.readFileSync('legacy/patches/' + f, 'utf8').matchAll(/@embed\s+([A-Z0-9_]+)\s+(\S+)/g)) want[m[1]] = fs.readFileSync(m[2], 'utf8');
     }
-    expect(Object.keys(want).length).toBe(10);
+    expect(Object.keys(want).length).toBe(EMBEDS);
     const got = await app.eval(async names => { const out = {}; for (const n of names) out[n] = await window.afEmbeds.load(n); return out; }, Object.keys(want));
     for (const [name, text] of Object.entries(want)) expect(got[name] === text, name).toBe(true);
   });
