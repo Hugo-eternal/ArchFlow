@@ -1,6 +1,6 @@
 # ArchFlow — 工作規則（v2-fix）
 
-**目前方向**：目前版本 **V2.25.0**（`v2-fix` 線；最初以 V2.10.1 為起點修正，使用者決定 V2 的視覺化 UI／UX 體驗較好）。清單、順序與進度：`docs/v2-fix-plan.md`；V2 盤點報告：`docs/v3-audit.md`；現行程式地圖：`docs/code-map.html`。
+**目前方向**：目前版本 **V2.25.1**（`v2-fix` 線；最初以 V2.10.1 為起點修正，使用者決定 V2 的視覺化 UI／UX 體驗較好）。清單、順序與進度：`docs/v2-fix-plan.md`；V2 盤點報告：`docs/v3-audit.md`；現行程式地圖：`docs/code-map.html`。
 V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該分支 `docs/v3-progress.md` 的「交接」）；本分支已移除 V3 的 `src/`、測試與設定（使用者 2026-12-07 決定），不在這裡繼續 V3。
 
 ## 分支（使用者 2026-12-03 決定：以後不要再新增分支）
@@ -63,7 +63,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
 - 殼層補丁的寫法：只在殼層畫好後調整（MutationObserver、事件捕捉階段），可重複執行且不會自己觸發自己；不要改殼層的 React 狀態；用殼層現有的 class 讓外觀一致；新功能用具名函式，並在 `window.af…` 提供可測試的入口。
 - 補丁啟動時（檔案頂層）不要同步呼叫會用到**後面檔案** `const`／`let` 的函式：全部補丁在同一個 IIFE，還沒執行到的 const 連 `typeof` 也會拋錯，之後的補丁全部不會安裝（VS17）。第一次繪製用 `queueMicrotask`／`requestAnimationFrame`；`window.afPatches.loaded` 為 true 表示全部跑完（`patch-anchors.spec.js` 檢查）。
 
-## V2.25.0 程式注意事項
+## V2.25.1 程式注意事項
 - `index.html` 是發佈檔，第 2 行為兩份原始碼（純文字 JSON 字串，en 只存與 zh-Hant 不同的行；格式見 `tools/sources.mjs`），不要直接改。修改 `legacy/app.zh-Hant.html` 與 `legacy/app.en.html`（兩份都要改），再執行 `node tools/pack.mjs`；只有新的 `index.html` 時先執行 `node tools/unpack.mjs`。
 - `index.html` 第 3 行是內嵌字型（`AF_FONT_CSS`）與 `afWithFont`（AV1：字型 CSS 以 `data:` 網址原樣放進 App，子畫面複製 `#af2-fonts`；原始 CSS 留在 `window.__afRawFontCss` 給 SVG 匯出），字型資料不要改。
 - **不要把程式或頁面編碼後再用程式解碼執行**（AV1，使用者公司的防毒以 Scr.Malscript!gen 擋下 V2.24.5）：`index.html` 與 App 裡不可有 base64／gzip 的程式或 HTML 再用 `atob`、`DecompressionStream`、`Blob`／object URL 解開寫進畫面；原始碼、小工具頁（`<script type="text/plain">`）都存純文字，長 base64 只允許兩份字型。單元 `no-packed-script` 會擋下。
