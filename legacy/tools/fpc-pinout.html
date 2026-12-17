@@ -6508,7 +6508,7 @@ $('#gridBody').addEventListener('click', e => {
   if (ra){
     const key = ra.dataset.k, act = ra.dataset.rowact;
     if (act === 'pick') actPickSelected([key]);
-    else if (act === 'nc') actMarkNc([key], '');
+    else if (act === 'nc') openNcDialog([key]);   // FP7（使用者 2026-12-17）：快捷 NC 直接跳出原因／備註，按確定才標 NC
     else if (act === 'ncedit') openNcDialog([key]);
     else if (act === 'clr') actClearKeys([key]);
     else if (act === 'eq') actMakeEqForKeys([key]);

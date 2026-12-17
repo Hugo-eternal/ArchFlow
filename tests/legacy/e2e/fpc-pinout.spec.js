@@ -55,6 +55,20 @@ test('FPC Pinout Planner: listed after Gamma Tuner, start board in one row, work
   expect(await fr.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some(f => f.family.includes('Source Han Sans TC') && f.status === 'loaded'); })).toBe(true);
   expect(await fr.evaluate(() => window.afFpcPinout.S.fpc.total)).toBe(17);
 
+  // FP7: the row's quick NC button opens the reason / note dialog; the row becomes NC only when it is confirmed
+  const todo = tool.locator('#gridTable tbody tr:has(.todo-chip)').first();
+  const todoKey = await todo.locator('[data-rowact="nc"]').getAttribute('data-k');
+  await todo.hover(); await todo.locator('[data-rowact="nc"]').click();
+  await expect(tool.locator('#ncDlg')).toHaveJSProperty('open', true);
+  await expect(tool.locator('#ncReason')).toBeFocused();
+  await tool.locator('#ncCancel').click();
+  expect(await fr.evaluate(k => window.afFpcPinout.S.nc.has(k), todoKey)).toBe(false);
+  await todo.hover(); await todo.locator('[data-rowact="nc"]').click();
+  await tool.locator('#ncReason').fill('玻璃端走線'); await page.keyboard.press('Enter');
+  await expect.poll(() => fr.evaluate(k => window.afFpcPinout.S.nc.get(k), todoKey)).toBe('玻璃端走線');
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => fr.evaluate(k => window.afFpcPinout.S.nc.has(k), todoKey)).toBe(false);
+
   // Esc closes the page's own dialog first, then the window; reopening keeps the project
   await tool.locator('#bAutoPin').click();
   await expect(tool.locator('#autoDlg')).toHaveJSProperty('open', true);
