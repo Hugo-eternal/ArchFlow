@@ -6,6 +6,7 @@
 
 | 版本 | 日期 | 重點 |
 |---|---|---|
+| [V2.25.0](#v22502026-12-17) | 2026-12-17 | FPC Pinout Planner、Tool Box 新增 LCD 介面頻寬與 TDDI 觸控評估、起始畫面小工具一排 7 張、小工具字型一致 |
 | [V2.24.6](#v22462026-12-17) | 2026-12-17 | 修正版：公司防毒（Scr.Malscript!gen）不再擋下 `index.html`（AV1：原始碼、字型、小工具頁改存純文字） |
 | [V2.24.5](#v22452026-12-17) | 2026-12-17 | 修正版：RSI BOM Converter（RM1–RM4：單一料號自訂類型、料號開頭 40 字與改開頭提醒、Function 依料號記住、輸出欄寬／列高依內容） |
 | [V2.24.4](#v22442026-12-16) | 2026-12-16 | 修正版：架構圖重新稽核（AR）的 P2 九項（AR1–AR9）與 P3 十一項（AR10–AR20） |
@@ -47,14 +48,19 @@
 
 ## 未發佈
 
-預計版本 V2.25.0（發佈前要跑完整驗證並改版號）。
+（目前沒有）
+
+## V2.25.0（2026-12-17）
+新功能：FPC Pinout Planner（第 7 個小工具）、Tool Box 新增 LCD 介面頻寬計算與 TDDI 觸控設計評估；起始畫面小工具一排 7 張；所有小工具使用內嵌字型。
 
 ### FPC Pinout Planner（FP1，使用者 2026-12-17：PinBridge 改名整合進 ArchFlow，評估問答 Q1–Q18）
 - 新的小工具 **FPC Pinout Planner**（原 PinBridge 1.28）：匯入各家 IC 的 pad 座標 Excel、依位置對齊、分配共用的 FPC 腳位、1:1 扇出走線檢查與匯出。獨立的工具視窗，起始畫面卡片與上方列按鈕在 Gamma Tuner 後面，編輯畫面的「小工具」選單與 Ctrl+K 也找得到。
 - 專案存成檔案 `.fpcpin.json`（頂列「開啟專案」「儲存專案」、Ctrl+S、可拖曳開啟），含全部 pad 座標與分配，不依賴瀏覽器；不讀 PinBridge 舊的 Excel 隱藏工作表專案。自動暫存改存完整專案，首頁提供「繼續上次的專案」（原本開啟時自動還原）。
 - 完整中英雙語，跟著 ArchFlow 的語言。
 - 修正：匯出 bump 表時判斷「不使用」的方式在英文介面下會錯。
-- 起始畫面的小工具改兩排：上排 3 張置中、下排 4 張，卡片大小不變（看板窄時每排 3 張，第 7 張置中）。
+- 起始畫面的小工具改成一排 7 張，只顯示圖示與名稱（說明改成滑鼠提示），不再擋住右側的設計說明動畫（FP2；看板窄時每排 3 張，第 7 張置中）。
+- FPC Pinout Planner 視窗加寬到幾乎整個畫面（FP3，與 Pattern Generator 相同）。
+- 所有小工具（EDID、Hex/Bin、Pattern、Gamma Tuner、Tool Box、FPC Pinout Planner）都使用 App 內嵌的思源黑體，沒安裝這個字型的電腦也顯示一致（FP4；原本只有 RSI BOM Converter）。
 - 測試：E2E `fpc-pinout`（新；虛構的 pad 表）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`。
 
 ### Tool Box 新增兩個小應用（TB12、TB13，使用者 2026-12-17：整合老闆提供的兩個附件）
