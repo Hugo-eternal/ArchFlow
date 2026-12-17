@@ -288,6 +288,7 @@ svg{flex:0 0 auto}
 .dlist .link{flex:none;font-size:12px}
 .rbase-acts{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .dtag{flex:none;padding:1px 6px;border-radius:9px;font-size:10.5px;font-weight:600}
+.dtag.part{background:#E8EEF7;color:#2B4C7E}
 /* RBA3: rule tests */
 .rules{grid-template-rows:auto auto auto minmax(0,1fr) auto}
 .rtest{display:flex;align-items:center;gap:7px;margin:0 14px 10px 16px;padding:6px 10px;border-radius:8px;font-size:12.5px}
@@ -406,6 +407,8 @@ svg{flex:0 0 auto}
 @media (prefers-reduced-motion:reduce){.tbl tbody tr.flash td{animation:none;background:#FFF1C2}}
 .fmt .repl code{font-size:11.5px;color:var(--text2);overflow-wrap:anywhere}
 .tbadge{min-width:18px;height:18px;margin-left:2px;padding:0 5px;border-radius:9px;background:#8A5A16;color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+/* RM2: a prefix field as wide as its text (a whole part number fits); the warning under a rule whose new prefix drops rows */.rrow .pfx{field-sizing:content;min-width:64px;max-width:190px}.pfx-warn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-2px 0 8px;padding:8px 10px;border-radius:8px;background:#FFF1D6;color:#5C3B00;font-size:12px}.pfx-warn .btn{height:28px}
+/* RM1: which parts a type change applies to (the type popover) */.tp-scope{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}.tp-opt{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:var(--text2);line-height:1.5}.tp-opt input{margin-top:3px}
 </style>
 </head>
 <body>
@@ -1077,6 +1080,15 @@ function loadCfg() {
   return clone(DEFAULTS);
 }
 function saveCfg() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S.cfg)); } catch {} }
+/* RM3 (2026-12-17): Function cells were typed again for every BOM (opening a file cleared them). A Function typed for a
+ * row with a part number is kept for that part number in this browser and filled in when a BOM has the part again (a
+ * cell typed in the open file wins); the list goes out and comes back with the rules file. */
+const FN_KEY = 'archflow-rsi-functions-v1', FN_MAX = 5000;
+const pnKey = pn => String(pn ?? '').trim().toUpperCase();
+const cleanFns = o => o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([k, v]) => k.trim() && typeof v === 'string' && v.trim()).slice(0, FN_MAX).map(([k, v]) => [pnKey(k), v.slice(0, 200)])) : {};
+function loadFns() { try { return cleanFns(JSON.parse(localStorage.getItem(FN_KEY))); } catch { return {}; } }
+function saveFns() { try { localStorage.setItem(FN_KEY, JSON.stringify(S.fnByPn)); } catch {} }
+function setFn(pn, v) { const k = pnKey(pn); if (!k) return; if (String(v).trim()) S.fnByPn[k] = String(v).slice(0, 200); else delete S.fnByPn[k]; saveFns(); }
 
 /* RBA1: what the rules file says about itself (name, version, notes, the date the rules last changed). It is kept next
  * to the rules (INFO_KEY) and written to the rules file beside `config`: earlier versions read only `config`, so files
@@ -1101,7 +1113,7 @@ function readRulesFile(content) {
   const data = JSON.parse(content), c = data?.config || data;
   if (!c || !Array.isArray(c.rules)) throw new Error('rules');
   if (Array.isArray(c.keyCandidates)) c.keyCandidates = fixKeyCase(c.keyCandidates);
-  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null), samples: data.config && Array.isArray(data.samples) ? cleanSamples(data.samples) : null };
+  return { config: { ...clone(DEFAULTS), ...c }, meta: cleanMeta(data.config ? data.meta : null), samples: data.config && Array.isArray(data.samples) ? cleanSamples(data.samples) : null, functions: data.config ? cleanFns(data.functions) : {} };
 }
 
 /* RBA3: rule tests. A sample is a BOM row kept with the result it had: its part number, its cells, the part-number
@@ -1300,14 +1312,15 @@ function addRule(prefix = '', from = null) {
 }
 function exportRules() {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta, ...(S.info.samples.length ? { samples: S.info.samples } : {}) }, null, 2)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'ArchFlow RSI BOM Converter', version: 1, config: S.cfg, meta: S.info.meta, ...(S.info.samples.length ? { samples: S.info.samples } : {}), ...(Object.keys(S.fnByPn).length ? { functions: S.fnByPn } : {}) }, null, 2)], { type: 'application/json' }));
   a.download = rulesFileName(S.info.meta); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 async function importRules(file) {
   try {
-    const { config, meta, samples } = readRulesFile(await file.text()), n = config.rules.length;
+    const { config, meta, samples, functions } = readRulesFile(await file.text()), n = config.rules.length;
     S.cfg = config; saveCfg();
+    if (Object.keys(functions).length) { Object.assign(S.fnByPn, functions); saveFns(); } // RM3: a file's Functions are added to yours (the file wins for the same part number)
     S.info.meta = meta; if (samples) S.info.samples = samples; // a file without rule tests keeps yours: they show what changed
     saveInfo();
     renderRules(); if (S.book) reread();
@@ -1335,15 +1348,16 @@ function fieldChips(value, fields, onChange) {
 }
 
 /** One rule in the panel: prefix → type, the count in this file, and (opened) how Specifications is built. */
-function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields, count, preview, others, diff }) {
+function ruleRow({ rule: r, kind, id, open, onToggle, onChange, onRemove, fields, count, preview, others, diff, part }) {
   const set = patch => onChange({ ...r, ...patch }), k = name => `${name}:${id}`;
   const fixed = kind === 'fallback' ? T('其他', 'Other') : kind === 'nopart' ? T('無料號', 'No P/N') : null;
   return h('div', { class: `rrow${open ? ' open' : ''}`, 'data-prefix': kind === 'prefix' ? r.prefix : kind, 'data-k-row': id },
     h('div', { class: 'rrow-line' },
-      kind === 'prefix' ? h('input', { class: 'pfx', 'data-k': k('pfx'), value: r.prefix, maxLength: 12, placeholder: '28', 'aria-label': T('料號開頭', 'Prefix'), title: T('料號開頭', 'Prefix'), onInput: e => set({ prefix: e.target.value.trim() }) })
+      kind === 'prefix' ? h('input', { class: 'pfx', 'data-k': k('pfx'), value: r.prefix, maxLength: 40, placeholder: '28', 'aria-label': T('料號開頭', 'Prefix'), title: r.prefix || T('料號開頭', 'Prefix'), onFocus: () => { if (S.pfxEdit?.id !== id) S.pfxEdit = { id, from: r.prefix }; }, onInput: e => set({ prefix: e.target.value.trim() }) })
         : h('span', { class: 'pfx fixed', title: kind === 'fallback' ? T('沒有符合任何開頭的料號', 'Part numbers no prefix matches') : T('沒有料號的列', 'Rows without a part number') }, fixed),
       h('span', { class: 'arrow', 'aria-hidden': 'true' }, '→'),
       h('input', { class: 'typ', 'data-k': k('typ'), list: 'rsi-types', value: r.type, 'aria-label': 'Component_Type', placeholder: T('類型，例如 Capacitor', 'Type, e.g. Capacitor'), onInput: e => set({ type: e.target.value }) }),
+      part ? h('span', { class: 'dtag part', title: T('這條規則的開頭就是一個完整料號，只用在這一個料號', 'The prefix is a whole part number: the rule applies to that part only') }, T('單一料號', 'One part')) : null, /* RM1 */
       diff ? h('span', { class: `dtag ${diff.change}`, title: diff.desc }, diff.change === 'added' ? T('新增', 'New') : T('已改', 'Changed')) : null,
       h('span', { class: `cnt${count ? ' on' : ''}`, title: T('目前檔案中符合的列數', 'Rows in the current file') }, count ?? ''),
       h('button', { type: 'button', class: 'ib exp', 'data-k': k('exp'), 'aria-expanded': String(open), 'aria-label': open ? T('收合', 'Collapse') : T('編輯格式', 'Edit format'), onClick: onToggle }, icon('down'))),
@@ -1443,6 +1457,23 @@ function baseBox(diffs) {
     input);
 }
 
+/* RM2 (2026-12-17): editing a rule's prefix to one part number (04 → 04.TCON0001.001) silently sent the other rows the
+ * rule used to cover to Other. While a prefix is being edited, rows that the old prefix covered and nothing covers now
+ * are counted under the row, with the way out: keep the old rule and add the new prefix as a rule of its own. */
+function prefixWarning(i, r, st) {
+  const e = S.pfxEdit;
+  if (!e || e.id !== `i:${i}` || !e.from || e.from === r.prefix) return null;
+  const from = e.from.toUpperCase(), lost = rowsNow().filter(x => x.pn && !x.prefix && x.pn.trim().toUpperCase().startsWith(from)).length;
+  if (!lost) return null;
+  return h('div', { class: 'pfx-warn', role: 'status' },
+    h('span', null, T(`原本符合「${e.from}」的 ${lost} 列會變成「${S.cfg.fallback.type}」。`, `${lost} row(s) that “${e.from}” covered will become “${S.cfg.fallback.type}”.`)),
+    h('button', { type: 'button', class: 'btn ghost-l', onClick: () => {
+      const to = r.prefix; S.pfxEdit = null;
+      setCfg(c => { const nr = c.rules[i]; c.rules.splice(i, 1, { ...clone(nr), prefix: e.from }); c.rules.unshift({ ...clone(nr), prefix: to }); });
+      say(T(`已保留「${e.from}」規則，另外新增「${to}」規則。`, `Kept the “${e.from}” rule and added a rule for “${to}”.`));
+    } }, T('改成另外新增一條規則', 'Add it as a new rule instead')),
+    h('button', { type: 'button', class: 'link', onClick: () => { S.pfxEdit = null; renderRules(); } }, T('就這樣', 'Keep this')));
+}
 function rulesPanel() {
   const cfg = S.cfg, fields = [...new Set([...FIELDS, ...(S.table?.headers.map(x => x.name) || [])])], st = stats(rowsNow());
   const toggle = key => { S.focus = S.focus === key ? null : key; S.scrollTo = S.focus; renderRules(); };
@@ -1465,12 +1496,12 @@ function rulesPanel() {
         h('span', null, icon('sparkles'), T('這份檔案有尚未分類的料號開頭：', 'Prefixes in this file without a rule:')),
         h('div', { class: 'suggest-chips' }, [...st.unmatched.entries()].map(([p, n]) => h('button', { type: 'button', class: 'sg', onClick: () => addRule(p), title: T(`為 ${p} 開頭建立規則`, `Create a rule for ${p}`) },
           h('b', null, p), T(` · ${n} 列`, ` · ${n}`), icon('plus'))))) : null,
-      shown.map(({ r, i }) => ruleRow({
+      shown.map(({ r, i }) => [ruleRow({
         rule: r, kind: 'prefix', id: `i:${i}`, fields, open: S.focus === `p:${r.prefix}` || S.focus === `i:${i}`, onToggle: () => toggle(`i:${i}`),
-        count: st.byPrefix.get(r.prefix) || 0, preview: st.preview.get(r.prefix), others: cfg.rules.filter((_, j) => j !== i), diff: diffOf('rule', keys[i]),
+        count: st.byPrefix.get(r.prefix) || 0, preview: st.preview.get(r.prefix), others: cfg.rules.filter((_, j) => j !== i), diff: diffOf('rule', keys[i]), part: st.parts.has(r.prefix.trim().toUpperCase()),
         onChange: nr => { if (S.focus === `p:${r.prefix}`) S.focus = `i:${i}`; setCfg(c => { c.rules[i] = nr; }); },
         onRemove: () => { S.focus = null; setCfg(c => { c.rules.splice(i, 1); }); },
-      })),
+      }), prefixWarning(i, r, st)]),
       shown.length ? null : h('p', { class: 'muted small' }, T('沒有符合的規則。', 'No matching rules.')),
       h('h4', null, T('其他情況', 'Everything else')),
       ruleRow({ rule: cfg.fallback, kind: 'fallback', id: 'fallback', fields, open: S.focus === 'fallback', onToggle: () => toggle('fallback'), count: st.byPrefix.get('') || 0, preview: st.preview.get(''), others: cfg.rules, diff: diffOf('setting', 'fallback'), onChange: nr => setCfg(c => { c.fallback = nr; }) }),
@@ -1507,9 +1538,15 @@ function openPop(x, btn) {
   closePop();
   const cfg = S.cfg, rect = btn.getBoundingClientRect(), r = x.pn ? matchRule(cfg, x.pn) : null;
   const kind = x.pn ? (r ? 'prefix' : 'fallback') : 'nopart';
-  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 12, onInput: () => { prefixErr.hidden = true; prefixIn.removeAttribute('aria-invalid'); } });
+  const prefixIn = h('input', { class: 'mono', value: kind === 'fallback' ? x.pn.slice(0, 2) : r?.prefix || '', maxLength: 40, onInput: () => { prefixErr.hidden = true; prefixIn.removeAttribute('aria-invalid'); } });
   const typeIn = h('input', { list: 'rsi-types-pop', value: kind === 'nopart' ? cfg.noPart.type : kind === 'fallback' ? '' : r.type, placeholder: T('例如 Capacitor', 'e.g. Capacitor'), onInput: () => { ok.disabled = !typeIn.value.trim(); } });
   const allIn = h('input', { type: 'checkbox' });
+  // RM1 (2026-12-17): a group rule (04 → ASIC) changed every part it covers; one part can now get its own type: a rule
+  // for its whole part number, which wins over the group's shorter prefix, so the group's other parts keep their rule
+  // (editing the group rule's prefix to one part number used to send the rest to Other)
+  const single = kind === 'prefix' && x.pn.trim().toUpperCase() === r.prefix.trim().toUpperCase();
+  const scopeName = 'tp-scope-' + Math.random().toString(36).slice(2);
+  const oneIn = h('input', { type: 'radio', name: scopeName, value: 'one' }), groupIn = h('input', { type: 'radio', name: scopeName, value: 'group', checked: true });
   // RV8: the prefix a new rule gets (empty: the first two characters); it has to start this part number
   const prefixErr = h('p', { class: 'tp-err', role: 'alert', hidden: true });
   const apply = () => {
@@ -1522,9 +1559,10 @@ function openPop(x, btn) {
     setCfg(c => {
       if (kind === 'nopart') c.noPart.type = type;
       else if (kind === 'fallback') c.rules.unshift({ prefix, type, spec_fields: [...c.fallback.spec_fields], separator: '/', skip_empty: true, vendor_field: 'Maker' });
+      else if (oneIn.checked) { const rr = c.rules.find(q => q.prefix === r.prefix), pn = x.pn.trim(); c.rules.unshift({ prefix: pn, type, spec_fields: [...rr.spec_fields], separator: rr.separator ?? '/', skip_empty: rr.skip_empty !== false, vendor_field: rr.vendor_field || 'Maker' }); }
       else { const rr = c.rules.find(q => q.prefix === r.prefix); rr.type = type; if (allIn.checked) delete rr.use_field_as_type; }
     });
-    say(kind === 'fallback' ? T(`已為 ${prefix} 開頭建立「${type}」規則。`, `Created a “${type}” rule for ${prefix}.`) : T(`已改為「${type}」。`, `Changed to “${type}”.`));
+    say(kind === 'fallback' ? T(`已為 ${prefix} 開頭建立「${type}」規則。`, `Created a “${type}” rule for ${prefix}.`) : oneIn.checked ? T(`已只把料號 ${x.pn.trim()} 改為「${type}」；${r.prefix} 開頭的其他料號不變。`, `Only ${x.pn.trim()} is now “${type}”; the other parts starting with ${r.prefix} keep their rule.`) : T(`已改為「${type}」。`, `Changed to “${type}”.`));
     closePop();
   };
   const ok = h('button', { type: 'button', class: 'btn primary', disabled: !typeIn.value.trim(), onClick: apply }, kind === 'fallback' ? T('建立規則', 'Create rule') : T('套用', 'Apply'));
@@ -1536,9 +1574,12 @@ function openPop(x, btn) {
     },
   },
   typeList('rsi-types-pop'),
-  h('p', { class: 'tp-head' }, kind === 'prefix' ? T(`料號 ${r.prefix} 開頭的這一類`, `Every part starting with ${r.prefix}`) : kind === 'fallback' ? T('這個料號還沒有規則', 'No rule matches this part number') : T('沒有料號的列', 'Rows without a part number')),
+  h('p', { class: 'tp-head' }, single ? T(`只有料號 ${x.pn.trim()}`, `Only part ${x.pn.trim()}`) : kind === 'prefix' ? T(`料號 ${r.prefix} 開頭的這一類`, `Every part starting with ${r.prefix}`) : kind === 'fallback' ? T('這個料號還沒有規則', 'No rule matches this part number') : T('沒有料號的列', 'Rows without a part number')),
   kind === 'fallback' ? h('label', { class: 'tp-row' }, h('span', null, T('料號開頭', 'Prefix')), prefixIn) : null,
   kind === 'fallback' ? prefixErr : null,
+  kind === 'prefix' && !single ? h('div', { class: 'tp-scope', role: 'radiogroup', 'aria-label': T('要改哪些料號', 'Which parts to change') },
+    h('label', { class: 'tp-opt' }, groupIn, T(`整類：${r.prefix} 開頭的所有料號`, `The group: every part starting with ${r.prefix}`)),
+    h('label', { class: 'tp-opt' }, oneIn, T(`只改這個料號 ${x.pn.trim()}（其他料號不變）`, `Only this part ${x.pn.trim()} (the others stay)`))) : null,
   h('label', { class: 'tp-row' }, h('span', null, 'Component_Type'), typeIn),
   x.pn ? h('div', { class: 'tp-sample' }, h('button', { type: 'button', class: 'link', onClick: () => { closePop(); toggleSample(x); } }, isSample(x.pn) ? T('從規則測試移除這一列', 'Remove this row from the rule tests') : T('加為規則範例', 'Add as a rule test')),
     h('span', { class: 'muted' }, T('改規則時檢查這一列的結果', 'checked when the rules change'))) : null,
@@ -1816,17 +1857,31 @@ async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
     for (let c = 2; c < n; c++) str(r, c, st.spacerGrey);
   }
   r = layout.headerRow; height(r, 31.5); cols.forEach((col, c) => str(r, c, st.head, col.header));
+  /* RM4 (2026-12-17): the columns kept the RSI template's widths and the row height followed Specifications only, so a long
+   * vendor (Murata Manufacturing Co., Ltd. in 14.9) wrapped to three lines in a one-line row and the text overlapped. The
+   * RSI format now widens a column to its longest text (the template's width is the least; CJK counts as two characters;
+   * Specifications up to 80, the others up to 45), and every row is as tall as its most wrapped cell (a format of your own
+   * keeps the widths you set). The template's height for Specifications stays the least, so a row that fits is unchanged. */
+  const textW = v => [...String(v ?? '')].reduce((w, ch) => w + (ch.charCodeAt(0) > 0x2E7F ? 2 : 1), 0);
+  const cellText = (col, x) => col.key === 'spec' ? x.spec : outCell(col.key, x);
+  const widths = cols.map(col => {
+    if (layout !== LAYOUT && layout.id !== 'rsi') return col.width;
+    const need = Math.max(textW(col.header) * 1.2, ...rows.map(x => Math.max(...String(cellText(col, x) ?? '').split('\n').map(l => textW(l) * (col.bold ? 1.1 : 1))))) + 2;
+    return Math.round(Math.max(col.width, Math.min(col.key === 'spec' ? 80 : 45, need)) * 10) / 10;
+  });
+  const linesOf = (v, w, bold) => String(v ?? '').split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(textW(l) * (bold ? 1.1 : 1) / Math.max(1, w - 1.5))), 0);
   const line = (row, x, shade) => {
-    let ht = 18;
+    let ht = 18, most = 1;
     cols.forEach((col, c) => {
       const s = col.bold ? st[`b${shade}`] : st[`d${shade}`];
       if (col.key === 'spec') { // about 45 characters a line in the RSI column (53.6 wide)
         rich(row, c, st[`s${shade}`], x.segs);
-        if (x.spec) ht = Math.min(60, Math.max(ht, Math.max(18, Math.floor(x.spec.length / Math.max(8, Math.round(col.width * 45 / 53.6)) * 18) + 18)));
+        if (x.spec) ht = Math.min(60, Math.max(ht, Math.max(18, Math.floor(x.spec.length / Math.max(8, Math.round(widths[c] * 45 / 53.6)) * 18) + 18)));
       } else if ((col.key === 'qty' && layout.numericQty) || col.key === 'src') num(row, c, s, outCell(col.key, x));
       else str(row, c, s, outCell(col.key, x));
+      most = Math.max(most, linesOf(cellText(col, x), widths[c], col.bold));
     });
-    height(row, ht);
+    height(row, most > 1 ? Math.min(409, Math.max(ht, most * 15 + 4)) : ht);
   };
   let y = layout.headerRow + 1;
   const section = layout.noPnSection !== false;
@@ -1848,7 +1903,7 @@ async function buildRsi(book, rows, cfg, info, layout = LAYOUT) {
     y++;
   }
   const last = Math.max(y - 1, layout.headerRow), first = `${colName(c0)}${layout.headerRow + 1}`;
-  const colsXml = cols.map((col, c) => `<col min="${c0 + c}" max="${c0 + c}" width="${col.width}" customWidth="1"/>`).join('');
+  const colsXml = cols.map((col, c) => `<col min="${c0 + c}" max="${c0 + c}" width="${widths[c]}" customWidth="1"/>`).join('');
   const rowsXml = [...sheetRows.entries()].sort((a, b) => a[0] - b[0]).map(([rr, d]) => `<row r="${rr}"${d.height ? ` ht="${d.height}" customHeight="1"` : ''}>${d.cells.sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</row>`).join('');
   const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><dimension ref="${colName(c0)}${layout.infoRow || layout.headerRow}:${colName(c0 + n - 1)}${last}"/><sheetViews><sheetView workbookViewId="0"><selection activeCell="${first}" sqref="${first}"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${merges.length ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
   const addSheet = (name, xml) => {
@@ -2300,7 +2355,7 @@ async function readCompare() {
 }
 const itemsOf = (table, keyField, fns = {}) => {
   const byRow = new Map(table.rows.map((r, i) => [r.__row ?? i, r]));
-  return convert(S.cfg, table.rows, keyField).map(x => ({ ...x, fn: fns[x.src] || '', row: byRow.get(x.src) }));
+  return convert(S.cfg, table.rows, keyField).map(x => ({ ...x, fn: (x.src in fns ? fns[x.src] : x.pn && S.fnByPn[pnKey(x.pn)]) || '', row: byRow.get(x.src) })); // RM3
 };
 /** The changes, or null with the reason when the old version cannot be compared yet. */
 function compareNow() {
@@ -2392,7 +2447,7 @@ function compareView(res) {
 const S = {
   cfg: loadCfg(), info: loadInfo(), base: loadBase(), rulesOpen: false, infoOpen: false, baseOpen: false, focus: null, scrollTo: null, find: '',
   book: null, fileName: '', sheet: '', headerRow: 6, keyField: '', table: null,
-  project: '', fns: {}, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null, cmp: null, cmpError: '',
+  project: '', fns: {}, fnByPn: loadFns(), pfxEdit: null, tab: 'result', error: '', toast: null, check: null, busy: false, formats: loadFormats(), fmtDlg: null, cmp: null, cmpError: '',
 };
 let readToken = 0;
 const root = document.getElementById('root');
@@ -2402,13 +2457,13 @@ function rowsNow() {
   return itemsOf(S.table, S.keyField, S.fns);
 }
 function stats(items) {
-  const withPn = items.filter(x => x.pn), byPrefix = new Map(), preview = new Map(), unmatched = new Map();
+  const withPn = items.filter(x => x.pn), byPrefix = new Map(), preview = new Map(), unmatched = new Map(), parts = new Set(withPn.map(x => x.pn.trim().toUpperCase()));
   for (const x of withPn) {
     byPrefix.set(x.prefix, (byPrefix.get(x.prefix) || 0) + 1);
     if (!preview.has(x.prefix)) preview.set(x.prefix, `${x.pn} → ${x.spec || '—'}`);
     if (!x.prefix) { const p = x.pn.slice(0, 2); unmatched.set(p, (unmatched.get(p) || 0) + 1); }
   }
-  return { byPrefix, preview, noPn: items.length - withPn.length, unmatched };
+  return { byPrefix, preview, noPn: items.length - withPn.length, unmatched, parts };
 }
 
 function say(msg) {
@@ -2566,7 +2621,7 @@ function renderResults({ check = true } = {}) {
       q ? h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.tab === 'check'), onClick: () => { S.tab = 'check'; renderResults({ check: false }); } },
         T(`與${q.sheet}比對`, `Check against ${q.sheet}`), bad ? h('span', { class: 'badge' }, bad) : null) : null,
       h('span', { class: 'spacer' }),
-      S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel', 'Click a type to change it; Function goes into the Excel file')) : null),
+      S.tab === 'result' ? h('span', { class: 'muted small' }, T('點類型可直接改；Function 欄可填寫並寫入 Excel，依料號記住', 'Click a type to change it; Function goes into the Excel file and is kept per part number')) : null),
     S.tab === 'result' ? resultTable(items, withPn, noPn) : null,
     S.tab === 'group' ? groupTable(withPn, noPn, st) : null,
     S.tab === 'checks' ? checksView(issues) : null,
@@ -2582,7 +2637,7 @@ const specCell = segs => segs.length ? segs.map(s => s.mpn ? h('b', { style: `co
 function resultRow(x, nopn) {
   return h('tr', { class: nopn ? 'nopn' : '', title: x.pn ? T(`規則：${x.prefix || '其他'} → ${x.ruleType}`, `Rule: ${x.prefix || 'other'} → ${x.ruleType}`) : '' },
     h('td', { class: 'c-src' }, x.src),
-    h('td', { class: 'c-fn' }, h('input', { value: x.fn, 'aria-label': `Function ${x.pn || x.src}`, placeholder: '—', onInput: e => { S.fns[x.src] = e.target.value; } })),
+    h('td', { class: 'c-fn' }, h('input', { value: x.fn, 'aria-label': `Function ${x.pn || x.src}`, placeholder: '—', title: x.pn ? T('依料號記住：下次開含這個料號的 BOM 會自動帶入', 'Kept for this part number: filled in the next time a BOM has it') : '', onInput: e => { S.fns[x.src] = e.target.value; if (x.pn) setFn(x.pn, e.target.value); } })),
     h('td', { class: 'c-type' }, h('button', { type: 'button', class: 'type-btn', title: T('點一下修改這一類的類型', 'Click to change the type for this group'), onClick: e => openPop(x, e.currentTarget) }, x.type || h('span', { class: 'muted' }, T('（空白）', '(blank)')))),
     h('td', { class: 'c-spec' }, specCell(x.segs)),
     h('td', null, x.vendor),

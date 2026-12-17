@@ -81,3 +81,22 @@ describe('connector rotation (V1)', () => {
     expect(r.w).toBeGreaterThan(r.h);
   });
 });
+
+// v2-fix AR6 (architecture re-audit 2026-12-16): E2 kept a board-to-board connector from an old file drawing, but
+// validation accepted only the kinds the panel offers, so opening such a file turned it into an FPC (and saving made it
+// permanent).
+describe('a b2b connector from an old file stays b2b (AR6)', () => {
+  let app;
+  beforeAll(async () => { app = await openApp(); await app.createProject('function', { examples: false }); });
+  afterAll(async () => { await app?.close(); });
+  it('validateDiagram keeps kind b2b; unknown kinds still become fpc', async () => {
+    const r = await app.eval(() => {
+      window.afLib.insert('conn_fpc');
+      const d = JSON.parse(JSON.stringify(model)), c = d.nodes.find(n => n.afSym === 'conn');
+      const kindAfter = k => { c.afConn.kind = k; return validateDiagram(JSON.parse(JSON.stringify(d))).nodes.find(n => n.id === c.id).afConn.kind; };
+      return { b2b: kindAfter('b2b'), har: kindAfter('har'), junk: kindAfter('xyz') };
+    });
+    expect(r).toEqual({ b2b: 'b2b', har: 'har', junk: 'fpc' });
+    expect(app.errors).toEqual([]);
+  });
+});
