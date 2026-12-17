@@ -462,7 +462,7 @@ function ioSettings(n){} // v2-fix M4: the slot-based pin settings (and setIO, t
 
 var syncProjectChrome=null; // v2-fix M3: the V1 version (workspace tabs) was always replaced at L549
 function markDirty(){projectMeta.dirty=true;$('#projectSaveState').textContent='● Unsaved changes — save JSON'}
-function markSaved(){projectMeta.dirty=false;$('#projectSaveState').textContent=' Exported JSON · '+new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}
+/* AS1: every save (儲存 JSON, Ctrl+S, the JSON format of the export dialog, OPT2 in place) ends here: drop the autosave now. Left to the 2 s autosave tick or to pagehide, whose IndexedDB clear an unload can cut off, the next page offered to restore the project just saved. */function markSaved(){projectMeta.dirty=false;window.afAutosave?.clear?.();$('#projectSaveState').textContent=' Exported JSON · '+new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}
 function closeStart(readable){document.body.classList.remove('onboarding');document.body.classList.add('project-active');$('#startScreen').hidden=true;requestAnimationFrame(()=>{render();readable?fitReadable():fit()})}
 var createWorkspaceProject=null; // v2-fix M3b: the V1 two-workspace version was always replaced at L554
 $('#projectForm').onsubmit=ev=>{ev.preventDefault();const go=()=>createWorkspaceProject(document.querySelector('[name=projectType]:checked').value,$('#projectName').value,$('#startExamples').checked);/* v2-fix UX2: with a project open, a dialog offers to add the design to it or to replace it (save first); the native confirm stays only as a fallback */if(projectMeta.started&&typeof window.afProjectChoice==='function'){afProjectChoice(go);return}if(projectMeta.started&&projectMeta.dirty&&!confirm(' The current project has unsaved changes. Creating a project replaces the current content, Export first JSON. Continue anyway ?'))return;go()};
@@ -26663,8 +26663,7 @@ async function writeToFileHandle(handle, data, gen) {
   const stateEl = document.getElementById('projectSaveState');
   const t = new Date().toLocaleTimeString(EN() ? 'en-US' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
   const fname = handle.name || (typeof afJsonFileName === 'function' ? afJsonFileName() : 'project.json');
-  if (stateEl) stateEl.textContent = tr('已原檔儲存 ' + fname + ' · ' + t, 'Saved ' + fname + ' · ' + t);
-  if (window.afAutosave?.clear) window.afAutosave.clear();
+  if (stateEl) stateEl.textContent = tr('已原檔儲存 ' + fname + ' · ' + t, 'Saved ' + fname + ' · ' + t);   // markSaved() also drops the autosave (AS1)
   if (typeof notify === 'function') notify(tr('已原檔儲存 ' + fname + '。', 'Saved in place to ' + fname + '.'));
   return true;
 }
@@ -26672,10 +26671,7 @@ async function writeToFileHandle(handle, data, gen) {
 function fallbackDownloadSave(data, gen) {
   const fname = typeof afJsonFileName === 'function' ? afJsonFileName() : 'project.json';
   downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), fname);
-  if (gen === saveGen) {
-    if (typeof markSaved === 'function') markSaved();
-    if (window.afAutosave?.clear) window.afAutosave.clear();
-  }
+  if (gen === saveGen && typeof markSaved === 'function') markSaved();   // also drops the autosave (AS1)
   if (typeof notify === 'function') notify(tr('已匯出可編輯 JSON 專案。', 'Exported editable JSON project.'));
   return true;
 }

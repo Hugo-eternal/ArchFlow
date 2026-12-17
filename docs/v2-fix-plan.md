@@ -320,7 +320,8 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - 發佈：**V2.24.6**（2026-12-17，使用者「發佈 V2.24.6」：AV1 公司防毒不再擋下）。V2.24.4＋V2.24.5 已由發版 PR Hugo-eternal/ArchFlow#32 合併進 `release`（2026-12-17 01:15 UTC）；V2.24.6 的發版 PR Hugo-eternal/ArchFlow#33（`v2-fix` → `release`，2026-12-17 使用者「開發版 PR」）待使用者合併。V2.24.2～V2.24.6 未打標籤。
 - **V2.25.1（版號已改，`v2-fix`）**：V2.25.0（VR1、VR2、TB12、TB13、FP1–FP5）＋ V2.25.1（FP6 視窗位置與英文版面、FP7 快捷 NC 直接填備註）。使用者 2026-12-17：V2.25.1 驗證後隨 V2.25.0 一起發版；發版 PR Hugo-eternal/ArchFlow#34 待合併。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
-- **最後通過的驗證**：V2.25.1（版號 commit）**完整驗證**：unit＋golden 669 全過；E2E 483/484，`flow-json-open` 偶發逾時（V2.25.0 的 `index.html` 平行重跑也會失敗，單獨重跑通過；與本批無關，待調查）。
+- **最後通過的驗證**：AS1 **快速檢查**（`v2:check --changed`：單元 9 檔 37 個、E2E 15 檔 35 個）；`flow-json-open` 5 平行×5 連跑 4 輪全過。上一次完整驗證：V2.25.1 版號 commit（unit＋golden 669 全過；E2E 483/484，失敗的 `flow-json-open` 即 AS1）。
+- **AS1（偶發測試的原因）**：`flow-json-open` 重開頁面時跳出「恢復未儲存的專案？」（`#v2fRecover` 擋住「開啟 JSON 專案」）。殼層的「儲存」走引擎原本的下載＋`markSaved()`，只有 OPT2 原地存檔會清自動暫存；下載儲存後要等 2 秒的自動暫存檢查或 `pagehide`，而 `pagehide` 的 IndexedDB 清除是非同步的，`page.goto` 離開得快就沒清完。現在 `markSaved()` 立即清（App 本身的修正，不是改測試）。
 
 **下一步**
 0. 發版 PR Hugo-eternal/ArchFlow#34（V2.25.0＋V2.25.1）待使用者合併；合併後更新「發佈」。各項紀錄見封存檔。
@@ -335,6 +336,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fp-tb-2026-12-17.md`；AR 系列在 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
+
+## 偶發測試（2026-12-17，使用者：`flow-json-open` 平行執行時偶發失敗，找出真正原因）
+細節在 `docs/archive/fp-tb-2026-12-17.md` 檔尾。
+- [x] AS1 儲存 JSON 後自動暫存立即清掉：`markSaved()`（儲存、Ctrl+S、匯出對話框 JSON、OPT2 原地存檔都經過）直接呼叫 `afAutosave.clear()`；原本下載儲存不清，要等 2 秒檢查或 `pagehide`（IndexedDB 清除可能被離開頁面打斷），儲存後立刻重開會問要不要恢復剛存的專案。單元 `autosave.idb-and-fs`（新）、E2E `flow-json-open` 5×5 平行 4 輪全過
 
 ## FPC Pinout Planner 與 Tool Box 新應用（FP／TB 系列；TB 接續 Tool Box 的 TB1–TB11，2026-12-17，使用者：PinBridge 改名整合進 ArchFlow，並整合老闆提供的兩個附件；評估問答 Q1–Q18 已定案）
 細節與決定在 `docs/archive/fp-tb-2026-12-17.md`。目標版本 V2.25.0；每項只跑快速檢查即推送，完整驗證在發佈前跑（VR1）。

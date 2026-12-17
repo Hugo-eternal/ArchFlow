@@ -125,4 +125,25 @@ describe('IndexedDB autosave and File System Access API in-place save', () => {
     expect(res.handleAfterClear).toBe(null);
     expect(app.errors).toEqual([]);
   });
+  // AS1: the plain 儲存 JSON (a download, no file handle) left the autosave in place until the 2 s autosave tick or
+  // pagehide, whose IndexedDB clear an unload can cut off: a page opened right after offered to restore the project
+  // just saved (flow-json-open failed under parallel E2E load). markSaved() now drops it at once.
+  it('saving JSON as a download drops the autosave at once, IndexedDB included', async () => {
+    await app.createProject('function', { name: 'SavedNow' });
+    const res = await app.eval(async () => {
+      model.nodes[0].title = 'Saved';
+      render(); commit();
+      projectMeta.dirty = true;
+      window.afAutosave.save(true);
+      await new Promise(r => setTimeout(r, 150));
+      const before = !!(await window.afAutosave.readAsync());
+      const dl = window.downloadBlob; window.downloadBlob = () => {};
+      try { document.getElementById('saveProject').click(); } finally { window.downloadBlob = dl; }
+      const lsAfterClick = localStorage.getItem(window.afAutosave.key);   // synchronously, before any autosave tick
+      await new Promise(r => setTimeout(r, 200));   // the IndexedDB clear is queued; still well before the 2 s tick
+      return { before, willIntercept: window.afFileSave.willIntercept(), dirty: projectMeta.dirty, lsAfterClick, idbAfter: await window.afAutosave.readAsync() };
+    });
+    expect(res).toEqual({ before: true, willIntercept: false, dirty: false, lsAfterClick: null, idbAfter: null });
+    expect(app.errors).toEqual([]);
+  });
 });
