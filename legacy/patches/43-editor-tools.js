@@ -15,7 +15,7 @@ const shellToolOpen = {};
 function grabShellTools() {
   for (const e of document.querySelectorAll('.af2-start-top .af2-tool-entry')) {
     const id = [...e.classList].find(c => c.startsWith('is-'))?.slice(3);
-    if (!id || shellToolOpen[id] || ['toolbox', 'gamma'].includes(id)) continue;
+    if (!id || shellToolOpen[id] || ['toolbox', 'gamma', 'fpc'].includes(id)) continue;
     const k = Object.keys(e).find(x => x.startsWith('__reactProps'));
     if (k && typeof e[k]?.onClick === 'function') shellToolOpen[id] = e[k].onClick;
   }
@@ -32,8 +32,9 @@ const EDITOR_TOOLS = [
   { id: 'hex', group: 'app', name: ['Hex/Bin Editor & Compare', 'Hex/Bin Editor & Compare'], kw: 'hex bin compare 比對 燒錄', run: () => shellToolOpen.hex?.() },
   { id: 'pg', group: 'app', name: ['Pattern Generator', 'Pattern Generator'], kw: 'pattern 測試圖樣 灰階', run: () => shellToolOpen.pg?.() },
   { id: 'gamma', group: 'app', name: ['Gamma Tuner', 'Gamma Tuner'], kw: 'gamma vlc 灰階 曲線', run: () => window.afGamma?.open() },
+  { id: 'fpc-pinout', group: 'app', name: ['FPC Pinout Planner', 'FPC Pinout Planner'], kw: 'fpc pinout pad ilb olb bump cog cof fan-out 腳位 排 pin 扇出 走線', run: () => window.afFpc?.open() },
 ];
-const toolAvailable = t => t.group === 'box' ? !!window.afToolbox : t.id === 'gamma' ? !!window.afGamma : !!shellToolOpen[t.id];
+const toolAvailable = t => t.group === 'box' ? !!window.afToolbox : t.id === 'gamma' ? !!window.afGamma : t.id === 'fpc-pinout' ? !!window.afFpc : !!shellToolOpen[t.id];
 const TOOLS_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg>';
 
 // --- top bar: 「小工具」 menu

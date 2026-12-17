@@ -323,7 +323,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **最後通過的驗證**：AV1（`33cde1a`；之後到改版號前只有文件變更）**完整驗證**：unit＋golden 187 檔 669 個全過；E2E 478/478。第一次完整驗證 `en-quotes`（已修）與 `seq.repairs`（偶發逾時）失敗。改版號後快速檢查見發版 commit。
 
 **下一步**
-0. FP／TB 系列（使用者 2026-12-17 定案）：下一項 FP1（TB12、TB13 已完成），再 CHANGELOG 與交接；每項快速檢查即推送（VR1）。
+0. FP／TB 系列（使用者 2026-12-17 定案）：下一項 CHANGELOG V2.25.0 與交接（VR1、VR2、TB12、TB13、FP1 已完成）；每項快速檢查即推送（VR1）。
 1. 發版 PR #33（V2.24.6）待使用者合併；決定是否打 git 標籤。
 2. 請使用者用 PowerPoint 確認 LB4。
 3. 若公司防毒又擋：問產品與偵測名稱（剩下可能被注意的：殼層 `new Function`、小工具檔案下載）；不要加回編碼後解碼的寫法（`no-packed-script`）。
@@ -342,7 +342,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] VR2 `v2:check --changed` 不把兩份 App 裡產生的區塊（小工具頁嵌入 `data-af-embed`、補丁區塊 `<script id="v2-fix">`）當成引擎變更：改一個小工具原本會挑出 70 多個無關的 spec，現在只挑工具頁與補丁檔名相關的測試；引擎本身的變更照舊（`scripts/v2-check.mjs` `engineKeys`）
 - [x] TB12 Tool Box「LCD 介面頻寬計算」（附件 LCD Interface Bandwidth Calculator V1.2）。完成：`legacy/tools/lcd-bandwidth.html`（Tool Box 風格、中英雙語、輸入即時計算；公式原樣搬移，20 個黃金案例與原版一致，含 7 個錯誤訊息）；匯出真正的 .xlsx（明細、各連結、IC 數量比較、簡化假設、原版的 Data 表）、JSON（原版格式，可再開啟，原版的 JSON 也能開）、PNG、列印；「簡化假設」卡片標明 P2P 平均分配、LVDS 檢查只看色深與資料對數、eDP 保守估算；不顯示版本號。Tool Box：小應用可用 `afToolSummary()` 提供「填入方塊」的內容；分頁太多時在一列內捲動（滾輪可橫向捲、邊緣淡出、選到的分頁自動捲入；浮動小窗不再換行）。原版放 `vendor/toolbox/`，黃金資料 `tests/legacy/fixtures/lcd-bandwidth/`（`make.mjs`）。E2E `toolbox-lcd-bandwidth`（新）、`toolbox-pip`（分頁捲動）、`editor-tools`（多一項）；單元 `embeds.lazy`（嵌入數改依 `@embed` 計算）
 - [x] TB13 Tool Box「TDDI 觸控設計評估」（附件 TDDI Touch Design Evaluator V1.2）。完成：`legacy/tools/tddi-touch.html`（Tool Box 風格、中英雙語、輸入即時計算；公式與矩陣搜尋原樣搬移，16 個黃金案例與原版一致，含點選其他矩陣與 4 個錯誤）；修正：觸控「容量檢查」改為實際比較（原版寫死 PASS），顯示「PASS (1,420 ≤ 1,440)」；輸入錯誤時清掉舊結果（原版留著舊數字）；開啟 JSON 保留選定的矩陣（原版回到第一名）。感測矩陣圖（顯示區比例＋格線）、.xlsx（明細、其他矩陣、簡化假設、原版的 Data 表）、JSON、PNG、列印；不顯示版本號。6 個分頁在 1024 寬的視窗以捲動呈現（TB12）。黃金資料 `tests/legacy/fixtures/tddi-touch/`。E2E `toolbox-tddi-touch`（新）、`editor-tools`
-- [ ] FP1 FPC Pinout Planner（PinBridge 1.28 移植）：獨立小工具視窗、完整中英雙語、`.fpcpin.json` 專案檔（含完整 Pad，不讀舊 Excel 專案檔）、自動暫存存完整專案；起始畫面小工具改兩排 3＋4（第一排置中）、工具列與選單入口
+- [x] FP1 FPC Pinout Planner（PinBridge 1.28 移植）：獨立小工具視窗、完整中英雙語、`.fpcpin.json` 專案檔（含完整 Pad，不讀舊 Excel 專案檔）、自動暫存存完整專案；起始畫面小工具改兩排 3＋4（第一排置中）、工具列與選單入口。完成：`legacy/tools/fpc-pinout.html`（唯一原始碼；中文字串包成 `tL()`，英文依段查 `L_EN` 1,060 段；`afSetLang` 存暫存後重載）＋`80b-fpc-pinout.js`（`toolWindow`、`afFpcHost`、Gamma Tuner 後的卡片與工具列按鈕）；`43-editor-tools` 加 `fpc-pinout`；`89-toolbox` 起始畫面改 8 欄格線（3＋4、第一排置中、卡片寬不變；窄時 3 欄、第 7 張置中）。虛構 pad 表 `tests/legacy/fixtures/fpc-pinout/`。E2E `fpc-pinout`（新）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。

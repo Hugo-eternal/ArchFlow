@@ -6,9 +6,9 @@ import { openIndex, engine } from './helpers.js';
 test('start screen: tool icons in the top bar, readable tiles at 1024 px, starter example preselected', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   const { app, errors } = await openIndex(page);
-  // UX20: the top bar keeps the six tools as icons (same order as the card); 開啟 JSON 專案 is not cut off
+  // UX20: the top bar keeps the seven tools (FP1) as icons (same order as the card); 開啟 JSON 專案 is not cut off
   const icons = app.locator('.af2-start-top .af2-tool-entry');
-  await expect(icons).toHaveCount(6);
+  await expect(icons).toHaveCount(7);
   expect(await engine(page).evaluate(() => window.afStartTop.clipped())).toEqual([]);
   for (const b of await icons.all()) {
     await expect(b.locator('span')).toBeHidden();
@@ -22,8 +22,8 @@ test('start screen: tool icons in the top bar, readable tiles at 1024 px, starte
   await page.keyboard.press('Escape');
   await expect(app.locator('#v2fToolboxScrim')).toBeHidden();
   const tiles = app.locator('.af2-tools-home.is-board .af2-tool-tile');
-  await expect(tiles).toHaveCount(6);
-  // three per row, each tile wide enough for its name
+  await expect(tiles).toHaveCount(7);
+  // three per row (FP1: the seventh centred below), each tile wide enough for its name
   const widths = await tiles.evaluateAll(ts => ts.map(t => Math.round(t.getBoundingClientRect().width)));
   for (const w of widths) expect(w).toBeGreaterThan(100);
   const clipped = await tiles.evaluateAll(ts => ts.filter(t => { const s = t.querySelector('strong'); return s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().right > t.getBoundingClientRect().right; }).length);
@@ -46,7 +46,7 @@ test('VS39: start bar groups the tool icons and names them in the app tooltip', 
   const { app, errors } = await openIndex(page);
   const bar = app.locator('.af2-start-top');
   const order = await bar.evaluate(b => [...b.children].map(c => c.classList.contains('v2f-start-sep') ? '|' : c.classList.contains('af2-tool-entry') ? 'T' : c.classList.contains('af2-seg') ? 'L' : c.matches('.af2-btn') ? 'B' : null).filter(Boolean).join(''));
-  expect(order).toBe('L|TTTTTT|B');
+  expect(order).toBe('L|TTTTTTT|B');   // FP1: seven tools
   await expect(bar.locator('.v2f-start-sep').first()).toHaveAttribute('aria-hidden', 'true');
   const tools = bar.locator('.af2-tool-entry');
   for (const t of await tools.all()) {

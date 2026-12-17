@@ -14,9 +14,9 @@ for (const width of [1440, 1536, 1680, 1920]) {
     await app.getByRole('button', { name: '新建', exact: true }).click();
     await expect(app.getByRole('button', { name: '返回編輯' })).toBeInViewport({ ratio: 1 });
     await expect.poll(clipped).toEqual([]);
-    // UX20: the six tools stay in the bar as icons only, named in the hint
+    // UX20: the seven tools (FP1) stay in the bar as icons only, named in the hint
     const tools = app.locator('.af2-start-top .af2-tool-entry');
-    await expect(tools).toHaveCount(6);
+    await expect(tools).toHaveCount(7);
     for (const t of await tools.all()) {
       await expect(t).toBeInViewport({ ratio: 1 });
       await expect(t.locator('span')).toBeHidden();
