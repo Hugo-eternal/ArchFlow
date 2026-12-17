@@ -27,3 +27,6 @@ App 本身是純文字後會被掃描：殼層 bundle 有 `new Function`（存�
 - 快速檢查：patches --check、check:locales、pack；單元 `no-packed-script`、`smoke`、`embeds.lazy`；E2E `font-dedup`、`svg-fonts`。
 - 完整驗證第一次：unit 2 失敗 — `en-quotes`（掃描 `legacy/app.*.html` 時原本只排除 `<script id="v2-fix">`；小工具頁以前是 gzip 看不到，現在是純文字，RSI BOM 頁的英文彎引號被算進來；改為同時排除 `<!-- v2-fix-embeds -->` 區塊，檢查範圍與以前相同）；`seq.repairs`「a file the app saved opens without repairs」1 秒內沒看到通知（單獨重跑 22 次 21 過、6 個同時跑 12 次全過；HEAD 8 次全過；判為偶發，與本項無關的時序）。
 - 完整驗證第二次：unit＋golden 187 檔 669 個全過；E2E 478/478。
+
+## 使用者確認
+- 2026-12-17：使用者在公司電腦開 AV1 的 `index.html`（`33cde1a`）：「不再被擋」。
