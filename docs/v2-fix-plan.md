@@ -320,7 +320,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - 發佈：**V2.24.6**（2026-12-17，使用者「發佈 V2.24.6」：AV1 公司防毒不再擋下）。V2.24.4＋V2.24.5 已由發版 PR Hugo-eternal/ArchFlow#32 合併進 `release`（2026-12-17 01:15 UTC）；V2.24.6 的發版 PR Hugo-eternal/ArchFlow#33（`v2-fix` → `release`，2026-12-17 使用者「開發版 PR」）待使用者合併。V2.24.2～V2.24.6 未打標籤。
 - **V2.25.0（版號已改，已推送 `v2-fix`）**：VR1、VR2、TB12、TB13、FP1–FP5。完整驗證通過於 `a93d0ae`（unit＋golden 187 檔 669 個、E2E 484/484）；之後只有 FP5（單一小工具，快速檢查）。發版 PR Hugo-eternal/ArchFlow#34（`v2-fix` → `release`）已開，待使用者合併。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
-- **最後通過的驗證**：AV1（`33cde1a`；之後到改版號前只有文件變更）**完整驗證**：unit＋golden 187 檔 669 個全過；E2E 478/478。第一次完整驗證 `en-quotes`（已修）與 `seq.repairs`（偶發逾時）失敗。改版號後快速檢查見發版 commit。
+- **最後通過的驗證**：V2.25.0（`a93d0ae`）**完整驗證**：unit＋golden 187 檔 669 個、E2E 484/484；之後 FP5（`ec2795c`，只改 FPC 工具頁）快速檢查：patches／locales／pack、E2E `fpc-pinout`。
 
 **下一步**
 0. 發版 PR Hugo-eternal/ArchFlow#34（V2.25.0）待使用者合併；合併後更新接手指南的「發佈」。各項紀錄見封存檔。
