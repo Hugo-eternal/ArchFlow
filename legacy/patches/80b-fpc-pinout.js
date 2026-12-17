@@ -20,8 +20,8 @@ function openFpc() {
   if (!f.dataset.v2fLoaded) {
     f.dataset.v2fLoaded = '1';
     const cached = window.afEmbeds?.get('FPC_PINOUT_HTML');
-    if (cached != null) f.srcdoc = cached;
-    else afLoadEmbed('FPC_PINOUT_HTML').then(html => { if (f.isConnected) f.srcdoc = html; });
+    if (cached != null) f.srcdoc = withFonts(cached);   // FP4: the App's font (55a)
+    else afLoadEmbed('FPC_PINOUT_HTML').then(html => { if (f.isConnected) f.srcdoc = withFonts(html); });
   } else { try { f.contentWindow?.afSetLang?.(fpcLang()); } catch (e) { /* ignore */ } }
   fpcWin.open(); requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
 }

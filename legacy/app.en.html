@@ -6006,7 +6006,7 @@ try{render()}catch(e){}
 
 *{box-sizing:border-box}
 html,body{margin:0}body{min-height:100vh}
-body{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;font-size:14px;color:#14202C;background:#F3F5F8;-webkit-font-smoothing:antialiased}
+body{font-family:"Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;font-size:14px;color:#14202C;background:#F3F5F8;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 .mono{font-family:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace}
 header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;height:56px;padding:0 18px;background:#fff;border-bottom:1px solid #E1E7EE}
@@ -6074,7 +6074,7 @@ main{max-width:1440px;margin:0 auto;padding:18px;display:grid;grid-template-colu
 .row .unit{color:#5F7082;font-size:12.5px}
 .row input,.row select{width:100%;height:34px;border:1px solid #D5DEE8;border-radius:8px;padding:0 10px;background:#fff;text-align:right;font-variant-numeric:tabular-nums}
 .row input[type=text]{text-align:left}
-.row input.mono::placeholder{font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif}
+.row input.mono::placeholder{font-family:"Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif}
 .row input.bad,.row select.bad{border-color:#B3402E;background:#FFF7F7}
 .row select{text-align:left;padding:0 8px;grid-column:2/4}
 .pair{display:flex;align-items:center;gap:8px}.pair input{min-width:0;flex:1}.pair span{color:#5F7082}
@@ -7133,7 +7133,7 @@ window.__edid = { buildEdid, inputData, state, parseIni, intelHex, parseIntelHex
 .ib.close svg{width:18px;height:18px}
 
 html,body{height:100%}
-body{margin:0;font:14px/1.45 "Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:#14202C;background:#F3F5F8;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:#14202C;background:#F3F5F8;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
 .mono{font-family:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace}
 button,input,select{font:inherit;color:inherit}
 .btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #DCE3EA;border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
@@ -8330,7 +8330,7 @@ window.__hex = { S, parseHexText, parseIntelHex, parseTextHex, toIntelHex, toTex
 <style>*{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;font:14px/1.45 "Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:#14202C;background:#F3F5F8;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:#14202C;background:#F3F5F8;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
 .mono,code{font-family:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace}
 button,input,select,textarea{font:inherit;color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid #DCE3EA;border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap}
@@ -16038,7 +16038,7 @@ let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if 
   --nc-bar:#CBD5E1;--pad-fill:#CFD7DF;--pad-fill2:#C9D2DA;--pad-off:#D5DCE3;--die-scribe:#9AA7B4;--die-seal:#B9C5CF;
   --mm-bad:#EF4444;--mm-warn:#F59E0B;--mm-diff:#EAB308;--mm-sig:#60A5FA;
   --drawer-w:min(420px,calc(34vw / var(--z)));
-  --mono:"Cascadia Mono",Consolas,"SF Mono",ui-monospace,monospace;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"SFMono-Regular",monospace;
   --sans:"Source Han Sans TC","Noto Sans CJK TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --w-blk:34px;--w-pad:calc(56px * var(--fz));--w-cx:calc(68px * var(--fz));--w-sh:38px;
   --w-sig:calc(184px * var(--fz));--w-fpc:calc(128px * var(--fz));--w-st:calc(132px * var(--fz));
@@ -29650,10 +29650,12 @@ for (const [id, find, replace] of FLOW_WORDS) frameSrcFix('af2-flow-frame', 'FQ4
  * file:// never matches (as EX1, 39c-frame-clipboard.js), so copy buttons fell back or failed; the policy is read when the
  * frame navigates, so it is set before the page is put in. */
 const withFonts = html => html.replace('<head>', () => `<head><style>${document.getElementById('af2-fonts')?.textContent || ''}</style>`);
+// FP4 (user 2026-12-17: 請確定所有導入字體都有套用一致): every tool page gets the App's embedded Source Han Sans TC
+// (withFonts; also used by the tool windows in 80, 80b and 89), so a computer without the font installed shows the same type.
 const TOOL_PAGES = {
-  'EDID Generator': { embed: 'EDID_TOOL_HTML', fonts: false },
-  'Hex/Bin Editor & Compare': { embed: 'HEX_TOOL_HTML', fonts: false },
-  'Pattern Generator': { embed: 'PATTERN_TOOL_HTML', fonts: false },
+  'EDID Generator': { embed: 'EDID_TOOL_HTML', fonts: true },
+  'Hex/Bin Editor & Compare': { embed: 'HEX_TOOL_HTML', fonts: true },
+  'Pattern Generator': { embed: 'PATTERN_TOOL_HTML', fonts: true },
   'RSI BOM Converter': { embed: 'RSI_TOOL_HTML', fonts: true },
 };
 function formatToolHtml(cfg, html) { return cfg.fonts ? withFonts(html) : html; }
@@ -35081,8 +35083,8 @@ function openGamma() {
   if (!f.dataset.v2fLoaded) {
     f.dataset.v2fLoaded = '1';
     const cached = window.afEmbeds?.get('GAMMA_TUNER_HTML');
-    if (cached != null) f.srcdoc = cached;
-    else afLoadEmbed('GAMMA_TUNER_HTML').then(html => { if (f.isConnected) f.srcdoc = html; });
+    if (cached != null) f.srcdoc = withFonts(cached);
+    else afLoadEmbed('GAMMA_TUNER_HTML').then(html => { if (f.isConnected) f.srcdoc = withFonts(html); });
   }
   gammaWin.open(); requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
 }
@@ -35156,8 +35158,8 @@ function openFpc() {
   if (!f.dataset.v2fLoaded) {
     f.dataset.v2fLoaded = '1';
     const cached = window.afEmbeds?.get('FPC_PINOUT_HTML');
-    if (cached != null) f.srcdoc = cached;
-    else afLoadEmbed('FPC_PINOUT_HTML').then(html => { if (f.isConnected) f.srcdoc = html; });
+    if (cached != null) f.srcdoc = withFonts(cached);   // FP4: the App's font (55a)
+    else afLoadEmbed('FPC_PINOUT_HTML').then(html => { if (f.isConnected) f.srcdoc = withFonts(html); });
   } else { try { f.contentWindow?.afSetLang?.(fpcLang()); } catch (e) { /* ignore */ } }
   fpcWin.open(); requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
 }
@@ -36466,7 +36468,7 @@ function showToolboxApp(id) {
     f.addEventListener('load', () => { try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ } });
     const cached = window.afEmbeds?.get(a.embed);
     if (cached != null) {
-      f.srcdoc = cached;
+      f.srcdoc = withFonts(cached);   // FP4: the App's font (55a)
       stage.append(f);
     } else {
       f.hidden = true;
@@ -36475,7 +36477,7 @@ function showToolboxApp(id) {
       afLoadEmbed(a.embed).then(html => {
         if (!f.isConnected) return;
         delete f.dataset.v2fLoading;
-        f.srcdoc = html;
+        f.srcdoc = withFonts(html);
         f.hidden = toolboxApp !== a.id;
       }).catch(() => {});
     }

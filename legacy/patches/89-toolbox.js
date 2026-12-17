@@ -236,7 +236,7 @@ function showToolboxApp(id) {
     f.addEventListener('load', () => { try { f.contentWindow?.afSetLang?.(EN() ? 'en' : 'zh'); } catch (e) { /* ignore */ } });
     const cached = window.afEmbeds?.get(a.embed);
     if (cached != null) {
-      f.srcdoc = cached;
+      f.srcdoc = withFonts(cached);   // FP4: the App's font (55a)
       stage.append(f);
     } else {
       f.hidden = true;
@@ -245,7 +245,7 @@ function showToolboxApp(id) {
       afLoadEmbed(a.embed).then(html => {
         if (!f.isConnected) return;
         delete f.dataset.v2fLoading;
-        f.srcdoc = html;
+        f.srcdoc = withFonts(html);
         f.hidden = toolboxApp !== a.id;
       }).catch(() => {});
     }

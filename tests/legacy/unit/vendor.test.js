@@ -51,8 +51,9 @@ describe('vendor tool pages match the running V2.10.1 app', () => {
       } else if (file.startsWith('tools/')) {
         // v2-fix HX0 / TL1–TL3: the page comes from legacy/tools/ (55a-tool-pages.js); legacy/tools/edid.html holds ED1's
         // Intel HEX fixes, pattern.html VS15's group-count colour, hex.html the HX series; vendor/tools/ stays as the
-        // V2.10.1 original for reference
-        expect(doc).toBe(fs.readFileSync('legacy/' + file, 'utf8'));
+        // V2.10.1 original for reference. FP4: with the App's fonts, as the RSI BOM page
+        const fonts = await app.eval(() => document.getElementById('af2-fonts')?.textContent || '');
+        expect(doc).toBe(fs.readFileSync('legacy/' + file, 'utf8').replace('<head>', `<head><style>${fonts}</style>`));
         expect(doc).not.toBe(read(file));
         expect(await app.eval(t => document.querySelector(`iframe.af2-tool-frame[title="${t}"]`)?.getAttribute('allow'), label)).toMatch(/^clipboard-read \*; clipboard-write \*/);
       } else {

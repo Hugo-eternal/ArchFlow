@@ -48,6 +48,8 @@ test('FPC Pinout Planner: listed after Gamma Tuner, start board in one row, work
   expect(dlg.width).toBeGreaterThan(1400); expect(dlg.height).toBeGreaterThan(860);
   await importAndAssign(tool);
   const fr = await toolFrame(app);
+  // FP4: the page has the App's embedded font (as every tool page), so it looks the same without the font installed
+  expect(await fr.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some(f => f.family.includes('Source Han Sans TC') && f.status === 'loaded'); })).toBe(true);
   expect(await fr.evaluate(() => window.afFpcPinout.S.fpc.total)).toBe(17);
 
   // Esc closes the page's own dialog first, then the window; reopening keeps the project

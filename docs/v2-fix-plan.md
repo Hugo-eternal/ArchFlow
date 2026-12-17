@@ -345,6 +345,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] FP1 FPC Pinout Planner（PinBridge 1.28 移植）：獨立小工具視窗、完整中英雙語、`.fpcpin.json` 專案檔（含完整 Pad，不讀舊 Excel 專案檔）、自動暫存存完整專案；起始畫面小工具改兩排 3＋4（第一排置中）、工具列與選單入口。完成：`legacy/tools/fpc-pinout.html`（唯一原始碼；中文字串包成 `tL()`，英文依段查 `L_EN` 1,060 段；`afSetLang` 存暫存後重載）＋`80b-fpc-pinout.js`（`toolWindow`、`afFpcHost`、Gamma Tuner 後的卡片與工具列按鈕）；`43-editor-tools` 加 `fpc-pinout`；`89-toolbox` 起始畫面改 8 欄格線（3＋4、第一排置中、卡片寬不變；窄時 3 欄、第 7 張置中）。虛構 pad 表 `tests/legacy/fixtures/fpc-pinout/`。E2E `fpc-pinout`（新）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`
 - [x] FP2 起始畫面小工具改一排 7 張、只顯示圖示與名稱（說明改成滑鼠提示），不再擋住架構圖說明動畫（使用者試用 FP1 後 2026-12-17）。E2E `fpc-pinout`、`start-*`、`gamma-tool`
 - [x] FP3 FPC Pinout Planner 視窗加寬：與 Pattern Generator 相同，視窗四周各留 12 px（最大 2200×1400）。E2E `fpc-pinout`
+- [x] FP4 所有小工具頁都用 App 內嵌的思源黑體（Source Han Sans TC）：EDID、Hex、Pattern、Gamma Tuner、Tool Box 各小應用與 FPC Pinout Planner 的 iframe 都放入 `#af2-fonts`（`withFonts`，原本只有 RSI BOM）；EDID／Hex／Pattern 字型清單補上思源黑體；FPC 等寬字型清單與其他頁一致。單元 `vendor`、E2E 工具相關 169 個
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。

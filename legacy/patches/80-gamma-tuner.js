@@ -21,8 +21,8 @@ function openGamma() {
   if (!f.dataset.v2fLoaded) {
     f.dataset.v2fLoaded = '1';
     const cached = window.afEmbeds?.get('GAMMA_TUNER_HTML');
-    if (cached != null) f.srcdoc = cached;
-    else afLoadEmbed('GAMMA_TUNER_HTML').then(html => { if (f.isConnected) f.srcdoc = html; });
+    if (cached != null) f.srcdoc = withFonts(cached);
+    else afLoadEmbed('GAMMA_TUNER_HTML').then(html => { if (f.isConnected) f.srcdoc = withFonts(html); });
   }
   gammaWin.open(); requestAnimationFrame(() => { try { f.contentWindow?.focus(); } catch (e) { /* ignore */ } });
 }
