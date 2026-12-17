@@ -1,5 +1,5 @@
 // module: tools:fpc-pinout — FP1 (2026-12-17, user Q1–Q18): FPC Pinout Planner is the seventh tool, a window of its own
-// like Gamma Tuner. Start board: two rows, three cards above (centred) and four below, cards as wide as before. The page
+// like Gamma Tuner. Start board (FP2): one row of seven, names only. The page
 // is legacy/tools/fpc-pinout.html; projects are .fpcpin.json files, the autosave is the page's IndexedDB, and the page
 // follows the ArchFlow language (every string is a Chinese key translated by its tL(); none may be left untranslated).
 // The pad table is synthetic (tests/legacy/fixtures/fpc-pinout/make-pads.py), not vendor data.
@@ -26,18 +26,16 @@ async function importAndAssign(tool) {
   await expect(tool.locator('#setupDlg')).toHaveJSProperty('open', false);
 }
 
-test('FPC Pinout Planner: listed after Gamma Tuner, start board 3 + 4, works inside, saves and reopens projects', async ({ page }) => {
+test('FPC Pinout Planner: listed after Gamma Tuner, start board in one row, works inside, saves and reopens projects', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const { app, errors } = await openIndex(page);
   const home = app.locator('.af2-tools-home.is-board');
   expect(await home.locator('.af2-tool-tile strong').allTextContents()).toEqual(['RSI BOM Converter', 'EDID Generator', 'Hex/Bin Editor & Compare', 'Pattern Generator', 'Gamma Tuner', 'FPC Pinout Planner', 'Tool Box']);
-  const boxes = await home.locator('.af2-tool-tile').evaluateAll(ts => ts.map(t => { const r = t.getBoundingClientRect(); return { y: Math.round(r.y), cx: r.x + r.width / 2, w: r.width }; }));
-  const rows = [...new Set(boxes.map(b => b.y))];
-  expect(rows.length).toBe(2);
-  expect(boxes.filter(b => b.y === rows[0]).length).toBe(3);
-  const mid = list => list.reduce((s, b) => s + b.cx, 0) / list.length;
-  expect(Math.abs(mid(boxes.filter(b => b.y === rows[0])) - mid(boxes.filter(b => b.y === rows[1])))).toBeLessThan(2);
-  for (const b of boxes) expect(Math.abs(b.w - boxes[0].w)).toBeLessThan(1);
+  // FP2: one row of seven, icon and name only (the description is the tooltip), all the same width
+  const boxes = await home.locator('.af2-tool-tile').evaluateAll(ts => ts.map(t => { const r = t.getBoundingClientRect(); return { y: Math.round(r.y), w: r.width, tip: t.title }; }));
+  expect(new Set(boxes.map(b => b.y)).size).toBe(1);
+  for (const b of boxes) { expect(Math.abs(b.w - boxes[0].w)).toBeLessThan(1); expect(b.tip).toBeTruthy(); }
+  await expect(home.locator('.af2-tool-short').first()).toBeHidden();
   const icons = app.locator('.af2-start-top .af2-tool-entry');
   expect(await icons.evaluateAll(bs => bs.map(b => b.getAttribute('aria-label')))).toEqual(await home.locator('.af2-tool-tile strong').allTextContents());
 

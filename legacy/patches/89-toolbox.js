@@ -286,6 +286,8 @@ function toolboxEntries() {
   }
   // the clones keep their text when the language changes: refresh it (the shell re-renders its own tiles)
   for (const t of document.querySelectorAll('.af2-tool-tile.is-toolbox')) { const st = t.querySelector('strong'), n = tr(...TOOLBOX.name); if (st && st.textContent !== n) { st.textContent = n; const lg = t.querySelector('.af2-tool-long'), sh = t.querySelector('.af2-tool-short'); if (lg) lg.textContent = tr(...TOOLBOX.long); if (sh) sh.textContent = tr(...TOOLBOX.desc); } }
+  // FP2: the start board shows icon and name only; the description becomes the tile's tooltip
+  for (const t of document.querySelectorAll('.af2-tools-home.is-board .af2-tool-tile')) { const d = t.querySelector('.af2-tool-short')?.textContent.trim() || ''; if (t.title !== d) t.title = d; }
   for (const b of document.querySelectorAll('.af2-tool-entry.is-toolbox')) { const n = tr(...TOOLBOX.name), sp = b.querySelector('span'); if (sp && sp.textContent !== n) { sp.textContent = n; b.setAttribute('aria-label', n); b.dataset.tip = n + ' — ' + tr(...TOOLBOX.desc); } }
 }
 onBodyChange(() => { toolboxEntries(); if (toolboxWin.isOpen()) syncToolboxApplyBtn(); });
@@ -293,15 +295,16 @@ new MutationObserver(() => { const s = document.getElementById('v2fToolboxScrim'
 toolboxEntries();
 { const css = document.createElement('style'); css.textContent =
   '.af2-tool-entry.is-toolbox svg{color:#5E4FA8!important}.af2-tool-tile.is-toolbox .af2-tool-tile-icon{background:#EEEBF8;color:#5E4FA8}.af2-tool-tile.is-toolbox:hover{border-color:#C3BBE6!important;box-shadow:0 4px 14px -6px rgba(94,79,168,.28)!important}' +
-  // seven cards on the start board (FP1, user Q10): two rows, three above and four below, the upper row centred over the
-  // lower one, each card as wide as it was in the earlier single row of six ((W − 34 px padding − 5 gaps) / 6 of W = min(1180 px, board
-  // − 48 px)): an 8-column grid, every card two columns, the first one starting at column 2. UX13: the board (not the
-  // window) decides, since the board is only the right half of the start screen: three per row (names only, the line
-  // under them in the tooltip) when it is narrower than 760 px, the last card centred; two per row below 300 px
+  // seven cards on the start board (FP2, user 2026-12-17: 「小工具版面佔據架構圖設計說明動畫, 取消小工具說明. 把小工具改成一排
+  // 7個」): one row of seven, icon and name only (the description stays in the tile's tooltip), so the panel is short
+  // and the preview above it keeps its room (AU13 measures the panel). UX13: the board (not the window) decides, since
+  // the board is only the right half of the start screen: three per row when it is narrower than 760 px, the last card
+  // centred; two per row below 300 px
   '.af2-board{container-type:inline-size}' +
-  '.af2-tools-home.is-board{grid-template-columns:repeat(8,minmax(0,1fr))!important;width:calc((min(1180px,100% - 48px) * 2 + 24px) / 3)!important}' +
-  '.af2-tools-home.is-board>.af2-tool-tile{grid-column:span 2}.af2-tools-home.is-board>.af2-tool-tile:nth-child(1 of .af2-tool-tile){grid-column:2/span 2}' +
-  '@container (max-width:760px){.af2-tools-home.is-board{grid-template-columns:repeat(6,minmax(0,1fr))!important;width:min(1180px,calc(100% - 48px))!important}.af2-tools-home.is-board>.af2-tool-tile:nth-child(1 of .af2-tool-tile){grid-column:span 2}.af2-tools-home.is-board>.af2-tool-tile:nth-child(7 of .af2-tool-tile):last-child{grid-column:3/span 2}.af2-tools-home.is-board .af2-tool-short{display:none!important}.af2-tools-home.is-board .af2-tool-tile{padding:10px 12px!important}}' +
+  '.af2-tools-home.is-board{grid-template-columns:repeat(7,minmax(0,1fr))!important;width:min(1180px,calc(100% - 48px))!important}' +
+  '.af2-tools-home.is-board .af2-tool-short,.af2-tools-home.is-board .af2-tool-long{display:none!important}' +
+  '.af2-tools-home.is-board .af2-tool-tile{padding:12px!important}' +
+  '@container (max-width:760px){.af2-tools-home.is-board{grid-template-columns:repeat(6,minmax(0,1fr))!important}.af2-tools-home.is-board>.af2-tool-tile{grid-column:span 2}.af2-tools-home.is-board>.af2-tool-tile:nth-child(7 of .af2-tool-tile):last-child{grid-column:3/span 2}.af2-tools-home.is-board .af2-tool-tile{padding:10px 12px!important}}' +
   '@container (max-width:300px){.af2-tools-home.is-board{grid-template-columns:repeat(2,minmax(0,1fr))!important}.af2-tools-home.is-board>.af2-tool-tile,.af2-tools-home.is-board>.af2-tool-tile:nth-child(n of .af2-tool-tile){grid-column:auto!important}}' +
   // the toolbox window: title bar, app list, app
   '.af2-tooldlg.is-toolbox{display:flex;flex-direction:column;background:#F3F5F8}' +
