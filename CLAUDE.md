@@ -30,6 +30,7 @@ V3 重構已暫停，程式、測試與文件只在 `v3-refactor` 分支（該�
    - 發佈新版本前（必跑）；
    - 改到共用核心時：`render`、匯出管線（`exportSvgDocument`／`baseSvgExport`／`afExportSteps`）、
      補丁產生器 `tools/patches.mjs`、殼層補丁（`@layer shell`）。
+   - **只改單一小工具時例外**（使用者 2026-12-17 決定，VR1）：改動只限某個小工具自己的檔案——工具頁 `legacy/tools/<名稱>.html`、只服務它的補丁檔、它自己的測試與測試資料（與其產生的 `index.html`、兩份 App 的嵌入區塊）——commit 與推送都只需快速檢查（`npm run v2:check -- --changed`），交接註明「完整驗證未跑」。完整驗證只在**發佈新版本前**跑；若同時改到共用部分（工具視窗外框 `79b-tool-window.js`、Tool Box 外框 `89-toolbox.js`、起始畫面／工具列／選單入口、`tools/patches.mjs`、`tools/pack.mjs`、`tools/sources.mjs`、引擎、殼層補丁），照上面的時機跑。新增小工具時，它的測試檔要含工具頁檔名（例 `fpc-pinout`），`--changed` 才挑得到。
 4. **完整驗證失敗**：先修好再推送；在交接中記錄是哪一項造成的、怎麼修的。
 5. **其餘步驟不變**：
    - 有新行為就補 `tests/legacy` 的測試；刪死碼前先用測試確認它真的沒有作用。

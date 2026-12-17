@@ -323,6 +323,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - **最後通過的驗證**：AV1（`33cde1a`；之後到改版號前只有文件變更）**完整驗證**：unit＋golden 187 檔 669 個全過；E2E 478/478。第一次完整驗證 `en-quotes`（已修）與 `seq.repairs`（偶發逾時）失敗。改版號後快速檢查見發版 commit。
 
 **下一步**
+0. FP／TB 系列（使用者 2026-12-17 定案）：依序 TB5 → TB6 → FP1，再 CHANGELOG 與交接；每項快速檢查即推送（VR1）。
 1. 發版 PR #33（V2.24.6）待使用者合併；決定是否打 git 標籤。
 2. 請使用者用 PowerPoint 確認 LB4。
 3. 若公司防毒又擋：問產品與偵測名稱（剩下可能被注意的：殼層 `new Function`、小工具檔案下載）；不要加回編碼後解碼的寫法（`no-packed-script`）。
@@ -331,9 +332,16 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **已知限制**：50 方塊／150 線、格線開、長線自動配線約 5 s；流程圖自動配線不保證避開方塊（FQ28）；流程圖切換語系清空復原（FQ23）；FQ42 沒有 E2E。
 
-**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
+**交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fp-tb-2026-12-17.md`；AR 系列在 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
+
+## FPC Pinout Planner 與 Tool Box 新應用（FP／TB 系列，2026-12-17，使用者：PinBridge 改名整合進 ArchFlow，並整合老闆提供的兩個附件；評估問答 Q1–Q18 已定案）
+細節與決定在 `docs/archive/fp-tb-2026-12-17.md`。目標版本 V2.25.0；每項只跑快速檢查即推送，完整驗證在發佈前跑（VR1）。
+- [x] VR1 驗證規則：只改單一小工具自己的檔案時，commit 與推送只需快速檢查，完整驗證只在發佈前（`CLAUDE.md`「每完成一項」第 3 點）
+- [ ] TB5 Tool Box「LCD 介面頻寬計算」（附件 LCD Interface Bandwidth Calculator V1.2）：Tool Box 風格、中英雙語、公式不變（黃金測試比對原版）、真正的 .xlsx 匯出、JSON 編輯檔；標明原版簡化假設；不顯示版本號
+- [ ] TB6 Tool Box「TDDI 觸控設計評估」（附件 TDDI Touch Design Evaluator V1.2）：同 TB5；修正永遠 PASS 的 Capacity Check 列；Tool Box 分頁列太窄時左右捲動
+- [ ] FP1 FPC Pinout Planner（PinBridge 1.28 移植）：獨立小工具視窗、完整中英雙語、`.fpcpin.json` 專案檔（含完整 Pad，不讀舊 Excel 專案檔）、自動暫存存完整專案；起始畫面小工具改兩排 3＋4（第一排置中）、工具列與選單入口；`--changed` 不把嵌入區塊當引擎變更
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。
