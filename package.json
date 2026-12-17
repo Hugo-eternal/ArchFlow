@@ -1,7 +1,7 @@
 {
   "name": "archflow",
   "private": true,
-  "version": "2.24.4",
+  "version": "2.24.5",
   "type": "module",
   "description": "ArchFlow — offline architecture design workbench (single HTML file)",
   "scripts": {
