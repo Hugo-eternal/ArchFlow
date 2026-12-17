@@ -47,7 +47,26 @@
 
 ## 未發佈
 
-（目前沒有）
+預計版本 V2.25.0（發佈前要跑完整驗證並改版號）。
+
+### FPC Pinout Planner（FP1，使用者 2026-12-17：PinBridge 改名整合進 ArchFlow，評估問答 Q1–Q18）
+- 新的小工具 **FPC Pinout Planner**（原 PinBridge 1.28）：匯入各家 IC 的 pad 座標 Excel、依位置對齊、分配共用的 FPC 腳位、1:1 扇出走線檢查與匯出。獨立的工具視窗，起始畫面卡片與上方列按鈕在 Gamma Tuner 後面，編輯畫面的「小工具」選單與 Ctrl+K 也找得到。
+- 專案存成檔案 `.fpcpin.json`（頂列「開啟專案」「儲存專案」、Ctrl+S、可拖曳開啟），含全部 pad 座標與分配，不依賴瀏覽器；不讀 PinBridge 舊的 Excel 隱藏工作表專案。自動暫存改存完整專案，首頁提供「繼續上次的專案」（原本開啟時自動還原）。
+- 完整中英雙語，跟著 ArchFlow 的語言。
+- 修正：匯出 bump 表時判斷「不使用」的方式在英文介面下會錯。
+- 起始畫面的小工具改兩排：上排 3 張置中、下排 4 張，卡片大小不變（看板窄時每排 3 張，第 7 張置中）。
+- 測試：E2E `fpc-pinout`（新；虛構的 pad 表）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`。
+
+### Tool Box 新增兩個小應用（TB12、TB13，使用者 2026-12-17：整合老闆提供的兩個附件）
+- **LCD 介面頻寬計算**（LCD Interface Bandwidth Calculator V1.2）：LVDS／eDP 的像素時脈、各連結頻寬與 IC 數量比較。公式不變（20 個黃金案例與原版一致）；輸入即時計算；LVDS 架構顯示名稱改為「點對點／多點共用」（原版顯示內部代碼）。
+- **TDDI 觸控設計評估**（TDDI Touch Design Evaluator V1.2）：感測矩陣候選、Source 容量與觸控容量。公式與矩陣搜尋不變（16 個黃金案例）；原版寫死 PASS 的觸控容量檢查改為實際比較並顯示數字；輸入錯誤時不再留著舊結果；開啟 JSON 保留選定的矩陣。
+- 兩者都有 Tool Box 風格、中英雙語、真正的 `.xlsx` 匯出（明細、比較、簡化假設、原版 Data 表）、JSON（與原版相同格式，可互相開啟）、PNG、列印；不顯示版本號。原版保留在 `vendor/toolbox/`。
+- Tool Box 分頁變多：一般視窗與浮動小窗都維持一列，放不下時左右捲動並淡出邊緣，切換時捲到選到的分頁。
+- 測試：E2E `toolbox-lcd-bandwidth`、`toolbox-tddi-touch`（新）、`toolbox-pip`、`editor-tools`；黃金資料 `tests/legacy/fixtures/lcd-bandwidth/`、`tddi-touch/`。
+
+### 驗證規則（VR1、VR2）
+- VR1：只改單一小工具自己的檔案時，commit 與推送只跑快速檢查，完整驗證留到發佈前（`CLAUDE.md`）。
+- VR2：`npm run v2:check -- --changed` 不再把兩份 App 裡產生的區塊（小工具頁嵌入、補丁區塊）當成引擎變更（改一個小工具原本挑出 70 多個 spec）。
 
 ## V2.24.6（2026-12-17）
 修正版：公司防毒把 `index.html` 當成惡意程式擋下（AV1）。使用者 2026-12-17 在公司電腦確認不再被擋。
