@@ -347,6 +347,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] FP3 FPC Pinout Planner 視窗加寬：與 Pattern Generator 相同，視窗四周各留 12 px（最大 2200×1400）。E2E `fpc-pinout`
 - [x] FP4 所有小工具頁都用 App 內嵌的思源黑體（Source Han Sans TC）：EDID、Hex、Pattern、Gamma Tuner、Tool Box 各小應用與 FPC Pinout Planner 的 iframe 都放入 `#af2-fonts`（`withFonts`，原本只有 RSI BOM）；EDID／Hex／Pattern 字型清單補上思源黑體；FPC 等寬字型清單與其他頁一致。單元 `vendor`、E2E 工具相關 169 個
 - [x] FP5 FPC Pinout Planner 左右邊對齊：頂列與狀態列的左右內距改成與工具列、工作表卡片相同（10px），頂列按鈕靠右對齊（使用者 2026-12-17：「感覺邊框沒有左右對齊」）。E2E `fpc-pinout`
+- [x] FP6 FPC Pinout Planner 稽核（使用者 2026-12-17）：視窗偏右下、右邊與下緣被切（遮罩自帶 24 px 內距，視窗只扣 24 px；改成與 Pattern Generator 相同的 12 px）；英文版面：狀態／快捷欄的「To review＋Assign／NC」擠在一起、上方分頁與篩選互相重疊、搜尋提示被截、側欄標題換行、腳位設定類別選單被截、「table Left」等用詞。E2E `fpc-pinout`（位置、英文版面不擠壓）
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。

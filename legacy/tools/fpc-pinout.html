@@ -751,6 +751,13 @@ table.sheet tbody tr:hover .fpc-ctl button,table.sheet tbody tr.sel .fpc-ctl but
 table.sheet tbody tr:hover .fpc-cell .seg-brk,table.sheet tbody tr.sel .fpc-cell .seg-brk,table.sheet tbody tr:focus-within .fpc-cell .seg-brk{display:inline-flex;align-items:center;justify-content:center}
 .fpc-ctl .cnt::after{content:' 腳';font-weight:400;color:var(--muted)}
 html[lang=en] .fpc-ctl .cnt::after{content:' pins'}
+/* FP6 英文版面：英文字較寬，狀態／快捷與 FPC 腳位欄加寬、腳位設定的類別選單加寬 */
+html[lang=en]{--w-st:calc(176px * var(--fz));--w-fpc:calc(146px * var(--fz))}
+html[lang=en] .pdt select[data-pdf="cat"]{width:172px}
+/* 側欄標題列不換行：標題太長時省略（分頁上已有名稱） */
+/* 英文的分頁／篩選／搜尋／側欄按鈕放不下一列時換到第二列，而不是互相擠壓重疊 */
+html[lang=en] .subbar{flex-wrap:wrap;row-gap:4px}html[lang=en] .vtabs,html[lang=en] .vtabs button,html[lang=en] #filterSeg,html[lang=en] .drawer-btns{flex-shrink:0}
+.drawer-h.fv-ph{flex-wrap:nowrap}#drawerTitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html[lang=en] .fpc-ctl .cnt.one::after{content:' pin'}
 table.sheet tbody tr:hover .fpc-ctl .cnt::after,table.sheet tbody tr.sel .fpc-ctl .cnt::after,table.sheet tbody tr:focus-within .fpc-ctl .cnt::after{content:''}
 @container grid (max-width: 1000px){
@@ -1377,6 +1384,8 @@ const L_EN = {
 "FPC 總腳數上限": "FPC pin limit",
 "FPC 腳位": "FPC pins",
 "FPC 腳位定義": "FPC pinout",
+"點上方表格的任一腳，會在圖上框出來": "Click a pin in the table above to outline it in the diagram",
+"點左側表格的任一腳，會在圖上框出來": "Click a pin in the table on the left to outline it in the diagram",
 "FPC 腳位定義檢視": "FPC pinout views",
 "FPC 腳位定義：加入兩側的 FPC 附加腳位、核對腳名、看 1:1 扇出走線檢查": "FPC pinout: add extra FPC pins on either side, check the pin names, see the 1:1 fan-out check",
 "FPC 腳位核對表：上下鍵移動，Enter 關閉視窗並在 Pad 工作表定位": "FPC pin check: ↑ ↓ to move, Enter to locate the pin in the pad sheet",
@@ -1585,7 +1594,7 @@ const L_EN = {
 "來源": "Source",
 "來源工作表": "Source sheet",
 "來源檔": "Source file",
-"例 10": "e.g. 10",
+"例 10": "10",
 "例如：GIP 玻璃側直連、不拉到 FPC": "For example: GIP connects on the glass, not to the FPC",
 "依 Pad 名稱拆分訊號": "Split by pad name",
 "依主命名 IC 的名稱自動拆成多個訊號": "Split into signals by the naming IC's names",
@@ -1905,7 +1914,7 @@ const L_EN = {
 "快捷鍵與圖例說明": "Shortcuts and legend",
 "快捷鍵與操作圖例": "Shortcuts and legend",
 "快捷鍵與符號說明": "Shortcuts and symbols",
-"快捷鍵：": "Shortcuts:",
+"快捷鍵：": "Shortcuts: ",
 "忽略": "Ignore",
 "或把檔案拖曳到視窗內。匯入前會先讓你確認欄位對應。": "Or drop the file into the window. You confirm the column mapping before importing.",
 "所有勾選 IC 同名": "Same name on all checked ICs",
@@ -4606,7 +4615,7 @@ function drawIcs(){
           <button class="btn xs ${isRef ? 'active' : ''}" data-dact="setRef" data-k="${k}" ${on ? '' : 'disabled'} title="設為主命名 IC">${isRef ? tL('★參考') : tL('設參考')}</button>
         </div>
         <div class="ic-xf">
-          <span>${ic.pads.length} pad</span>
+          <span>${ic.pads.length} pad${LANG === 'en' && ic.pads.length !== 1 ? 's' : ''}</span>
           <label class="chk" style="font-size:calc(12px * var(--fz));gap:4px"><input type="checkbox" data-icflip="${k}" ${ic.flip ? 'checked' : ''}>反轉</label>
           <span>X偏移</span><input class="txt n" type="number" step="0.5" data-icdx="${k}" value="${ic.dx || 0}"><span>µm</span>
           ${k > 0 && offCenter ? tL`<button class="btn xs outline" data-dact="centerIc" data-k="${k}">置中對齊</button>` : ''}
@@ -5623,7 +5632,7 @@ function renderFpcView(){
   const tHead = tL`<h3>腳位核對表</h3>${rows.length ? tL`<span class="fv-chips"><span class="fv-chip"><span class="vd same">${ico('same')}</span>一致 <b>${cnt.same}</b></span><span class="fv-chip"><span class="vd eq">${ico('eq')}</span>等效 <b>${cnt.eq + cnt.vok}</b></span><span class="fv-chip ${need ? 'bad' : ''}"><span class="vd diff">${ico('diff')}</span>需檢查 <b>${need}</b></span></span>` : ''}<span class="sp"></span>
     <div class="seg" id="fvFilter" role="group" aria-label="篩選 FPC 腳"><button type="button" data-fvf="all" aria-pressed="${S.fvFilter === 'all'}">全部</button><button type="button" data-fvf="check" aria-pressed="${S.fvFilter === 'check'}">只看需檢查</button><button type="button" data-fvf="diffname" aria-pressed="${S.fvFilter === 'diffname'}">只看異名</button></div>`;
   $('#fvTableHead').innerHTML = tHead;
-  $('#fvFigHead').innerHTML = tL`<h3>FPC 腳位示意圖</h3><span class="sub">${S.fpcDir === 'horiz' ? tL('橫式') : tL('直式')} · 不依比例 · ${S.fpc.total} 腳</span><span class="sp"></span><span class="sub">點${S.fpcDir === 'horiz' ? tL('上方') : tL('左側')}表格的任一腳，會在圖上框出來</span>`;
+  $('#fvFigHead').innerHTML = tL`<h3>FPC 腳位示意圖</h3><span class="sub">${S.fpcDir === 'horiz' ? tL('橫式') : tL('直式')} · 不依比例 · ${S.fpc.total} 腳</span><span class="sp"></span><span class="sub">${S.fpcDir === 'horiz' ? tL('點上方表格的任一腳，會在圖上框出來') : tL('點左側表格的任一腳，會在圖上框出來')}</span>`;
   if (!rows.length){
     $('#fvTable').innerHTML = tL`<p class="fv-empty">還沒有分配至 FPC 的 Pad。回到「ILB 腳位分配」選取列後按 P 分配，或用上方「自動腳位分配」。</p>`;
     $('#fvFig').innerHTML = ''; return;
@@ -6355,14 +6364,14 @@ document.addEventListener('click', e => { if (e.target.closest('[data-ge="all"]'
 /* 窄寬時搜尋提示改短版 */
 let qPhSet = null;
 (() => { const q = $('#q'); const full = q.placeholder;
-  qPhSet = () => { q.placeholder = document.documentElement.classList.contains('lt1360') ? tL('搜尋（Ctrl+F）') : full; }; window.addEventListener('resize', qPhSet); qPhSet(); })();
+  qPhSet = () => { q.placeholder = LANG === 'en' || document.documentElement.classList.contains('lt1360') ? tL('搜尋（Ctrl+F）') : full; }; window.addEventListener('resize', qPhSet); qPhSet(); })();
 /* 顯示大小：整個介面一起縮放（CSS zoom），存在本機瀏覽器、不進專案檔；沒設定過時依螢幕寬度給預設 */
 const UZ_KEY = 'pinbridge-zoom', UZ_OPTS = [['1', '100%'], ['1.15', '115%'], ['1.3', '130%'], ['1.45', '145%']];
 function uzGet(){ let v = null; try { v = localStorage.getItem(UZ_KEY); } catch (e){ /* 私密模式 */ } return UZ_OPTS.some(o => o[0] === v) ? v : (window.innerWidth >= 1800 ? '1.3' : window.innerWidth >= 1360 ? '1.15' : '1'); }
 function UZ(){ return parseFloat(document.documentElement.style.zoom) || 1; }
 /* 版面斷點以「視窗寬 ÷ 顯示倍率」判斷 */
-function fzBreak(){ const r = document.documentElement; const w = window.innerWidth / UZ();
-  r.classList.toggle('lt1360', w < 1360); r.classList.toggle('lt1200', w < 1200); r.classList.toggle('lt1181', w < 1181); if (qPhSet) qPhSet(); }
+function fzBreak(){ const r = document.documentElement; const w = window.innerWidth / UZ(), we = w * (LANG === 'en' ? 0.8 : 1);   // FP6: 英文字較寬，工具列提早收緊間距（只有 lt1360；lt1200 會藏掉徽章、lt1181 是 FPC 欄位排法，不隨語言變）
+  r.classList.toggle('lt1360', we < 1360); r.classList.toggle('lt1200', w < 1200); r.classList.toggle('lt1181', w < 1181); if (qPhSet) qPhSet(); }
 window.addEventListener('resize', fzBreak);
 function uzApply(v){ const r = document.documentElement; r.style.setProperty('--z', v); r.style.zoom = v; fzBreak(); if (typeof VW !== 'undefined'){ VW.headH = 0; VW.from = -1; } }
 function uzSet(v){ try { localStorage.setItem(UZ_KEY, v); } catch (e){ /* 私密模式 */ } uzApply(v); if (S.loaded){ if (S.view === 'fpc') renderFpcView(); else renderGrid(); scheduleMinimap(); } }

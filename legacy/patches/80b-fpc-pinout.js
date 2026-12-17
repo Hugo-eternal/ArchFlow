@@ -54,7 +54,11 @@ onBodyChange(fpcTiles); fpcTiles();
 new MutationObserver(() => { if (fpcWin.isOpen()) try { fpcWin.scrim().querySelector('iframe').contentWindow?.afSetLang?.(fpcLang()); } catch (e) { /* ignore */ } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 { const css = document.createElement('style'); css.textContent =
   // FP3 (user 2026-12-17: 視窗可以更寬一些): nearly the whole window, as Pattern Generator
+  // FP6: the scrim's own 24 px padding left the window 48 px narrower than this, so it sat 12 px right and down and its
+  // right and bottom edges were cut off; the scrim gets 12 px as Pattern Generator's (and none, full screen, below 700 px)
+  '.af2-tool-scrim:has(.af2-tooldlg.is-fpc){padding:12px}' +
   '.af2-tooldlg.is-fpc{width:calc(100vw - 24px);height:calc(100vh - 24px);max-width:2200px;max-height:1400px}' +
+  '@media (max-width:700px){.af2-tool-scrim:has(.af2-tooldlg.is-fpc){padding:0}.af2-tooldlg.is-fpc{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border-radius:0}}' +
   '.af2-tool-entry.is-fpc svg{color:#B5651D!important}.af2-tool-tile.is-fpc .af2-tool-tile-icon{background:#FBEEDF;color:#B5651D}.af2-tool-tile.is-fpc:hover{border-color:#E8C39C!important;box-shadow:0 4px 14px -6px rgba(181,101,29,.28)!important}';
   document.head.append(css); }
 window.afFpc = { open: openFpc, close: closeFpc, isOpen: fpcWin.isOpen, frame: () => document.querySelector('#v2fFpcScrim iframe') };

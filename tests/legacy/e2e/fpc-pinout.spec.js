@@ -44,8 +44,11 @@ test('FPC Pinout Planner: listed after Gamma Tuner, start board in one row, work
   const tool = app.frameLocator(FRAME);
   await expect(tool.locator('#bClose')).toBeVisible({ timeout: 15000 });
   // FP3: the window takes nearly the whole screen (1440 × 900 → 1416 × 876)
+  // FP6: centred, 12 px from every edge (the window was pushed right and down, its right and bottom edges cut off)
   const dlg = await app.locator('.af2-tooldlg.is-fpc').boundingBox();
-  expect(dlg.width).toBeGreaterThan(1400); expect(dlg.height).toBeGreaterThan(860);
+  const vp = await app.locator('body').evaluate(() => [innerWidth, innerHeight]);
+  expect(Math.round(dlg.x)).toBe(12); expect(Math.round(dlg.y)).toBe(12);
+  expect(Math.round(vp[0] - dlg.x - dlg.width)).toBe(12); expect(Math.round(vp[1] - dlg.y - dlg.height)).toBe(12);
   await importAndAssign(tool);
   const fr = await toolFrame(app);
   // FP4: the page has the App's embedded font (as every tool page), so it looks the same without the font installed
@@ -119,5 +122,15 @@ test('FPC Pinout Planner: the autosave survives a reload and the English page ha
   // the NC reason that auto assignment wrote while the project was made in Chinese is project data and stays as written
   expect((await cjk()).filter(t => !t.endsWith('測試腳／DUMMY'))).toEqual([]);
   expect(await fr.evaluate(() => window.afFpcPinout.missing())).toEqual([]);
+  // FP6: English labels are wider: nothing in the bars or the status column is squeezed or overlapped (1440 × 900)
+  await tool.locator('#tabSheet').click();
+  await tool.locator('#gridTable tbody tr:has(.todo-chip)').first().hover();
+  const fit = await fr.evaluate(() => {
+    const over = e => e.scrollWidth > e.clientWidth + 1;
+    const out = [...document.querySelectorAll('.vtabs button, #filterSeg button, .drawer-btns .btn, .st-cell, .st-acts .mini-btn, .todo-chip, table.sheet thead th')].filter(e => e.offsetParent && over(e)).map(e => e.textContent.trim());
+    const boxes = [...document.querySelectorAll('.vtabs, #filterSeg, .search-box, .drawer-btns')].map(e => e.getBoundingClientRect());
+    for (let i = 1; i < boxes.length; i++) if (boxes[i].top < boxes[i - 1].bottom - 2 && boxes[i].left < boxes[i - 1].right - 1) out.push('overlap ' + i);
+    return out; });
+  expect(fit).toEqual([]);
   expect(errors).toEqual([]);
 });

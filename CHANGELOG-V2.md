@@ -60,6 +60,7 @@
 - 修正：匯出 bump 表時判斷「不使用」的方式在英文介面下會錯。
 - 起始畫面的小工具改成一排 7 張，只顯示圖示與名稱（說明改成滑鼠提示），不再擋住右側的設計說明動畫（FP2；看板窄時每排 3 張，第 7 張置中）。
 - FPC Pinout Planner 視窗加寬到幾乎整個畫面（FP3，與 Pattern Generator 相同）。頂列、工具列、工作表與狀態列的左右邊對齊（FP5）。
+- FPC Pinout Planner 稽核（FP6）：視窗原本偏右下、右緣與下緣被切掉，改為四邊各留 12 px；英文版面加寬狀態與腳位欄、上方工具列放不下時換行而不重疊、修正幾處被截斷的文字與用詞。
 - 所有小工具（EDID、Hex/Bin、Pattern、Gamma Tuner、Tool Box、FPC Pinout Planner）都使用 App 內嵌的思源黑體，沒安裝這個字型的電腦也顯示一致（FP4；原本只有 RSI BOM Converter）。
 - 測試：E2E `fpc-pinout`（新；虛構的 pad 表）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`。
 
