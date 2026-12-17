@@ -6,12 +6,12 @@ import { openIndex, engine, createProject } from './helpers.js';
 test('the editor opens the tools from the top bar and from Ctrl+K', async ({ page }) => {
   const { app, errors } = await openIndex(page);
   await createProject(page, app, { start: '範本' });
-  expect(await engine(page).evaluate(() => window.afEditorTools.list())).toEqual(['pcb-trace', 'divider', 'units', 'delay-softstart', 'lcd-bandwidth', 'bom', 'edid', 'hex', 'pg', 'gamma']);
+  expect(await engine(page).evaluate(() => window.afEditorTools.list())).toEqual(['pcb-trace', 'divider', 'units', 'delay-softstart', 'lcd-bandwidth', 'tddi-touch', 'bom', 'edid', 'hex', 'pg', 'gamma']);
   // top bar menu
   const btn = app.getByRole('button', { name: '小工具' });
   await btn.click();
   const menu = app.getByRole('menu', { name: '小工具' });
-  await expect(menu.getByRole('menuitem')).toHaveCount(10);
+  await expect(menu.getByRole('menuitem')).toHaveCount(11);
   await expect(menu.getByRole('menuitem').first()).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();

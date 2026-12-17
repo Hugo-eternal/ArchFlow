@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TDDI touch evaluator</title>
+<style>
+/* ArchFlow toolbox app (Toolbox → TDDI 觸控設計評估, TB13): LCD pixel density, TDDI source capacity and the touch sensor matrix.
+   Ported from TDDI Touch Design Evaluator V1.2 (vendor/toolbox/tddi-touch-v1.2.html): the formulas and the matrix search are
+   unchanged (golden test tests/legacy/e2e/toolbox-tddi-touch.spec.js). Same look as the LCD interface bandwidth app. */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+:root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
+  --pri:#2B5C8A;--pri-soft:#E7EFF7;--ok:#1D6B43;--ok-soft:#E6F4EC;--warn:#7A5400;--warn-soft:#FFF4DC;--bad:#A3321F;--bad-soft:#FDECEA}
+html,body{height:100%}
+body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft JhengHei","PingFang TC","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.val,table,input.txt{font-variant-numeric:tabular-nums}
+main{min-height:100%;display:grid;grid-template-columns:clamp(290px,28vw,350px) minmax(0,1fr)}
+aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 16px 28px;display:flex;flex-direction:column;gap:20px}
+.sec>h3{font-size:13px;font-weight:600;margin:0 0 10px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld+.fld,.fld+.row2,.row2+.fld,.row2+.row2,.seg+.fld,.fld+.seg,.seg+.row2,.row2+.seg,.seg+.seg,.fld+.l,.row2+.l,.seg+.l{margin-top:12px}
+.fld>label,.l{font-size:12.5px;color:var(--muted)}
+.l{display:block;margin-bottom:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.row2>.fld{margin-top:0!important}
+.inrow{display:flex;align-items:center;gap:8px}
+.inrow .unit{color:var(--muted);font-size:13px;white-space:nowrap}
+input.txt,select.txt{height:32px;border:1px solid var(--field);border-radius:7px;padding:0 9px;background:#fff;width:100%}
+input.txt{text-align:right}
+input.txt:focus,select.txt:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
+input.txt[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;height:28px;padding:0 6px;border-radius:6px;cursor:pointer;color:#4A5B6C;font-size:13px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(15,24,33,.12)}
+.seg.big button{height:34px;font-size:13.5px}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.btn{height:30px;padding:0 11px;border:1px solid #D3DCE6;border-radius:7px;background:#F8FAFC;color:#2C3E50;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#EEF3F8;border-color:#B5C5D6;color:var(--ink)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:#244E76}
+.content{padding:18px 20px 28px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
+.card-h{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card-h h2{font-size:14px;font-weight:600;margin:0}
+.card-h .sub{font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{padding:14px 16px}
+.stat .k{font-size:12.5px;color:var(--muted)}
+.stat .val{font-size:22px;font-weight:700;line-height:1.25;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .val small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px}
+.stat.main .val{color:var(--pri)}
+.stat .s{font-size:12px;color:var(--muted);margin-top:3px}
+.stat.err{grid-column:1/-1}.stat.err .val{color:var(--bad);font-size:16px;white-space:normal}
+.badge{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.bad{background:var(--bad-soft);color:var(--bad)}.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.note{padding:12px 16px;font-size:13px;line-height:1.6;color:var(--ink2);border-top:1px solid var(--line)}
+.note:first-child{border-top:0}
+.status{border-left:4px solid var(--pri);border-radius:10px}
+.status.warn{border-left-color:#D9A13B;background:#FFFBF2}
+.status b.ok{color:var(--ok)}.status b.bad{color:var(--bad)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:right;padding:7px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+#detail td:last-child{text-align:left;color:var(--muted)}
+thead th{font-size:12px;font-weight:600;color:var(--muted);background:#F7F9FB}
+tbody th{font-weight:500;color:var(--ink2)}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+tbody tr.on td{background:var(--ok-soft);font-weight:600}
+ul.asm{margin:0;padding:10px 16px 12px 34px;font-size:13px;line-height:1.65;color:var(--ink2)}
+details.card>summary{cursor:pointer;padding:12px 16px;font-size:14px;font-weight:600;list-style-position:inside}
+details.card[open]>summary{border-bottom:1px solid var(--line)}
+.formula{padding:4px 16px 12px;font-size:13px;line-height:1.8;color:var(--ink2)}
+.formula p{margin:10px 0 0}
+.msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1F2A36;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:5}
+@media (max-width:980px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.content{padding:14px}}
+@media print{body{background:#fff}main{display:block}aside.side,.noprint{display:none!important}.card{break-inside:avoid}.content{padding:0}}
+
+.mx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0}
+#metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mx .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-right:1px solid var(--line);align-content:start}
+.mx .stat{border:0;border-radius:0;background:none}
+.mx .stat{border-bottom:1px solid var(--line)}.mx .stat:nth-child(odd){border-right:1px solid var(--line)}.mx .stat:nth-last-child(-n+2){border-bottom:0}
+.fig{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.fig svg{width:100%;height:auto;max-height:230px}
+.fig text{font-size:11px;fill:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{flex:1;min-width:92px;background:var(--pri-soft);border:1px solid #BFD3E6;color:var(--ink2);border-radius:7px;padding:6px 8px;text-align:center;font-size:12px}
+.chip b{display:block;font-size:13px;color:var(--pri)}
+#options tr{cursor:pointer}#options tr:hover td{background:#F7F9FB}
+#options tr.on td{background:var(--ok-soft);font-weight:600}
+#options button{height:24px;padding:0 8px;border:1px solid #D3DCE6;border-radius:6px;background:#fff;font-size:12px;cursor:pointer}
+#options tr.on button{background:var(--ok);border-color:var(--ok);color:#fff}
+#display td:last-child,#comparison td:last-child{text-align:right}
+@media (max-width:1100px){#metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.mx{grid-template-columns:minmax(0,1fr)}.mx .stats{border-right:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<main>
+  <aside class="side">
+    <section class="sec">
+      <h3 data-t="LCD 顯示區與解析度|LCD active area and resolution"></h3>
+      <div class="row2">
+        <div class="fld"><label for="w" data-t="顯示區寬 W|AA width W"></label><div class="inrow"><input class="txt" id="w" inputmode="decimal"><span class="unit">mm</span></div></div>
+        <div class="fld"><label for="h" data-t="顯示區高 H|AA height H"></label><div class="inrow"><input class="txt" id="h" inputmode="decimal"><span class="unit">mm</span></div></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="px" data-t="水平像素|Pixels H"></label><div class="inrow"><input class="txt" id="px" inputmode="numeric"><span class="unit">px</span></div></div>
+        <div class="fld"><label for="py" data-t="垂直像素|Pixels V"></label><div class="inrow"><input class="txt" id="py" inputmode="numeric"><span class="unit">px</span></div></div>
+      </div>
+      <span class="l" data-t="每像素子像素數|Subpixels per pixel"></span>
+      <div class="seg" id="rgb" role="group" data-a="每像素子像素數|Subpixels per pixel">
+        <button type="button" data-v="3">RGB (3)</button><button type="button" data-v="4">RGBW (4)</button><button type="button" data-v="1" data-t="單色 (1)|Mono (1)"></button>
+      </div>
+    </section>
+    <section class="sec">
+      <h3 data-t="顯示 Source|Display source"></h3>
+      <div class="row2">
+        <div class="fld"><label for="dics" data-t="TDDI IC 數量|TDDI ICs"></label><div class="inrow"><input class="txt" id="dics" inputmode="numeric"><span class="unit" data-t="顆|ICs"></span></div></div>
+        <div class="fld"><label for="source" data-t="每顆 Source 通道|Source CH per IC"></label><div class="inrow"><input class="txt" id="source" inputmode="numeric"><span class="unit">CH</span></div></div>
+      </div>
+      <span class="l">Source MUX</span>
+      <div class="seg" id="smux" role="group" aria-label="Source MUX">
+        <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="6">6</button>
+      </div>
+    </section>
+    <section class="sec">
+      <h3 data-t="觸控感測器|Touch sensor"></h3>
+      <div class="row2">
+        <div class="fld"><label for="tics" data-t="觸控 IC 數量|Touch ICs"></label><div class="inrow"><input class="txt" id="tics" inputmode="numeric"><span class="unit" data-t="顆|ICs"></span></div></div>
+        <div class="fld"><label for="touch" data-t="每顆觸控通道|Touch CH per IC"></label><div class="inrow"><input class="txt" id="touch" inputmode="numeric"><span class="unit">CH</span></div></div>
+      </div>
+      <span class="l">Touch MUX</span>
+      <div class="seg" id="tmux" role="group" aria-label="Touch MUX">
+        <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button>
+      </div>
+      <p class="hint" data-t="Touch MUX 在這裡當作節點容量的倍數；要原廠確認 IC 真的這樣運作。|Touch MUX is treated as a node-capacity multiplier; confirm with the IC vendor that it works this way."></p>
+    </section>
+    <section class="sec">
+      <h3 data-t="矩陣選擇目標|Matrix objective"></h3>
+      <div class="seg" id="mode" role="group" data-a="矩陣選擇目標|Matrix objective">
+        <button type="button" data-v="balanced" data-t="均衡|Balanced"></button><button type="button" data-v="square" data-t="最接近正方|Square pitch"></button><button type="button" data-v="density" data-t="最多節點|Most nodes"></button>
+      </div>
+      <p class="hint" id="modeHint"></p>
+    </section>
+    <section class="sec">
+      <h3 data-t="檔案與報告|Files and report"></h3>
+      <div class="acts">
+        <button type="button" class="btn pri" id="excel" data-t="匯出 Excel|Export Excel"></button>
+        <button type="button" class="btn" id="json" data-t="存成 JSON|Save JSON"></button>
+        <button type="button" class="btn" id="import" data-t="開啟 JSON|Open JSON"></button>
+        <button type="button" class="btn" id="png" data-t="存成 PNG|Save PNG"></button>
+        <button type="button" class="btn" id="print" data-t="列印／PDF|Print / PDF"></button>
+        <button type="button" class="btn" id="reset" data-t="還原預設值|Reset"></button>
+      </div>
+      <input type="file" id="file" hidden accept=".json,application/json">
+      <p class="hint" data-t="JSON 是編輯檔，可再開啟繼續修改（含選定的感測矩陣）。Excel 含明細、其他矩陣、簡化假設與原始資料。|JSON is the editable file, including the chosen sensor matrix. The Excel file holds the details, alternative matrices, assumptions and raw data."></p>
+    </section>
+  </aside>
+
+  <div class="content">
+    <div class="stats" id="metrics" aria-live="polite"></div>
+    <section class="card status" id="statusCard"><div class="note" id="status"></div></section>
+    <section class="card" id="displayCard">
+      <div class="card-h"><h2 data-t="顯示 Source 容量|Display source capacity"></h2></div>
+      <div class="scroll"><table><thead><tr><th data-t="項目|Parameter"></th><th data-t="結果|Result"></th></tr></thead><tbody id="display"></tbody></table></div>
+      <div class="note" id="displayNote"></div>
+    </section>
+    <section class="card" id="touchCard">
+      <div class="card-h"><h2 data-t="觸控感測矩陣建議|Touch sensor matrix"></h2><span class="sub" id="matrixSub"></span></div>
+      <div class="mx"><div class="stats" id="touchMetrics"></div><div class="fig"><div id="diagram"></div><div class="chips" id="chips"></div></div></div>
+      <div class="note" id="matrixNote"></div>
+    </section>
+    <section class="card" id="cmpCard">
+      <div class="card-h"><h2 data-t="建議的感測器設計|Recommended sensor design"></h2></div>
+      <div class="scroll"><table><thead><tr><th data-t="項目|Parameter"></th><th data-t="結果|Result"></th></tr></thead><tbody id="comparison"></tbody></table></div>
+    </section>
+    <section class="card" id="optCard">
+      <div class="card-h"><h2 data-t="其他感測矩陣|Alternative sensor matrices"></h2><span class="sub" data-t="依目前的目標排序；點一列即採用該矩陣|Sorted by the current objective; click a row to use that matrix"></span></div>
+      <div class="scroll"><table><thead><tr><th></th><th>H × V</th><th data-t="節點數|Nodes"></th><th data-t="每 IC 節點|Nodes / IC"></th><th data-t="間距 H（mm）|Pitch H (mm)"></th><th data-t="間距 V（mm）|Pitch V (mm)"></th><th data-t="間距差|Pitch Δ"></th><th data-t="容量使用率|Use"></th></tr></thead><tbody id="options"></tbody></table></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2 data-t="簡化假設|Simplifying assumptions"></h2><span class="sub" data-t="這是規劃用的估算，請以 IC 原廠資料確認|A planning estimate: confirm with the IC vendor"></span></div>
+      <ul class="asm" id="asm"></ul>
+    </section>
+    <details class="card noprint">
+      <summary data-t="公式|Formulas"></summary>
+      <div class="formula" id="formulaBody"></div>
+    </details>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
+let lang = HOST?.lang === 'en' ? 'en' : 'zh';
+const T = (zh, en) => lang === 'en' ? en : zh;
+const KEYS = ['w', 'h', 'px', 'py', 'rgb', 'dics', 'source', 'smux', 'tics', 'touch', 'tmux', 'mode'];
+const SEGS = ['rgb', 'smux', 'tmux', 'mode'], FIELDS = ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch'];
+const DEFAULTS = { w: 376.32, h: 211.68, px: 2560, py: 1440, rgb: 3, dics: 2, source: 1920, smux: 3, tics: 2, touch: 1440, tmux: 1, mode: 'balanced' };
+const V = {};
+let current = null, selected = null;
+
+/* ---------- the original's calculation, unchanged ---------- */
+const fmt = (n, d = 3) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const num = (raw, id, integer = false) => { const n = Number(raw[id]); if (!Number.isFinite(n) || n <= 0 || (integer && !Number.isInteger(n))) throw Object.assign(Error('Invalid positive ' + id), { ids: [id] }); return n; };
+function inputs(raw) {
+  const a = {};
+  for (const k of KEYS) a[k] = raw[k];
+  for (const k of ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch']) a[k] = num(raw, k, !['w', 'h'].includes(k));
+  for (const k of ['rgb', 'smux', 'tmux']) a[k] = Number(a[k]);
+  if (a.dics > 32 || a.tics > 32 || a.px > 100000 || a.py > 100000 || a.w > 100000 || a.h > 100000 || a.source > 1e9 || a.touch > 1e9) throw Error('Input exceeds supported calculation range');
+  return a;
+}
+function candidate(a, x, y) {
+  const k = a.tics; const n = x * y, per = Math.ceil(n / k), cap = a.touch * a.tmux, ph = a.w / x, pv = a.h / y;
+  if (per > cap) return null;
+  const diff = Math.abs(ph - pv) / ((ph + pv) / 2) * 100, util = per / cap * 100;
+  return { x, y, n, per, ph, pv, diff, util };
+}
+function rank(a, c) { if (a.mode === 'density') return -c.n + 0.00001 * c.diff; if (a.mode === 'square') return c.diff + 0.000001 * (100 - c.util); return c.diff + 0.09 * (100 - c.util); }
+function findCandidates(a) {
+  const limit = a.touch * a.tmux * a.tics, idealX = Math.sqrt(limit * a.w / a.h), idealY = Math.sqrt(limit * a.h / a.w), step = 1, ys = 1;
+  const list = [];
+  const maxX = Math.min(5000, Math.max(10, Math.ceil(idealX * 2.2)));
+  for (let x = step; x <= maxX; x += step) {
+    const maxY = Math.floor(limit / x / ys) * ys; if (maxY < ys) continue;
+    const aim = a.h * x / a.w;
+    const test = new Set([maxY, Math.floor(aim / ys) * ys, Math.ceil(aim / ys) * ys, Math.floor(idealY / ys) * ys, Math.ceil(idealY / ys) * ys]);
+    for (const y of test) { if (y < ys || y > maxY) continue; const c = candidate(a, x, y); if (c) list.push(c); }
+  }
+  list.sort((p, q) => rank(a, p) - rank(a, q) || q.n - p.n);
+  const unique = new Map(); for (const c of list) unique.set(c.x + 'x' + c.y, c);
+  return [...unique.values()].sort((p, q) => rank(a, p) - rank(a, q) || q.n - p.n).slice(0, 12);
+}
+function evaluate(raw, pick) { // the original's calculate(): pick = { x, y } keeps a chosen matrix when it still fits
+  const a = inputs(raw), options = findCandidates(a);
+  if (!options.length) throw Error('No valid sensor matrix found for these inputs');
+  let choice = pick ? candidate(a, pick.x, pick.y) : null; if (!choice) choice = options[0];
+  const diag = Math.hypot(a.w, a.h) / 25.4, ppi = Math.hypot(a.px, a.py) / diag, displayRequired = a.px * a.rgb / a.dics, displayCapacity = a.source * a.smux, displayOK = displayCapacity >= Math.ceil(displayRequired), touchCap = a.touch * a.tmux;
+  // TB13: the original printed "PASS" here without checking; the chosen matrix is compared with the IC capacity
+  const touchOK = choice.per <= touchCap;
+  return { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice, options };
+}
+
+/* ---------- form ---------- */
+function texts() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+  document.title = T('TDDI 觸控設計評估', 'TDDI touch evaluator');
+  for (const el of document.querySelectorAll('[data-t]')) { const [z, e] = el.dataset.t.split('|'); el.textContent = T(z, e); }
+  for (const el of document.querySelectorAll('[data-a]')) { const [z, e] = el.dataset.a.split('|'); el.setAttribute('aria-label', T(z, e)); }
+}
+const MODE_HINT = { balanced: ['間距接近正方，同時盡量用滿觸控容量。', 'Square pitch and high capacity use.'], square: ['感測間距最接近正方。', 'Closest to a square pitch.'], density: ['節點數最多。', 'As many sensor nodes as possible.'] };
+function sync() {
+  for (const k of SEGS) for (const b of $(k).children) b.setAttribute('aria-pressed', String(b.dataset.v === String(V[k])));
+  for (const k of FIELDS) if ($(k).value !== String(V[k])) $(k).value = V[k];
+  $('modeHint').textContent = T(...(MODE_HINT[V.mode] || MODE_HINT.balanced));
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ERR = { 'Input exceeds supported calculation range': '輸入超出可計算的範圍（IC 最多 32 顆、像素與尺寸最多 100000）。', 'No valid sensor matrix found for these inputs': '這組輸入找不到可用的感測矩陣。' };
+const FIELD_NAME = { w: ['顯示區寬', 'AA width'], h: ['顯示區高', 'AA height'], px: ['水平像素', 'pixels H'], py: ['垂直像素', 'pixels V'], dics: ['TDDI IC 數量', 'TDDI ICs'], source: ['Source 通道', 'source CH'], tics: ['觸控 IC 數量', 'touch ICs'], touch: ['觸控通道', 'touch CH'] };
+function errText(e) {
+  if (e.ids) { const k = e.ids[0], n = FIELD_NAME[k]; return T(`${n[0]}必須是正數${['w', 'h'].includes(k) ? '' : '整數'}。`, `${n[1][0].toUpperCase() + n[1].slice(1)} must be a positive ${['w', 'h'].includes(k) ? 'number' : 'integer'}.`); }
+  return T(ERR[e.message] || e.message, e.message);
+}
+function calc(keep = true) {
+  sync();
+  for (const k of FIELDS) $(k).removeAttribute('aria-invalid');
+  try { current = evaluate(V, keep ? selected : null); selected = { x: current.choice.x, y: current.choice.y }; render(); }
+  catch (e) {
+    // TB13: the original left the previous results on screen under the error
+    current = null; for (const k of e.ids || []) $(k).setAttribute('aria-invalid', 'true');
+    $('metrics').innerHTML = `<div class="card stat err"><div class="k">${T('無法計算', 'Cannot calculate')}</div><div class="val">${esc(errText(e))}</div></div>`;
+    for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'optCard']) $(id).hidden = true;
+  }
+  asm();
+}
+
+/* ---------- results ---------- */
+const stat = (k, v, u, s, cls = '') => `<div class="card stat${cls}"><div class="k">${k}</div><div class="val">${v}${u ? `<small>${u}</small>` : ''}</div><div class="s">${s}</div></div>`;
+const badge = ok => `<span class="badge ${ok ? 'ok' : 'bad'}">${ok ? 'PASS' : 'FAIL'}</span>`;
+function displayRows(r) {
+  const { a, displayRequired, displayCapacity, displayOK } = r;
+  return [[T('TDDI IC 數量', 'Display IC quantity'), a.dics], [T('每顆 Source 通道', 'Source CH / IC'), fmt(a.source, 0)], ['Source MUX', a.smux],
+    [T('每顆有效 Source 容量', 'Effective source capacity / IC'), fmt(displayCapacity, 0)], [T('每顆需要的子像素行數', 'Required subpixel columns / IC'), fmt(Math.ceil(displayRequired), 0)],
+    [T('Source 容量', 'Source capacity status'), displayOK ? 'PASS' : 'FAIL', true],
+    [T('像素間距 H／V（mm）', 'Pixel pitch H / V (mm)'), fmt(a.w / a.px, 5) + ' / ' + fmt(a.h / a.py, 5)], [T('子像素間距 H（mm）', 'Subpixel pitch H (mm)'), fmt(a.w / a.px / a.rgb, 5)]];
+}
+function cmpRows(r) {
+  const { touchCap, touchOK, choice: c } = r;
+  return [[T('感測解析度（H × V）', 'Sensor resolution (H × V)'), c.x + ' × ' + c.y], [T('感測節點總數', 'Total sensor nodes'), fmt(c.n, 0)], [T('每顆觸控 IC 節點數', 'Nodes / touch IC'), fmt(c.per, 0)],
+    [T('感測間距 H（mm）', 'Sensor pitch H (mm)'), fmt(c.ph, 4)], [T('感測間距 V（mm）', 'Sensor pitch V (mm)'), fmt(c.pv, 4)], [T('間距差（%）', 'Pitch difference (%)'), fmt(c.diff, 2)],
+    [T('每顆觸控 IC 容量', 'Touch IC capacity'), fmt(touchCap, 0)],
+    [T('容量檢查（每 IC 節點 ≤ 容量）', 'Capacity check (nodes / IC ≤ capacity)'), (touchOK ? 'PASS' : 'FAIL') + ` (${fmt(c.per, 0)} ≤ ${fmt(touchCap, 0)})`, touchOK]];
+}
+function render() {
+  const r = current, { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice: c, options } = r, ideal = Math.sqrt(a.w * a.h / (touchCap * a.tics));
+  for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'optCard']) $(id).hidden = false;
+  $('metrics').innerHTML = stat(T('對角尺寸', 'LCD diagonal'), fmt(diag, 2), 'in', T('由顯示區計算', 'Calculated from AA'))
+    + stat(T('像素密度', 'Pixel density'), fmt(ppi, 2), 'PPI', T('對角線像素密度', 'Diagonal pixel density'))
+    + stat(T('像素間距 H × V', 'Pixel pitch H × V'), fmt(a.w / a.px, 4) + ' × ' + fmt(a.h / a.py, 4), 'mm', T('每像素', 'per pixel'))
+    + stat(T('子像素間距 H', 'Subpixel pitch H'), fmt(a.w / a.px / a.rgb, 4), 'mm', T(`每像素 ${a.rgb} 個子像素`, `${a.rgb} subpixels / pixel`));
+  $('statusCard').classList.toggle('warn', !displayOK || !touchOK);
+  $('status').innerHTML = T(`Source 容量：<b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b>（每顆 TDDI 有 ${fmt(displayCapacity, 0)}，需要 ${fmt(Math.ceil(displayRequired), 0)}）。建議的感測矩陣：<b class="ok">${c.x} × ${c.y}</b>。`,
+    `Source capacity: <b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b> (${fmt(displayCapacity, 0)} available vs ${fmt(Math.ceil(displayRequired), 0)} required per display IC). Recommended matrix: <b class="ok">${c.x} × ${c.y}</b>.`);
+  $('display').innerHTML = displayRows(r).map(([k, v, b]) => `<tr><th>${k}</th><td>${b ? badge(displayOK) : esc(v)}</td></tr>`).join('');
+  $('displayNote').textContent = T('Source 容量假設全部 RGB 子像素行平均分給各 TDDI。實際的 Source 走線、MUX 時序與 Gate 掃描要依 IC 規格書確認。', 'Source capacity assumes the total RGB subpixel columns are evenly distributed across display ICs. Actual source routing, MUX timing and gate scanning must be checked against the IC datasheet.');
+  $('matrixSub').textContent = T(`目標：${T(...(MODE_HINT[a.mode] || MODE_HINT.balanced)).replace(/。$/, '')}`, `Objective: ${(MODE_HINT[a.mode] || MODE_HINT.balanced)[1].replace(/\.$/, '').toLowerCase()}`);
+  $('touchMetrics').innerHTML = stat(T('建議的感測解析度', 'Best sensor resolution'), c.x + ' × ' + c.y, '', 'H × V', ' main')
+    + stat(T('感測間距 H × V', 'Sensor pitch H × V'), fmt(c.ph, 3) + ' × ' + fmt(c.pv, 3), 'mm', T(`間距差 ${fmt(c.diff, 2)}%`, `Pitch mismatch ${fmt(c.diff, 2)}%`))
+    + stat(T('感測節點', 'Sensor nodes'), fmt(c.n, 0), '', T(`每顆 IC ${fmt(c.per, 0)}`, `${fmt(c.per, 0)} / IC`))
+    + stat(T('觸控容量使用率', 'Touch capacity use'), fmt(c.util, 2), '%', T(`每顆 IC 容量 ${fmt(touchCap, 0)}`, `Capacity ${fmt(touchCap, 0)} / IC`));
+  $('diagram').innerHTML = matrixSvg(a, c);
+  const shown = Math.min(a.tics, 8);
+  $('chips').innerHTML = Array.from({ length: shown }, (_, i) => `<div class="chip">${T('觸控 IC', 'Touch IC')} ${i + 1}<b>${fmt(c.per, 0)}</b>${T('節點', 'nodes')}</div>`).join('');
+  $('matrixNote').textContent = T(`等間距的理論目標：${fmt(ideal, 3)} mm。矩陣是幾何估算；${a.tics > 8 ? '圖上只列前 8 顆 IC。' : ''}Touch MUX 的有效容量要原廠確認。`, `Equal-pitch theoretical target: ${fmt(ideal, 3)} mm. Matrix choice is a geometric estimate; ${a.tics > 8 ? 'diagram shows first 8 ICs only. ' : ''}Touch MUX effective capacity requires vendor confirmation.`);
+  $('comparison').innerHTML = cmpRows(r).map(([k, v, ok]) => `<tr><th>${k}</th><td>${ok === undefined ? esc(v) : `<span class="badge ${ok ? 'ok' : 'bad'}">${esc(v)}</span>`}</td></tr>`).join('');
+  $('options').innerHTML = optionRows(r).map(z => `<tr data-x="${z.x}" data-y="${z.y}"${z.on ? ' class="on"' : ''}><td><button type="button" aria-pressed="${z.on}">${z.on ? T('已採用', 'Selected') : T('採用', 'Select')}</button></td><td>${z.x} × ${z.y}</td><td>${fmt(z.n, 0)}</td><td>${fmt(z.per, 0)}</td><td>${fmt(z.ph, 3)}</td><td>${fmt(z.pv, 3)}</td><td>${fmt(z.diff, 2)}%</td><td>${fmt(z.util, 2)}%</td></tr>`).join('');
+}
+function optionRows(r) { const c = r.choice, arr = [...r.options]; if (!arr.some(z => z.x === c.x && z.y === c.y)) arr.unshift(c); return arr.map(z => ({ ...z, on: z.x === c.x && z.y === c.y })); }
+function matrixSvg(a, c) { // the active area in proportion with the sensor grid (every line up to 64, else every n-th)
+  const W = 420, H = Math.max(80, Math.min(230, W * a.h / a.w)), w = Math.min(W - 40, (H - 30) * a.w / a.h), h = w * a.h / a.w, x0 = (W - w) / 2, y0 = 8;
+  const step = n => Math.max(1, Math.ceil(n / 64)); let g = '';
+  for (let i = step(c.x); i < c.x; i += step(c.x)) g += `M${(x0 + w * i / c.x).toFixed(1)},${y0}v${h.toFixed(1)}`;
+  for (let j = step(c.y); j < c.y; j += step(c.y)) g += `M${x0},${(y0 + h * j / c.y).toFixed(1)}h${w.toFixed(1)}`;
+  return `<svg viewBox="0 0 ${W} ${(h + y0 + 22).toFixed(0)}" role="img" aria-label="${c.x} × ${c.y}"><rect x="${x0}" y="${y0}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="#F7F9FB" stroke="#9DB5CC"/><path d="${g}" stroke="#C9D7E5" stroke-width=".6" fill="none"/>`
+    + `<text x="${W / 2}" y="${(y0 + h + 16).toFixed(1)}" text-anchor="middle">${T('顯示區', 'AA')} ${fmt(a.w, 2)} × ${fmt(a.h, 2)} mm · ${c.x} × ${c.y}${step(c.x) > 1 || step(c.y) > 1 ? T('（格線已簡化）', ' (grid thinned)') : ''}</text></svg>`;
+}
+function asm() {
+  $('asm').innerHTML = [
+    T('有效 Source 容量 = Source 通道 × Source MUX；需要的行數假設子像素行平均分給各 TDDI，不含 Gate 掃描與 MUX 時序。', 'Effective source capacity = source CH × source MUX; the required columns assume an even split across TDDI ICs, without gate scanning or MUX timing.'),
+    T('觸控節點容量 = 觸控通道 × Touch MUX（Touch MUX 視為容量倍數，要原廠確認）；節點數不等於獨立的 TX／RX 腳數。', 'Touch node capacity = touch CH × touch MUX (MUX as a capacity multiplier, confirm with the vendor); node count is not the number of independent TX / RX pins.'),
+    T('每顆 IC 節點數 = ⌈H × V ÷ IC 數⌉，假設工作量平均分配，不代表實際的感測器分區或 TX／RX 對應。', 'Nodes per IC = ⌈H × V ÷ IC count⌉, assuming an even workload; it does not prescribe the physical sensor partitioning or TX / RX mapping.'),
+    T('候選矩陣只依間距是否接近正方與容量使用率排序（最多 12 個）；未評估走線、掃描時間、互容、SNR 與手指大小。', 'Candidates are ranked only by pitch balance and capacity use (up to 12); routing, scan time, mutual capacitance, SNR and finger size are not evaluated.'),
+  ].map(s => `<li>${s}</li>`).join('');
+  $('formulaBody').innerHTML = T(
+    `<p><b>LCD</b>：對角（in）= √(W² + H²) ÷ 25.4；PPI = √(水平像素² + 垂直像素²) ÷ 對角；像素間距 H = W ÷ 水平像素，V = H ÷ 垂直像素；子像素間距 H = 像素間距 H ÷ 子像素數。</p>
+<p><b>Source</b>：每顆有效容量 = Source 通道 × Source MUX；每顆需要的子像素行數 = ⌈水平像素 × 子像素數 ÷ TDDI 數量⌉。</p>
+<p><b>Touch</b>：每顆節點容量 = 觸控通道 × Touch MUX；總節點上限 = 每顆容量 × 觸控 IC 數；每顆節點數 = ⌈H × V ÷ 觸控 IC 數⌉；感測間距 H = 顯示區寬 ÷ H，V = 顯示區高 ÷ V。</p>
+<p><b>理想等間距</b>：P = √(W × H ÷ 總節點上限)；H<sub>ideal</sub> = W ÷ P；V<sub>ideal</sub> = H ÷ P。候選的整數矩陣依間距是否平均與容量使用率排序。</p>`,
+    `<p><b>LCD:</b> Diagonal (inch) = √(W² + H²) / 25.4; PPI = √(PixelsH² + PixelsV²) / Diagonal(inch); pixel pitch H = W / PixelsH; pixel pitch V = H / PixelsV; subpixel pitch H = pixel pitch H / RGB count.</p>
+<p><b>Source:</b> Effective source capacity / IC = Source CH × Source MUX; required source subpixel columns / IC = ceil(PixelsH × subpixels / display IC count).</p>
+<p><b>Touch:</b> Effective touch node capacity / IC = Touch CH × Touch MUX. Total node limit = effective capacity × touch IC count. Nodes / IC = ceil(H × V / touch IC count). Sensor pitch H = AA width / H; pitch V = AA height / V.</p>
+<p><b>Ideal equal pitch:</b> P = √(W × H / total node limit); H<sub>ideal</sub> = W/P; V<sub>ideal</sub> = H/P. Candidate integer matrices are ranked by pitch balance and node utilization.</p>`);
+}
+
+/* ---------- files ---------- */
+function reportRows(r) { // the original's Excel / PNG rows; the capacity status is now checked
+  const { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice: c } = r;
+  return [['Category', 'Parameter', 'Input', 'Recommended / Result'], ['LCD', 'Active Area W (mm)', a.w, ''], ['LCD', 'Active Area H (mm)', a.h, ''], ['LCD', 'Pixels H', a.px, ''], ['LCD', 'Pixels V', a.py, ''], ['LCD', 'Subpixels per Pixel', a.rgb, ''],
+    ['LCD', 'Diagonal (inch)', '', diag], ['LCD', 'PPI', '', ppi], ['LCD', 'Pixel Pitch H (mm)', '', a.w / a.px], ['LCD', 'Pixel Pitch V (mm)', '', a.h / a.py], ['LCD', 'Subpixel Pitch H (mm)', '', a.w / a.px / a.rgb],
+    ['Source', 'Display IC Count', a.dics, ''], ['Source', 'Source CH per IC', a.source, ''], ['Source', 'Source MUX', a.smux, ''], ['Source', 'Effective CH per IC', '', displayCapacity], ['Source', 'Required CH per IC', '', Math.ceil(displayRequired)], ['Source', 'Status', '', displayOK ? 'PASS' : 'FAIL'],
+    ['Touch', 'Touch IC Count', a.tics, ''], ['Touch', 'Touch CH per IC', a.touch, ''], ['Touch', 'Touch MUX', a.tmux, ''], ['Touch', 'Effective nodes per IC', '', touchCap], ['Touch', 'Sensor Resolution H', '', c.x], ['Touch', 'Sensor Resolution V', '', c.y],
+    ['Touch', 'Total Nodes', '', c.n], ['Touch', 'Nodes per IC', '', c.per], ['Touch', 'Sensor Pitch H (mm)', '', c.ph], ['Touch', 'Sensor Pitch V (mm)', '', c.pv], ['Touch', 'Capacity Status', '', touchOK ? 'PASS' : 'FAIL'], ['Touch', 'Capacity Utilization (%)', '', c.util], ['Touch', 'Pitch mismatch (%)', '', c.diff],
+    ['Note', 'Assumption', 'CH x MUX treated as effective capacity; verify with vendor', '']];
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStored(files) { // [[name, string]] → Uint8Array (no compression)
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const [name, text] of files) {
+    const d = enc.encode(text), n = enc.encode(name), c = crc32(d), L = new DataView(new ArrayBuffer(30)), C = new DataView(new ArrayBuffer(46));
+    L.setUint32(0, 0x04034b50, true); L.setUint16(4, 20, true); L.setUint16(6, 0x0800, true); L.setUint32(14, c, true); L.setUint32(18, d.length, true); L.setUint32(22, d.length, true); L.setUint16(26, n.length, true);
+    C.setUint32(0, 0x02014b50, true); C.setUint16(4, 20, true); C.setUint16(6, 20, true); C.setUint16(8, 0x0800, true); C.setUint32(16, c, true); C.setUint32(20, d.length, true); C.setUint32(24, d.length, true); C.setUint16(28, n.length, true); C.setUint32(42, off, true);
+    parts.push(new Uint8Array(L.buffer), n, d); central.push(new Uint8Array(C.buffer), n); off += 30 + n.length + d.length;
+  }
+  const size = central.reduce((s, b) => s + b.length, 0), E = new DataView(new ArrayBuffer(22));
+  E.setUint32(0, 0x06054b50, true); E.setUint16(8, files.length, true); E.setUint16(10, files.length, true); E.setUint32(12, size, true); E.setUint32(16, off, true);
+  const out = new Uint8Array(off + size + 22); let p = 0; for (const b of [...parts, ...central, new Uint8Array(E.buffer)]) { out.set(b, p); p += b.length; } return out;
+}
+const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+// numbers shown with grouping ("921,600", "243.30240") are written as numbers, so Excel can calculate with them
+const numCell = v => typeof v === 'string' && /^-?\d{1,3}(,\d{3})*(\.\d+)?$|^-?\d+(\.\d+)?$/.test(v) ? Number(v.replace(/,/g, '')) : v;
+function xlsx(sheets) { // [{ name, rows, widths, head }] → Blob
+  const sheetXml = sh => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${sh.head ? `<pane ySplit="${sh.head}" topLeftCell="A${sh.head + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews>`
+    + `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>`
+    + sh.rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => { if (v == null || v === '') return ''; const ref = col(ci) + (ri + 1), st = ri < (sh.head || 0) ? ' s="1"' : (sh.mark?.(ri) ? ' s="2"' : '');
+      return typeof v === 'number' && Number.isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`; }).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EFF7"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F4EC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml({ ...s, rows: s.rows.map(r => r.map(numCell)) })]),
+  ];
+  return new Blob([zipStored(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+function workbook(r) {
+  const on = optionRows(r);
+  return [
+    { name: T('明細', 'Details'), head: 1, widths: [36, 30], rows: [[T('項目', 'Parameter'), T('結果', 'Result')],
+      [T('對角尺寸（in）', 'LCD diagonal (in)'), fmt(r.diag, 2)], [T('像素密度（PPI）', 'Pixel density (PPI)'), fmt(r.ppi, 2)],
+      ...displayRows(r).map(([k, v]) => [k, v]), [], ...cmpRows(r).map(([k, v]) => [k, v]), [], [$('status').textContent]] },
+    { name: T('其他矩陣', 'Alternatives'), head: 1, widths: [10, 8, 8, 10, 12, 14, 14, 14, 14], mark: ri => on[ri - 1]?.on,
+      rows: [[T('採用', 'Chosen'), 'H', 'V', T('節點數', 'Nodes'), T('每 IC 節點', 'Nodes / IC'), T('間距 H（mm）', 'Pitch H (mm)'), T('間距 V（mm）', 'Pitch V (mm)'), T('間距差（%）', 'Pitch Δ (%)'), T('使用率（%）', 'Use (%)')],
+        ...on.map(z => [z.on ? '✓' : '', z.x, z.y, z.n, z.per, z.ph, z.pv, z.diff, z.util])] },
+    { name: T('簡化假設', 'Assumptions'), head: 0, widths: [120], rows: [...$('asm').querySelectorAll('li')].map(li => [li.textContent]) },
+    { name: 'Data', head: 1, widths: [12, 30, 50, 24], rows: reportRows(r) },
+  ];
+}
+function download(name, blob) { const u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = name; document.body.append(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
+function say(text) { document.querySelector('.msg')?.remove(); const m = Object.assign(document.createElement('div'), { className: 'msg', textContent: text }); m.setAttribute('role', 'status'); document.body.append(m); setTimeout(() => m.remove(), 2600); }
+const needResult = () => { if (!current) say(T('請先修正輸入，才能匯出。', 'Fix the inputs before exporting.')); return !!current; };
+function jsonDoc(r) { return { version: '1.0', created: new Date().toISOString(), inputs: r.a, results: { ppi: r.ppi, displayCapacity: r.displayCapacity, displayOK: r.displayOK, touchCapacityPerIC: r.touchCap, recommended: r.choice, alternatives: r.options } }; }
+function loadInputs(o) {
+  if (!o || typeof o !== 'object' || !o.inputs || typeof o.inputs !== 'object') throw Error(T('檔案裡沒有輸入值（inputs）。', 'Missing inputs.'));
+  for (const k of KEYS) if (Object.prototype.hasOwnProperty.call(o.inputs, k)) V[k] = o.inputs[k];
+  // TB13: the chosen matrix comes back too (the original always picked the first one again)
+  const rec = o.results?.recommended; selected = rec && Number.isInteger(rec.x) && Number.isInteger(rec.y) ? { x: rec.x, y: rec.y } : null;
+  calc(true);
+  if (!current) throw Error(T('檔案裡的數值無法計算。', 'Imported values invalid.'));
+}
+async function openFile(file) {
+  try { loadInputs(JSON.parse(await file.text())); say(T(`已開啟 ${file.name}`, `Opened ${file.name}`)); }
+  catch (err) { say(T('無法開啟這個 JSON：', 'JSON import error: ') + err.message); }
+}
+function png() {
+  if (!needResult()) return;
+  const r = current, rows = [[T('項目', 'Parameter'), T('結果', 'Result')], [T('對角尺寸（in）', 'LCD diagonal (in)'), fmt(r.diag, 2)], [T('像素密度（PPI）', 'Pixel density (PPI)'), fmt(r.ppi, 2)], ...displayRows(r).map(([k, v]) => [k, v]), ...cmpRows(r).map(([k, v]) => [k, v])];
+  const w = 1000, lh = 30, h = 125 + rows.length * lh + 50, c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const ctx = c.getContext('2d'), font = '"Source Han Sans TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif'; ctx.scale(2, 2);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#2B5C8A'; ctx.fillRect(0, 0, w, 90);
+  ctx.fillStyle = '#fff'; ctx.font = `700 24px ${font}`; ctx.fillText(T('TDDI 觸控設計評估', 'TDDI & Touch Sensor Design Evaluation'), 28, 44); ctx.font = `14px ${font}`; ctx.fillText(new Date().toLocaleString(), 28, 72);
+  rows.forEach((row, i) => { const y = 125 + i * lh; ctx.fillStyle = i === 0 ? '#E7EFF7' : i % 2 ? '#fff' : '#F7F9FB'; ctx.fillRect(20, y - 20, w - 40, lh); ctx.fillStyle = '#14202C'; ctx.font = `${i === 0 ? 700 : 400} 14px ${font}`; ctx.fillText(String(row[0]), 30, y); ctx.fillText(String(row[1]), 520, y); });
+  ctx.fillStyle = '#5B6B7C'; ctx.font = `12px ${font}`; ctx.fillText(T('假設：有效通道 = 實體通道 × MUX；設計定案前請與 IC 原廠確認。', 'Assumptions: effective CH = physical CH x MUX; verify with IC vendor before design release.'), 28, h - 20);
+  c.toBlob(b => { if (b) download('TDDI_Touch_Evaluation.png', b); }, 'image/png');
+}
+// as in the original, new inputs pick the best matrix again (its Calculate button cleared the choice); only a click on
+// an alternative (and a reopened file) keeps a chosen one
+function reset() { Object.assign(V, DEFAULTS); selected = null; calc(false); }
+
+for (const k of SEGS) $(k).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; V[k] = b.dataset.v; calc(false); });
+for (const k of FIELDS) $(k).addEventListener('input', () => { V[k] = $(k).value; calc(false); });
+$('options').addEventListener('click', e => { const tr = e.target.closest('tr[data-x]'); if (!tr) return; selected = { x: +tr.dataset.x, y: +tr.dataset.y }; calc(true); });
+$('excel').addEventListener('click', () => { if (needResult()) download('TDDI_Touch_Evaluation.xlsx', xlsx(workbook(current))); });
+$('json').addEventListener('click', () => { if (needResult()) download('TDDI_Touch_Evaluation.json', new Blob([JSON.stringify(jsonDoc(current), null, 2)], { type: 'application/json' })); });
+$('png').addEventListener('click', png);
+$('print').addEventListener('click', () => { if (needResult()) window.print(); });
+$('reset').addEventListener('click', reset);
+$('import').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) openFile(file); });
+window.afSetLang = l => { lang = l === 'en' ? 'en' : 'zh'; texts(); calc(true); };
+window.afToolSummary = () => current ? T(`${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI；觸控 ${current.choice.x} × ${current.choice.y}（間距 ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm），Source ${current.displayOK ? 'PASS' : 'FAIL'}`,
+  `${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI; touch ${current.choice.x} × ${current.choice.y} (pitch ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm), source ${current.displayOK ? 'PASS' : 'FAIL'}`) : '';
+texts(); reset();
+window.afTddiTouch = { evaluate, findCandidates, set: o => { Object.assign(V, o); calc(true); }, select: (x, y) => { selected = { x, y }; calc(true); }, inputs: () => ({ ...V }), result: () => current, workbook: () => current && workbook(current), json: () => current && jsonDoc(current), load: loadInputs };
+}
+</script>
+</body>
+</html>

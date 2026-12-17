@@ -1,6 +1,6 @@
 /**
  * @patch TB1
- * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算、LCD 介面頻寬計算）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
+ * @title Tool Box（工具箱）：收納小應用（PCB 線寬計算、電阻分壓／回授計算、單位換算、RC 延遲／軟啟動計算、LCD 介面頻寬計算、TDDI 觸控設計評估）；起始畫面「小工具」多一張卡片、上方列多一個按鈕；開著時底下畫面 inert（CR13）
  * @layer shell
  * @anchor start .af2-tools-home .af2-tool-tile
  * @anchor start .af2-start-top .af2-tool-entry
@@ -9,6 +9,7 @@
  * @embed UNIT_HTML legacy/tools/unit-converter.html
  * @embed DELAY_HTML legacy/tools/delay-softstart.html
  * @embed LCD_BW_HTML legacy/tools/lcd-bandwidth.html
+ * @embed TDDI_HTML legacy/tools/tddi-touch.html
  */
 // The toolbox is one tool window (the shell's .af2-tool-scrim / .af2-tooldlg classes). Its title bar holds the name
 // "Tool Box" (English in both languages, like the other tools), one tab per app (icon + name, ←/→ to move) and ×;
@@ -33,6 +34,10 @@ const TOOLBOX_APPS = [
   { id: 'lcd-bandwidth', name: ['LCD 介面頻寬計算', 'LCD interface bandwidth'], desc: ['LVDS／eDP 的像素時脈、視訊頻寬、每 lane 速率與 IC 數量比較', 'LVDS / eDP pixel clock, video bandwidth, per-lane rate and IC quantity comparison'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6"/><path d="M9 14v4"/><path d="M19 7v10"/><path d="M22 9v6"/></svg>',
     embed: 'LCD_BW_HTML' },
+  // TB13: ported from TDDI Touch Design Evaluator V1.2 (vendor/toolbox/)
+  { id: 'tddi-touch', name: ['TDDI 觸控設計評估', 'TDDI touch evaluator'], desc: ['PPI、TDDI Source 容量與觸控感測矩陣（節點數、間距）', 'PPI, TDDI source capacity and the touch sensor matrix (nodes, pitch)'],
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>',
+    embed: 'TDDI_HTML' },
 ];
 const TOOLBOX = { name: ['Tool Box', 'Tool Box'], desc: ['小應用合集：PCB 線寬、電阻分壓等', 'Small apps: PCB trace width, resistor divider and more'], long: ['常用的小計算與小工具集中在這裡，例如 PCB 線寬、電阻分壓與回授計算。', 'Small calculators and helpers in one place, such as PCB trace width and resistor dividers.'] };
 const TOOLBOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/><path d="M10 12v2h4v-2"/></svg>';

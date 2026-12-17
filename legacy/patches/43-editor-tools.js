@@ -26,6 +26,7 @@ const EDITOR_TOOLS = [
   { id: 'units', group: 'box', name: ['單位換算', 'Unit converter'], kw: 'unit convert mil mm oz awg 換算 單位', run: () => window.afToolbox?.open('units') },
   { id: 'delay-softstart', group: 'box', name: ['RC 延遲／軟啟動計算', 'RC delay / soft-start'], kw: 'rc delay enable reset soft start inrush load switch 延遲 軟啟動 湧浪 上電', run: () => window.afToolbox?.open('delay-softstart') },
   { id: 'lcd-bandwidth', group: 'box', name: ['LCD 介面頻寬計算', 'LCD interface bandwidth'], kw: 'lcd lvds edp bandwidth pixel clock pclk lane link rate 頻寬 像素時脈 介面', run: () => window.afToolbox?.open('lcd-bandwidth') },
+  { id: 'tddi-touch', group: 'box', name: ['TDDI 觸控設計評估', 'TDDI touch evaluator'], kw: 'tddi touch sensor matrix pitch ppi source mux node 觸控 感測 節點 間距 源極', run: () => window.afToolbox?.open('tddi-touch') },
   { id: 'bom', group: 'app', name: ['RSI BOM Converter', 'RSI BOM Converter'], kw: 'rsi bom excel 料表', run: () => shellToolOpen.bom?.() },
   { id: 'edid', group: 'app', name: ['EDID Generator', 'EDID Generator'], kw: 'edid timing 時序', run: () => shellToolOpen.edid?.() },
   { id: 'hex', group: 'app', name: ['Hex/Bin Editor & Compare', 'Hex/Bin Editor & Compare'], kw: 'hex bin compare 比對 燒錄', run: () => shellToolOpen.hex?.() },

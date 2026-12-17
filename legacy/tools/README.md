@@ -20,7 +20,7 @@ node tools/pack.mjs
 | `hex.html` | Hex/Bin Editor & Compare | `55a-tool-pages.js`（未匯出提醒：`55b-hex-tool.js`） | 殼層 | `afHexHost` | `window.__hex` | `hex-tool.spec.js`、`tools.spec.js` |
 | `pattern.html` | Pattern Generator | `55a-tool-pages.js` | 殼層 | `afPgHost` | `window.__pg` | `tool-windows.spec.js` |
 | `gamma-tuner.html` | Gamma Tuner | `80-gamma-tuner.js` | `toolWindow()` | `afGammaHost` | — | `gamma-tool.spec.js`、`gamma-vlc-order.spec.js` |
-| `pcb-trace-width.html`、`resistor-divider.html`、`unit-converter.html`、`delay-softstart.html`、`lcd-bandwidth.html`（TB12，原版在 `vendor/toolbox/`） | Tool Box 的小應用 | `89-toolbox.js` | `toolWindow()` | `afToolboxHost` | — | `toolbox*.spec.js` |
+| `pcb-trace-width.html`、`resistor-divider.html`、`unit-converter.html`、`delay-softstart.html`、`lcd-bandwidth.html`（TB12）、`tddi-touch.html`（TB13；兩者的原版在 `vendor/toolbox/`） | Tool Box 的小應用 | `89-toolbox.js` | `toolWindow()` | `afToolboxHost` | — | `toolbox*.spec.js` |
 | `rsi-bom.html` | RSI BOM Converter（RB 系列重做，RB3 起由 App 使用；頁面前面會插入 App 的字型 `#af2-fonts`） | `55a-tool-pages.js` | 殼層 | `afRsiHost` | `window.__rsi` | `rsi-bom-page.spec.js`（單獨開啟）、`rsi-bom.spec.js`（在 App 裡；兩者都對舊版的標準答案）、`rsi-bom-manage.spec.js`（RBA 規則管理）、`rsi-bom-checks.spec.js`（RBB BOM 檢查）、`rsi-bom-format.spec.js`（RBD 輸出格式）、`rsi-bom-compare.spec.js`（RBC 版本比對） |
 | `fishbone.html` | 魚骨圖**編輯器**（不是小工具） | `56d-fishbone-frame.js` | 編輯區 | `afFishHost` | — | `fishbone*.spec.js` |
 
