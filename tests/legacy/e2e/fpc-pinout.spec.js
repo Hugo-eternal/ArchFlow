@@ -43,6 +43,9 @@ test('FPC Pinout Planner: listed after Gamma Tuner, start board in one row, work
   await home.locator('.af2-tool-tile.is-fpc').click();
   const tool = app.frameLocator(FRAME);
   await expect(tool.locator('#bClose')).toBeVisible({ timeout: 15000 });
+  // FP3: the window takes nearly the whole screen (1440 × 900 → 1416 × 876)
+  const dlg = await app.locator('.af2-tooldlg.is-fpc').boundingBox();
+  expect(dlg.width).toBeGreaterThan(1400); expect(dlg.height).toBeGreaterThan(860);
   await importAndAssign(tool);
   const fr = await toolFrame(app);
   expect(await fr.evaluate(() => window.afFpcPinout.S.fpc.total)).toBe(17);

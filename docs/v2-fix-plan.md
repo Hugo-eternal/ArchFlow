@@ -344,6 +344,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] TB13 Tool Box「TDDI 觸控設計評估」（附件 TDDI Touch Design Evaluator V1.2）。完成：`legacy/tools/tddi-touch.html`（Tool Box 風格、中英雙語、輸入即時計算；公式與矩陣搜尋原樣搬移，16 個黃金案例與原版一致，含點選其他矩陣與 4 個錯誤）；修正：觸控「容量檢查」改為實際比較（原版寫死 PASS），顯示「PASS (1,420 ≤ 1,440)」；輸入錯誤時清掉舊結果（原版留著舊數字）；開啟 JSON 保留選定的矩陣（原版回到第一名）。感測矩陣圖（顯示區比例＋格線）、.xlsx（明細、其他矩陣、簡化假設、原版的 Data 表）、JSON、PNG、列印；不顯示版本號。6 個分頁在 1024 寬的視窗以捲動呈現（TB12）。黃金資料 `tests/legacy/fixtures/tddi-touch/`。E2E `toolbox-tddi-touch`（新）、`editor-tools`
 - [x] FP1 FPC Pinout Planner（PinBridge 1.28 移植）：獨立小工具視窗、完整中英雙語、`.fpcpin.json` 專案檔（含完整 Pad，不讀舊 Excel 專案檔）、自動暫存存完整專案；起始畫面小工具改兩排 3＋4（第一排置中）、工具列與選單入口。完成：`legacy/tools/fpc-pinout.html`（唯一原始碼；中文字串包成 `tL()`，英文依段查 `L_EN` 1,060 段；`afSetLang` 存暫存後重載）＋`80b-fpc-pinout.js`（`toolWindow`、`afFpcHost`、Gamma Tuner 後的卡片與工具列按鈕）；`43-editor-tools` 加 `fpc-pinout`；`89-toolbox` 起始畫面改 8 欄格線（3＋4、第一排置中、卡片寬不變；窄時 3 欄、第 7 張置中）。虛構 pad 表 `tests/legacy/fixtures/fpc-pinout/`。E2E `fpc-pinout`（新）、`editor-tools`、`gamma-tool`、`start-simplify`、`start-top-fit`
 - [x] FP2 起始畫面小工具改一排 7 張、只顯示圖示與名稱（說明改成滑鼠提示），不再擋住架構圖說明動畫（使用者試用 FP1 後 2026-12-17）。E2E `fpc-pinout`、`start-*`、`gamma-tool`
+- [x] FP3 FPC Pinout Planner 視窗加寬：與 Pattern Generator 相同，視窗四周各留 12 px（最大 2200×1400）。E2E `fpc-pinout`
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。

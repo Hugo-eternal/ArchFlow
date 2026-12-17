@@ -35189,6 +35189,8 @@ function fpcTiles() {
 onBodyChange(fpcTiles); fpcTiles();
 new MutationObserver(() => { if (fpcWin.isOpen()) try { fpcWin.scrim().querySelector('iframe').contentWindow?.afSetLang?.(fpcLang()); } catch (e) { /* ignore */ } }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 { const css = document.createElement('style'); css.textContent =
+  // FP3 (user 2026-12-17: 視窗可以更寬一些): nearly the whole window, as Pattern Generator
+  '.af2-tooldlg.is-fpc{width:calc(100vw - 24px);height:calc(100vh - 24px);max-width:2200px;max-height:1400px}' +
   '.af2-tool-entry.is-fpc svg{color:#B5651D!important}.af2-tool-tile.is-fpc .af2-tool-tile-icon{background:#FBEEDF;color:#B5651D}.af2-tool-tile.is-fpc:hover{border-color:#E8C39C!important;box-shadow:0 4px 14px -6px rgba(181,101,29,.28)!important}';
   document.head.append(css); }
 window.afFpc = { open: openFpc, close: closeFpc, isOpen: fpcWin.isOpen, frame: () => document.querySelector('#v2fFpcScrim iframe') };
