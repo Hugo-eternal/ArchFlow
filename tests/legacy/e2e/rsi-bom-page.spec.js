@@ -170,3 +170,35 @@ test('DR3: the project name field is labelled in Chinese too; the Excel header s
   await expect(rsi.locator('label.grow > span')).toHaveText('Project Name');
   expect(errors).toEqual([]);
 });
+
+// RM1 (2026-12-17, the user's boss): a group rule (04 → ASIC) changed every part it covers, and editing the rule's prefix
+// to one part number sent the group's other parts to Other. The type popover can now change one part only: a rule for its
+// whole part number (longer prefixes win), so the rest of the group keeps its rule.
+test('RM1: one part of a prefix group gets its own type; the rest of the group keeps the rule', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  await load(rsi, 'basic.xlsx');
+  const typeOf = pn => rsi.locator('.tbl tbody tr', { has: rsi.locator('td.mono', { hasText: pn }) }).locator('.type-btn');
+  await expect(typeOf('28.10404.0K1')).toHaveText('Capacitor');
+  await typeOf('28.10404.0K1').click();
+  const pop = rsi.locator('.typepop');
+  await expect(pop.locator('.tp-scope')).toContainText('只改這個料號 28.10404.0K1');
+  await expect(pop.locator('input[value=group]')).toBeChecked();             // the group stays the default
+  await pop.locator('input[value=one]').check();
+  await pop.locator('input[list]').fill('MLCC');
+  await pop.locator('.btn.primary').click();
+  await expect(typeOf('28.10404.0K1')).toHaveText('MLCC');
+  await expect(typeOf('28.22606.0M1')).toHaveText('Capacitor');
+  await expect(rsi.locator('.toast')).toContainText('其他料號不變');
+  // the new rule is the whole part number, marked as such; opening the popover again speaks of that one part
+  await rsi.getByRole('button', { name: /轉換規則/ }).first().click();
+  await expect(rsi.locator('.rrow[data-prefix="28.10404.0K1"] .dtag.part')).toHaveText('單一料號');
+  await typeOf('28.10404.0K1').click();
+  await expect(pop.locator('.tp-head')).toHaveText('只有料號 28.10404.0K1');
+  await expect(pop.locator('.tp-scope')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // and the download writes both types
+  const book = JSON.stringify(workbook((await download(page, rsi)).buf).rsi);
+  expect(book).toContain('"MLCC"');
+  expect(book).toContain('"Capacitor"');
+  expect(errors).toEqual([]);
+});
