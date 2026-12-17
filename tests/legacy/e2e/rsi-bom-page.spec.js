@@ -261,3 +261,30 @@ test('RM3: Functions are kept per part number, across files and through the rule
   await expect(rsi.getByLabel('Function 28.10404.0K1')).toHaveValue('Decoupling');
   expect(errors).toEqual([]);
 });
+
+// RM4 (2026-12-17): the RSI sheet kept the template's column widths and sized rows by Specifications only, so a long vendor
+// name wrapped to three lines in a one-line row and the text overlapped. Columns now widen to their text (the template's
+// width is the least, with a cap) and each row is as tall as its most wrapped cell.
+test('RM4: the RSI sheet widens columns to their text and sizes rows by every column', async ({ page }) => {
+  const { rsi, errors } = await openPage(page);
+  const H = ['ItemNumber', 'Quantity', 'Part_Number', 'Part Reference', 'Part_Type', 'Value', 'Maker', 'Maker_Part_Number', 'Temperature_Characteristics', 'Package', 'Rate_Voltage', 'Inductor_Value_Unit_Uh', 'Tolerance', 'Power_Raing_Unit_W', 'Maximum_Rate_Current'];
+  const row = o => H.map(k => o[k] ?? '');
+  const rows = [[], [], [], [], [], H,
+    row({ ItemNumber: 1, Quantity: 1, Part_Number: '33.10002.0F1', Value: '10K', Maker: 'Yageo', Maker_Part_Number: 'RC0402FR-0710KL', Package: '0402', Tolerance: '1%', Power_Raing_Unit_W: '1/16' }),
+    row({ ItemNumber: 2, Quantity: 12, Part_Number: '28.10404.0K1', Value: '0.1uF', Maker: 'Murata Manufacturing Co., Ltd.', Maker_Part_Number: 'GRM155R71C104KA88D', Temperature_Characteristics: 'X7R', Package: '0402', Rate_Voltage: '16V' }),
+    row({ ItemNumber: 3, Quantity: 1, Part_Number: '99.MISC0001.000', Value: 'Very long specification text '.repeat(6).trim(), Maker: '台灣某某電子股份有限公司', Package: 'TH' })];
+  const html = '<html><head><meta charset="utf-8"></head><body><table>' + rows.map(r => '<tr>' + r.map(v => `<td>${v}</td>`).join('') + '</tr>').join('') + '</table></body></html>';
+  await fileInput(rsi).setInputFiles({ name: 'long.xls', mimeType: 'application/vnd.ms-excel', buffer: Buffer.from(html) });
+  await expect(rsi.locator('.tbl tbody tr').first()).toBeVisible();
+  const { rsi: sheet } = workbook((await download(page, rsi)).buf);
+  const width = col => sheet.cols.find(c => c.min === col).width;
+  // C Function, D Component_Type, E Specifications, F vendor, G part_number, H # of parts
+  expect(width(3)).toBe(15.7);                       // short text: the template's width
+  expect(width(6)).toBeGreaterThanOrEqual(30);       // vendor: Murata Manufacturing Co., Ltd. on one line
+  expect(width(6)).toBeLessThanOrEqual(45);
+  expect(width(5)).toBe(80);                         // Specifications: capped, the rest wraps
+  const ht = r => sheet.rows[String(r)];
+  expect(ht(10)).toBeLessThan(34);                   // Murata on one line now: no three-line row needed
+  expect(ht(11)).toBeGreaterThan(ht(9));              // the long specification wraps: a taller row
+  expect(errors).toEqual([]);
+});
