@@ -30,3 +30,4 @@ App 本身是純文字後會被掃描：殼層 bundle 有 `new Function`（存�
 
 ## 使用者確認
 - 2026-12-17：使用者在公司電腦開 AV1 的 `index.html`（`33cde1a`）：「不再被擋」。
+- 2026-12-17：使用者「發佈 V2.24.6」。版號 V2.24.5 → V2.24.6（兩份 App、package.json、package-lock.json），`index.html` 重建；完整驗證沿用 `33cde1a`（之後只有文件變更）。
