@@ -10,7 +10,7 @@ describe('smoke', () => {
     for (const [locale, buf] of Object.entries(decodeSources(sources))) {
       expect(buf.equals(fs.readFileSync(`legacy/app.${locale}.html`))).toBe(true);
     }
-    // AU9: stored compressed (V2.14.0: 8.5 MB of plain base64)
-    expect(fs.statSync('index.html').size).toBeLessThan(8e6);
+    // AV1: stored as plain text (AU9 stored them gzip + base64: 7.5 MB; V2.14.0 plain base64: 13.8 MB)
+    expect(fs.statSync('index.html').size).toBeLessThan(12e6);
   });
 });
