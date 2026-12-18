@@ -318,14 +318,14 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 發佈：**V2.25.1**（含 V2.25.0：VR1、VR2、TB12、TB13、FP1–FP7），發版 PR Hugo-eternal/ArchFlow#34 已由使用者合併進 `release`（2026-12-17 17:28 UTC）。之前的 V2.24.6 由 Hugo-eternal/ArchFlow#33 合併。V2.24.2～V2.25.1 未打標籤。
-- **V2.26.0（版號已改，`v2-fix`，未發佈）**：TB14 TDDI 觸控評估更新到 V1.4（RX Mapping 規則）、TB15 PCB 線寬計算加「多線審查」分頁。使用者 2026-12-18：先給試用檔確認，確認後跑完整驗證再開發版 PR。
+- **V2.26.0（版號已改，`v2-fix`，未發佈）**：TB14 TDDI 觸控評估更新到 V1.4（RX Mapping 規則）、TB15 PCB 線寬計算加「多線審查」分頁。使用者 2026-12-18 試用後「Verify and open PR」：完整驗證全過，發版 PR（`v2-fix` → `release`）待合併。
 - **FPC → PCB（ZIF）腳位：設計保留，暫不做進版本**（使用者 2026-12-18：「先不要做近新版本 但保留設計到 v2-fix 做為未來開發擴展」）。需求、模型、存檔格式與 DEMO 在 `docs/demo/zif-pinout/`（`README.md`；`node docs/demo/zif-pinout/build.mjs` 產生 DEMO、`smoke.cjs` 冒煙測試）。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
-- **最後通過的驗證**：TB15 **快速檢查**（`v2:check --changed`：E2E `toolbox-pcb-review`、`toolbox`、`toolbox-pip`、`toolbox-standard`、`editor-tools`、`toolbox-tddi-touch`）。V2.26.0 完整驗證未跑。之前：AS1 **快速檢查**（`v2:check --changed`：單元 9 檔 37 個、E2E 15 檔 35 個）；`flow-json-open` 5 平行×5 連跑 4 輪全過。上一次完整驗證：V2.25.1 版號 commit（unit＋golden 669 全過；E2E 483/484，失敗的 `flow-json-open` 即 AS1）。
+- **最後通過的驗證**：TB15 **快速檢查**（`v2:check --changed`：E2E `toolbox-pcb-review`、`toolbox`、`toolbox-pip`、`toolbox-standard`、`editor-tools`、`toolbox-tddi-touch`）。V2.26.0（`997c323`）**完整驗證**全過：單元＋golden 187 檔、670 個；E2E 486/486。之前：AS1 **快速檢查**（`v2:check --changed`：單元 9 檔 37 個、E2E 15 檔 35 個）；`flow-json-open` 5 平行×5 連跑 4 輪全過。上一次完整驗證：V2.25.1 版號 commit（unit＋golden 669 全過；E2E 483/484，失敗的 `flow-json-open` 即 AS1）。
 - **AS1（偶發測試的原因）**：`flow-json-open` 重開頁面時跳出「恢復未儲存的專案？」（`#v2fRecover` 擋住「開啟 JSON 專案」）。殼層的「儲存」走引擎原本的下載＋`markSaved()`，只有 OPT2 原地存檔會清自動暫存；下載儲存後要等 2 秒的自動暫存檢查或 `pagehide`，而 `pagehide` 的 IndexedDB 清除是非同步的，`page.goto` 離開得快就沒清完。現在 `markSaved()` 立即清（App 本身的修正，不是改測試）。
 
 **下一步**
-0. 等使用者試用 V2.26.0（TB14、TB15）；確認後跑完整驗證、開發版 PR（`v2-fix` → `release`）。
+0. V2.26.0 發版 PR 待使用者合併；合併後更新「發佈」。
 0b. ZIF 腳位（ZF 系列）等使用者說要做才開始；先問 `docs/demo/zif-pinout/README.md` 末段的 Q1–Q4。
 1. 決定是否為已發佈版本打 git 標籤（V2.24.6、V2.25.1 的 PR 都已合併）。
 2. 請使用者用 PowerPoint 確認 LB4。
