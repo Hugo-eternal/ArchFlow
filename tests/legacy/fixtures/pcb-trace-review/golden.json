@@ -1,0 +1,2223 @@
+[
+ {
+  "case": {},
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 0.7859284828104017,
+    "designW": 0.9500000000000001,
+    "space": 0.15,
+    "dt": 7.316867417925889,
+    "temp": 67.31686741792589,
+    "Rmohm": 30.922367183212675,
+    "vdrop": 61.84473436642535,
+    "loss": 123.6894687328507,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 0.5285106417897955,
+    "designW": 0.65,
+    "space": 0.15,
+    "dt": 7.111084725006893,
+    "temp": 67.11108472500689,
+    "Rmohm": 45.16341013614134,
+    "vdrop": 67.745115204212,
+    "loss": 101.617672806318,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.03281502077060456,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 4.996145715331231,
+    "temp": 64.99614571533124,
+    "Rmohm": 583.0066913758617,
+    "vdrop": 116.60133827517234,
+    "loss": 23.320267655034474,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.022067004908386235,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 2.598264874543425,
+    "temp": 62.598264874543425,
+    "Rmohm": 578.3381827499402,
+    "vdrop": 86.75072741249103,
+    "loss": 13.012609111873655,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.012614176294625795,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 1.0338940006619675,
+    "temp": 61.03389400066197,
+    "Rmohm": 575.2924605461396,
+    "vdrop": 57.52924605461396,
+    "loss": 5.752924605461397,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "0",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 110.753632715625,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "1",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "signal": "FLTB",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "signal": "I2C",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "signal": "SPI",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "loc": "internal"
+   }
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "internal",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 2.0445456671333244,
+    "designW": 2.5,
+    "space": 0.15,
+    "dt": 7.179302263498432,
+    "temp": 67.17930226349843,
+    "Rmohm": 11.745142932252453,
+    "vdrop": 23.490285864504905,
+    "loss": 46.98057172900981,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 1.3748886397922484,
+    "designW": 1.6500000000000001,
+    "space": 0.15,
+    "dt": 7.4041113803961185,
+    "temp": 67.40411138039612,
+    "Rmohm": 17.808934377549857,
+    "vdrop": 26.713401566324787,
+    "loss": 40.07010234948718,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.08536630240644287,
+    "designW": 0.15000000000000002,
+    "space": 0.15,
+    "dt": 3.9502853994103964,
+    "temp": 63.9502853994104,
+    "Rmohm": 193.65682448968712,
+    "vdrop": 38.73136489793743,
+    "loss": 7.746272979587487,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.057405985733863456,
+    "designW": 0.1,
+    "space": 0.15,
+    "dt": 4.007072216798077,
+    "temp": 64.00707221679808,
+    "Rmohm": 290.54051674309153,
+    "vdrop": 43.58107751146372,
+    "loss": 6.537161626719559,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.006235346911684767,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.32379811159175664,
+    "temp": 60.323798111591756,
+    "Rmohm": 573.9099528222501,
+    "vdrop": 17.2172985846675,
+    "loss": 0.5165189575400251,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.006235346911684767,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.32379811159175664,
+    "temp": 60.323798111591756,
+    "Rmohm": 573.9099528222501,
+    "vdrop": 17.2172985846675,
+    "loss": 0.5165189575400251,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.03281502077060456,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 4.996145715331231,
+    "temp": 64.99614571533124,
+    "Rmohm": 583.0066913758617,
+    "vdrop": 58.30066913758617,
+    "loss": 5.8300669137586185,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "0",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 110.753632715625,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "1",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "signal": "FLTB",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "signal": "I2C",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "signal": "SPI",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "cu": "2",
+    "rise": 20,
+    "ambient": 85
+   }
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 2,
+   "loc": "external",
+   "rise": 20,
+   "ambient": 85,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 0.2580233243311149,
+    "designW": 0.35000000000000003,
+    "space": 0.15,
+    "dt": 12.10196650609367,
+    "temp": 97.10196650609367,
+    "Rmohm": 46.108179304352774,
+    "vdrop": 92.21635860870555,
+    "loss": 184.4327172174111,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 0.1735120634021755,
+    "designW": 0.25,
+    "space": 0.15,
+    "dt": 10.956792125762671,
+    "temp": 95.95679212576268,
+    "Rmohm": 64.32849347199777,
+    "vdrop": 96.49274020799668,
+    "loss": 144.73911031199498,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.0107732967215397,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 1.5944825201452113,
+    "temp": 86.5944825201452,
+    "Rmohm": 312.52858179718265,
+    "vdrop": 62.505716359436526,
+    "loss": 12.501143271887306,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.007244682040447722,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.8292167925474768,
+    "temp": 85.82921679254747,
+    "Rmohm": 311.78362199983957,
+    "vdrop": 46.767543299975934,
+    "loss": 7.015131494996389,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.0007869058463078781,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.02138453921877445,
+    "temp": 85.02138453921877,
+    "Rmohm": 310.99722515750864,
+    "vdrop": 9.32991675472526,
+    "loss": 0.2798975026417578,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.0007869058463078781,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.02138453921877445,
+    "temp": 85.02138453921877,
+    "Rmohm": 310.99722515750864,
+    "vdrop": 9.32991675472526,
+    "loss": 0.2798975026417578,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.004141282282580503,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.3299595339422993,
+    "temp": 85.3299595339423,
+    "Rmohm": 311.297612274355,
+    "vdrop": 31.1297612274355,
+    "loss": 3.1129761227435506,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "0",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 99.17235719956615,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "signal": "FLTB",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "signal": "I2C",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "signal": "SPI",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "cu": "0.5",
+    "margin": 0,
+    "round": 0.01,
+    "length": 120
+   }
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 0.5,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 120,
+   "margin": 0,
+   "round": 0.01,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 1.5718569656208035,
+    "designW": 1.58,
+    "space": 0.15,
+    "dt": 9.915220945325704,
+    "temp": 69.9152209453257,
+    "Rmohm": 90.01272783829265,
+    "vdrop": 180.0254556765853,
+    "loss": 360.0509113531706,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 1.057021283579591,
+    "designW": 1.06,
+    "space": 0.15,
+    "dt": 9.95373920780517,
+    "temp": 69.95373920780517,
+    "Rmohm": 134.18689449117937,
+    "vdrop": 201.28034173676906,
+    "loss": 301.92051260515365,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.06563004154120912,
+    "designW": 0.07,
+    "space": 0.15,
+    "dt": 8.992310208780175,
+    "temp": 68.99231020878017,
+    "Rmohm": 2025.5552504470468,
+    "vdrop": 405.1110500894094,
+    "loss": 81.02221001788189,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.04413400981677247,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 8.141393684932684,
+    "temp": 68.14139368493268,
+    "Rmohm": 2827.825306843308,
+    "vdrop": 424.17379602649623,
+    "loss": 63.626069403974434,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.004793765986130326,
+    "designW": 0.01,
+    "space": 0.15,
+    "dt": 2.9774364673947202,
+    "temp": 62.97743646739472,
+    "Rmohm": 13897.83368859496,
+    "vdrop": 416.93501065784875,
+    "loss": 12.508050319735464,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.004793765986130326,
+    "designW": 0.01,
+    "space": 0.15,
+    "dt": 2.9774364673947202,
+    "temp": 62.97743646739472,
+    "Rmohm": 13897.83368859496,
+    "vdrop": 416.93501065784875,
+    "loss": 12.508050319735464,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.02522835258925159,
+    "designW": 0.03,
+    "space": 0.15,
+    "dt": 7.5168794288824134,
+    "temp": 67.51687942888242,
+    "Rmohm": 4703.315088579531,
+    "vdrop": 470.33150885795317,
+    "loss": 47.03315088579532,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "0",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 117.56350243066548,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "1",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "signal": "FLTB",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "signal": "I2C",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "signal": "SPI",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "cu": "0.333333",
+    "loc": "internal",
+    "rise": 5,
+    "space": 0.2
+   }
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 0.333333,
+   "loc": "internal",
+   "rise": 5,
+   "ambient": 60,
+   "space": 0.2,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 9.341412943425814,
+    "designW": 11.25,
+    "space": 0.2,
+    "dt": 3.680718330035381,
+    "temp": 63.68071833003538,
+    "Rmohm": 7.73928300562728,
+    "vdrop": 15.47856601125456,
+    "loss": 30.95713202250912,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 6.281788048066577,
+    "designW": 7.550000000000001,
+    "space": 0.2,
+    "dt": 3.6929757231168465,
+    "temp": 63.692975723116845,
+    "Rmohm": 11.5325183393027,
+    "vdrop": 17.298777508954046,
+    "loss": 25.948166263431073,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.39003378356916235,
+    "designW": 0.5,
+    "space": 0.2,
+    "dt": 3.3207281525182677,
+    "temp": 63.32072815251827,
+    "Rmohm": 173.92360460173566,
+    "vdrop": 34.784720920347134,
+    "loss": 6.956944184069428,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.2622846859255117,
+    "designW": 0.35000000000000003,
+    "space": 0.2,
+    "dt": 3.108263538844839,
+    "temp": 63.10826353884484,
+    "Rmohm": 248.285011846589,
+    "vdrop": 37.24275177698835,
+    "loss": 5.586412766548252,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.028488945629290257,
+    "designW": 0.05,
+    "space": 0.2,
+    "dt": 1.9789769280091312,
+    "temp": 61.97897692800913,
+    "Rmohm": 1731.3991468818012,
+    "vdrop": 51.94197440645404,
+    "loss": 1.558259232193621,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.028488945629290257,
+    "designW": 0.05,
+    "space": 0.2,
+    "dt": 1.9789769280091312,
+    "temp": 61.97897692800913,
+    "Rmohm": 1731.3991468818012,
+    "vdrop": 51.94197440645404,
+    "loss": 1.558259232193621,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.1499299647315352,
+    "designW": 0.2,
+    "space": 0.2,
+    "dt": 3.110074899407642,
+    "temp": 63.11007489940764,
+    "Rmohm": 434.50141567974646,
+    "vdrop": 43.450141567974654,
+    "loss": 4.345014156797466,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "0",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 120.02670174665063,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "1",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "REVIEW"
+   },
+   {
+    "id": "2",
+    "signal": "FLTB",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "REVIEW"
+   },
+   {
+    "id": "3",
+    "signal": "I2C",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "REVIEW"
+   },
+   {
+    "id": "4",
+    "signal": "SPI",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "REVIEW"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "rails": [
+    [
+     "V12",
+     2,
+     "A",
+     0.8
+    ],
+    [
+     "VLED",
+     1.5,
+     "A",
+     null,
+     0.1
+    ],
+    [
+     "VSP",
+     200,
+     "mA",
+     0.05
+    ],
+    [
+     "VGH",
+     0,
+     "mA"
+    ]
+   ]
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "7",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 0.7859284828104017,
+    "designW": 0.8,
+    "space": 0.15,
+    "dt": 9.711829156278212,
+    "temp": 69.71182915627821,
+    "Rmohm": 37.011737613489856,
+    "vdrop": 74.02347522697971,
+    "loss": 148.04695045395943,
+    "status": "PASS"
+   },
+   {
+    "id": "8",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 0.5285106417897955,
+    "designW": 0.65,
+    "space": 0.1,
+    "dt": 7.111084725006893,
+    "temp": 67.11108472500689,
+    "Rmohm": 45.16341013614134,
+    "vdrop": 67.745115204212,
+    "loss": 101.617672806318,
+    "status": "PASS"
+   },
+   {
+    "id": "9",
+    "rail": "VSP",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.03281502077060456,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 4.996145715331231,
+    "temp": 64.99614571533124,
+    "Rmohm": 583.0066913758617,
+    "vdrop": 116.60133827517234,
+    "loss": 23.320267655034474,
+    "status": "PASS"
+   },
+   {
+    "id": "10",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 0,
+    "current": 0,
+    "minW": 0,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0,
+    "temp": 60,
+    "Rmohm": 573.2795402298852,
+    "vdrop": 0,
+    "loss": 0,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "0",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 110.753632715625,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "1",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "signal": "FLTB",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "signal": "I2C",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "signal": "SPI",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "rails": [
+    [
+     "BIG",
+     6,
+     "A"
+    ],
+    [
+     "TINY",
+     1,
+     "mA"
+    ]
+   ],
+   "crit": {
+    "margin": 50,
+    "round": 0.1
+   }
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 50,
+   "round": 0.1,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "7",
+    "rail": "BIG",
+    "unit": "A",
+    "entered": 6,
+    "current": 6,
+    "minW": 3.5766900840979003,
+    "designW": 5.4,
+    "space": 0.15,
+    "dt": 5.07225499062943,
+    "temp": 65.07225499062943,
+    "Rmohm": 5.399582137832885,
+    "vdrop": 32.39749282699731,
+    "loss": 194.38495696198385,
+    "status": "PASS"
+   },
+   {
+    "id": "8",
+    "rail": "TINY",
+    "unit": "mA",
+    "entered": 1,
+    "current": 0.001,
+    "minW": 0.000021990657102732986,
+    "designW": 0.1,
+    "space": 0.15,
+    "dt": 0.00000939736587800028,
+    "temp": 60.00000939736588,
+    "Rmohm": 286.6397792629543,
+    "vdrop": 0.2866397792629543,
+    "loss": 0.00028663977926295423,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "0",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 110.753632715625,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "1",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "signal": "FLTB",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "signal": "I2C",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "signal": "SPI",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "signals": [
+    [
+     "LVDS0",
+     "Differential",
+     0.1,
+     0.12,
+     0,
+     100
+    ],
+    [
+     "LVDS1",
+     "Differential",
+     0.2,
+     0.3,
+     0,
+     90
+    ],
+    [
+     "MIPI",
+     "Differential",
+     0.12,
+     0.1,
+     5,
+     100
+    ],
+    [
+     "GPIO",
+     "GPIO",
+     0.1,
+     0.1,
+     50,
+     100
+    ],
+    [
+     "SE",
+     "Single End",
+     0.2,
+     0.2,
+     0,
+     50
+    ]
+   ]
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 0.7859284828104017,
+    "designW": 0.9500000000000001,
+    "space": 0.15,
+    "dt": 7.316867417925889,
+    "temp": 67.31686741792589,
+    "Rmohm": 30.922367183212675,
+    "vdrop": 61.84473436642535,
+    "loss": 123.6894687328507,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 0.5285106417897955,
+    "designW": 0.65,
+    "space": 0.15,
+    "dt": 7.111084725006893,
+    "temp": 67.11108472500689,
+    "Rmohm": 45.16341013614134,
+    "vdrop": 67.745115204212,
+    "loss": 101.617672806318,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.03281502077060456,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 4.996145715331231,
+    "temp": 64.99614571533124,
+    "Rmohm": 583.0066913758617,
+    "vdrop": 116.60133827517234,
+    "loss": 23.320267655034474,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.022067004908386235,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 2.598264874543425,
+    "temp": 62.598264874543425,
+    "Rmohm": 578.3381827499402,
+    "vdrop": 86.75072741249103,
+    "loss": 13.012609111873655,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.012614176294625795,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 1.0338940006619675,
+    "temp": 61.03389400066197,
+    "Rmohm": 575.2924605461396,
+    "vdrop": 57.52924605461396,
+    "loss": 5.752924605461397,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "5",
+    "signal": "LVDS0",
+    "type": "Differential",
+    "width": 0.1,
+    "space": 0.12,
+    "current": 0,
+    "target": 100,
+    "z": 121.72775275189137,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "6",
+    "signal": "LVDS1",
+    "type": "Differential",
+    "width": 0.2,
+    "space": 0.3,
+    "current": 0,
+    "target": 90,
+    "z": 112.41047742508012,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "7",
+    "signal": "MIPI",
+    "type": "Differential",
+    "width": 0.12,
+    "space": 0.1,
+    "current": 0.005,
+    "target": 100,
+    "z": 110.25895975906664,
+    "dt": 0.0002698393171227333,
+    "status": "FAIL"
+   },
+   {
+    "id": "8",
+    "signal": "GPIO",
+    "type": "GPIO",
+    "width": 0.1,
+    "space": 0.1,
+    "current": 0.05,
+    "target": 100,
+    "z": null,
+    "dt": 0.06828127161250044,
+    "status": "REVIEW"
+   },
+   {
+    "id": "9",
+    "signal": "SE",
+    "type": "Single End",
+    "width": 0.2,
+    "space": 0.2,
+    "current": 0,
+    "target": 50,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "h": 0.1,
+    "er": 3.8
+   },
+   "signals": [
+    [
+     "D0",
+     "Differential",
+     0.1,
+     0.1,
+     0,
+     100
+    ],
+    [
+     "D1",
+     "Differential",
+     1.5,
+     0.1,
+     0,
+     100
+    ],
+    [
+     "D2",
+     "Differential",
+     0.1,
+     1.5,
+     0,
+     100
+    ]
+   ]
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 3.8,
+   "h": 0.1,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 0.7859284828104017,
+    "designW": 0.9500000000000001,
+    "space": 0.15,
+    "dt": 7.316867417925889,
+    "temp": 67.31686741792589,
+    "Rmohm": 30.922367183212675,
+    "vdrop": 61.84473436642535,
+    "loss": 123.6894687328507,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 0.5285106417897955,
+    "designW": 0.65,
+    "space": 0.15,
+    "dt": 7.111084725006893,
+    "temp": 67.11108472500689,
+    "Rmohm": 45.16341013614134,
+    "vdrop": 67.745115204212,
+    "loss": 101.617672806318,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.03281502077060456,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 4.996145715331231,
+    "temp": 64.99614571533124,
+    "Rmohm": 583.0066913758617,
+    "vdrop": 116.60133827517234,
+    "loss": 23.320267655034474,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.022067004908386235,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 2.598264874543425,
+    "temp": 62.598264874543425,
+    "Rmohm": 578.3381827499402,
+    "vdrop": 86.75072741249103,
+    "loss": 13.012609111873655,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.012614176294625795,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 1.0338940006619675,
+    "temp": 61.03389400066197,
+    "Rmohm": 575.2924605461396,
+    "vdrop": 57.52924605461396,
+    "loss": 5.752924605461397,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "5",
+    "signal": "D0",
+    "type": "Differential",
+    "width": 0.1,
+    "space": 0.1,
+    "current": 0,
+    "target": 100,
+    "z": 102.68856232183286,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "6",
+    "signal": "D1",
+    "type": "Differential",
+    "width": 1.5,
+    "space": 0.1,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "CHECK STACK-UP"
+   },
+   {
+    "id": "7",
+    "signal": "D2",
+    "type": "Differential",
+    "width": 0.1,
+    "space": 1.5,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "CHECK STACK-UP"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "h": 0.3,
+    "er": 4.5,
+    "tol": 5
+   },
+   "signals": [
+    [
+     "LVDS",
+     "Differential",
+     0.15,
+     0.15,
+     0,
+     100
+    ],
+    [
+     "RESET",
+     "TTL",
+     0.15,
+     0.15,
+     0,
+     100
+    ]
+   ]
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.5,
+   "h": 0.3,
+   "signalW": 0.15,
+   "signalS": 0.15,
+   "tol": 5
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 0.7859284828104017,
+    "designW": 0.9500000000000001,
+    "space": 0.15,
+    "dt": 7.316867417925889,
+    "temp": 67.31686741792589,
+    "Rmohm": 30.922367183212675,
+    "vdrop": 61.84473436642535,
+    "loss": 123.6894687328507,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 0.5285106417897955,
+    "designW": 0.65,
+    "space": 0.15,
+    "dt": 7.111084725006893,
+    "temp": 67.11108472500689,
+    "Rmohm": 45.16341013614134,
+    "vdrop": 67.745115204212,
+    "loss": 101.617672806318,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.03281502077060456,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 4.996145715331231,
+    "temp": 64.99614571533124,
+    "Rmohm": 583.0066913758617,
+    "vdrop": 116.60133827517234,
+    "loss": 23.320267655034474,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.022067004908386235,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 2.598264874543425,
+    "temp": 62.598264874543425,
+    "Rmohm": 578.3381827499402,
+    "vdrop": 86.75072741249103,
+    "loss": 13.012609111873655,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.012614176294625795,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 1.0338940006619675,
+    "temp": 61.03389400066197,
+    "Rmohm": 575.2924605461396,
+    "vdrop": 57.52924605461396,
+    "loss": 5.752924605461397,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "5",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 123.27620626563132,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "6",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "signalW": 0.2,
+    "signalS": 0.2
+   },
+   "signals": [
+    [
+     "LVDS",
+     "Differential",
+     0.15,
+     0.15,
+     0,
+     100
+    ],
+    [
+     "RESET",
+     "TTL",
+     0.15,
+     0.15,
+     0,
+     100
+    ]
+   ]
+  },
+  "inputs": {
+   "layers": 4,
+   "pcbT": 1,
+   "cu": 1,
+   "loc": "external",
+   "rise": 10,
+   "ambient": 60,
+   "space": 0.15,
+   "length": 50,
+   "margin": 20,
+   "round": 0.05,
+   "er": 4.3,
+   "h": 0.18,
+   "signalW": 0.2,
+   "signalS": 0.2,
+   "tol": 10
+  },
+  "power": [
+   {
+    "id": "0",
+    "rail": "V12",
+    "unit": "A",
+    "entered": 2,
+    "current": 2,
+    "minW": 0.7859284828104017,
+    "designW": 0.9500000000000001,
+    "space": 0.15,
+    "dt": 7.316867417925889,
+    "temp": 67.31686741792589,
+    "Rmohm": 30.922367183212675,
+    "vdrop": 61.84473436642535,
+    "loss": 123.6894687328507,
+    "status": "PASS"
+   },
+   {
+    "id": "1",
+    "rail": "VLED",
+    "unit": "A",
+    "entered": 1.5,
+    "current": 1.5,
+    "minW": 0.5285106417897955,
+    "designW": 0.65,
+    "space": 0.15,
+    "dt": 7.111084725006893,
+    "temp": 67.11108472500689,
+    "Rmohm": 45.16341013614134,
+    "vdrop": 67.745115204212,
+    "loss": 101.617672806318,
+    "status": "PASS"
+   },
+   {
+    "id": "2",
+    "rail": "VSP (AVDD)",
+    "unit": "mA",
+    "entered": 200,
+    "current": 0.2,
+    "minW": 0.03281502077060456,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 4.996145715331231,
+    "temp": 64.99614571533124,
+    "Rmohm": 583.0066913758617,
+    "vdrop": 116.60133827517234,
+    "loss": 23.320267655034474,
+    "status": "PASS"
+   },
+   {
+    "id": "3",
+    "rail": "VSN (AVEE)",
+    "unit": "mA",
+    "entered": 150,
+    "current": 0.15,
+    "minW": 0.022067004908386235,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 2.598264874543425,
+    "temp": 62.598264874543425,
+    "Rmohm": 578.3381827499402,
+    "vdrop": 86.75072741249103,
+    "loss": 13.012609111873655,
+    "status": "PASS"
+   },
+   {
+    "id": "4",
+    "rail": "VGH",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "5",
+    "rail": "VGL",
+    "unit": "mA",
+    "entered": 30,
+    "current": 0.03,
+    "minW": 0.002396882993065163,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 0.06700623722264612,
+    "temp": 60.06700623722265,
+    "Rmohm": 573.4099967526379,
+    "vdrop": 17.20229990257914,
+    "loss": 0.5160689970773742,
+    "status": "PASS"
+   },
+   {
+    "id": "6",
+    "rail": "VCOM",
+    "unit": "mA",
+    "entered": 100,
+    "current": 0.1,
+    "minW": 0.012614176294625795,
+    "designW": 0.05,
+    "space": 0.15,
+    "dt": 1.0338940006619675,
+    "temp": 61.03389400066197,
+    "Rmohm": 575.2924605461396,
+    "vdrop": 57.52924605461396,
+    "loss": 5.752924605461397,
+    "status": "PASS"
+   }
+  ],
+  "signals": [
+   {
+    "id": "5",
+    "signal": "LVDS",
+    "type": "Differential",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": 110.753632715625,
+    "dt": 0,
+    "status": "FAIL"
+   },
+   {
+    "id": "6",
+    "signal": "RESET",
+    "type": "TTL",
+    "width": 0.15,
+    "space": 0.15,
+    "current": 0,
+    "target": 100,
+    "z": null,
+    "dt": 0,
+    "status": "PASS"
+   }
+  ],
+  "notes": "IPC-2221 screening; manually editable design width and spacing; trace temperature rise not whole-board temperature."
+ },
+ {
+  "case": {
+   "crit": {
+    "rise": 0
+   }
+  },
+  "error": "Error: rise 請輸入 1 ~ 100",
+  "crit": "rise"
+ },
+ {
+  "case": {
+   "crit": {
+    "ambient": 200
+   }
+  },
+  "error": "Error: ambient 請輸入 -40 ~ 150",
+  "crit": "ambient"
+ },
+ {
+  "case": {
+   "crit": {
+    "h": 0.01
+   }
+  },
+  "error": "Error: h 請輸入 0.02 ~ 2",
+  "crit": "h"
+ },
+ {
+  "case": {
+   "rails": [
+    [
+     "V12",
+     20000,
+     "mA"
+    ]
+   ]
+  },
+  "error": "Error: ri7 請輸入 0 ~ 10000",
+  "rail": 0,
+  "key": "current"
+ },
+ {
+  "case": {
+   "rails": [
+    [
+     "",
+     1,
+     "A"
+    ]
+   ]
+  },
+  "error": "Error: rn7 名稱需 1~80 字",
+  "rail": 0,
+  "key": "name"
+ },
+ {
+  "case": {
+   "signals": [
+    [
+     "X",
+     "TTL",
+     0.01,
+     0.15,
+     0,
+     100
+    ]
+   ]
+  },
+  "error": "Error: sw5 請輸入 0.03 ~ 5",
+  "signal": 0,
+  "key": "w"
+ },
+ {
+  "case": {
+   "signals": [
+    [
+     "X",
+     "Differential",
+     0.1,
+     0.1,
+     0,
+     300
+    ]
+   ]
+  },
+  "error": "Error: sz5 請輸入 20 ~ 200",
+  "signal": 0,
+  "key": "target"
+ }
+]

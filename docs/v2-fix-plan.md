@@ -358,7 +358,7 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 ## Tool Box 更新（TB14–TB15，2026-12-18，使用者：附件 TDDI Touch Design Evaluator V1.4、PCB Trace Width Review V5；「將 TDDI Touch Design 更新內容，新增 PCB Trace width 到小工具 trace 中」；Q1–Q7 照建議）
 目標版本 V2.26.0；每項快速檢查即推送（VR1），發版前完整驗證並先給使用者試用。細節在 `docs/archive/fp-tb-2026-12-17.md` 檔尾。
 - [x] TB14 TDDI 觸控設計評估更新到 V1.4：RX Mapping 規則 1–4（規則 2 上限、規則 3 間距差、規則 4 間距範圍都可填，預設 180／10%／5–6.5 mm，同原版）、只搜尋規則 4 範圍附近的矩陣、通過的優先（最多 20），都不通過時「沒有符合的矩陣」並列參考矩陣；規則驗證卡、矩陣表 RX Mapping 欄、Excel／JSON 加 RX 欄位。修正原版：沒有符合的矩陣時參考矩陣選不了；V1.2 時的三個修正保留；舊 JSON 缺的欄位用預設值。黃金資料改由 V1.4 原版產生（24 例，含 6 個錯誤）。E2E `toolbox-tddi-touch`
-- [ ] TB15 PCB 線寬計算加「多線審查」分頁（附件 PCB Trace Width Review V5）
+- [x] TB15 PCB 線寬計算加「多線審查」分頁（附件 PCB Trace Width Review V5，頁面標題寫 V4）：頁首分頁「單線計算／多線審查」；疊構、電源準則、訊號準則在左側，電源 Rail 與訊號各一張可直接編輯的表（輸入與結果同一列；設計線寬、線距留空＝公式／預設值，填了即指定並標色），新增／刪除列；公式、範圍與判定同原版（IPC-2221＋餘裕＋級距、溫升、線溫、R、壓降、功耗；外層 microstrip 差動阻抗）。改動：訊號線距與「訊號預設線距」比較（原版用電源預設線距）；加 IPC-2152 最小線寬對照欄。原版 JSON 可開（設計線寬、線距與公式值不同才當成指定值）；真正的 .xlsx（電源 Rail、訊號、設計準則、說明）、JSON、PNG、列印；Tool Box「套用」在這個分頁時讀審查摘要。評估時說要改的「訊號溫升固定外層係數」沒改：原版的訊號就是外層 microstrip 模型，電源走線層的設定不適用於訊號。黃金資料 18 例（7 個錯誤）。E2E `toolbox-pcb-review`（新）、`toolbox`、`toolbox-pip`、`toolbox-standard`、`editor-tools`
 
 ## PCB 端腳位（ZF 系列，2026-12-17～18，使用者：ILB to FPC 決定後，規劃 FPC to PCB 的排 pin；「先不要做近新版本 但保留設計到 v2-fix 做為未來開發擴展」）
 設計、DEMO 與冒煙測試在 `docs/demo/zif-pinout/`（`README.md`）。**等使用者**：要做時先確認 README 末段 Q1–Q4，再照下面的順序，每項一個 commit（英文版、`fpc-pinout` 測試、VR1 快速檢查）。
