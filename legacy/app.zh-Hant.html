@@ -249,7 +249,7 @@ header>#toggleInspector{display:none!important}header>.project-tools .project-to
 <div class="layout"><nav class="navigator"><div class="navtitle">專案內容</div><div class="navsection">功能方塊 <span class="navcount" id="nodeCount"></span></div><div id="nodeList"></div><div class="navsection">分支接點 <span class="navcount" id="junctionCount"></span></div><div id="junctionList"></div><div hidden="" id="workspaceNote"></div></nav><main id="view"><div class="empty-canvas" id="emptyCanvas"><strong>建立你的 IC 架構圖</strong><span>新增第一個方塊，或載入可編輯範例。</span><div class="empty-actions"><button class="primary" id="emptyAdd">＋ 新增方塊</button><button id="emptyExample">載入範例</button></div></div><div id="world"><svg id="wires"><defs><marker id="arrow" markerheight="6" markerwidth="6" orient="auto" refx="9" refy="5" viewbox="0 0 10 10"><path d="M0 0L10 5L0 10z" fill="#536b8c"></path></marker></defs><g id="edges"></g><path fill="none" id="preview" stroke="#2563eb" stroke-dasharray="5 4" stroke-width="2"></path></svg><div id="blocks"></div></div><div class="zoomtools"><button id="minus">−</button><button id="zoom">100%</button><button id="plus">＋</button></div><div hidden="" id="hint"></div></main><aside><div class="eyebrow">屬性面板</div><h3>選取項目</h3><div id="inspector"></div></aside></div>
 <footer><span id="stats"></span><span id="notice">就緒</span></footer>
 <dialog id="headingDialog"><div class="dialog-head"><strong>工作區標題</strong><button aria-label="關閉標題設定" id="closeHeading">✕</button></div><div class="dialog-body"><label class="export-label">標題文字<input id="headingText" maxlength="180" placeholder="System Architecture" type="text"/></label><div class="settings-grid"><label>字級（px）<input id="headingSize" max="64" min="16" type="number" value="30"/></label><label>文字顏色<input id="headingColor" type="color" value="#173451"/></label><label>X 位置<input id="headingX" type="number" value="60"/></label><label>Y 位置<input id="headingY" type="number" value="0"/></label></div><p class="export-note">標題可在畫布上拖曳。文字留空即移除，匯出 PNG／SVG 與 JSON 均會保留。</p><button class="primary export-action" id="applyHeading">套用標題</button></div></dialog><dialog id="designDialog"><div class="dialog-head"><strong>版面與字體</strong><button aria-label="關閉設計設定" id="closeDesign">✕</button></div><div class="dialog-body"><div class="settings-grid"><label>英文字體<select id="englishFont"><option value="Noto Sans">Noto Sans</option><option value="Arial">Arial</option><option value="Aptos">Aptos</option><option value="Segoe UI">Segoe UI</option><option value="Calibri">Calibri</option></select></label><label>中文字體<select id="chineseFont"><option value="Microsoft JhengHei">微軟正黑體</option><option value="Noto Sans TC">思源黑體／Noto Sans TC</option><option value="PingFang TC">蘋方繁體</option></select></label><label>IC 型號字級（pt）<input id="icFontSize" max="36" min="9" step="0.5" type="number"/></label><label>功能名稱字級（pt）<input id="subtitleSize" max="24" min="7" step="0.5" type="number"/></label><label>接腳／線路字級（pt）<input id="labelSize" max="21" min="6" step="0.5" type="number"/></label><label>數值字級（pt）<input id="metricSize" max="24" min="7" step="0.5" type="number"/></label></div><div class="font-sample" id="fontSample">CONTROLLER-IC<br/><span>控制模組 · 訊號介面</span></div><p class="export-note">套用於目前工作區。使用電腦已安裝的字體；未安裝時自動替代。PNG 會固定目前電腦呈現的字形；SVG 勾選「內嵌字型」時在其他電腦字形相同，未勾選則可能替代字體。</p><button class="primary export-action" id="applyDesign">套用到目前工作區</button></div></dialog><dialog id="previewDialog"><div class="dialog-head"><strong>輸出預覽</strong><button aria-label="關閉預覽" id="closePreview">✕</button></div><div class="preview-stage"><img alt="架構圖輸出預覽" id="exportPreview"/></div><div class="preview-report" id="previewReadability"></div></dialog><dialog id="examplesDialog"><div class="dialog-head"><strong>工作區範例</strong><button aria-label="關閉範例" id="closeExamples">✕</button></div><div class="dialog-body"><p class="example-description">載入目前設計的可編輯範例，不影響其他設計。載入後可用「復原」還原。</p><div class="example-card"><strong id="exampleTitle"></strong><p id="exampleDescription"></p><span>示意型號，非真實 IC 規格或接線建議</span></div><button class="primary export-action" id="loadExample">載入目前工作區範例</button></div></dialog><dialog id="exportDialog"><div class="dialog-head"><strong>匯出與預覽</strong><button aria-label="關閉匯出" id="closeExport">✕</button></div><div class="dialog-body"><label class="export-label">匯出格式<select id="exportFormat"><option value="png">PNG 圖片</option><option value="svg">SVG 向量圖</option><option value="pptx">PowerPoint（可編輯）</option><option value="json">JSON 專案（所有設計）</option></select></label><label class="export-label">輸出版面<select id="exportPage"><option selected="" value="2560x1440">PPT 投影片 · 2560 × 1440（16:9 高解析）</option><option value="1600x900">電腦閱讀 · 1600 × 900（16:9）</option><option value="1920x1080">簡報投影 · 1920 × 1080（16:9）</option><option value="1366x768">筆電閱讀 · 1366 × 768</option><option value="native">原始圖面大小</option></select></label><label class="export-label" id="scaleRow">圖片解析度<select id="exportScale"><option value="1">1×</option><option selected="" value="2">2×（高解析度）</option><option value="3">3×</option></select></label><label class="export-check"><input id="transparentExport" type="checkbox"/>透明背景</label><div class="readability" id="readability"></div><button id="previewExport">放大預覽</button><p class="export-note">圖片匯出目前工作區的完整圖面，不含工具列、屬性面板或選取把手。JSON 保留所有設計供後續編輯。</p><div id="exportStatus" role="status"></div></div><div class="dialog-foot export-foot"><button id="cancelExport" type="button">取消</button><button class="primary export-action" id="doExport">下載 PNG</button></div></dialog><dialog id="helpDialog"><div class="dialog-head"><strong>使用說明</strong><button aria-label="關閉說明" id="closeHelp">✕</button></div><div class="dialog-body"><h3>配線規則</h3><div class="info">只允許水平與垂直線段。<br/>接腳先垂直於方塊邊緣出線。<br/>拖曳方形把手，平移整段線。<br/>不提供任意拖斜的轉角。</div><h3>操作說明</h3><p>雙擊線路名稱可直接改名。格線關閉時，雙擊線段可插入一組直角繞線；格線開啟時，拖曳線段即可調整路徑。拖曳時紅線表示路徑碰到方塊，放開後會回復原路徑。</p><p>Shift＋拖曳接腳可沿邊移動。一般拖曳接腳建立連線。新增接腳模式下，點擊方塊邊緣。</p><p>線條交叉不代表相連。實心圓才是共用接點。從轉角空心圓拖曳可建立分支；從接腳也可連到既有實心接點。</p><p>兩個工作區獨立保存。電流、電壓為手動標註，不會自動計算或驗證。此工具不模擬電路，也不檢查元件或線材額定值。相同標籤不會自動相連。</p><h3>範例</h3><p>兩個工作區預設各有一份可編輯示意範例。可從「範例」按鈕重新載入目前工作區，另一個工作區不受影響；可復原。示意型號與數值不是實際 IC 規格。</p><h3>自動編排</h3><p>依線路來源與目的分層排列，支援左至右、上至下。迴路會視為同一群組，分支接點一併編排。會清除手動繞線，重新計算直角路徑；可用復原還原。自動編排為啟發式整理，不保證最少交叉。</p><h3>輸入／輸出鎖點</h3><p>選取方塊，在右側設定輸入、輸出是否啟用與上／中／下位置。預設左側輸入在上、右側輸出在中；負載可關閉輸出。每側只顯示已選的一個鎖點，連接後隱藏。停用已連接鎖點會先提示，確認後移除相連線路，可復原。舊圖多接腳會合併至輸入／輸出鎖點並保留連接關係。</p><h3>緊湊與對齊</h3><p>方塊寬度可在右側設定，或按「依內容縮合」清除舊高度與多餘寬度。接腳方形縮小但保留較大的可點擊範圍。「對齊」可依參考方塊讓左右接腳同高，也可頂端、中心線、左側或寬度對齊。箭頭大小在選取線路後設定，單位為圖面 px。左上角 ☰ 收折 Project Explorer。</p><h3>簡報設計</h3><p>「版面與字體」設定目前工作區的中英文字體與字級。選取方塊可改底色、框線、頂線與文字色，並個別調整 IC 型號字級。深色底會自動選擇白色文字。</p><h3>螢幕閱讀</h3><p>匯出預設 1600×900、1×，完整圖面置中留白。可讀性檢查以 1366 px 寬螢幕估算縮放後的 IC 與標籤字級；圖面太大時會警告，不會宣稱只增加解析度就能改善閱讀。請用緊湊編排、縮短名稱或分成多張圖。</p><h3>圖片匯出</h3><p>PNG 支援 1×／2×／3× 與透明背景；SVG 為可縮放向量圖。匯出完整圖面，不含編輯介面。空白圖面不可匯出圖片。</p><h3>方塊標註</h3><p>選取方塊後，在右側分別勾選電壓、電流、功率與效率。未填數值時顯示 —。取消勾選只隱藏標註，不會清除數值。方塊不提供備註欄位。工作區標題可從工具列新增。</p><h3>線條色彩</h3><p>選取線路後，可選預設色或自訂色。紅色仍保留給路徑碰撞警示；選取狀態以外框提示，不覆蓋自訂線色。</p></div></dialog><script>
-const AF_VERSION='V2.25.1';var projectMeta={name:"新專案",type:"function",started:false,dirty:false};
+const AF_VERSION='V2.26.0';var projectMeta={name:"新專案",type:"function",started:false,dirty:false};
 'use strict';
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg',view=$('#view'),world=$('#world');
 const uid=()=> 'x'+Math.random().toString(36).slice(2,11),clone=o=>JSON.parse(JSON.stringify(o));
@@ -462,7 +462,7 @@ function ioSettings(n){} // v2-fix M4: the slot-based pin settings (and setIO, t
 
 var syncProjectChrome=null; // v2-fix M3: the V1 version (workspace tabs) was always replaced at L549
 function markDirty(){projectMeta.dirty=true;$('#projectSaveState').textContent='● 有變更，請儲存 JSON'}
-function markSaved(){projectMeta.dirty=false;$('#projectSaveState').textContent='已匯出 JSON · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}
+/* AS1: every save (儲存 JSON, Ctrl+S, the JSON format of the export dialog, OPT2 in place) ends here: drop the autosave now. Left to the 2 s autosave tick or to pagehide, whose IndexedDB clear an unload can cut off, the next page offered to restore the project just saved. */function markSaved(){projectMeta.dirty=false;window.afAutosave?.clear?.();$('#projectSaveState').textContent='已匯出 JSON · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}
 function closeStart(readable){document.body.classList.remove('onboarding');document.body.classList.add('project-active');$('#startScreen').hidden=true;requestAnimationFrame(()=>{render();readable?fitReadable():fit()})}
 var createWorkspaceProject=null; // v2-fix M3b: the V1 two-workspace version was always replaced at L554
 $('#projectForm').onsubmit=ev=>{ev.preventDefault();const go=()=>createWorkspaceProject(document.querySelector('[name=projectType]:checked').value,$('#projectName').value,$('#startExamples').checked);/* v2-fix UX2: with a project open, a dialog offers to add the design to it or to replace it (save first); the native confirm stays only as a fallback */if(projectMeta.started&&typeof window.afProjectChoice==='function'){afProjectChoice(go);return}if(projectMeta.started&&projectMeta.dirty&&!confirm('目前專案尚有未儲存變更。建立新專案會取代目前內容，請先匯出 JSON。仍要繼續？'))return;go()};
@@ -23129,7 +23129,10 @@ Object.assign(window.afFpcPinout, { LANG, tL, missing: () => [...L_MISSING], set
 <style>
 /* ArchFlow toolbox app (工具箱): same tokens, cards, fields and segmented buttons as Gamma Tuner / EDID Generator.
    The toolbox window draws the title bar and close button; this page is the content only.
-   Left: inputs. Right: three numbers, a to-scale drawing of the trace (IPC minimum dashed), the current table. */
+   Left: inputs. Right: three numbers, a to-scale drawing of the trace (IPC minimum dashed), the current table.
+   TB15: a second tab, 多線審查, is PCB Trace Width Review V5 (vendor/toolbox/pcb-trace-review-v5.html): many power rails
+   and signals against one set of design criteria, IPC-2221 widths with margin and step as in the original (golden test
+   tests/legacy/e2e/toolbox-pcb-review.spec.js), plus an IPC-2152 column for comparison. */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 :root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--line2:#DCE3EA;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
@@ -23139,7 +23142,7 @@ body{margin:0;font:14px/1.45 "Source Han Sans TC","Noto Sans TC","Microsoft Jhen
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--pri);outline-offset:1px}
 .num,table,.val{font-variant-numeric:tabular-nums}
-main{min-height:100%;display:grid;grid-template-columns:clamp(280px,28vw,340px) minmax(0,1fr)}
+main{min-height:calc(100% - 41px);display:grid;grid-template-columns:clamp(280px,28vw,340px) minmax(0,1fr)}
 aside.side{background:#fff;border-right:1px solid var(--line);padding:18px 16px 28px;display:flex;flex-direction:column;gap:22px}
 .sec>h3{font-size:13px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .fld{display:flex;flex-direction:column;gap:6px}
@@ -23209,11 +23212,47 @@ tbody tr:last-child td{border-bottom:0}
 tr.on td{background:var(--pri-soft);font-weight:600}
 td.low{color:var(--bad)}
 .note{font-size:12px;color:var(--muted);margin:0;line-height:1.6;max-width:80ch}
+/* TB15: page tabs and the review tab */
+.ptabs{display:flex;gap:2px;padding:6px 16px 0;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3;height:41px}
+.ptabs button{border:0;background:none;padding:0 14px;height:34px;font-size:13.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.ptabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--pri)}
+.ptabs button:hover{color:var(--ink)}
+.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 10px;align-items:end}
+.rv-grid .fld>label{font-size:12px}
+.rv-grid input.txt,.rv-grid select.txt{width:100%}
+select.txt{height:32px;border:1px solid var(--field);border-radius:7px;padding:0 6px;background:#fff;width:100%}
+select.txt:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.btn{height:30px;padding:0 11px;border:1px solid #D3DCE6;border-radius:7px;background:#F8FAFC;color:#2C3E50;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#EEF3F8;border-color:#B5C5D6;color:var(--ink)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:#244E76}
+.rvt td,.rvt th{padding:5px 5px}.rvt td:first-child,.rvt th:first-child{padding-left:12px}.rvt td:last-child{padding-right:8px}
+.rvt .cur{display:flex;gap:4px;justify-content:flex-end}
+.rvt th{white-space:normal;vertical-align:bottom;line-height:1.25;word-break:keep-all}
+.rvt input.ed,.rvt select.ed{height:28px;border:1px solid var(--field);border-radius:6px;padding:0 6px;background:#fff;font:inherit;font-size:13px}
+.rvt input.ed{width:64px;text-align:right}.rvt input.ed.nm{width:100px;text-align:left}
+.rvt input.ed.ov{border-color:var(--pri);background:var(--pri-soft);font-weight:600}
+.rvt input.ed:focus,.rvt select.ed:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
+.rvt input.ed[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
+.rvt .x{border:0;background:none;color:var(--faint);cursor:pointer;font-size:16px;width:24px;height:24px;border-radius:6px}
+.rvt .x:hover{background:var(--bad-soft);color:var(--bad)}
+.rvt .c2152{color:var(--muted)}
+.badge.warn{background:#FFF4DC;color:#7A5400}
+.add{padding:8px 12px;border-top:1px solid var(--line)}
+.stat.err{grid-column:1/-1}.stat.err .val{color:var(--bad);font-size:16px;white-space:normal}
+#rvStats .val.ok{color:var(--ok)}#rvStats .val.bad{color:#7A5400}
+ul.rvn{margin:0;padding:10px 16px 12px 34px;font-size:13px;line-height:1.65;color:var(--ink2)}
+.msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1F2A36;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:5}
+@media print{body{background:#fff}.ptabs,aside.side,.noprint,.rvt .x,.add{display:none!important}main{display:block;min-height:0}.content{padding:0}.card{break-inside:avoid}.rvt input.ed,.rvt select.ed{border:0;background:none;padding:0}}
 @media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside.side{border-right:0;border-bottom:1px solid var(--line)}.stats,.facts{grid-template-columns:minmax(0,1fr)}.content{padding:14px}}
 </style>
 </head>
 <body>
-<main>
+<nav class="ptabs" role="tablist" id="ptabs">
+  <button type="button" role="tab" id="tabSingle" aria-controls="single" aria-selected="true" data-p="single" data-t="單線計算|Single trace"></button>
+  <button type="button" role="tab" id="tabReview" aria-controls="review" aria-selected="false" tabindex="-1" data-p="review" data-t="多線審查|Multi-trace review"></button>
+</nav>
+<main id="single" role="tabpanel" aria-labelledby="tabSingle">
   <aside class="side">
     <section class="sec">
       <h3 data-t="輸入|Inputs"></h3>
@@ -23339,6 +23378,46 @@ td.low{color:var(--bad)}
 
 
     <p class="note" data-t="算法：你的規範（1 oz、1 A 的線寬）是在規範溫度（預設 25 °C）定的。先算它在該溫度是 IPC-2152 最小線寬的幾倍（安全餘裕），再在目前的環境溫度維持同樣倍數；IPC-2152 最小線寬由允許溫升 = 線路溫度上限 − 環境溫度決定，所以環境越熱，建議線寬越寬。IPC-2152 用基準曲線的擬合式（J. Olson 由標準圖表讀出的係數，L. Rozenblat／SMPS.us 迴歸）：A = (117.555·ΔT^−0.913 + 1.15) · I^(0.84·ΔT^−0.108 + 1.159)，A 為截面積 mil²；適用 ΔT 2–100 °C、A 5–700 mil²，與圖表相差約 3%。1 oz ≈ 35 µm ≈ 1.378 mil。基準條件：板厚 1.78 mm、靜止空氣、附近沒有銅平面；內外層同一條曲線（偏保守）；未套用板厚、銅平面與銅厚的修正係數。車用產品請另留餘裕，並以熱模擬或實測確認。|Method: your rule (width for 1 A at 1 oz) was set at the rule ambient (25 °C by default). The tool finds how many times the IPC-2152 minimum it is there (its safety margin) and keeps the same multiple at the current ambient. The IPC-2152 minimum follows from the allowed rise = trace temperature limit − ambient, so a hotter ambient gives a wider suggested width. IPC-2152 uses the baseline-chart curve fit (coefficients read from the standard by J. Olson, regression by L. Rozenblat / SMPS.us): A = (117.555·ΔT^−0.913 + 1.15) · I^(0.84·ΔT^−0.108 + 1.159), A is the cross-section in mil²; valid for ΔT 2–100 °C and A 5–700 mil², within about 3% of the chart. 1 oz ≈ 35 µm ≈ 1.378 mil. Baseline: 1.78 mm board, still air, no copper plane nearby; internal and external layers use the same curve (conservative); no modifiers for board thickness, planes or copper weight. For automotive products keep extra margin and confirm with thermal simulation or measurement."></p>
+  </div>
+</main>
+
+<\!-- TB15: PCB Trace Width Review V5 as a second tab -->
+<main id="review" role="tabpanel" aria-labelledby="tabReview" hidden>
+  <aside class="side">
+    <section class="sec"><h3 data-t="疊構|Stack-up"></h3><div class="rv-grid" id="rvStack"></div>
+      <p class="hint" style="margin-top:8px" data-t="層數與板厚只記錄在報告，不參與計算；訊號到參考平面的高度 h 請依 PCB 廠疊構輸入。|Layers and thickness are recorded only, not used in the calculation; enter the signal-to-plane height h from the PCB maker's stack-up."></p></section>
+    <section class="sec"><h3 data-t="電源準則|Power criteria"></h3><div class="rv-grid" id="rvPower"></div></section>
+    <section class="sec"><h3 data-t="訊號準則|Signal criteria"></h3><div class="rv-grid" id="rvSignal"></div></section>
+    <section class="sec">
+      <h3 data-t="檔案與報告|Files and report"></h3>
+      <div class="acts">
+        <button type="button" class="btn pri" id="rvExcel" data-t="匯出 Excel|Export Excel"></button>
+        <button type="button" class="btn" id="rvJson" data-t="存成 JSON|Save JSON"></button>
+        <button type="button" class="btn" id="rvOpen" data-t="開啟 JSON|Open JSON"></button>
+        <button type="button" class="btn" id="rvPng" data-t="存成 PNG|Save PNG"></button>
+        <button type="button" class="btn" id="rvPrint" data-t="列印／PDF|Print / PDF"></button>
+        <button type="button" class="btn" id="rvReset" data-t="還原預設值|Reset"></button>
+      </div>
+      <input type="file" id="rvFile" hidden accept=".json,application/json">
+      <p class="hint" style="margin-top:8px" data-t="JSON 是編輯檔，可再開啟繼續修改；原版（PCB Trace Width Review）存的 JSON 也能開。|JSON is the editable file; JSON saved by the original PCB Trace Width Review opens too."></p>
+    </section>
+  </aside>
+  <div class="content">
+    <div class="stats" id="rvStats" aria-live="polite"></div>
+    <section class="card">
+      <div class="card-h"><h2 data-t="電源 Rail|Power rails"></h2><span class="sub" id="rvPowerSub"></span></div>
+      <div class="scroll"><table class="rvt" id="rvRails"><thead></thead><tbody></tbody></table></div>
+      <div class="add"><button type="button" class="btn" id="rvAddRail" data-t="＋ 新增 Rail|+ Add rail"></button></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2 data-t="訊號線寬／線距|Signal width / spacing"></h2><span class="sub" id="rvSigSub"></span></div>
+      <div class="scroll"><table class="rvt" id="rvSigs"><thead></thead><tbody></tbody></table></div>
+      <div class="add"><button type="button" class="btn" id="rvAddSig" data-t="＋ 新增訊號|+ Add signal"></button></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h2 data-t="公式與說明|Formulas and notes"></h2><span class="sub" data-t="僅供初步設計篩選|Preliminary screening only"></span></div>
+      <ul class="rvn" id="rvNotes"></ul>
+    </section>
   </div>
 </main>
 <script>
@@ -23606,7 +23685,7 @@ function update() {
   if (ok) { draw(w, r); chart(); table(); }
   else { $('svg').innerHTML = ''; $('csvg').innerHTML = ''; $('csum').textContent = ''; $('tbl').tBodies[0].innerHTML = ''; }
 }
-function setLang(l) { lang = l === 'en' ? 'en' : 'zh'; texts(); update(); }
+function setLang(l) { lang = l === 'en' ? 'en' : 'zh'; texts(); update(); rvBuild(); }
 window.afSetLang = setLang;
 
 const num = (id, key, after) => $(id).addEventListener('input', e => { S[key] = +e.target.value; after?.(); update(); });
@@ -23622,8 +23701,289 @@ $('rLen').addEventListener('input', resist);
 $('rMax').addEventListener('input', resist);
 $('rW').addEventListener('input', () => { rwManual = true; resist(); });
 $('rSync').addEventListener('click', () => { rwManual = false; resist(); $('rW').focus(); });
-texts(); update();
+
+/* ---------- TB15: 多線審查 = PCB Trace Width Review V5 (vendor/toolbox/pcb-trace-review-v5.html) ----------
+   The original's recalc() as a pure function review(d); same formulas, ranges and statuses. Changed: a signal's spacing
+   is compared with the default signal spacing (the original compared it with the default power spacing); an IPC-2152
+   minimum width column is added for comparison. Inputs and results share one table per kind (the original had input
+   cards and a separate result table with editable width / spacing). */
+// key, zh, en, kind (sel / num), options, default, min, max (the original's n() ranges), unit; in the original's order
+const RV_CRIT = [
+  ['layers', 'PCB 層數', 'PCB layers', 'sel', ['2', '4', '6', '8', '10'], '4', 0, 10, ''],
+  ['pcbT', '板厚', 'PCB thickness', 'sel', ['0.4', '0.6', '0.8', '1.0', '1.2', '1.6', '2.0'], '1.0', 0, 2, 'mm'],
+  ['cu', '銅厚', 'Copper', 'sel', [['1/3 oz', '0.333333'], ['1/2 oz', '0.5'], ['1 oz', '1'], ['2 oz', '2']], '1', 0, 2, ''],
+  ['loc', '電源走線層', 'Power trace layer', 'sel', [['外層|External', 'external'], ['內層|Internal', 'internal']], 'external', 0, 0, ''],
+  ['rise', '允許溫升', 'Allowable rise', 'num', null, '10', 1, 100, '°C'],
+  ['ambient', '基準溫度', 'Baseline temperature', 'num', null, '60', -40, 150, '°C'],
+  ['space', '電源預設線距', 'Default power spacing', 'num', null, '0.15', 0.03, 5, 'mm'],
+  ['length', '走線長度', 'Trace length', 'num', null, '50', 0.1, 2000, 'mm'],
+  ['margin', '線寬餘裕', 'Width margin', 'num', null, '20', 0, 200, '%'],
+  ['round', '線寬級距', 'Width step', 'num', null, '0.05', 0.001, 1, 'mm'],
+  ['er', '介電常數 εr', 'Dielectric constant εr', 'num', null, '4.3', 1.1, 20, ''],
+  ['h', '訊號到參考平面 h', 'Signal to plane h', 'num', null, '0.18', 0.02, 2, 'mm'],
+  ['signalW', '訊號預設線寬', 'Default signal width', 'num', null, '0.15', 0.03, 5, 'mm'],
+  ['signalS', '訊號預設線距', 'Default signal spacing', 'num', null, '0.15', 0.03, 5, 'mm'],
+  ['tol', '阻抗容許誤差', 'Impedance tolerance', 'num', null, '10', 1, 30, '%'],
+];
+const RV_GROUPS = { rvStack: ['layers', 'pcbT', 'cu', 'loc'], rvPower: ['rise', 'ambient', 'space', 'length', 'margin', 'round'], rvSignal: ['signalW', 'signalS', 'er', 'h', 'tol'] };
+const RV_TYPES = ['Differential', 'Single End', 'TTL', 'GPIO'];
+const RV_RAILS = [['V12', 2, 'A'], ['VLED', 1.5, 'A'], ['VSP (AVDD)', 200, 'mA'], ['VSN (AVEE)', 150, 'mA'], ['VGH', 30, 'mA'], ['VGL', 30, 'mA'], ['VCOM', 100, 'mA']];
+const RV_SIGS = [['LVDS', 'Differential'], ['RESET', 'TTL'], ['FLTB', 'TTL'], ['I2C', 'TTL'], ['SPI', 'TTL']];
+const rvDefaults = () => ({
+  crit: Object.fromEntries(RV_CRIT.map(c => [c[0], c[5]])),
+  rails: RV_RAILS.map(([name, current, unit]) => ({ name, current: String(current), unit, w: null, space: null })),
+  signals: RV_SIGS.map(([name, type]) => ({ name, type, w: null, space: null, mA: '0', target: '100' })),
+});
+let RV = rvDefaults(), rvRes = null, rvErr = null;
+
+function review(d) {
+  const p = {}, bad = o => { throw Object.assign(Error('range'), o); };
+  const numIn = (raw, min, max) => { const t = String(raw ?? '').trim(), v = Number(t); return t && Number.isFinite(v) && v >= min && v <= max ? v : null; };
+  for (const [k, , , , , , min, max] of RV_CRIT) {
+    if (k === 'loc') { p.loc = d.crit.loc === 'internal' ? 'internal' : 'external'; continue; }
+    const v = numIn(d.crit[k], min, max); if (v == null) bad({ crit: k, min, max }); p[k] = v;
+  }
+  const t = p.cu * 0.0348, tmil = t / 0.0254, k = p.loc === 'external' ? 0.048 : 0.024;
+  const rise = (I, w, kk = k) => I <= 0 ? 0 : Math.pow(I / (kk * Math.pow(w / 0.0254 * tmil, 0.725)), 1 / 0.44);
+  const name = (v, o) => { const n = String(v ?? '').trim(); if (!n || n.length > 80) bad(o); return n; };
+  const power = d.rails.map((r, i) => {
+    const rail = name(r.name, { rail: i, key: 'name' }), unit = r.unit === 'A' ? 'A' : 'mA';
+    const entered = numIn(r.current, 0, 10000); if (entered == null) bad({ rail: i, key: 'current', min: 0, max: 10000 });
+    const current = unit === 'A' ? entered : entered / 1000;
+    const minW = current ? Math.pow(current / (k * Math.pow(p.rise, 0.44)), 1 / 0.725) / tmil * 0.0254 : 0;
+    const autoW = Math.ceil((Math.max(minW * (1 + p.margin / 100), p.round) - 1e-10) / p.round) * p.round;
+    const ow = r.w == null || r.w === '' ? null : numIn(r.w, 0.001, 1000), os = r.space == null || r.space === '' ? null : numIn(r.space, 0.001, 1000);
+    if (r.w != null && r.w !== '' && ow == null) bad({ rail: i, key: 'w', min: 0.001, max: 1000 });
+    if (r.space != null && r.space !== '' && os == null) bad({ rail: i, key: 'space', min: 0.001, max: 1000 });
+    const designW = ow ?? autoW, space = os ?? p.space, dt = rise(current, designW), temp = p.ambient + dt;
+    const R = 1.724e-8 * (p.length / 1000) / (designW / 1000 * t / 1000) * (1 + 0.00393 * (temp - 20));
+    return { rail, unit, entered, current, minW, autoW, designW, space, wOver: ow != null, sOver: os != null, ipc2152: current > 0 ? ipcW(current, p.cu, p.rise) : 0,
+      dt, temp, Rmohm: R * 1000, vdrop: current * R * 1000, loss: current * current * R * 1000, status: designW + 1e-9 >= minW && dt <= p.rise + 1e-6 ? 'PASS' : 'REVIEW' };
+  });
+  const signals = d.signals.map((g, i) => {
+    const signal = name(g.name, { signal: i, key: 'name' }), type = RV_TYPES.includes(g.type) ? g.type : 'TTL';
+    const width = g.w == null || g.w === '' ? p.signalW : numIn(g.w, 0.03, 5); if (width == null) bad({ signal: i, key: 'w', min: 0.03, max: 5 });
+    const space = g.space == null || g.space === '' ? p.signalS : numIn(g.space, 0.03, 5); if (space == null) bad({ signal: i, key: 'space', min: 0.03, max: 5 });
+    const mA = numIn(g.mA, 0, 10000); if (mA == null) bad({ signal: i, key: 'mA', min: 0, max: 10000 });
+    const target = numIn(g.target, 20, 200); if (target == null) bad({ signal: i, key: 'target', min: 20, max: 200 });
+    const current = mA / 1000, dt = rise(current, width, 0.048);   // as the original: signals are outer-layer microstrip
+    // TB15: the spacing is checked against the default signal spacing (the original used the default power spacing)
+    const spaceOK = space >= p.signalS - 1e-9;
+    let z = null, status;
+    if (type === 'Differential') {
+      const z0 = 87 / Math.sqrt(p.er + 1.41) * Math.log(5.98 * p.h / (0.8 * width + t)), ok = z0 > 0 && width / p.h >= 0.1 && width / p.h <= 10 && space / p.h >= 0.1 && space / p.h <= 10;
+      if (ok) { z = 2 * z0 * (1 - 0.48 * Math.exp(-0.96 * space / p.h)); status = Math.abs(z - target) / target * 100 <= p.tol && dt <= p.rise && spaceOK ? 'PASS' : 'FAIL'; }
+      else status = 'CHECK STACK-UP';
+    } else status = dt <= p.rise && spaceOK ? 'PASS' : 'REVIEW';
+    return { signal, type, width, space, wOver: !(g.w == null || g.w === ''), sOver: !(g.space == null || g.space === ''), current, target, z, dt, status };
+  });
+  const diff = signals.find(r => r.type === 'Differential');
+  return { inputs: p, power, signals, maxW: Math.max(...power.map(r => r.designW)), firstZ: diff ? diff.z : null,
+    overall: power.every(r => r.status === 'PASS') && signals.every(r => r.status === 'PASS') ? 'PASS*' : 'REVIEW' };
+}
+
+/* form */
+const rvLab = s => { const [z, e] = String(s).split('|'); return T(z, e ?? z); };
+function rvField(c) {
+  const [k, zh, en, kind, opts, , , , unit] = c, v = RV.crit[k];
+  const ctl = kind === 'sel' ? `<select class="txt" id="rv-${k}">${opts.map(o => { const [l, val] = Array.isArray(o) ? o : [o, o]; return `<option value="${val}"${val === v ? ' selected' : ''}>${esc(rvLab(l))}</option>`; }).join('')}</select>`
+    : `<div class="inrow"><input class="txt num" type="number" step="any" id="rv-${k}" value="${esc(v)}" inputmode="decimal">${unit ? `<span class="unit">${unit}</span>` : ''}</div>`;
+  return `<div class="fld"><label for="rv-${k}">${T(zh, en)}${kind === 'sel' && unit ? ` (${unit})` : ''}</label>${ctl}</div>`;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f3 = (v, d = 3) => Number.isFinite(v) ? v.toFixed(d) : '—';
+const ST_CLS = { PASS: 'ok', 'PASS*': 'ok', REVIEW: 'warn', FAIL: 'bad', 'CHECK STACK-UP': 'warn' };
+const stBadge = s => `<span class="badge ${ST_CLS[s] || 'warn'}">${s}</span>`;
+function rvBuild() { // the whole tab: criteria fields, both tables' rows (inputs), then the numbers
+  for (const [box, keys] of Object.entries(RV_GROUPS)) $(box).innerHTML = keys.map(k => rvField(RV_CRIT.find(c => c[0] === k))).join('');
+  $('rvRails').tHead.innerHTML = `<tr><th>${T('Rail 名稱', 'Rail')}</th><th>${T('電流', 'Current')}</th><th>${T('最小線寬 (mm)', 'Min W (mm)')}</th><th class="c2152" title="${T('IPC-2152 基準曲線在允許溫升下的最小線寬，僅供對照', 'IPC-2152 baseline minimum at the allowable rise, for comparison')}">IPC-2152 ${T('最小 (mm)', 'min (mm)')}</th><th>${T('設計線寬 (mm) ✎', 'Design W (mm) ✎')}</th><th>${T('線距 (mm) ✎', 'Space (mm) ✎')}</th><th>ΔT (°C)</th><th>${T('線溫 (°C)', 'Trace temp (°C)')}</th><th>R (mΩ)</th><th>${T('壓降 (mV)', 'Vdrop (mV)')}</th><th>${T('功耗 (mW)', 'Loss (mW)')}</th><th>${T('判定', 'Status')}</th><th></th></tr>`;
+  $('rvRails').tBodies[0].innerHTML = RV.rails.map((r, i) => `<tr data-i="${i}"><td><input class="ed nm" data-k="name" value="${esc(r.name)}" aria-label="${T('Rail 名稱', 'Rail name')}"></td><td><div class="cur"><input class="ed" type="number" step="any" data-k="current" value="${esc(r.current)}" aria-label="${T('電流', 'Current')}">`
+    + `<select class="ed" data-k="unit" aria-label="${T('單位', 'Unit')}"><option${r.unit === 'A' ? ' selected' : ''}>A</option><option${r.unit !== 'A' ? ' selected' : ''}>mA</option></select></div></td><td class="c-min"></td><td class="c2152 c-ipc"></td>`
+    + `<td><input class="ed" type="number" step="0.01" data-k="w" value="${esc(r.w ?? '')}" aria-label="${T('設計線寬', 'Design width')}"></td><td><input class="ed" type="number" step="0.01" data-k="space" value="${esc(r.space ?? '')}" aria-label="${T('線距', 'Spacing')}"></td>`
+    + `<td class="c-dt"></td><td class="c-temp"></td><td class="c-r"></td><td class="c-v"></td><td class="c-loss"></td><td class="c-st"></td><td><button type="button" class="x" data-del="rail" title="${T('刪除這一列', 'Remove this row')}" aria-label="${T('刪除', 'Remove')}">×</button></td></tr>`).join('');
+  $('rvSigs').tHead.innerHTML = `<tr><th>${T('訊號', 'Signal')}</th><th>${T('類型', 'Type')}</th><th>${T('線寬 (mm) ✎', 'Width (mm) ✎')}</th><th>${T('線距 (mm) ✎', 'Space (mm) ✎')}</th><th>${T('電流 (mA)', 'Current (mA)')}</th><th>${T('差動目標 (Ω)', 'Diff. target (Ω)')}</th><th>${T('估算 (Ω)', 'Estimated (Ω)')}</th><th>ΔT (°C)</th><th>${T('判定', 'Status')}</th><th></th></tr>`;
+  $('rvSigs').tBodies[0].innerHTML = RV.signals.map((g, i) => `<tr data-i="${i}"><td><input class="ed nm" data-k="name" value="${esc(g.name)}" aria-label="${T('訊號名稱', 'Signal name')}"></td>`
+    + `<td><select class="ed" data-k="type" aria-label="${T('類型', 'Type')}">${RV_TYPES.map(x => `<option${x === g.type ? ' selected' : ''}>${x}</option>`).join('')}</select></td>`
+    + `<td><input class="ed" type="number" step="0.01" data-k="w" value="${esc(g.w ?? '')}" aria-label="${T('線寬', 'Width')}"></td><td><input class="ed" type="number" step="0.01" data-k="space" value="${esc(g.space ?? '')}" aria-label="${T('線距', 'Spacing')}"></td>`
+    + `<td><input class="ed" type="number" step="any" data-k="mA" value="${esc(g.mA)}" aria-label="${T('電流', 'Current')}"></td><td><input class="ed" type="number" step="any" data-k="target" value="${esc(g.target)}" aria-label="${T('差動目標', 'Differential target')}"></td>`
+    + `<td class="c-z"></td><td class="c-dt"></td><td class="c-st"></td><td><button type="button" class="x" data-del="sig" title="${T('刪除這一列', 'Remove this row')}" aria-label="${T('刪除', 'Remove')}">×</button></td></tr>`).join('');
+  rvNotes(); rvCalc();
+}
+function rvCalc() {
+  for (const el of document.querySelectorAll('#review [aria-invalid]')) el.removeAttribute('aria-invalid');
+  try { rvRes = review(RV); rvErr = null; } catch (e) { if (!('min' in e) && !('rail' in e) && !('signal' in e) && !('crit' in e)) throw e; rvRes = null; rvErr = e; }
+  const rows = (id, i) => $(id).tBodies[0].rows[i];
+  if (rvErr) {
+    const e = rvErr, el = e.crit ? $('rv-' + e.crit) : rows(e.rail != null ? 'rvRails' : 'rvSigs', e.rail ?? e.signal)?.querySelector(`[data-k="${e.key}"]`);
+    el?.setAttribute('aria-invalid', 'true');
+    const what = e.crit ? rvLab(RV_CRIT.find(c => c[0] === e.crit).slice(1, 3).join('|')) : `${e.rail != null ? 'Rail' : T('訊號', 'Signal')} ${(e.rail ?? e.signal) + 1}：${{ name: T('名稱', 'name'), current: T('電流', 'current'), w: T('線寬', 'width'), space: T('線距', 'spacing'), mA: T('電流', 'current'), target: T('差動目標', 'differential target') }[e.key]}`;
+    $('rvStats').innerHTML = `<div class="card stat err"><div class="k">${T('無法計算', 'Cannot calculate')}</div><div class="val">${esc(e.key === 'name' ? T(`${what}需要 1–80 個字。`, `${what} needs 1–80 characters.`) : T(`${what}請輸入 ${e.min} ~ ${e.max}。`, `${what}: enter ${e.min} to ${e.max}.`))}</div></div>`;
+    for (const tb of ['rvRails', 'rvSigs']) for (const tr of $(tb).tBodies[0].rows) for (const td of tr.querySelectorAll('td[class^="c"]')) td.textContent = '—';
+    $('rvPowerSub').textContent = $('rvSigSub').textContent = '';
+    return;
+  }
+  const r = rvRes, p = r.inputs;
+  $('rvStats').innerHTML = `<div class="card stat main"><div class="k">${T('最大設計線寬', 'Max design width')}</div><div class="val">${f3(r.maxW)}<small>mm</small></div><div class="sub">${T(`${r.power.length} 條電源`, `${r.power.length} rails`)}</div></div>`
+    + `<div class="card stat"><div class="k">${T('第一組差動阻抗', 'First differential impedance')}</div><div class="val">${r.firstZ == null ? 'N/A' : f3(r.firstZ, 2) + '<small>Ω</small>'}</div><div class="sub">${T('外層 microstrip 近似', 'Outer microstrip estimate')}</div></div>`
+    + `<div class="card stat"><div class="k">${T('整體判定', 'Overall')}</div><div class="val ${r.overall === 'PASS*' ? 'ok' : 'bad'}">${r.overall}</div><div class="sub">${T('* 仍須以疊構、DFM、阻抗與熱測試確認', '* Still confirm stack-up, DFM, impedance and thermal')}</div></div>`;
+  r.power.forEach((x, i) => {
+    const tr = rows('rvRails', i); if (!tr) return; const c = cls => tr.querySelector('.' + cls);
+    c('c-min').textContent = f3(x.minW); c('c-ipc').textContent = f3(x.ipc2152);
+    const w = tr.querySelector('[data-k="w"]'), s = tr.querySelector('[data-k="space"]');
+    w.placeholder = f3(x.autoW); s.placeholder = f3(p.space); w.classList.toggle('ov', x.wOver); s.classList.toggle('ov', x.sOver);
+    w.title = x.wOver ? T('你指定的設計線寬；清空＝依公式', 'Your design width; clear it for the formula value') : T(`依公式：最小線寬 × (1 + ${p.margin}%)，進位到 ${p.round} mm`, `Formula: min W × (1 + ${p.margin} %), rounded up to ${p.round} mm`);
+    c('c-dt').textContent = f3(x.dt, 2); c('c-temp').textContent = f3(x.temp, 2); c('c-r').textContent = f3(x.Rmohm, 2); c('c-v').textContent = f3(x.vdrop, 2); c('c-loss').textContent = f3(x.loss, 2); c('c-st').innerHTML = stBadge(x.status);
+  });
+  r.signals.forEach((x, i) => {
+    const tr = rows('rvSigs', i); if (!tr) return; const c = cls => tr.querySelector('.' + cls);
+    const w = tr.querySelector('[data-k="w"]'), s = tr.querySelector('[data-k="space"]');
+    w.placeholder = f3(p.signalW); s.placeholder = f3(p.signalS); w.classList.toggle('ov', x.wOver); s.classList.toggle('ov', x.sOver);
+    tr.querySelector('[data-k="target"]').disabled = x.type !== 'Differential';
+    c('c-z').textContent = x.z == null ? 'N/A' : f3(x.z, 2); c('c-dt').textContent = f3(x.dt, 2); c('c-st').innerHTML = stBadge(x.status);
+  });
+  const nP = r.power.filter(x => x.status !== 'PASS').length, nS = r.signals.filter(x => x.status !== 'PASS').length;
+  $('rvPowerSub').textContent = T(`IPC-2221 ${p.loc === 'external' ? '外層' : '內層'}、${{ '0.333333': '1/3', '0.5': '1/2' }[String(p.cu)] || p.cu} oz、ΔT ${p.rise} °C、長 ${p.length} mm${nP ? `；${nP} 條待確認` : '；全部 PASS'}`, `IPC-2221 ${p.loc}, ${{ '0.333333': '1/3', '0.5': '1/2' }[String(p.cu)] || p.cu} oz, ΔT ${p.rise} °C, ${p.length} mm long${nP ? `; ${nP} to review` : '; all PASS'}`);
+  $('rvSigSub').textContent = T(`εr ${p.er}、h ${p.h} mm、容許 ±${p.tol}%${nS ? `；${nS} 條待確認` : '；全部 PASS'}`, `εr ${p.er}, h ${p.h} mm, ±${p.tol} %${nS ? `; ${nS} to review` : '; all PASS'}`);
+}
+function rvNotes() {
+  $('rvNotes').innerHTML = [
+    T('電源線寬（IPC-2221 舊版擬合）：I = k × ΔT^0.44 × A^0.725（A 為 mil²），k 外層 0.048、內層 0.024；1 oz ≈ 0.0348 mm。設計線寬預設 = 最小線寬 × (1 + 餘裕)，再依級距無條件進位；可在表格直接改設計線寬與線距（清空回到公式值）。',
+      'Power width (IPC-2221 legacy fit): I = k × ΔT^0.44 × A^0.725 (A in mil²), k = 0.048 external / 0.024 internal; copper 1 oz ≈ 0.0348 mm. The design width defaults to min W × (1 + margin), rounded up to the width step; edit the design width and spacing in the table (clear them for the formula value).'),
+    T('電阻 R = 1.724×10⁻⁸ × 長 ÷ (寬 × 銅厚) × (1 + 0.00393 × (線溫 − 20))；壓降 = I × R；功耗 = I² × R。線溫 = 基準溫度 + ΔT。', 'R = 1.724×10⁻⁸ × length ÷ (width × copper) × (1 + 0.00393 × (trace temp − 20)); Vdrop = I × R; loss = I² × R. Trace temp = baseline + ΔT.'),
+    T('差動阻抗（外層 edge-coupled microstrip 近似）：Z₀ = 87 ÷ √(εr + 1.41) × ln[5.98h ÷ (0.8W + t)]；Zdiff ≈ 2Z₀[1 − 0.48 exp(−0.96S ÷ h)]；W／h、S／h 需在 0.1–10，否則顯示 CHECK STACK-UP。其他類型只檢查線距與溫升，不算阻抗（Single End 也是）。',
+      'Differential impedance (outer edge-coupled microstrip estimate): Z₀ = 87 / √(εr + 1.41) × ln[5.98h / (0.8W + t)]; Zdiff ≈ 2Z₀[1 − 0.48 exp(−0.96S / h)]; W/h and S/h must be 0.1–10, otherwise CHECK STACK-UP. Other types check only spacing and rise, without impedance (Single End too).'),
+    T('與原版不同：訊號線距改與「訊號預設線距」比較（原版與電源預設線距比較）；多一欄 IPC-2152 最小線寬供對照（「單線計算」分頁的建議線寬依 IPC-2152，兩者不同屬正常）。「最大設計線寬」看全部電源、「第一組差動阻抗」只看第一組差動訊號，同原版。',
+      'Changed from the original: a signal\'s spacing is compared with the default signal spacing (the original used the default power spacing); an IPC-2152 minimum column is added for comparison (the Single trace tab suggests widths by IPC-2152, so the two differ). "Max design width" covers all rails and "First differential impedance" only the first differential signal, as in the original.'),
+    T('僅供初步設計篩選：溫升是單條線的估算，不代表整板溫升；線距是設計指定值，不是依電壓／安規算出的最小間距。正式設計請確認 IPC-2152、實際疊構、PCB 廠 DFM、阻抗與熱測試。', 'Preliminary screening only: the rise is for a single trace, not the whole board; spacing is the designer\'s value, not a minimum from voltage or safety rules. Confirm IPC-2152, the real stack-up, the PCB maker\'s DFM, impedance and thermal tests for the final design.'),
+  ].map(s => `<li>${s}</li>`).join('');
+}
+// inputs: criteria, table cells, add / remove rows
+$('review').addEventListener('input', e => {
+  const el = e.target;
+  if (el.id?.startsWith('rv-')) { RV.crit[el.id.slice(3)] = el.value; return rvCalc(); }
+  const tr = el.closest('tr[data-i]'), k = el.dataset.k; if (!tr || !k) return;
+  const list = tr.closest('table').id === 'rvRails' ? RV.rails : RV.signals, row = list[+tr.dataset.i];
+  row[k] = (k === 'w' || k === 'space') && el.value.trim() === '' ? null : el.value;
+  rvCalc();
+});
+$('review').addEventListener('change', e => { if (e.target.matches('select')) e.target.dispatchEvent(new Event('input', { bubbles: true })); });
+$('review').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { const list = del.dataset.del === 'rail' ? RV.rails : RV.signals; if (list.length > 1) { list.splice(+del.closest('tr').dataset.i, 1); rvBuild(); } else say(T('至少要留一列。', 'Keep at least one row.')); }
+});
+$('rvAddRail').addEventListener('click', () => { if (RV.rails.length >= 100) return; RV.rails.push({ name: 'NEW_RAIL', current: '0', unit: 'mA', w: null, space: null }); rvBuild(); $('rvRails').tBodies[0].lastElementChild.querySelector('input').select(); });
+$('rvAddSig').addEventListener('click', () => { if (RV.signals.length >= 100) return; RV.signals.push({ name: 'NEW_SIGNAL', type: 'TTL', w: null, space: null, mA: '0', target: '100' }); rvBuild(); $('rvSigs').tBodies[0].lastElementChild.querySelector('input').select(); });
+$('rvReset').addEventListener('click', () => { RV = rvDefaults(); rvBuild(); });
+
+/* files: JSON (ours, and the original's report), .xlsx, PNG, print */
+function say(text) { document.querySelector('.msg')?.remove(); const m = Object.assign(document.createElement('div'), { className: 'msg', textContent: text }); m.setAttribute('role', 'status'); document.body.append(m); setTimeout(() => m.remove(), 2600); }
+function download(name, blob) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
+const rvNeed = () => { if (!rvRes) say(T('請先修正標紅的數值，才能匯出。', 'Fix the value marked in red before exporting.')); return !!rvRes; };
+function rvDoc() { return { app: 'pcb-trace-review', version: 1, created: new Date().toISOString(), criteria: { ...RV.crit }, rails: RV.rails.map(r => ({ ...r })), signals: RV.signals.map(g => ({ ...g })), results: rvRes && { inputs: rvRes.inputs, power: rvRes.power, signals: rvRes.signals, overall: rvRes.overall } }; }
+const critStr = (k, v) => { const c = RV_CRIT.find(x => x[0] === k); if (!c) return null; if (c[3] !== 'sel') return String(v); const o = c[4].map(x => Array.isArray(x) ? x[1] : x).find(x => x === String(v) || Number(x) === Number(v)); return o ?? null; };
+function rvLoad(o) {
+  if (!o || typeof o !== 'object') throw Error(T('不是 JSON 物件。', 'Not a JSON object.'));
+  const d = rvDefaults();
+  if (o.app === 'pcb-trace-review') {
+    for (const [k, v] of Object.entries(o.criteria || {})) { const sv = critStr(k, v); if (sv != null) d.crit[k] = sv; }
+    if (Array.isArray(o.rails) && o.rails.length) d.rails = o.rails.slice(0, 100).map(r => ({ name: String(r.name ?? ''), current: String(r.current ?? '0'), unit: r.unit === 'A' ? 'A' : 'mA', w: r.w ?? null, space: r.space ?? null }));
+    if (Array.isArray(o.signals) && o.signals.length) d.signals = o.signals.slice(0, 100).map(g => ({ name: String(g.name ?? ''), type: RV_TYPES.includes(g.type) ? g.type : 'TTL', w: g.w ?? null, space: g.space ?? null, mA: String(g.mA ?? '0'), target: String(g.target ?? '100') }));
+  } else if (o.inputs && Array.isArray(o.power)) {
+    // the original's JSON export: its report (inputs, power with the design width used, signals with width / spacing)
+    for (const [k, v] of Object.entries(o.inputs)) { const sv = critStr(k, v); if (sv != null) d.crit[k] = sv; }
+    d.rails = o.power.slice(0, 100).map(r => ({ name: String(r.rail ?? ''), current: String(r.entered ?? 0), unit: r.unit === 'A' ? 'A' : 'mA', w: null, space: null, _w: r.designW, _s: r.space }));
+    d.signals = (o.signals || []).slice(0, 100).map(g => ({ name: String(g.signal ?? ''), type: RV_TYPES.includes(g.type) ? g.type : 'TTL', w: null, space: null, mA: String(Math.round((g.current ?? 0) * 1e6) / 1000), target: String(g.target ?? 100), _w: g.width, _s: g.space }));
+    if (!d.signals.length) d.signals = rvDefaults().signals;
+    const base = review(d), p = base.inputs, same = (a, b) => Math.abs(a - b) < 1e-9;
+    // a width or spacing that differs from what the formula / defaults give was typed in: keep it as an override
+    d.rails.forEach((r, i) => { if (Number.isFinite(r._w) && !same(r._w, base.power[i].autoW)) r.w = String(r._w); if (Number.isFinite(r._s) && !same(r._s, p.space)) r.space = String(r._s); delete r._w; delete r._s; });
+    d.signals.forEach(g => { if (Number.isFinite(g._w) && !same(g._w, p.signalW)) g.w = String(g._w); if (Number.isFinite(g._s) && !same(g._s, p.signalS)) g.space = String(g._s); delete g._w; delete g._s; });
+  } else throw Error(T('看不懂這個檔案（不是多線審查或 PCB Trace Width Review 的 JSON）。', 'Not a multi-trace review or PCB Trace Width Review JSON file.'));
+  RV = d; rvBuild();
+}
+$('rvJson').addEventListener('click', () => { if (rvNeed()) download('PCB_Trace_Review.json', new Blob([JSON.stringify(rvDoc(), null, 2)], { type: 'application/json' })); });
+$('rvOpen').addEventListener('click', () => $('rvFile').click());
+$('rvFile').addEventListener('change', async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; try { rvLoad(JSON.parse(await file.text())); say(T(`已開啟 ${file.name}`, `Opened ${file.name}`)); } catch (err) { say(T('無法開啟這個 JSON：', 'Cannot open this JSON: ') + err.message); } });
+$('rvPrint').addEventListener('click', () => { if (rvNeed()) window.print(); });
+function rvSheets(r) {
+  const p = r.inputs, critRows = RV_CRIT.map(c => [T(c[1], c[2]) + (c[8] ? ` (${c[8]})` : ''), c[3] === 'sel' ? rvLab((c[4].find(o => (Array.isArray(o) ? o[1] : o) === RV.crit[c[0]]) || [RV.crit[c[0]]])[0] ?? RV.crit[c[0]]) : p[c[0]]]);
+  return [
+    { name: T('電源 Rail', 'Power rails'), head: 1, widths: [16, 11, 11, 12, 14, 13, 11, 10, 12, 11, 11, 11, 10],
+      rows: [[T('Rail', 'Rail'), T('電流 (A)', 'Current (A)'), T('最小線寬 (mm)', 'Min W (mm)'), 'IPC-2152 min (mm)', T('設計線寬 (mm)', 'Design W (mm)'), T('設計線寬來源', 'Design W from'), T('線距 (mm)', 'Space (mm)'), 'ΔT (°C)', T('線溫 (°C)', 'Trace temp (°C)'), 'R (mΩ)', 'Vdrop (mV)', 'Loss (mW)', T('判定', 'Status')],
+        ...r.power.map(x => [x.rail, x.current, x.minW, x.ipc2152, x.designW, x.wOver ? T('指定', 'Typed') : T('公式', 'Formula'), x.space, x.dt, x.temp, x.Rmohm, x.vdrop, x.loss, x.status])] },
+    { name: T('訊號', 'Signals'), head: 1, widths: [16, 14, 11, 11, 12, 12, 13, 10, 16],
+      rows: [[T('訊號', 'Signal'), T('類型', 'Type'), T('線寬 (mm)', 'Width (mm)'), T('線距 (mm)', 'Space (mm)'), T('電流 (mA)', 'Current (mA)'), T('目標 (Ω)', 'Target (Ω)'), T('估算 (Ω)', 'Estimated (Ω)'), 'ΔT (°C)', T('判定', 'Status')],
+        ...r.signals.map(x => [x.signal, x.type, x.width, x.space, x.current * 1000, x.type === 'Differential' ? x.target : 'N/A', x.z ?? 'N/A', x.dt, x.status])] },
+    { name: T('設計準則', 'Criteria'), head: 1, widths: [30, 16], rows: [[T('項目', 'Item'), T('值', 'Value')], ...critRows, [], [T('最大設計線寬 (mm)', 'Max design width (mm)'), r.maxW], [T('第一組差動阻抗 (Ω)', 'First differential impedance (Ω)'), r.firstZ ?? 'N/A'], [T('整體判定', 'Overall'), r.overall]] },
+    { name: T('說明', 'Notes'), head: 0, widths: [140], rows: [...$('rvNotes').querySelectorAll('li')].map(li => [li.textContent]) },
+  ];
+}
+$('rvExcel').addEventListener('click', () => { if (rvNeed()) download('PCB_Trace_Review.xlsx', xlsx(rvSheets(rvRes))); });
+$('rvPng').addEventListener('click', () => {
+  if (!rvNeed()) return;
+  const r = rvRes, p = r.inputs, font = '"Source Han Sans TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+  const pw = [[T('Rail', 'Rail'), 'I (A)', T('最小', 'Min W'), T('設計', 'Design W'), T('線距', 'Space'), 'ΔT', T('線溫', 'Temp'), 'Vdrop mV', T('判定', 'Status')], ...r.power.map(x => [x.rail, f3(x.current), f3(x.minW), f3(x.designW), f3(x.space), f3(x.dt, 2), f3(x.temp, 2), f3(x.vdrop, 2), x.status])];
+  const sg = [[T('訊號', 'Signal'), T('類型', 'Type'), T('線寬', 'Width'), T('線距', 'Space'), 'Z (Ω)', 'ΔT', T('判定', 'Status')], ...r.signals.map(x => [x.signal, x.type, f3(x.width), f3(x.space), x.z == null ? 'N/A' : f3(x.z, 2), f3(x.dt, 2), x.status])];
+  const W = 1200, lh = 30, H = 150 + (pw.length + sg.length) * lh + 110, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+  const g = c.getContext('2d'); g.scale(2, 2); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#2B5C8A'; g.fillRect(0, 0, W, 84);
+  g.fillStyle = '#fff'; g.font = `700 22px ${font}`; g.fillText(T('PCB 多線審查', 'PCB multi-trace review'), 28, 40); g.font = `13px ${font}`;
+  g.fillText(`${new Date().toLocaleString()} · ${p.layers} layers / ${p.pcbT} mm / ${{ '0.333333': '1/3', '0.5': '1/2' }[String(p.cu)] || p.cu} oz / ${p.loc} · ΔT ${p.rise} °C · ${T('整體', 'Overall')} ${r.overall}`, 28, 66);
+  let y = 118;
+  for (const tab of [pw, sg]) {
+    const step = (W - 56) / tab[0].length;
+    tab.forEach((row, i) => { g.fillStyle = i === 0 ? '#E7EFF7' : i % 2 ? '#fff' : '#F7F9FB'; g.fillRect(20, y - 20, W - 40, lh); g.fillStyle = ST_CLS[row[row.length - 1]] === 'ok' || i === 0 ? '#14202C' : '#A3321F'; g.font = `${i === 0 ? 700 : 400} 13px ${font}`; row.forEach((v, j) => g.fillText(String(v).slice(0, 20), 28 + j * step, y)); y += lh; });
+    y += 30;
+  }
+  g.fillStyle = '#5B6B7C'; g.font = `12px ${font}`; g.fillText(T('IPC-2221 初步估算，請以實際疊構、阻抗與熱測試確認。', 'IPC-2221 preliminary estimate. Verify the actual stack-up, impedance and thermal.'), 28, H - 24);
+  c.toBlob(b => { if (b) download('PCB_Trace_Review.png', b); }, 'image/png');
+});
+const RV_SUM = () => rvRes ? T(`PCB 多線審查：${rvRes.power.length} 條電源、${rvRes.signals.length} 條訊號，${rvRes.overall}；最大設計線寬 ${f3(rvRes.maxW)} mm`, `PCB multi-trace review: ${rvRes.power.length} rails, ${rvRes.signals.length} signals, ${rvRes.overall}; max design width ${f3(rvRes.maxW)} mm`) : '';
+// page tabs; the Toolbox's "apply" reads afToolSummary only while the review tab is shown (the single tab is read from its fields)
+function showTab(id) {
+  for (const b of $('ptabs').children) { const on = b.dataset.p === id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $(b.dataset.p).hidden = !on; }
+  if (id === 'review') window.afToolSummary = RV_SUM; else delete window.afToolSummary;
+}
+$('ptabs').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) showTab(b.dataset.p); });
+$('ptabs').addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const bs = [...$('ptabs').children], i = bs.findIndex(b => b.getAttribute('aria-selected') === 'true'), n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; showTab(n.dataset.p); n.focus(); e.preventDefault(); });
+
+// real .xlsx (same writer as the other Tool Box apps)
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStored(files) { // [[name, string]] → Uint8Array (no compression)
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const [name, text] of files) {
+    const d = enc.encode(text), n = enc.encode(name), c = crc32(d), L = new DataView(new ArrayBuffer(30)), C = new DataView(new ArrayBuffer(46));
+    L.setUint32(0, 0x04034b50, true); L.setUint16(4, 20, true); L.setUint16(6, 0x0800, true); L.setUint32(14, c, true); L.setUint32(18, d.length, true); L.setUint32(22, d.length, true); L.setUint16(26, n.length, true);
+    C.setUint32(0, 0x02014b50, true); C.setUint16(4, 20, true); C.setUint16(6, 20, true); C.setUint16(8, 0x0800, true); C.setUint32(16, c, true); C.setUint32(20, d.length, true); C.setUint32(24, d.length, true); C.setUint16(28, n.length, true); C.setUint32(42, off, true);
+    parts.push(new Uint8Array(L.buffer), n, d); central.push(new Uint8Array(C.buffer), n); off += 30 + n.length + d.length;
+  }
+  const size = central.reduce((s, b) => s + b.length, 0), E = new DataView(new ArrayBuffer(22));
+  E.setUint32(0, 0x06054b50, true); E.setUint16(8, files.length, true); E.setUint16(10, files.length, true); E.setUint32(12, size, true); E.setUint32(16, off, true);
+  const out = new Uint8Array(off + size + 22); let p = 0; for (const b of [...parts, ...central, new Uint8Array(E.buffer)]) { out.set(b, p); p += b.length; } return out;
+}
+const xe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+// numbers shown with grouping ("921,600", "243.30240") are written as numbers, so Excel can calculate with them
+const numCell = v => typeof v === 'string' && /^-?\d{1,3}(,\d{3})*(\.\d+)?$|^-?\d+(\.\d+)?$/.test(v) ? Number(v.replace(/,/g, '')) : v;
+function xlsx(sheets) { // [{ name, rows, widths, head }] → Blob
+  const sheetXml = sh => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${sh.head ? `<pane ySplit="${sh.head}" topLeftCell="A${sh.head + 1}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews>`
+    + `<cols>${sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>`
+    + sh.rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => { if (v == null || v === '') return ''; const ref = col(ci) + (ri + 1), st = ri < (sh.head || 0) ? ' s="1"' : (sh.mark?.(ri) ? ' s="2"' : '');
+      return typeof v === 'number' && Number.isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${xe(v)}</t></is></c>`; }).join('') + '</row>').join('') + '</sheetData></worksheet>';
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EFF7"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F4EC"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml({ ...s, rows: s.rows.map(r => r.map(numCell)) })]),
+  ];
+  return new Blob([zipStored(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+texts(); update(); rvBuild();
 window.afPcbTrace = { state: S, ruleW, ipcW, ipcArea, area2221, w2221, areaStd, riseFor, suggestW, traceR, minWidthForDrop };
+window.afPcbReview = { review, defaults: rvDefaults, state: () => RV, set: d => { RV = d; rvBuild(); }, result: () => rvRes, error: () => rvErr, json: rvDoc, load: rvLoad, sheets: () => rvRes && rvSheets(rvRes), tab: showTab };
 }
 <\/script>
 </body>
@@ -25144,8 +25504,10 @@ window.afLcdBandwidth = { compute, comparisonRows, set: o => { Object.assign(V, 
 <title>TDDI touch evaluator</title>
 <style>
 /* ArchFlow toolbox app (Toolbox → TDDI 觸控設計評估, TB13): LCD pixel density, TDDI source capacity and the touch sensor matrix.
-   Ported from TDDI Touch Design Evaluator V1.2 (vendor/toolbox/tddi-touch-v1.2.html): the formulas and the matrix search are
-   unchanged (golden test tests/legacy/e2e/toolbox-tddi-touch.spec.js). Same look as the LCD interface bandwidth app. */
+   Ported from TDDI Touch Design Evaluator V1.2, updated to V1.4 in TB14 (vendor/toolbox/tddi-touch-v1.4.html): the formulas,
+   the RX mapping rules and the matrix search are unchanged (golden test tests/legacy/e2e/toolbox-tddi-touch.spec.js); the
+   rule 3 / rule 4 limits the original hard-codes (10 %, 5–6.5 mm) are inputs here with the same defaults.
+   Same look as the LCD interface bandwidth app. */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 :root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
@@ -25223,6 +25585,12 @@ details.card[open]>summary{border-bottom:1px solid var(--line)}
 .mx .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-right:1px solid var(--line);align-content:start}
 .mx .stat{border:0;border-radius:0;background:none}
 .mx .stat{border-bottom:1px solid var(--line)}.mx .stat:nth-child(odd){border-right:1px solid var(--line)}.mx .stat:nth-last-child(-n+2){border-bottom:0}
+.rules{list-style:none;margin:0;padding:6px 16px 10px}
+.rules li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rules li:last-child{border-bottom:0}
+.rules .badge{height:22px;font-size:12px;min-width:52px;justify-content:center}
+.rules .rv{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#options td.rx{text-align:center}
 .fig{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .fig svg{width:100%;height:auto;max-height:230px}
 .fig text{font-size:11px;fill:var(--muted)}
@@ -25279,6 +25647,16 @@ details.card[open]>summary{border-bottom:1px solid var(--line)}
       <p class="hint" data-t="Touch MUX 在這裡當作節點容量的倍數；要原廠確認 IC 真的這樣運作。|Touch MUX is treated as a node-capacity multiplier; confirm with the IC vendor that it works this way."></p>
     </section>
     <section class="sec">
+      <h3 data-t="RX Mapping 規則|RX mapping rules"></h3>
+      <div class="fld"><label for="rxLimit" data-t="規則 2：⌈DX ÷ 8⌉ × DY 小於|Rule 2: ⌈DX ÷ 8⌉ × DY less than"></label><div class="inrow"><input class="txt" id="rxLimit" inputmode="numeric"><span class="unit">RX</span></div></div>
+      <div class="fld"><label for="r3Max" data-t="規則 3：H、V 間距差小於|Rule 3: pitch H / V difference below"></label><div class="inrow"><input class="txt" id="r3Max" inputmode="decimal"><span class="unit">%</span></div></div>
+      <div class="row2">
+        <div class="fld"><label for="pMin" data-t="規則 4：間距大於|Rule 4: pitch above"></label><div class="inrow"><input class="txt" id="pMin" inputmode="decimal"><span class="unit">mm</span></div></div>
+        <div class="fld"><label for="pMax" data-t="且小於|and below"></label><div class="inrow"><input class="txt" id="pMax" inputmode="decimal"><span class="unit">mm</span></div></div>
+      </div>
+      <p class="hint" data-t="規則 1：每顆 IC 的 DX = H ÷ 觸控 IC 數，必須是偶數整數。四條都通過的矩陣才推薦；規則 3、4 原版固定 10%、5–6.5 mm。|Rule 1: DX = H ÷ touch ICs per IC must be an even integer. Only matrices passing all four rules are recommended; the original fixes rules 3 and 4 at 10 % and 5–6.5 mm."></p>
+    </section>
+    <section class="sec">
       <h3 data-t="矩陣選擇目標|Matrix objective"></h3>
       <div class="seg" id="mode" role="group" data-a="矩陣選擇目標|Matrix objective">
         <button type="button" data-v="balanced" data-t="均衡|Balanced"></button><button type="button" data-v="square" data-t="最接近正方|Square pitch"></button><button type="button" data-v="density" data-t="最多節點|Most nodes"></button>
@@ -25317,9 +25695,14 @@ details.card[open]>summary{border-bottom:1px solid var(--line)}
       <div class="card-h"><h2 data-t="建議的感測器設計|Recommended sensor design"></h2></div>
       <div class="scroll"><table><thead><tr><th data-t="項目|Parameter"></th><th data-t="結果|Result"></th></tr></thead><tbody id="comparison"></tbody></table></div>
     </section>
+    <section class="card" id="rxCard">
+      <div class="card-h"><h2 data-t="RX Mapping 規則驗證|RX mapping rule check"></h2><span class="sub" id="rxSub"></span></div>
+      <ul class="rules" id="rules"></ul>
+      <div class="note" id="rxNote"></div>
+    </section>
     <section class="card" id="optCard">
-      <div class="card-h"><h2 data-t="其他感測矩陣|Alternative sensor matrices"></h2><span class="sub" data-t="依目前的目標排序；點一列即採用該矩陣|Sorted by the current objective; click a row to use that matrix"></span></div>
-      <div class="scroll"><table><thead><tr><th></th><th>H × V</th><th data-t="節點數|Nodes"></th><th data-t="每 IC 節點|Nodes / IC"></th><th data-t="間距 H（mm）|Pitch H (mm)"></th><th data-t="間距 V（mm）|Pitch V (mm)"></th><th data-t="間距差|Pitch Δ"></th><th data-t="容量使用率|Use"></th></tr></thead><tbody id="options"></tbody></table></div>
+      <div class="card-h"><h2 id="optTitle"></h2><span class="sub" data-t="依目前的目標排序；點一列即採用該矩陣|Sorted by the current objective; click a row to use that matrix"></span></div>
+      <div class="scroll"><table><thead><tr><th></th><th>H × V</th><th data-t="節點數|Nodes"></th><th data-t="每 IC 節點|Nodes / IC"></th><th data-t="間距 H（mm）|Pitch H (mm)"></th><th data-t="間距 V（mm）|Pitch V (mm)"></th><th data-t="間距差|Pitch Δ"></th><th data-t="容量使用率|Use"></th><th>RX Mapping</th></tr></thead><tbody id="options"></tbody></table></div>
     </section>
     <section class="card">
       <div class="card-h"><h2 data-t="簡化假設|Simplifying assumptions"></h2><span class="sub" data-t="這是規劃用的估算，請以 IC 原廠資料確認|A planning estimate: confirm with the IC vendor"></span></div>
@@ -25337,52 +25720,54 @@ const $ = id => document.getElementById(id);
 const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
 let lang = HOST?.lang === 'en' ? 'en' : 'zh';
 const T = (zh, en) => lang === 'en' ? en : zh;
-const KEYS = ['w', 'h', 'px', 'py', 'rgb', 'dics', 'source', 'smux', 'tics', 'touch', 'tmux', 'mode'];
-const SEGS = ['rgb', 'smux', 'tmux', 'mode'], FIELDS = ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch'];
-const DEFAULTS = { w: 376.32, h: 211.68, px: 2560, py: 1440, rgb: 3, dics: 2, source: 1920, smux: 3, tics: 2, touch: 1440, tmux: 1, mode: 'balanced' };
+const KEYS = ['w', 'h', 'px', 'py', 'rgb', 'dics', 'source', 'smux', 'tics', 'touch', 'tmux', 'rxLimit', 'r3Max', 'pMin', 'pMax', 'mode'];
+const SEGS = ['rgb', 'smux', 'tmux', 'mode'], FIELDS = ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch', 'rxLimit', 'r3Max', 'pMin', 'pMax'];
+const DEFAULTS = { w: 376.32, h: 211.68, px: 2560, py: 1440, rgb: 3, dics: 2, source: 1920, smux: 3, tics: 2, touch: 1440, tmux: 1, rxLimit: 180, r3Max: 10, pMin: 5, pMax: 6.5, mode: 'balanced' };
 const V = {};
 let current = null, selected = null;
 
-/* ---------- the original's calculation, unchanged ---------- */
+/* ---------- the original's calculation (V1.4), unchanged but for the rule 3 / 4 limits ---------- */
 const fmt = (n, d = 3) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 const num = (raw, id, integer = false) => { const n = Number(raw[id]); if (!Number.isFinite(n) || n <= 0 || (integer && !Number.isInteger(n))) throw Object.assign(Error('Invalid positive ' + id), { ids: [id] }); return n; };
 function inputs(raw) {
   const a = {};
   for (const k of KEYS) a[k] = raw[k];
-  for (const k of ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch']) a[k] = num(raw, k, !['w', 'h'].includes(k));
+  for (const k of ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch', 'rxLimit']) a[k] = num(raw, k, !['w', 'h'].includes(k));
   for (const k of ['rgb', 'smux', 'tmux']) a[k] = Number(a[k]);
+  if (a.rxLimit > 1000000) throw Object.assign(Error('Rule 2 RX Count Limit must be <= 1,000,000'), { ids: ['rxLimit'] });
+  // TB14: the original fixes these at 10 %, 5 mm and 6.5 mm (missing in its files → the same defaults)
+  for (const k of ['r3Max', 'pMin', 'pMax']) a[k] = raw[k] == null || raw[k] === '' ? DEFAULTS[k] : num(raw, k);
+  if (a.pMin >= a.pMax) throw Object.assign(Error('Rule 4 pitch range'), { ids: ['pMin', 'pMax'] });
   if (a.dics > 32 || a.tics > 32 || a.px > 100000 || a.py > 100000 || a.w > 100000 || a.h > 100000 || a.source > 1e9 || a.touch > 1e9) throw Error('Input exceeds supported calculation range');
   return a;
 }
 function candidate(a, x, y) {
-  const k = a.tics; const n = x * y, per = Math.ceil(n / k), cap = a.touch * a.tmux, ph = a.w / x, pv = a.h / y;
+  const k = a.tics, n = x * y, per = Math.ceil(n / k), cap = a.touch * a.tmux, ph = a.w / x, pv = a.h / y;
   if (per > cap) return null;
-  const diff = Math.abs(ph - pv) / ((ph + pv) / 2) * 100, util = per / cap * 100;
-  return { x, y, n, per, ph, pv, diff, util };
+  const diff = Math.abs(ph - pv) / ((ph + pv) / 2) * 100, util = per / cap * 100, dx = x / k, rxCount = Math.ceil(dx / 8) * y,
+    r1 = x % k === 0 && dx % 2 === 0, r2 = r1 && rxCount < a.rxLimit, r3 = diff < a.r3Max, r4 = ph > a.pMin && ph < a.pMax && pv > a.pMin && pv < a.pMax, rxPass = r1 && r2 && r3 && r4;
+  return { x, y, n, per, ph, pv, diff, util, dx, rxCount, r1, r2, r3, r4, rxPass };
 }
 function rank(a, c) { if (a.mode === 'density') return -c.n + 0.00001 * c.diff; if (a.mode === 'square') return c.diff + 0.000001 * (100 - c.util); return c.diff + 0.09 * (100 - c.util); }
+// V1.4: only matrices with a pitch near the rule 4 range are searched; those passing every rule come first
 function findCandidates(a) {
-  const limit = a.touch * a.tmux * a.tics, idealX = Math.sqrt(limit * a.w / a.h), idealY = Math.sqrt(limit * a.h / a.w), step = 1, ys = 1;
-  const list = [];
-  const maxX = Math.min(5000, Math.max(10, Math.ceil(idealX * 2.2)));
-  for (let x = step; x <= maxX; x += step) {
-    const maxY = Math.floor(limit / x / ys) * ys; if (maxY < ys) continue;
-    const aim = a.h * x / a.w;
-    const test = new Set([maxY, Math.floor(aim / ys) * ys, Math.ceil(aim / ys) * ys, Math.floor(idealY / ys) * ys, Math.ceil(idealY / ys) * ys]);
-    for (const y of test) { if (y < ys || y > maxY) continue; const c = candidate(a, x, y); if (c) list.push(c); }
-  }
-  list.sort((p, q) => rank(a, p) - rank(a, q) || q.n - p.n);
-  const unique = new Map(); for (const c of list) unique.set(c.x + 'x' + c.y, c);
-  return [...unique.values()].sort((p, q) => rank(a, p) - rank(a, q) || q.n - p.n).slice(0, 12);
+  const valid = [], fallback = [];
+  const xMin = Math.max(1, Math.floor(a.w / a.pMax) - 2), xMax = Math.min(5000, Math.ceil(a.w / a.pMin) + 2), yMin = Math.max(1, Math.floor(a.h / a.pMax) - 2), yMax = Math.min(5000, Math.ceil(a.h / a.pMin) + 2);
+  for (let x = xMin; x <= xMax; x++) for (let y = yMin; y <= yMax; y++) { const c = candidate(a, x, y); if (!c) continue; (c.rxPass ? valid : fallback).push(c); }
+  const sort = (p, q) => rank(a, p) - rank(a, q) || q.n - p.n;
+  valid.sort(sort); fallback.sort(sort);
+  return { options: valid.slice(0, 20), fallback: fallback.slice(0, 12), hasQualified: valid.length > 0 };
 }
 function evaluate(raw, pick) { // the original's calculate(): pick = { x, y } keeps a chosen matrix when it still fits
-  const a = inputs(raw), options = findCandidates(a);
-  if (!options.length) throw Error('No valid sensor matrix found for these inputs');
-  let choice = pick ? candidate(a, pick.x, pick.y) : null; if (!choice) choice = options[0];
+  const a = inputs(raw), found = findCandidates(a), hasQualified = found.hasQualified, options = hasQualified ? found.options : found.fallback;
+  let choice = pick ? candidate(a, pick.x, pick.y) : null;
+  // the original drops a chosen matrix that fails a rule; TB14: without any qualified matrix, a reference one can be chosen
+  if (choice && !choice.rxPass && hasQualified) choice = null;
+  if (!choice) choice = options[0] || null;
   const diag = Math.hypot(a.w, a.h) / 25.4, ppi = Math.hypot(a.px, a.py) / diag, displayRequired = a.px * a.rgb / a.dics, displayCapacity = a.source * a.smux, displayOK = displayCapacity >= Math.ceil(displayRequired), touchCap = a.touch * a.tmux;
   // TB13: the original printed "PASS" here without checking; the chosen matrix is compared with the IC capacity
-  const touchOK = choice.per <= touchCap;
-  return { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice, options };
+  const touchOK = !!choice && choice.per <= touchCap;
+  return { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice, options, hasQualified };
 }
 
 /* ---------- form ---------- */
@@ -25399,21 +25784,22 @@ function sync() {
   $('modeHint').textContent = T(...(MODE_HINT[V.mode] || MODE_HINT.balanced));
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ERR = { 'Input exceeds supported calculation range': '輸入超出可計算的範圍（IC 最多 32 顆、像素與尺寸最多 100000）。', 'No valid sensor matrix found for these inputs': '這組輸入找不到可用的感測矩陣。' };
-const FIELD_NAME = { w: ['顯示區寬', 'AA width'], h: ['顯示區高', 'AA height'], px: ['水平像素', 'pixels H'], py: ['垂直像素', 'pixels V'], dics: ['TDDI IC 數量', 'TDDI ICs'], source: ['Source 通道', 'source CH'], tics: ['觸控 IC 數量', 'touch ICs'], touch: ['觸控通道', 'touch CH'] };
+const ERR = { 'Input exceeds supported calculation range': '輸入超出可計算的範圍（IC 最多 32 顆、像素與尺寸最多 100000）。', 'Rule 2 RX Count Limit must be <= 1,000,000': '規則 2 的 RX 上限最多 1,000,000。', 'Rule 4 pitch range': '規則 4 的間距下限必須小於上限。' };
+const FIELD_NAME = { w: ['顯示區寬', 'AA width'], h: ['顯示區高', 'AA height'], px: ['水平像素', 'pixels H'], py: ['垂直像素', 'pixels V'], dics: ['TDDI IC 數量', 'TDDI ICs'], source: ['Source 通道', 'source CH'], tics: ['觸控 IC 數量', 'touch ICs'], touch: ['觸控通道', 'touch CH'], rxLimit: ['規則 2 的 RX 上限', 'rule 2 RX limit'], r3Max: ['規則 3 的間距差', 'rule 3 pitch difference'], pMin: ['規則 4 的間距下限', 'rule 4 minimum pitch'], pMax: ['規則 4 的間距上限', 'rule 4 maximum pitch'] };
+const REAL = ['w', 'h', 'r3Max', 'pMin', 'pMax'];
 function errText(e) {
-  if (e.ids) { const k = e.ids[0], n = FIELD_NAME[k]; return T(`${n[0]}必須是正數${['w', 'h'].includes(k) ? '' : '整數'}。`, `${n[1][0].toUpperCase() + n[1].slice(1)} must be a positive ${['w', 'h'].includes(k) ? 'number' : 'integer'}.`); }
+  if (e.ids && FIELD_NAME[e.ids[0]] && /^Invalid positive/.test(e.message)) { const k = e.ids[0], n = FIELD_NAME[k]; return T(`${n[0]}必須是正數${REAL.includes(k) ? '' : '整數'}。`, `${n[1][0].toUpperCase() + n[1].slice(1)} must be a positive ${REAL.includes(k) ? 'number' : 'integer'}.`); }
   return T(ERR[e.message] || e.message, e.message);
 }
 function calc(keep = true) {
   sync();
   for (const k of FIELDS) $(k).removeAttribute('aria-invalid');
-  try { current = evaluate(V, keep ? selected : null); selected = { x: current.choice.x, y: current.choice.y }; render(); }
+  try { current = evaluate(V, keep ? selected : null); selected = current.choice ? { x: current.choice.x, y: current.choice.y } : null; render(); }
   catch (e) {
     // TB13: the original left the previous results on screen under the error
     current = null; for (const k of e.ids || []) $(k).setAttribute('aria-invalid', 'true');
     $('metrics').innerHTML = `<div class="card stat err"><div class="k">${T('無法計算', 'Cannot calculate')}</div><div class="val">${esc(errText(e))}</div></div>`;
-    for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'optCard']) $(id).hidden = true;
+    for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'rxCard', 'optCard']) $(id).hidden = true;
   }
   asm();
 }
@@ -25433,20 +25819,35 @@ function cmpRows(r) {
   return [[T('感測解析度（H × V）', 'Sensor resolution (H × V)'), c.x + ' × ' + c.y], [T('感測節點總數', 'Total sensor nodes'), fmt(c.n, 0)], [T('每顆觸控 IC 節點數', 'Nodes / touch IC'), fmt(c.per, 0)],
     [T('感測間距 H（mm）', 'Sensor pitch H (mm)'), fmt(c.ph, 4)], [T('感測間距 V（mm）', 'Sensor pitch V (mm)'), fmt(c.pv, 4)], [T('間距差（%）', 'Pitch difference (%)'), fmt(c.diff, 2)],
     [T('每顆觸控 IC 容量', 'Touch IC capacity'), fmt(touchCap, 0)],
-    [T('容量檢查（每 IC 節點 ≤ 容量）', 'Capacity check (nodes / IC ≤ capacity)'), (touchOK ? 'PASS' : 'FAIL') + ` (${fmt(c.per, 0)} ≤ ${fmt(touchCap, 0)})`, touchOK]];
+    [T('容量檢查（每 IC 節點 ≤ 容量）', 'Capacity check (nodes / IC ≤ capacity)'), (touchOK ? 'PASS' : 'FAIL') + ` (${fmt(c.per, 0)} ≤ ${fmt(touchCap, 0)})`, touchOK],
+    [T('RX Mapping 規則', 'RX mapping rule'), c.rxPass ? 'PASS' : 'FAIL', c.rxPass], ['DX_NUM / DY_NUM', fmt(c.dx, 3) + ' / ' + c.y],
+    [T('規則 2 RX 數', 'RX count rule 2'), fmt(c.rxCount, 0) + ' < ' + fmt(r.a.rxLimit, 0)]];
+}
+// the four rules for the chosen matrix: [text, pass, value]
+function ruleRows(r) {
+  const { a, choice: c } = r;
+  return [[T('規則 1：DX = H ÷ 觸控 IC 數為偶數整數', 'Rule 1: DX = H ÷ touch ICs is an even integer'), c.r1, `DX = ${fmt(c.dx, 3)}`],
+    [T(`規則 2：⌈DX ÷ 8⌉ × DY < ${fmt(a.rxLimit, 0)}`, `Rule 2: ⌈DX ÷ 8⌉ × DY < ${fmt(a.rxLimit, 0)}`), c.r2, `${fmt(c.rxCount, 0)}`],
+    [T(`規則 3：間距差 < ${fmt(a.r3Max, 2)}%`, `Rule 3: pitch difference < ${fmt(a.r3Max, 2)} %`), c.r3, `${fmt(c.diff, 3)}%`],
+    [T(`規則 4：${fmt(a.pMin, 3)} mm < 間距 H、V < ${fmt(a.pMax, 3)} mm`, `Rule 4: ${fmt(a.pMin, 3)} mm < pitch H, V < ${fmt(a.pMax, 3)} mm`), c.r4, `${fmt(c.ph, 3)} × ${fmt(c.pv, 3)} mm`]];
 }
 function render() {
-  const r = current, { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice: c, options } = r, ideal = Math.sqrt(a.w * a.h / (touchCap * a.tics));
-  for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'optCard']) $(id).hidden = false;
+  const r = current, { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice: c, options, hasQualified } = r, ideal = Math.sqrt(a.w * a.h / (touchCap * a.tics));
+  for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'rxCard', 'optCard']) $(id).hidden = false;
   $('metrics').innerHTML = stat(T('對角尺寸', 'LCD diagonal'), fmt(diag, 2), 'in', T('由顯示區計算', 'Calculated from AA'))
     + stat(T('像素密度', 'Pixel density'), fmt(ppi, 2), 'PPI', T('對角線像素密度', 'Diagonal pixel density'))
     + stat(T('像素間距 H × V', 'Pixel pitch H × V'), fmt(a.w / a.px, 4) + ' × ' + fmt(a.h / a.py, 4), 'mm', T('每像素', 'per pixel'))
     + stat(T('子像素間距 H', 'Subpixel pitch H'), fmt(a.w / a.px / a.rgb, 4), 'mm', T(`每像素 ${a.rgb} 個子像素`, `${a.rgb} subpixels / pixel`));
-  $('statusCard').classList.toggle('warn', !displayOK || !touchOK);
-  $('status').innerHTML = T(`Source 容量：<b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b>（每顆 TDDI 有 ${fmt(displayCapacity, 0)}，需要 ${fmt(Math.ceil(displayRequired), 0)}）。建議的感測矩陣：<b class="ok">${c.x} × ${c.y}</b>。`,
-    `Source capacity: <b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b> (${fmt(displayCapacity, 0)} available vs ${fmt(Math.ceil(displayRequired), 0)} required per display IC). Recommended matrix: <b class="ok">${c.x} × ${c.y}</b>.`);
+  $('statusCard').classList.toggle('warn', !displayOK || !touchOK || !hasQualified);
+  const src = T(`Source 容量：<b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b>（每顆 TDDI 有 ${fmt(displayCapacity, 0)}，需要 ${fmt(Math.ceil(displayRequired), 0)}）。`,
+    `Source capacity: <b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b> (${fmt(displayCapacity, 0)} available vs ${fmt(Math.ceil(displayRequired), 0)} required per display IC). `);
+  $('status').innerHTML = src + (!c ? T('<b class="bad">沒有符合的矩陣（NO QUALIFIED MATRIX）</b>：節點容量與 RX Mapping／間距規則無法同時滿足，請改 IC 數量、顯示區或通道規格。', '<b class="bad">NO QUALIFIED MATRIX</b>: node capacity and the RX mapping / pitch rules cannot be met together. Change the IC count, active area or channel specification.')
+    : hasQualified ? T(`符合 RX Mapping 的最佳矩陣：<b class="ok">${c.x} × ${c.y}</b>。`, `Best RX-mapping qualified matrix: <b class="ok">${c.x} × ${c.y}</b>.`)
+    : T(`<b class="bad">沒有符合 RX Mapping 的矩陣</b>；只看幾何的參考：<b class="bad">${c.x} × ${c.y}</b>。`, `<b class="bad">NO QUALIFIED MATRIX</b>; geometry-only reference: <b class="bad">${c.x} × ${c.y}</b>.`));
   $('display').innerHTML = displayRows(r).map(([k, v, b]) => `<tr><th>${k}</th><td>${b ? badge(displayOK) : esc(v)}</td></tr>`).join('');
   $('displayNote').textContent = T('Source 容量假設全部 RGB 子像素行平均分給各 TDDI。實際的 Source 走線、MUX 時序與 Gate 掃描要依 IC 規格書確認。', 'Source capacity assumes the total RGB subpixel columns are evenly distributed across display ICs. Actual source routing, MUX timing and gate scanning must be checked against the IC datasheet.');
+  for (const id of ['touchCard', 'cmpCard', 'rxCard', 'optCard']) $(id).hidden = !c;
+  if (!c) return;
   $('matrixSub').textContent = T(`目標：${T(...(MODE_HINT[a.mode] || MODE_HINT.balanced)).replace(/。$/, '')}`, `Objective: ${(MODE_HINT[a.mode] || MODE_HINT.balanced)[1].replace(/\.$/, '').toLowerCase()}`);
   $('touchMetrics').innerHTML = stat(T('建議的感測解析度', 'Best sensor resolution'), c.x + ' × ' + c.y, '', 'H × V', ' main')
     + stat(T('感測間距 H × V', 'Sensor pitch H × V'), fmt(c.ph, 3) + ' × ' + fmt(c.pv, 3), 'mm', T(`間距差 ${fmt(c.diff, 2)}%`, `Pitch mismatch ${fmt(c.diff, 2)}%`))
@@ -25455,11 +25856,16 @@ function render() {
   $('diagram').innerHTML = matrixSvg(a, c);
   const shown = Math.min(a.tics, 8);
   $('chips').innerHTML = Array.from({ length: shown }, (_, i) => `<div class="chip">${T('觸控 IC', 'Touch IC')} ${i + 1}<b>${fmt(c.per, 0)}</b>${T('節點', 'nodes')}</div>`).join('');
-  $('matrixNote').textContent = T(`等間距的理論目標：${fmt(ideal, 3)} mm。矩陣是幾何估算；${a.tics > 8 ? '圖上只列前 8 顆 IC。' : ''}Touch MUX 的有效容量要原廠確認。`, `Equal-pitch theoretical target: ${fmt(ideal, 3)} mm. Matrix choice is a geometric estimate; ${a.tics > 8 ? 'diagram shows first 8 ICs only. ' : ''}Touch MUX effective capacity requires vendor confirmation.`);
+  $('matrixNote').textContent = T(`等間距的理論目標：${fmt(ideal, 3)} mm。矩陣是幾何估算；${a.tics > 8 ? '圖上只列前 8 顆 IC。' : ''}RX Mapping 依四條規則檢查；Touch MUX 的有效容量要原廠確認。`, `Equal-pitch theoretical target: ${fmt(ideal, 3)} mm. Matrix choice is a geometric estimate; ${a.tics > 8 ? 'diagram shows first 8 ICs only. ' : ''}RX mapping is checked against all four rules; Touch MUX effective capacity requires vendor confirmation.`);
   $('comparison').innerHTML = cmpRows(r).map(([k, v, ok]) => `<tr><th>${k}</th><td>${ok === undefined ? esc(v) : `<span class="badge ${ok ? 'ok' : 'bad'}">${esc(v)}</span>`}</td></tr>`).join('');
-  $('options').innerHTML = optionRows(r).map(z => `<tr data-x="${z.x}" data-y="${z.y}"${z.on ? ' class="on"' : ''}><td><button type="button" aria-pressed="${z.on}">${z.on ? T('已採用', 'Selected') : T('採用', 'Select')}</button></td><td>${z.x} × ${z.y}</td><td>${fmt(z.n, 0)}</td><td>${fmt(z.per, 0)}</td><td>${fmt(z.ph, 3)}</td><td>${fmt(z.pv, 3)}</td><td>${fmt(z.diff, 2)}%</td><td>${fmt(z.util, 2)}%</td></tr>`).join('');
+  $('optTitle').textContent = hasQualified ? T('符合 RX Mapping 的感測矩陣', 'RX-mapping qualified sensor matrices') : T('參考矩陣（只看幾何，未通過 RX Mapping）', 'Reference matrices (geometry only, RX mapping not met)');
+  $('options').innerHTML = optionRows(r).map(z => `<tr data-x="${z.x}" data-y="${z.y}"${z.on ? ' class="on"' : ''}><td><button type="button" aria-pressed="${z.on}">${z.on ? T('已採用', 'Selected') : T('採用', 'Select')}</button></td><td>${z.x} × ${z.y}</td><td>${fmt(z.n, 0)}</td><td>${fmt(z.per, 0)}</td><td>${fmt(z.ph, 3)}</td><td>${fmt(z.pv, 3)}</td><td>${fmt(z.diff, 2)}%</td><td>${fmt(z.util, 2)}%</td><td class="rx"><span class="badge ${z.rxPass ? 'ok' : 'bad'}">${z.rxPass ? 'PASS' : 'FAIL'}</span></td></tr>`).join('');
+  $('rxSub').innerHTML = `<span class="badge ${c.rxPass ? 'ok' : 'bad'}">${c.rxPass ? 'RX MAPPING PASS' : T('RX MAPPING FAIL／不建議', 'RX MAPPING FAIL / NOT RECOMMENDED')}</span>`;
+  $('rules').innerHTML = ruleRows(r).map(([k, ok, v]) => `<li><span class="badge ${ok ? 'ok' : 'bad'}">${ok ? 'PASS' : 'FAIL'}</span><span>${esc(k)}</span><span class="rv">${esc(v)}</span></li>`).join('');
+  $('rxNote').textContent = T(`DX_NUM = ${fmt(c.dx, 3)}；DY_NUM = ${c.y}；⌈DX_NUM ÷ 8⌉ × DY_NUM = ${fmt(c.rxCount, 0)}（必須 < ${fmt(a.rxLimit, 0)}）。RX Mapping 規則與節點容量分開檢查；沒有矩陣通過全部規則時，只列出參考矩陣，不推薦。`,
+    `DX_NUM = ${fmt(c.dx, 3)}; DY_NUM = ${c.y}; ceil(DX_NUM / 8) × DY_NUM = ${fmt(c.rxCount, 0)} (must be < ${fmt(a.rxLimit, 0)}). RX mapping rules are checked separately from node capacity; when no matrix passes every rule, only reference matrices are listed, not a recommendation.`);
 }
-function optionRows(r) { const c = r.choice, arr = [...r.options]; if (!arr.some(z => z.x === c.x && z.y === c.y)) arr.unshift(c); return arr.map(z => ({ ...z, on: z.x === c.x && z.y === c.y })); }
+function optionRows(r) { const c = r.choice; if (!c) return []; const arr = [...r.options]; if (!arr.some(z => z.x === c.x && z.y === c.y)) arr.unshift(c); return arr.map(z => ({ ...z, on: z.x === c.x && z.y === c.y })); }
 function matrixSvg(a, c) { // the active area in proportion with the sensor grid (every line up to 64, else every n-th)
   const W = 420, H = Math.max(80, Math.min(230, W * a.h / a.w)), w = Math.min(W - 40, (H - 30) * a.w / a.h), h = w * a.h / a.w, x0 = (W - w) / 2, y0 = 8;
   const step = n => Math.max(1, Math.ceil(n / 64)); let g = '';
@@ -25473,17 +25879,20 @@ function asm() {
     T('有效 Source 容量 = Source 通道 × Source MUX；需要的行數假設子像素行平均分給各 TDDI，不含 Gate 掃描與 MUX 時序。', 'Effective source capacity = source CH × source MUX; the required columns assume an even split across TDDI ICs, without gate scanning or MUX timing.'),
     T('觸控節點容量 = 觸控通道 × Touch MUX（Touch MUX 視為容量倍數，要原廠確認）；節點數不等於獨立的 TX／RX 腳數。', 'Touch node capacity = touch CH × touch MUX (MUX as a capacity multiplier, confirm with the vendor); node count is not the number of independent TX / RX pins.'),
     T('每顆 IC 節點數 = ⌈H × V ÷ IC 數⌉，假設工作量平均分配，不代表實際的感測器分區或 TX／RX 對應。', 'Nodes per IC = ⌈H × V ÷ IC count⌉, assuming an even workload; it does not prescribe the physical sensor partitioning or TX / RX mapping.'),
-    T('候選矩陣只依間距是否接近正方與容量使用率排序（最多 12 個）；未評估走線、掃描時間、互容、SNR 與手指大小。', 'Candidates are ranked only by pitch balance and capacity use (up to 12); routing, scan time, mutual capacitance, SNR and finger size are not evaluated.'),
+    T('只搜尋間距在規則 4 範圍附近的矩陣；通過 RX Mapping 四條規則的依目標排序（最多 20 個），都不通過時列出參考矩陣（最多 12 個）。未評估走線、掃描時間、互容、SNR 與手指大小。', 'Only matrices with a pitch near the rule 4 range are searched; those passing the four RX mapping rules are ranked by the objective (up to 20); when none passes, reference matrices are listed (up to 12). Routing, scan time, mutual capacitance, SNR and finger size are not evaluated.'),
+    T('RX Mapping 規則依原廠提供的條件（規則 2 上限可改；規則 3、4 原版固定 10%、5–6.5 mm，這裡也可改），不同 IC 的條件請另外確認。', 'The RX mapping rules follow the given vendor conditions (the rule 2 limit is an input; rules 3 and 4 are fixed at 10 % and 5–6.5 mm in the original and editable here); confirm the conditions for other ICs.'),
   ].map(s => `<li>${s}</li>`).join('');
   $('formulaBody').innerHTML = T(
     `<p><b>LCD</b>：對角（in）= √(W² + H²) ÷ 25.4；PPI = √(水平像素² + 垂直像素²) ÷ 對角；像素間距 H = W ÷ 水平像素，V = H ÷ 垂直像素；子像素間距 H = 像素間距 H ÷ 子像素數。</p>
 <p><b>Source</b>：每顆有效容量 = Source 通道 × Source MUX；每顆需要的子像素行數 = ⌈水平像素 × 子像素數 ÷ TDDI 數量⌉。</p>
 <p><b>Touch</b>：每顆節點容量 = 觸控通道 × Touch MUX；總節點上限 = 每顆容量 × 觸控 IC 數；每顆節點數 = ⌈H × V ÷ 觸控 IC 數⌉；感測間距 H = 顯示區寬 ÷ H，V = 顯示區高 ÷ V。</p>
-<p><b>理想等間距</b>：P = √(W × H ÷ 總節點上限)；H<sub>ideal</sub> = W ÷ P；V<sub>ideal</sub> = H ÷ P。候選的整數矩陣依間距是否平均與容量使用率排序。</p>`,
+<p><b>理想等間距</b>：P = √(W × H ÷ 總節點上限)；H<sub>ideal</sub> = W ÷ P；V<sub>ideal</sub> = H ÷ P。候選的整數矩陣依間距是否平均與容量使用率排序。</p>
+<p><b>RX Mapping</b>：DX_NUM = H ÷ 觸控 IC 數；規則 1：H 可被 IC 數整除且 DX_NUM 為偶數；規則 2：⌈DX_NUM ÷ 8⌉ × DY_NUM < 上限；規則 3：|間距 H − 間距 V| ÷ 平均間距 < 上限；規則 4：下限 < 間距 H、V < 上限（不含等號）。</p>`,
     `<p><b>LCD:</b> Diagonal (inch) = √(W² + H²) / 25.4; PPI = √(PixelsH² + PixelsV²) / Diagonal(inch); pixel pitch H = W / PixelsH; pixel pitch V = H / PixelsV; subpixel pitch H = pixel pitch H / RGB count.</p>
 <p><b>Source:</b> Effective source capacity / IC = Source CH × Source MUX; required source subpixel columns / IC = ceil(PixelsH × subpixels / display IC count).</p>
 <p><b>Touch:</b> Effective touch node capacity / IC = Touch CH × Touch MUX. Total node limit = effective capacity × touch IC count. Nodes / IC = ceil(H × V / touch IC count). Sensor pitch H = AA width / H; pitch V = AA height / V.</p>
-<p><b>Ideal equal pitch:</b> P = √(W × H / total node limit); H<sub>ideal</sub> = W/P; V<sub>ideal</sub> = H/P. Candidate integer matrices are ranked by pitch balance and node utilization.</p>`);
+<p><b>Ideal equal pitch:</b> P = √(W × H / total node limit); H<sub>ideal</sub> = W/P; V<sub>ideal</sub> = H/P. Candidate integer matrices are ranked by pitch balance and node utilization.</p>
+<p><b>RX mapping:</b> DX_NUM = H / touch IC count. Rule 1: H divisible by the IC count and DX_NUM even; rule 2: ceil(DX_NUM / 8) × DY_NUM < limit; rule 3: |pitch H − pitch V| / mean pitch < limit; rule 4: minimum < pitch H, V < maximum (strict).</p>`);
 }
 
 /* ---------- files ---------- */
@@ -25494,6 +25903,9 @@ function reportRows(r) { // the original's Excel / PNG rows; the capacity status
     ['Source', 'Display IC Count', a.dics, ''], ['Source', 'Source CH per IC', a.source, ''], ['Source', 'Source MUX', a.smux, ''], ['Source', 'Effective CH per IC', '', displayCapacity], ['Source', 'Required CH per IC', '', Math.ceil(displayRequired)], ['Source', 'Status', '', displayOK ? 'PASS' : 'FAIL'],
     ['Touch', 'Touch IC Count', a.tics, ''], ['Touch', 'Touch CH per IC', a.touch, ''], ['Touch', 'Touch MUX', a.tmux, ''], ['Touch', 'Effective nodes per IC', '', touchCap], ['Touch', 'Sensor Resolution H', '', c.x], ['Touch', 'Sensor Resolution V', '', c.y],
     ['Touch', 'Total Nodes', '', c.n], ['Touch', 'Nodes per IC', '', c.per], ['Touch', 'Sensor Pitch H (mm)', '', c.ph], ['Touch', 'Sensor Pitch V (mm)', '', c.pv], ['Touch', 'Capacity Status', '', touchOK ? 'PASS' : 'FAIL'], ['Touch', 'Capacity Utilization (%)', '', c.util], ['Touch', 'Pitch mismatch (%)', '', c.diff],
+    ['RX Mapping', 'DX_NUM', '', c.dx], ['RX Mapping', 'DY_NUM', '', c.y], ['RX Mapping', 'ceil(DX_NUM/8)*DY_NUM', '', c.rxCount], ['RX Mapping', 'Rule 2 RX Count Limit', a.rxLimit, ''],
+    ['RX Mapping', 'Rule 1 even DX', '', c.r1 ? 'PASS' : 'FAIL'], ['RX Mapping', 'Rule 2 count < input limit', '', c.r2 ? 'PASS' : 'FAIL'], ['RX Mapping', `Rule 3 deviation < ${a.r3Max}%`, a.r3Max, c.r3 ? 'PASS' : 'FAIL'],
+    ['RX Mapping', `Rule 4 pitch >${a.pMin} and <${a.pMax} mm`, `${a.pMin}–${a.pMax}`, c.r4 ? 'PASS' : 'FAIL'], ['RX Mapping', 'Overall', '', c.rxPass ? 'PASS' : 'FAIL'],
     ['Note', 'Assumption', 'CH x MUX treated as effective capacity; verify with vendor', '']];
 }
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -25535,21 +25947,22 @@ function workbook(r) {
   return [
     { name: T('明細', 'Details'), head: 1, widths: [36, 30], rows: [[T('項目', 'Parameter'), T('結果', 'Result')],
       [T('對角尺寸（in）', 'LCD diagonal (in)'), fmt(r.diag, 2)], [T('像素密度（PPI）', 'Pixel density (PPI)'), fmt(r.ppi, 2)],
-      ...displayRows(r).map(([k, v]) => [k, v]), [], ...cmpRows(r).map(([k, v]) => [k, v]), [], [$('status').textContent]] },
-    { name: T('其他矩陣', 'Alternatives'), head: 1, widths: [10, 8, 8, 10, 12, 14, 14, 14, 14], mark: ri => on[ri - 1]?.on,
-      rows: [[T('採用', 'Chosen'), 'H', 'V', T('節點數', 'Nodes'), T('每 IC 節點', 'Nodes / IC'), T('間距 H（mm）', 'Pitch H (mm)'), T('間距 V（mm）', 'Pitch V (mm)'), T('間距差（%）', 'Pitch Δ (%)'), T('使用率（%）', 'Use (%)')],
-        ...on.map(z => [z.on ? '✓' : '', z.x, z.y, z.n, z.per, z.ph, z.pv, z.diff, z.util])] },
+      ...displayRows(r).map(([k, v]) => [k, v]), [], ...cmpRows(r).map(([k, v]) => [k, v]), [], ...ruleRows(r).map(([k, ok, v]) => [k, `${ok ? 'PASS' : 'FAIL'}（${v}）`]), [], [$('status').textContent]] },
+    { name: T('其他矩陣', 'Alternatives'), head: 1, widths: [10, 8, 8, 10, 12, 14, 14, 14, 14, 12], mark: ri => on[ri - 1]?.on,
+      rows: [[T('採用', 'Chosen'), 'H', 'V', T('節點數', 'Nodes'), T('每 IC 節點', 'Nodes / IC'), T('間距 H（mm）', 'Pitch H (mm)'), T('間距 V（mm）', 'Pitch V (mm)'), T('間距差（%）', 'Pitch Δ (%)'), T('使用率（%）', 'Use (%)'), 'RX Mapping'],
+        ...on.map(z => [z.on ? '✓' : '', z.x, z.y, z.n, z.per, z.ph, z.pv, z.diff, z.util, z.rxPass ? 'PASS' : 'FAIL'])] },
     { name: T('簡化假設', 'Assumptions'), head: 0, widths: [120], rows: [...$('asm').querySelectorAll('li')].map(li => [li.textContent]) },
     { name: 'Data', head: 1, widths: [12, 30, 50, 24], rows: reportRows(r) },
   ];
 }
 function download(name, blob) { const u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = name; document.body.append(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
 function say(text) { document.querySelector('.msg')?.remove(); const m = Object.assign(document.createElement('div'), { className: 'msg', textContent: text }); m.setAttribute('role', 'status'); document.body.append(m); setTimeout(() => m.remove(), 2600); }
-const needResult = () => { if (!current) say(T('請先修正輸入，才能匯出。', 'Fix the inputs before exporting.')); return !!current; };
-function jsonDoc(r) { return { version: '1.0', created: new Date().toISOString(), inputs: r.a, results: { ppi: r.ppi, displayCapacity: r.displayCapacity, displayOK: r.displayOK, touchCapacityPerIC: r.touchCap, recommended: r.choice, alternatives: r.options } }; }
+const needResult = () => { if (!current?.choice) say(current ? T('沒有符合的矩陣，無法匯出。', 'No qualified matrix to export.') : T('請先修正輸入，才能匯出。', 'Fix the inputs before exporting.')); return !!current?.choice; };
+function jsonDoc(r) { return { version: '1.0', created: new Date().toISOString(), inputs: r.a, results: { ppi: r.ppi, displayCapacity: r.displayCapacity, displayOK: r.displayOK, touchCapacityPerIC: r.touchCap, recommended: r.choice, rxMappingQualified: r.hasQualified, alternatives: r.options } }; }
 function loadInputs(o) {
   if (!o || typeof o !== 'object' || !o.inputs || typeof o.inputs !== 'object') throw Error(T('檔案裡沒有輸入值（inputs）。', 'Missing inputs.'));
-  for (const k of KEYS) if (Object.prototype.hasOwnProperty.call(o.inputs, k)) V[k] = o.inputs[k];
+  // TB14: keys a file does not have (a V1.2 file has no rule limits) take the defaults, not the values on screen
+  Object.assign(V, DEFAULTS); for (const k of KEYS) if (Object.prototype.hasOwnProperty.call(o.inputs, k)) V[k] = o.inputs[k];
   // TB13: the chosen matrix comes back too (the original always picked the first one again)
   const rec = o.results?.recommended; selected = rec && Number.isInteger(rec.x) && Number.isInteger(rec.y) ? { x: rec.x, y: rec.y } : null;
   calc(true);
@@ -25585,8 +25998,8 @@ $('reset').addEventListener('click', reset);
 $('import').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) openFile(file); });
 window.afSetLang = l => { lang = l === 'en' ? 'en' : 'zh'; texts(); calc(true); };
-window.afToolSummary = () => current ? T(`${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI；觸控 ${current.choice.x} × ${current.choice.y}（間距 ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm），Source ${current.displayOK ? 'PASS' : 'FAIL'}`,
-  `${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI; touch ${current.choice.x} × ${current.choice.y} (pitch ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm), source ${current.displayOK ? 'PASS' : 'FAIL'}`) : '';
+window.afToolSummary = () => current?.choice ? T(`${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI；觸控 ${current.choice.x} × ${current.choice.y}（間距 ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm），Source ${current.displayOK ? 'PASS' : 'FAIL'}`,
+  `${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI; touch ${current.choice.x} × ${current.choice.y} (pitch ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm), source ${current.displayOK ? 'PASS' : 'FAIL'}`) + (current.choice.rxPass ? T('，RX Mapping 通過', ', RX mapping PASS') : T('，RX Mapping 不通過', ', RX mapping FAIL')) : '';
 texts(); reset();
 window.afTddiTouch = { evaluate, findCandidates, set: o => { Object.assign(V, o); calc(true); }, select: (x, y) => { selected = { x, y }; calc(true); }, inputs: () => ({ ...V }), result: () => current, workbook: () => current && workbook(current), json: () => current && jsonDoc(current), load: loadInputs };
 }
@@ -26663,8 +27076,7 @@ async function writeToFileHandle(handle, data, gen) {
   const stateEl = document.getElementById('projectSaveState');
   const t = new Date().toLocaleTimeString(EN() ? 'en-US' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
   const fname = handle.name || (typeof afJsonFileName === 'function' ? afJsonFileName() : 'project.json');
-  if (stateEl) stateEl.textContent = tr('已原檔儲存 ' + fname + ' · ' + t, 'Saved ' + fname + ' · ' + t);
-  if (window.afAutosave?.clear) window.afAutosave.clear();
+  if (stateEl) stateEl.textContent = tr('已原檔儲存 ' + fname + ' · ' + t, 'Saved ' + fname + ' · ' + t);   // markSaved() also drops the autosave (AS1)
   if (typeof notify === 'function') notify(tr('已原檔儲存 ' + fname + '。', 'Saved in place to ' + fname + '.'));
   return true;
 }
@@ -26672,10 +27084,7 @@ async function writeToFileHandle(handle, data, gen) {
 function fallbackDownloadSave(data, gen) {
   const fname = typeof afJsonFileName === 'function' ? afJsonFileName() : 'project.json';
   downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), fname);
-  if (gen === saveGen) {
-    if (typeof markSaved === 'function') markSaved();
-    if (window.afAutosave?.clear) window.afAutosave.clear();
-  }
+  if (gen === saveGen && typeof markSaved === 'function') markSaved();   // also drops the autosave (AS1)
   if (typeof notify === 'function') notify(tr('已匯出可編輯 JSON 專案。', 'Exported editable JSON project.'));
   return true;
 }
@@ -36263,7 +36672,7 @@ window.afSlideGuard = { count: slideGuardCount, ask: slideGuardAsk, whole: () =>
 // To add an app: put its page in legacy/tools/, add an @embed line above and one entry to TOOLBOX_APPS.
 // Apps read window.parent.afToolboxHost.lang and may define window.afSetLang(lang) to follow language changes.
 const TOOLBOX_APPS = [
-  { id: 'pcb-trace', name: ['PCB 線寬計算', 'PCB trace width'], desc: ['依電流、銅厚與環境溫度算線寬（IPC-2152）', 'Trace width from current, copper weight and ambient temperature (IPC-2152)'],
+  { id: 'pcb-trace', name: ['PCB 線寬計算', 'PCB trace width'], desc: ['依電流、銅厚與環境溫度算線寬（IPC-2152）；多線審查一次檢查多條電源與訊號', 'Trace width from current, copper weight and ambient temperature (IPC-2152); a multi-trace review checks many rails and signals'],
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1"/><path d="M8 12h8"/><path d="M12 5v3M12 16v3"/></svg>',
     embed: 'PCB_TRACE_HTML' },
   { id: 'divider', name: ['電阻分壓／回授計算', 'Resistor divider'], desc: ['DC-DC／LDO 回授與分壓的電阻組合；最接近的標準值與兩顆串並聯組合', 'Resistor pairs for DC-DC / LDO feedback and dividers; closest standard values and two-part series / parallel combinations'],

@@ -24,8 +24,7 @@ async function writeToFileHandle(handle, data, gen) {
   const stateEl = document.getElementById('projectSaveState');
   const t = new Date().toLocaleTimeString(EN() ? 'en-US' : 'zh-TW', { hour: '2-digit', minute: '2-digit' });
   const fname = handle.name || (typeof afJsonFileName === 'function' ? afJsonFileName() : 'project.json');
-  if (stateEl) stateEl.textContent = tr('已原檔儲存 ' + fname + ' · ' + t, 'Saved ' + fname + ' · ' + t);
-  if (window.afAutosave?.clear) window.afAutosave.clear();
+  if (stateEl) stateEl.textContent = tr('已原檔儲存 ' + fname + ' · ' + t, 'Saved ' + fname + ' · ' + t);   // markSaved() also drops the autosave (AS1)
   if (typeof notify === 'function') notify(tr('已原檔儲存 ' + fname + '。', 'Saved in place to ' + fname + '.'));
   return true;
 }
@@ -33,10 +32,7 @@ async function writeToFileHandle(handle, data, gen) {
 function fallbackDownloadSave(data, gen) {
   const fname = typeof afJsonFileName === 'function' ? afJsonFileName() : 'project.json';
   downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), fname);
-  if (gen === saveGen) {
-    if (typeof markSaved === 'function') markSaved();
-    if (window.afAutosave?.clear) window.afAutosave.clear();
-  }
+  if (gen === saveGen && typeof markSaved === 'function') markSaved();   // also drops the autosave (AS1)
   if (typeof notify === 'function') notify(tr('已匯出可編輯 JSON 專案。', 'Exported editable JSON project.'));
   return true;
 }

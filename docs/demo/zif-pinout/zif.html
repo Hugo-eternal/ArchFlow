@@ -1,0 +1,67 @@
+<div id="zfView" hidden tabindex="-1" role="region" aria-label="PCB 端腳位（ZIF）DEMO">
+  <header class="zf-h">
+    <button type="button" class="btn outline" id="zfBack" title="回到 FPC Pinout Planner（Esc）">← 返回</button>
+    <h2>PCB 端腳位（ZIF）<span class="badge warn">DEMO</span></h2>
+    <span class="zf-mode" id="zfMode"></span>
+    <span class="sp"></span>
+    <button type="button" class="btn" id="zfUndo" title="復原（Ctrl+Z）">↶ 復原</button>
+    <button type="button" class="btn" id="zfRedo" title="重做（Ctrl+Y）">↷ 重做</button>
+    <button type="button" class="btn outline" id="zfXlsx">匯出腳位表 .xlsx</button>
+    <button type="button" class="btn outline" id="zfSvgB">示意圖 SVG</button>
+    <button type="button" class="btn outline" id="zfPng">示意圖 PNG</button>
+  </header>
+  <section class="zf-cfg" aria-label="設定">
+    <div class="zf-crow"><span class="zf-cgrp">① 連接器</span>
+      <label class="zf-nlab" title="ZIF 連接器腳數：先設定，右邊會列出每一腳">ZIF 腳數 <input type="number" id="zfN" min="0" max="200" placeholder="先輸入"></label>
+      <button type="button" class="btn soft" id="zfNSug" hidden></button>
+      <label>Pitch <input type="number" id="zfPitch" step="0.05" min="0.1"> mm</label>
+      <span class="lb">接點</span><div class="seg" id="zfContact"><button type="button" data-v="bottom">下接點</button><button type="button" data-v="top">上接點</button></div>
+      <span class="lb" title="依連接器規格書的俯視圖（從 PCB 元件面往下看）">Pin 1（PCB 俯視）</span><div class="seg" id="zfPin1"><button type="button" data-v="left">左</button><button type="button" data-v="right">右</button></div>
+      <label title="FPC 反折到面板背面再接 PCB 時勾選，會再鏡像一次"><input type="checkbox" id="zfFold"> FPC 反折</label>
+      <span class="zf-orient" id="zfOrient"></span>
+    </div>
+    <div class="zf-crow"><span class="zf-cgrp">② 腳數規則</span>
+      <span class="lb">腳數預設</span><div class="seg" id="zfMode2"><button type="button" data-v="auto" title="訊號每段 1 腳；有電流的電源依電流算總腳數、從 Pin 1 那一側分到各段；GND 與沒有電流的電源每段 1 腳">自動建議</button><button type="button" data-v="zero" title="全部從 0 開始，自己填">全部 0</button></div>
+      <label title="ZIF 每一腳可承受的電流（已含降額），電源腳數＝電流 ÷ 這個值，無條件進位">每腳電流 <input type="number" id="zfIPin" min="10" step="10"> mA</label>
+      <span class="lb" title="ZIF 腳數比需要的多時，多出來的腳怎麼處理">剩下的腳</span><div class="seg" id="zfSpare"><button type="button" data-v="NC">留 NC</button><button type="button" data-v="GND">最後補 GND</button></div>
+      <label title="AGND、DGND、VSS 等 GND 類在 FPC 上和主 GND 接在一起，ZIF 用同一組 GND 腳"><input type="checkbox" id="zfMergeG"> GND 類併成一個 GND</label>
+    </div>
+  </section>
+  <div class="zf-main">
+    <section class="zf-pane zf-list" aria-label="順序清單">
+      <div class="zf-ph"><h3>③ 順序清單</h3><span class="sub" id="zfListStat"></span></div>
+      <div class="zf-bud"><span class="zf-budget" id="zfBudget"></span><span class="zf-bbar"><i id="zfBudgetBar"></i></span><button type="button" class="btn outline" id="zfFit" hidden title="從自動算出、一段出 2 腳以上的電源／GND 開始各減 1 腳，直到放得下（不動你自己填的）">自動縮減到放得下</button></div>
+      <div class="zf-ntools">
+        <input type="search" id="zfQ" placeholder="搜尋名稱（可用 *）" aria-label="搜尋">
+        <div class="seg" id="zfFilt"><button type="button" data-f="all">全部</button><button type="button" data-f="zif">出 ZIF</button><button type="button" data-f="fpc">不出 ZIF</button><button type="button" data-f="short" title="同名、在 FPC 上短接的多段放在一起看">短接</button><button type="button" data-f="todo">需注意</button></div>
+        <span class="zf-vsep"></span>
+        <div class="zf-rtools" id="zfRTools">
+        <span class="lb">插入</span><button type="button" class="btn soft" data-a="insGND" title="插入一腳 GND（G）">GND</button><button type="button" class="btn soft" data-a="insNC" title="插入一腳 NC（N）">NC</button><button type="button" class="btn soft" data-a="insRSV" title="插入一腳預留（R）">預留</button>
+        <span class="zf-vsep"></span>
+        <button type="button" class="btn soft" data-a="split" title="把這一段拆成一腳一段">拆成單腳</button><button type="button" class="btn soft" data-a="join" title="和上一段同名時合併回一段">併回上一段</button>
+        <span class="zf-vsep"></span>
+        <button type="button" class="btn soft" data-a="up" title="插入的列上移（Alt+↑）">↑</button><button type="button" class="btn soft" data-a="down" title="插入的列下移（Alt+↓）">↓</button><button type="button" class="btn danger" data-a="del" title="刪除插入的列（Delete）">刪除插入列</button>
+        </div>
+      </div>
+      <div class="zf-bulk" id="zfBulk" hidden><b id="zfBulkN"></b>
+        <span class="lb">處理</span><select id="zfBulkAct"><option value="">—</option><option value="zif">出 ZIF</option><option value="NC">NC</option><option value="H">Tie H</option><option value="L">Tie L</option></select>
+        <span class="lb" title="選電源＝一起設成 Tie H 接到它；選 GND＝一起設成 Tie L 接到它">Tie 到</span><select id="zfBulkTie"></select>
+        <span class="lb">ZIF 腳數</span><select id="zfBulkCnt"><option value="">—</option><option value="auto">自動</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+        <button type="button" class="btn" id="zfBulkClr">取消選取</button>
+      </div>
+      <div class="zf-scroll" id="zfListWrap" tabindex="0" aria-label="順序清單：↑↓ 選列，E 設為出口，Alt+↑↓ 移動插入的列，G／N／R 插入，Delete 刪除插入的列"><table class="zf-tbl zf-seq"><thead><tr><th class="ck"><input type="checkbox" id="zfAll" aria-label="全選目前列出的段"></th><th class="num">#</th><th title="FPC bonding 腳號">FPC 腳號</th><th>bonding 名稱</th><th>處理</th><th title="ZIF 上用的名稱；AGND 等可改成 GND 表示接在一起">ZIF 名稱</th><th class="num">ZIF 腳數</th><th>ZIF 腳號</th></tr></thead><tbody id="zfListBody"></tbody></table></div>
+    </section>
+    <section class="zf-pane zf-zif" aria-label="ZIF 腳位">
+      <div class="zf-ph"><h3>④ ZIF 腳位</h3><span class="sub" id="zfSlotStat"></span></div>
+      <p class="zf-hint">照清單順序排下來，點一腳會跳到清單上對應的列。</p>
+      <div class="zf-sh"><span class="no">ZIF</span><span class="pos" title="FPC 線路面上與 FPC 腳號同一側起算的第幾腳">線路面序</span><span class="nm">Net</span><span class="ty">類型</span><span class="bd">來源</span></div>
+      <div class="zf-scroll zf-slots" id="zfSlots"></div>
+    </section>
+    <section class="zf-pane zf-chk" aria-label="檢查與 Net 彙總">
+      <div class="zf-ph"><div class="seg" id="zfRTab"><button type="button" data-v="chk">⑤ 檢查 <span class="zf-ist" id="zfIssueStat"></span></button><button type="button" data-v="sum">Net 彙總</button></div></div>
+      <ul class="zf-issues" id="zfIssues"></ul>
+      <div class="zf-scroll" id="zfSumWrap" hidden><table class="zf-tbl"><thead><tr><th>ZIF 名稱</th><th class="num">ZIF</th><th class="num" title="bonding 腳數（含併入的）">bonding</th><th class="num">mA</th><th class="num" title="ZIF 腳數 × 每腳電流">可承受</th><th>來源</th></tr></thead><tbody id="zfSumBody"></tbody></table></div>
+    </section>
+  </div>
+  <section class="zf-pane zf-dia" aria-label="兩端對照示意圖"><div class="zf-ph"><h3>兩端對照示意圖</h3><span class="sub" title="放大後可拖曳平移；Ctrl＋滾輪以游標為中心縮放">藍＝訊號、橘＝電源、灰＝GND、淡灰＝不出 ZIF、H／L＝Tie、虛框＝插入的腳、bonding 下橫線＝FPC 上短接（圓點＝出口）</span><span class="sp"></span><div class="zf-zoom" role="group" aria-label="縮放"><button type="button" class="btn soft" id="zfZoomOut" title="縮小（Ctrl＋滾輪）">−</button><button type="button" class="btn soft zf-zv" id="zfZoomV" title="回到 100%">100%</button><button type="button" class="btn soft" id="zfZoomIn" title="放大（Ctrl＋滾輪）">＋</button><button type="button" class="btn soft" id="zfZoomFit" title="整張圖放進框內">全圖</button></div><button type="button" class="btn soft" id="zfDiaBig" aria-pressed="false" title="示意圖蓋滿工作區（Esc 還原）">放大檢視</button><button type="button" class="btn soft" id="zfDiaT" aria-expanded="true">收合</button></div><div class="zf-svg" id="zfSvg"></div></section>
+</div>

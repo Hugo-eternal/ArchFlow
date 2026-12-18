@@ -317,14 +317,17 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ／LQ 稽核、本節以前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.6**（2026-12-17，使用者「發佈 V2.24.6」：AV1 公司防毒不再擋下）。V2.24.4＋V2.24.5 已由發版 PR Hugo-eternal/ArchFlow#32 合併進 `release`（2026-12-17 01:15 UTC）；V2.24.6 的發版 PR Hugo-eternal/ArchFlow#33（`v2-fix` → `release`，2026-12-17 使用者「開發版 PR」）待使用者合併。V2.24.2～V2.24.6 未打標籤。
-- **V2.25.1（版號已改，`v2-fix`）**：V2.25.0（VR1、VR2、TB12、TB13、FP1–FP5）＋ V2.25.1（FP6 視窗位置與英文版面、FP7 快捷 NC 直接填備註）。使用者 2026-12-17：V2.25.1 驗證後隨 V2.25.0 一起發版；發版 PR Hugo-eternal/ArchFlow#34 待合併。
+- 發佈：**V2.25.1**（含 V2.25.0：VR1、VR2、TB12、TB13、FP1–FP7），發版 PR Hugo-eternal/ArchFlow#34 已由使用者合併進 `release`（2026-12-17 17:28 UTC）。之前的 V2.24.6 由 Hugo-eternal/ArchFlow#33 合併。V2.24.2～V2.25.1 未打標籤。
+- **V2.26.0（版號已改，`v2-fix`，未發佈）**：TB14 TDDI 觸控評估更新到 V1.4（RX Mapping 規則）、TB15 PCB 線寬計算加「多線審查」分頁。使用者 2026-12-18 試用後「Verify and open PR」：完整驗證全過，發版 PR（`v2-fix` → `release`）待合併。
+- **FPC → PCB（ZIF）腳位：設計保留，暫不做進版本**（使用者 2026-12-18：「先不要做近新版本 但保留設計到 v2-fix 做為未來開發擴展」）。需求、模型、存檔格式與 DEMO 在 `docs/demo/zif-pinout/`（`README.md`；`node docs/demo/zif-pinout/build.mjs` 產生 DEMO、`smoke.cjs` 冒煙測試）。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
-- **最後通過的驗證**：V2.25.1（版號 commit）**完整驗證**：unit＋golden 669 全過；E2E 483/484，`flow-json-open` 偶發逾時（V2.25.0 的 `index.html` 平行重跑也會失敗，單獨重跑通過；與本批無關，待調查）。
+- **最後通過的驗證**：TB15 **快速檢查**（`v2:check --changed`：E2E `toolbox-pcb-review`、`toolbox`、`toolbox-pip`、`toolbox-standard`、`editor-tools`、`toolbox-tddi-touch`）。V2.26.0（`997c323`）**完整驗證**全過：單元＋golden 187 檔、670 個；E2E 486/486。之前：AS1 **快速檢查**（`v2:check --changed`：單元 9 檔 37 個、E2E 15 檔 35 個）；`flow-json-open` 5 平行×5 連跑 4 輪全過。上一次完整驗證：V2.25.1 版號 commit（unit＋golden 669 全過；E2E 483/484，失敗的 `flow-json-open` 即 AS1）。
+- **AS1（偶發測試的原因）**：`flow-json-open` 重開頁面時跳出「恢復未儲存的專案？」（`#v2fRecover` 擋住「開啟 JSON 專案」）。殼層的「儲存」走引擎原本的下載＋`markSaved()`，只有 OPT2 原地存檔會清自動暫存；下載儲存後要等 2 秒的自動暫存檢查或 `pagehide`，而 `pagehide` 的 IndexedDB 清除是非同步的，`page.goto` 離開得快就沒清完。現在 `markSaved()` 立即清（App 本身的修正，不是改測試）。
 
 **下一步**
-0. 發版 PR Hugo-eternal/ArchFlow#34（V2.25.0＋V2.25.1）待使用者合併；合併後更新「發佈」。各項紀錄見封存檔。
-1. 決定是否為已發佈版本打 git 標籤（V2.24.6 的 PR #33 已合併）。
+0. V2.26.0 發版 PR 待使用者合併；合併後更新「發佈」。
+0b. ZIF 腳位（ZF 系列）等使用者說要做才開始；先問 `docs/demo/zif-pinout/README.md` 末段的 Q1–Q4。
+1. 決定是否為已發佈版本打 git 標籤（V2.24.6、V2.25.1 的 PR 都已合併）。
 2. 請使用者用 PowerPoint 確認 LB4。
 3. 若公司防毒又擋：問產品與偵測名稱（剩下可能被注意的：殼層 `new Function`、小工具檔案下載）；不要加回編碼後解碼的寫法（`no-packed-script`）。
 
@@ -335,6 +338,10 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 **交接寫法**：本節維持約 3 KB；每項驗證細節追加在當期封存檔檔尾（目前 `docs/archive/fp-tb-2026-12-17.md`；AR 系列在 `docs/archive/ar-audit-2026-12-16.md`；LQ 系列在 `docs/archive/lq-audit-2026-12-15.md`；較早的在 `docs/archive/fq-audit-2026-12-14.md`）。
 
 **工具備註**：開發中 `npm run v2:check -- --changed`（`--dry` 只列出）；完整驗證約 7 分鐘（6 worker）。E2E 用 `settle(page)`、按鍵前先 `toBeFocused()`，不加固定等待。改開檔驗證時手動加跑 `io.validate`、`io.roundtrip`。PPT 檢查 `node tools/pptx-check.mjs`（本機有 LibreOffice）。找死碼 `AF_COVERAGE=<目錄>` ＋ `tools/coverage-report.mjs`。
+
+## 偶發測試（2026-12-17，使用者：`flow-json-open` 平行執行時偶發失敗，找出真正原因）
+細節在 `docs/archive/fp-tb-2026-12-17.md` 檔尾。
+- [x] AS1 儲存 JSON 後自動暫存立即清掉：`markSaved()`（儲存、Ctrl+S、匯出對話框 JSON、OPT2 原地存檔都經過）直接呼叫 `afAutosave.clear()`；原本下載儲存不清，要等 2 秒檢查或 `pagehide`（IndexedDB 清除可能被離開頁面打斷），儲存後立刻重開會問要不要恢復剛存的專案。單元 `autosave.idb-and-fs`（新）、E2E `flow-json-open` 5×5 平行 4 輪全過
 
 ## FPC Pinout Planner 與 Tool Box 新應用（FP／TB 系列；TB 接續 Tool Box 的 TB1–TB11，2026-12-17，使用者：PinBridge 改名整合進 ArchFlow，並整合老闆提供的兩個附件；評估問答 Q1–Q18 已定案）
 細節與決定在 `docs/archive/fp-tb-2026-12-17.md`。目標版本 V2.25.0；每項只跑快速檢查即推送，完整驗證在發佈前跑（VR1）。
@@ -349,6 +356,19 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] FP5 FPC Pinout Planner 左右邊對齊：頂列與狀態列的左右內距改成與工具列、工作表卡片相同（10px），頂列按鈕靠右對齊（使用者 2026-12-17：「感覺邊框沒有左右對齊」）。E2E `fpc-pinout`
 - [x] FP6 FPC Pinout Planner 稽核（使用者 2026-12-17）：視窗偏右下、右邊與下緣被切（遮罩自帶 24 px 內距，視窗只扣 24 px；改成與 Pattern Generator 相同的 12 px）；英文版面：狀態／快捷欄的「To review＋Assign／NC」擠在一起、上方分頁與篩選互相重疊、搜尋提示被截、側欄標題換行、腳位設定類別選單被截、「table Left」等用詞。E2E `fpc-pinout`（位置、英文版面不擠壓）
 - [x] FP7 FPC Pinout Planner：狀態欄的快捷「NC」直接跳出 NC 原因／備註對話框，按確定才標 NC（取消不改；原本先標 NC，要再按「備註」）。快捷鍵 N 不變（批次用）。E2E `fpc-pinout`
+
+## Tool Box 更新（TB14–TB15，2026-12-18，使用者：附件 TDDI Touch Design Evaluator V1.4、PCB Trace Width Review V5；「將 TDDI Touch Design 更新內容，新增 PCB Trace width 到小工具 trace 中」；Q1–Q7 照建議）
+目標版本 V2.26.0；每項快速檢查即推送（VR1），發版前完整驗證並先給使用者試用。細節在 `docs/archive/fp-tb-2026-12-17.md` 檔尾。
+- [x] TB14 TDDI 觸控設計評估更新到 V1.4：RX Mapping 規則 1–4（規則 2 上限、規則 3 間距差、規則 4 間距範圍都可填，預設 180／10%／5–6.5 mm，同原版）、只搜尋規則 4 範圍附近的矩陣、通過的優先（最多 20），都不通過時「沒有符合的矩陣」並列參考矩陣；規則驗證卡、矩陣表 RX Mapping 欄、Excel／JSON 加 RX 欄位。修正原版：沒有符合的矩陣時參考矩陣選不了；V1.2 時的三個修正保留；舊 JSON 缺的欄位用預設值。黃金資料改由 V1.4 原版產生（24 例，含 6 個錯誤）。E2E `toolbox-tddi-touch`
+- [x] TB15 PCB 線寬計算加「多線審查」分頁（附件 PCB Trace Width Review V5，頁面標題寫 V4）：頁首分頁「單線計算／多線審查」；疊構、電源準則、訊號準則在左側，電源 Rail 與訊號各一張可直接編輯的表（輸入與結果同一列；設計線寬、線距留空＝公式／預設值，填了即指定並標色），新增／刪除列；公式、範圍與判定同原版（IPC-2221＋餘裕＋級距、溫升、線溫、R、壓降、功耗；外層 microstrip 差動阻抗）。改動：訊號線距與「訊號預設線距」比較（原版用電源預設線距）；加 IPC-2152 最小線寬對照欄。原版 JSON 可開（設計線寬、線距與公式值不同才當成指定值）；真正的 .xlsx（電源 Rail、訊號、設計準則、說明）、JSON、PNG、列印；Tool Box「套用」在這個分頁時讀審查摘要。評估時說要改的「訊號溫升固定外層係數」沒改：原版的訊號就是外層 microstrip 模型，電源走線層的設定不適用於訊號。黃金資料 18 例（7 個錯誤）。E2E `toolbox-pcb-review`（新）、`toolbox`、`toolbox-pip`、`toolbox-standard`、`editor-tools`
+
+## PCB 端腳位（ZF 系列，2026-12-17～18，使用者：ILB to FPC 決定後，規劃 FPC to PCB 的排 pin；「先不要做近新版本 但保留設計到 v2-fix 做為未來開發擴展」）
+設計、DEMO 與冒煙測試在 `docs/demo/zif-pinout/`（`README.md`）。**等使用者**：要做時先確認 README 末段 Q1–Q4，再照下面的順序，每項一個 commit（英文版、`fpc-pinout` 測試、VR1 快速檢查）。
+- [x] ZF0 保留設計：DEMO v9 原始碼、`build.mjs`、快照、`smoke.cjs`、設計說明（不進 App）
+- [ ] ZF1 分頁與順序清單（段、處理、ZIF 名稱、腳數規則、方向、`work.zf` 存檔）（等使用者）
+- [ ] ZF2 短接與出口、插入列、拆段／合併、批次設定（等使用者）
+- [ ] ZF3 檢查與 `.xlsx` 匯出（等使用者）
+- [ ] ZF4 示意圖（SVG／PNG）與縮放（等使用者）
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。
