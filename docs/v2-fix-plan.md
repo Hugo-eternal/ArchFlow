@@ -355,6 +355,11 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] FP6 FPC Pinout Planner 稽核（使用者 2026-12-17）：視窗偏右下、右邊與下緣被切（遮罩自帶 24 px 內距，視窗只扣 24 px；改成與 Pattern Generator 相同的 12 px）；英文版面：狀態／快捷欄的「To review＋Assign／NC」擠在一起、上方分頁與篩選互相重疊、搜尋提示被截、側欄標題換行、腳位設定類別選單被截、「table Left」等用詞。E2E `fpc-pinout`（位置、英文版面不擠壓）
 - [x] FP7 FPC Pinout Planner：狀態欄的快捷「NC」直接跳出 NC 原因／備註對話框，按確定才標 NC（取消不改；原本先標 NC，要再按「備註」）。快捷鍵 N 不變（批次用）。E2E `fpc-pinout`
 
+## Tool Box 更新（TB14–TB15，2026-12-18，使用者：附件 TDDI Touch Design Evaluator V1.4、PCB Trace Width Review V5；「將 TDDI Touch Design 更新內容，新增 PCB Trace width 到小工具 trace 中」；Q1–Q7 照建議）
+目標版本 V2.26.0；每項快速檢查即推送（VR1），發版前完整驗證並先給使用者試用。細節在 `docs/archive/fp-tb-2026-12-17.md` 檔尾。
+- [x] TB14 TDDI 觸控設計評估更新到 V1.4：RX Mapping 規則 1–4（規則 2 上限、規則 3 間距差、規則 4 間距範圍都可填，預設 180／10%／5–6.5 mm，同原版）、只搜尋規則 4 範圍附近的矩陣、通過的優先（最多 20），都不通過時「沒有符合的矩陣」並列參考矩陣；規則驗證卡、矩陣表 RX Mapping 欄、Excel／JSON 加 RX 欄位。修正原版：沒有符合的矩陣時參考矩陣選不了；V1.2 時的三個修正保留；舊 JSON 缺的欄位用預設值。黃金資料改由 V1.4 原版產生（24 例，含 6 個錯誤）。E2E `toolbox-tddi-touch`
+- [ ] TB15 PCB 線寬計算加「多線審查」分頁（附件 PCB Trace Width Review V5）
+
 ## PCB 端腳位（ZF 系列，2026-12-17～18，使用者：ILB to FPC 決定後，規劃 FPC to PCB 的排 pin；「先不要做近新版本 但保留設計到 v2-fix 做為未來開發擴展」）
 設計、DEMO 與冒煙測試在 `docs/demo/zif-pinout/`（`README.md`）。**等使用者**：要做時先確認 README 末段 Q1–Q4，再照下面的順序，每項一個 commit（英文版、`fpc-pinout` 測試、VR1 快速檢查）。
 - [x] ZF0 保留設計：DEMO v9 原始碼、`build.mjs`、快照、`smoke.cjs`、設計說明（不進 App）

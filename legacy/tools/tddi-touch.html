@@ -6,8 +6,10 @@
 <title>TDDI touch evaluator</title>
 <style>
 /* ArchFlow toolbox app (Toolbox → TDDI 觸控設計評估, TB13): LCD pixel density, TDDI source capacity and the touch sensor matrix.
-   Ported from TDDI Touch Design Evaluator V1.2 (vendor/toolbox/tddi-touch-v1.2.html): the formulas and the matrix search are
-   unchanged (golden test tests/legacy/e2e/toolbox-tddi-touch.spec.js). Same look as the LCD interface bandwidth app. */
+   Ported from TDDI Touch Design Evaluator V1.2, updated to V1.4 in TB14 (vendor/toolbox/tddi-touch-v1.4.html): the formulas,
+   the RX mapping rules and the matrix search are unchanged (golden test tests/legacy/e2e/toolbox-tddi-touch.spec.js); the
+   rule 3 / rule 4 limits the original hard-codes (10 %, 5–6.5 mm) are inputs here with the same defaults.
+   Same look as the LCD interface bandwidth app. */
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 :root{--ink:#14202C;--ink2:#33414F;--muted:#5B6B7C;--faint:#8193A6;--line:#E1E7EE;--field:#CBD5DF;--bg:#F3F5F8;--soft:#EEF2F6;
@@ -85,6 +87,12 @@ details.card[open]>summary{border-bottom:1px solid var(--line)}
 .mx .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-right:1px solid var(--line);align-content:start}
 .mx .stat{border:0;border-radius:0;background:none}
 .mx .stat{border-bottom:1px solid var(--line)}.mx .stat:nth-child(odd){border-right:1px solid var(--line)}.mx .stat:nth-last-child(-n+2){border-bottom:0}
+.rules{list-style:none;margin:0;padding:6px 16px 10px}
+.rules li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rules li:last-child{border-bottom:0}
+.rules .badge{height:22px;font-size:12px;min-width:52px;justify-content:center}
+.rules .rv{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#options td.rx{text-align:center}
 .fig{padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .fig svg{width:100%;height:auto;max-height:230px}
 .fig text{font-size:11px;fill:var(--muted)}
@@ -141,6 +149,16 @@ details.card[open]>summary{border-bottom:1px solid var(--line)}
       <p class="hint" data-t="Touch MUX 在這裡當作節點容量的倍數；要原廠確認 IC 真的這樣運作。|Touch MUX is treated as a node-capacity multiplier; confirm with the IC vendor that it works this way."></p>
     </section>
     <section class="sec">
+      <h3 data-t="RX Mapping 規則|RX mapping rules"></h3>
+      <div class="fld"><label for="rxLimit" data-t="規則 2：⌈DX ÷ 8⌉ × DY 小於|Rule 2: ⌈DX ÷ 8⌉ × DY less than"></label><div class="inrow"><input class="txt" id="rxLimit" inputmode="numeric"><span class="unit">RX</span></div></div>
+      <div class="fld"><label for="r3Max" data-t="規則 3：H、V 間距差小於|Rule 3: pitch H / V difference below"></label><div class="inrow"><input class="txt" id="r3Max" inputmode="decimal"><span class="unit">%</span></div></div>
+      <div class="row2">
+        <div class="fld"><label for="pMin" data-t="規則 4：間距大於|Rule 4: pitch above"></label><div class="inrow"><input class="txt" id="pMin" inputmode="decimal"><span class="unit">mm</span></div></div>
+        <div class="fld"><label for="pMax" data-t="且小於|and below"></label><div class="inrow"><input class="txt" id="pMax" inputmode="decimal"><span class="unit">mm</span></div></div>
+      </div>
+      <p class="hint" data-t="規則 1：每顆 IC 的 DX = H ÷ 觸控 IC 數，必須是偶數整數。四條都通過的矩陣才推薦；規則 3、4 原版固定 10%、5–6.5 mm。|Rule 1: DX = H ÷ touch ICs per IC must be an even integer. Only matrices passing all four rules are recommended; the original fixes rules 3 and 4 at 10 % and 5–6.5 mm."></p>
+    </section>
+    <section class="sec">
       <h3 data-t="矩陣選擇目標|Matrix objective"></h3>
       <div class="seg" id="mode" role="group" data-a="矩陣選擇目標|Matrix objective">
         <button type="button" data-v="balanced" data-t="均衡|Balanced"></button><button type="button" data-v="square" data-t="最接近正方|Square pitch"></button><button type="button" data-v="density" data-t="最多節點|Most nodes"></button>
@@ -179,9 +197,14 @@ details.card[open]>summary{border-bottom:1px solid var(--line)}
       <div class="card-h"><h2 data-t="建議的感測器設計|Recommended sensor design"></h2></div>
       <div class="scroll"><table><thead><tr><th data-t="項目|Parameter"></th><th data-t="結果|Result"></th></tr></thead><tbody id="comparison"></tbody></table></div>
     </section>
+    <section class="card" id="rxCard">
+      <div class="card-h"><h2 data-t="RX Mapping 規則驗證|RX mapping rule check"></h2><span class="sub" id="rxSub"></span></div>
+      <ul class="rules" id="rules"></ul>
+      <div class="note" id="rxNote"></div>
+    </section>
     <section class="card" id="optCard">
-      <div class="card-h"><h2 data-t="其他感測矩陣|Alternative sensor matrices"></h2><span class="sub" data-t="依目前的目標排序；點一列即採用該矩陣|Sorted by the current objective; click a row to use that matrix"></span></div>
-      <div class="scroll"><table><thead><tr><th></th><th>H × V</th><th data-t="節點數|Nodes"></th><th data-t="每 IC 節點|Nodes / IC"></th><th data-t="間距 H（mm）|Pitch H (mm)"></th><th data-t="間距 V（mm）|Pitch V (mm)"></th><th data-t="間距差|Pitch Δ"></th><th data-t="容量使用率|Use"></th></tr></thead><tbody id="options"></tbody></table></div>
+      <div class="card-h"><h2 id="optTitle"></h2><span class="sub" data-t="依目前的目標排序；點一列即採用該矩陣|Sorted by the current objective; click a row to use that matrix"></span></div>
+      <div class="scroll"><table><thead><tr><th></th><th>H × V</th><th data-t="節點數|Nodes"></th><th data-t="每 IC 節點|Nodes / IC"></th><th data-t="間距 H（mm）|Pitch H (mm)"></th><th data-t="間距 V（mm）|Pitch V (mm)"></th><th data-t="間距差|Pitch Δ"></th><th data-t="容量使用率|Use"></th><th>RX Mapping</th></tr></thead><tbody id="options"></tbody></table></div>
     </section>
     <section class="card">
       <div class="card-h"><h2 data-t="簡化假設|Simplifying assumptions"></h2><span class="sub" data-t="這是規劃用的估算，請以 IC 原廠資料確認|A planning estimate: confirm with the IC vendor"></span></div>
@@ -199,52 +222,54 @@ const $ = id => document.getElementById(id);
 const HOST = (() => { try { return window.parent !== window ? window.parent.afToolboxHost || null : null; } catch { return null; } })();
 let lang = HOST?.lang === 'en' ? 'en' : 'zh';
 const T = (zh, en) => lang === 'en' ? en : zh;
-const KEYS = ['w', 'h', 'px', 'py', 'rgb', 'dics', 'source', 'smux', 'tics', 'touch', 'tmux', 'mode'];
-const SEGS = ['rgb', 'smux', 'tmux', 'mode'], FIELDS = ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch'];
-const DEFAULTS = { w: 376.32, h: 211.68, px: 2560, py: 1440, rgb: 3, dics: 2, source: 1920, smux: 3, tics: 2, touch: 1440, tmux: 1, mode: 'balanced' };
+const KEYS = ['w', 'h', 'px', 'py', 'rgb', 'dics', 'source', 'smux', 'tics', 'touch', 'tmux', 'rxLimit', 'r3Max', 'pMin', 'pMax', 'mode'];
+const SEGS = ['rgb', 'smux', 'tmux', 'mode'], FIELDS = ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch', 'rxLimit', 'r3Max', 'pMin', 'pMax'];
+const DEFAULTS = { w: 376.32, h: 211.68, px: 2560, py: 1440, rgb: 3, dics: 2, source: 1920, smux: 3, tics: 2, touch: 1440, tmux: 1, rxLimit: 180, r3Max: 10, pMin: 5, pMax: 6.5, mode: 'balanced' };
 const V = {};
 let current = null, selected = null;
 
-/* ---------- the original's calculation, unchanged ---------- */
+/* ---------- the original's calculation (V1.4), unchanged but for the rule 3 / 4 limits ---------- */
 const fmt = (n, d = 3) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 const num = (raw, id, integer = false) => { const n = Number(raw[id]); if (!Number.isFinite(n) || n <= 0 || (integer && !Number.isInteger(n))) throw Object.assign(Error('Invalid positive ' + id), { ids: [id] }); return n; };
 function inputs(raw) {
   const a = {};
   for (const k of KEYS) a[k] = raw[k];
-  for (const k of ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch']) a[k] = num(raw, k, !['w', 'h'].includes(k));
+  for (const k of ['w', 'h', 'px', 'py', 'dics', 'source', 'tics', 'touch', 'rxLimit']) a[k] = num(raw, k, !['w', 'h'].includes(k));
   for (const k of ['rgb', 'smux', 'tmux']) a[k] = Number(a[k]);
+  if (a.rxLimit > 1000000) throw Object.assign(Error('Rule 2 RX Count Limit must be <= 1,000,000'), { ids: ['rxLimit'] });
+  // TB14: the original fixes these at 10 %, 5 mm and 6.5 mm (missing in its files → the same defaults)
+  for (const k of ['r3Max', 'pMin', 'pMax']) a[k] = raw[k] == null || raw[k] === '' ? DEFAULTS[k] : num(raw, k);
+  if (a.pMin >= a.pMax) throw Object.assign(Error('Rule 4 pitch range'), { ids: ['pMin', 'pMax'] });
   if (a.dics > 32 || a.tics > 32 || a.px > 100000 || a.py > 100000 || a.w > 100000 || a.h > 100000 || a.source > 1e9 || a.touch > 1e9) throw Error('Input exceeds supported calculation range');
   return a;
 }
 function candidate(a, x, y) {
-  const k = a.tics; const n = x * y, per = Math.ceil(n / k), cap = a.touch * a.tmux, ph = a.w / x, pv = a.h / y;
+  const k = a.tics, n = x * y, per = Math.ceil(n / k), cap = a.touch * a.tmux, ph = a.w / x, pv = a.h / y;
   if (per > cap) return null;
-  const diff = Math.abs(ph - pv) / ((ph + pv) / 2) * 100, util = per / cap * 100;
-  return { x, y, n, per, ph, pv, diff, util };
+  const diff = Math.abs(ph - pv) / ((ph + pv) / 2) * 100, util = per / cap * 100, dx = x / k, rxCount = Math.ceil(dx / 8) * y,
+    r1 = x % k === 0 && dx % 2 === 0, r2 = r1 && rxCount < a.rxLimit, r3 = diff < a.r3Max, r4 = ph > a.pMin && ph < a.pMax && pv > a.pMin && pv < a.pMax, rxPass = r1 && r2 && r3 && r4;
+  return { x, y, n, per, ph, pv, diff, util, dx, rxCount, r1, r2, r3, r4, rxPass };
 }
 function rank(a, c) { if (a.mode === 'density') return -c.n + 0.00001 * c.diff; if (a.mode === 'square') return c.diff + 0.000001 * (100 - c.util); return c.diff + 0.09 * (100 - c.util); }
+// V1.4: only matrices with a pitch near the rule 4 range are searched; those passing every rule come first
 function findCandidates(a) {
-  const limit = a.touch * a.tmux * a.tics, idealX = Math.sqrt(limit * a.w / a.h), idealY = Math.sqrt(limit * a.h / a.w), step = 1, ys = 1;
-  const list = [];
-  const maxX = Math.min(5000, Math.max(10, Math.ceil(idealX * 2.2)));
-  for (let x = step; x <= maxX; x += step) {
-    const maxY = Math.floor(limit / x / ys) * ys; if (maxY < ys) continue;
-    const aim = a.h * x / a.w;
-    const test = new Set([maxY, Math.floor(aim / ys) * ys, Math.ceil(aim / ys) * ys, Math.floor(idealY / ys) * ys, Math.ceil(idealY / ys) * ys]);
-    for (const y of test) { if (y < ys || y > maxY) continue; const c = candidate(a, x, y); if (c) list.push(c); }
-  }
-  list.sort((p, q) => rank(a, p) - rank(a, q) || q.n - p.n);
-  const unique = new Map(); for (const c of list) unique.set(c.x + 'x' + c.y, c);
-  return [...unique.values()].sort((p, q) => rank(a, p) - rank(a, q) || q.n - p.n).slice(0, 12);
+  const valid = [], fallback = [];
+  const xMin = Math.max(1, Math.floor(a.w / a.pMax) - 2), xMax = Math.min(5000, Math.ceil(a.w / a.pMin) + 2), yMin = Math.max(1, Math.floor(a.h / a.pMax) - 2), yMax = Math.min(5000, Math.ceil(a.h / a.pMin) + 2);
+  for (let x = xMin; x <= xMax; x++) for (let y = yMin; y <= yMax; y++) { const c = candidate(a, x, y); if (!c) continue; (c.rxPass ? valid : fallback).push(c); }
+  const sort = (p, q) => rank(a, p) - rank(a, q) || q.n - p.n;
+  valid.sort(sort); fallback.sort(sort);
+  return { options: valid.slice(0, 20), fallback: fallback.slice(0, 12), hasQualified: valid.length > 0 };
 }
 function evaluate(raw, pick) { // the original's calculate(): pick = { x, y } keeps a chosen matrix when it still fits
-  const a = inputs(raw), options = findCandidates(a);
-  if (!options.length) throw Error('No valid sensor matrix found for these inputs');
-  let choice = pick ? candidate(a, pick.x, pick.y) : null; if (!choice) choice = options[0];
+  const a = inputs(raw), found = findCandidates(a), hasQualified = found.hasQualified, options = hasQualified ? found.options : found.fallback;
+  let choice = pick ? candidate(a, pick.x, pick.y) : null;
+  // the original drops a chosen matrix that fails a rule; TB14: without any qualified matrix, a reference one can be chosen
+  if (choice && !choice.rxPass && hasQualified) choice = null;
+  if (!choice) choice = options[0] || null;
   const diag = Math.hypot(a.w, a.h) / 25.4, ppi = Math.hypot(a.px, a.py) / diag, displayRequired = a.px * a.rgb / a.dics, displayCapacity = a.source * a.smux, displayOK = displayCapacity >= Math.ceil(displayRequired), touchCap = a.touch * a.tmux;
   // TB13: the original printed "PASS" here without checking; the chosen matrix is compared with the IC capacity
-  const touchOK = choice.per <= touchCap;
-  return { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice, options };
+  const touchOK = !!choice && choice.per <= touchCap;
+  return { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice, options, hasQualified };
 }
 
 /* ---------- form ---------- */
@@ -261,21 +286,22 @@ function sync() {
   $('modeHint').textContent = T(...(MODE_HINT[V.mode] || MODE_HINT.balanced));
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ERR = { 'Input exceeds supported calculation range': '輸入超出可計算的範圍（IC 最多 32 顆、像素與尺寸最多 100000）。', 'No valid sensor matrix found for these inputs': '這組輸入找不到可用的感測矩陣。' };
-const FIELD_NAME = { w: ['顯示區寬', 'AA width'], h: ['顯示區高', 'AA height'], px: ['水平像素', 'pixels H'], py: ['垂直像素', 'pixels V'], dics: ['TDDI IC 數量', 'TDDI ICs'], source: ['Source 通道', 'source CH'], tics: ['觸控 IC 數量', 'touch ICs'], touch: ['觸控通道', 'touch CH'] };
+const ERR = { 'Input exceeds supported calculation range': '輸入超出可計算的範圍（IC 最多 32 顆、像素與尺寸最多 100000）。', 'Rule 2 RX Count Limit must be <= 1,000,000': '規則 2 的 RX 上限最多 1,000,000。', 'Rule 4 pitch range': '規則 4 的間距下限必須小於上限。' };
+const FIELD_NAME = { w: ['顯示區寬', 'AA width'], h: ['顯示區高', 'AA height'], px: ['水平像素', 'pixels H'], py: ['垂直像素', 'pixels V'], dics: ['TDDI IC 數量', 'TDDI ICs'], source: ['Source 通道', 'source CH'], tics: ['觸控 IC 數量', 'touch ICs'], touch: ['觸控通道', 'touch CH'], rxLimit: ['規則 2 的 RX 上限', 'rule 2 RX limit'], r3Max: ['規則 3 的間距差', 'rule 3 pitch difference'], pMin: ['規則 4 的間距下限', 'rule 4 minimum pitch'], pMax: ['規則 4 的間距上限', 'rule 4 maximum pitch'] };
+const REAL = ['w', 'h', 'r3Max', 'pMin', 'pMax'];
 function errText(e) {
-  if (e.ids) { const k = e.ids[0], n = FIELD_NAME[k]; return T(`${n[0]}必須是正數${['w', 'h'].includes(k) ? '' : '整數'}。`, `${n[1][0].toUpperCase() + n[1].slice(1)} must be a positive ${['w', 'h'].includes(k) ? 'number' : 'integer'}.`); }
+  if (e.ids && FIELD_NAME[e.ids[0]] && /^Invalid positive/.test(e.message)) { const k = e.ids[0], n = FIELD_NAME[k]; return T(`${n[0]}必須是正數${REAL.includes(k) ? '' : '整數'}。`, `${n[1][0].toUpperCase() + n[1].slice(1)} must be a positive ${REAL.includes(k) ? 'number' : 'integer'}.`); }
   return T(ERR[e.message] || e.message, e.message);
 }
 function calc(keep = true) {
   sync();
   for (const k of FIELDS) $(k).removeAttribute('aria-invalid');
-  try { current = evaluate(V, keep ? selected : null); selected = { x: current.choice.x, y: current.choice.y }; render(); }
+  try { current = evaluate(V, keep ? selected : null); selected = current.choice ? { x: current.choice.x, y: current.choice.y } : null; render(); }
   catch (e) {
     // TB13: the original left the previous results on screen under the error
     current = null; for (const k of e.ids || []) $(k).setAttribute('aria-invalid', 'true');
     $('metrics').innerHTML = `<div class="card stat err"><div class="k">${T('無法計算', 'Cannot calculate')}</div><div class="val">${esc(errText(e))}</div></div>`;
-    for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'optCard']) $(id).hidden = true;
+    for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'rxCard', 'optCard']) $(id).hidden = true;
   }
   asm();
 }
@@ -295,20 +321,35 @@ function cmpRows(r) {
   return [[T('感測解析度（H × V）', 'Sensor resolution (H × V)'), c.x + ' × ' + c.y], [T('感測節點總數', 'Total sensor nodes'), fmt(c.n, 0)], [T('每顆觸控 IC 節點數', 'Nodes / touch IC'), fmt(c.per, 0)],
     [T('感測間距 H（mm）', 'Sensor pitch H (mm)'), fmt(c.ph, 4)], [T('感測間距 V（mm）', 'Sensor pitch V (mm)'), fmt(c.pv, 4)], [T('間距差（%）', 'Pitch difference (%)'), fmt(c.diff, 2)],
     [T('每顆觸控 IC 容量', 'Touch IC capacity'), fmt(touchCap, 0)],
-    [T('容量檢查（每 IC 節點 ≤ 容量）', 'Capacity check (nodes / IC ≤ capacity)'), (touchOK ? 'PASS' : 'FAIL') + ` (${fmt(c.per, 0)} ≤ ${fmt(touchCap, 0)})`, touchOK]];
+    [T('容量檢查（每 IC 節點 ≤ 容量）', 'Capacity check (nodes / IC ≤ capacity)'), (touchOK ? 'PASS' : 'FAIL') + ` (${fmt(c.per, 0)} ≤ ${fmt(touchCap, 0)})`, touchOK],
+    [T('RX Mapping 規則', 'RX mapping rule'), c.rxPass ? 'PASS' : 'FAIL', c.rxPass], ['DX_NUM / DY_NUM', fmt(c.dx, 3) + ' / ' + c.y],
+    [T('規則 2 RX 數', 'RX count rule 2'), fmt(c.rxCount, 0) + ' < ' + fmt(r.a.rxLimit, 0)]];
+}
+// the four rules for the chosen matrix: [text, pass, value]
+function ruleRows(r) {
+  const { a, choice: c } = r;
+  return [[T('規則 1：DX = H ÷ 觸控 IC 數為偶數整數', 'Rule 1: DX = H ÷ touch ICs is an even integer'), c.r1, `DX = ${fmt(c.dx, 3)}`],
+    [T(`規則 2：⌈DX ÷ 8⌉ × DY < ${fmt(a.rxLimit, 0)}`, `Rule 2: ⌈DX ÷ 8⌉ × DY < ${fmt(a.rxLimit, 0)}`), c.r2, `${fmt(c.rxCount, 0)}`],
+    [T(`規則 3：間距差 < ${fmt(a.r3Max, 2)}%`, `Rule 3: pitch difference < ${fmt(a.r3Max, 2)} %`), c.r3, `${fmt(c.diff, 3)}%`],
+    [T(`規則 4：${fmt(a.pMin, 3)} mm < 間距 H、V < ${fmt(a.pMax, 3)} mm`, `Rule 4: ${fmt(a.pMin, 3)} mm < pitch H, V < ${fmt(a.pMax, 3)} mm`), c.r4, `${fmt(c.ph, 3)} × ${fmt(c.pv, 3)} mm`]];
 }
 function render() {
-  const r = current, { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice: c, options } = r, ideal = Math.sqrt(a.w * a.h / (touchCap * a.tics));
-  for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'optCard']) $(id).hidden = false;
+  const r = current, { a, diag, ppi, displayRequired, displayCapacity, displayOK, touchCap, touchOK, choice: c, options, hasQualified } = r, ideal = Math.sqrt(a.w * a.h / (touchCap * a.tics));
+  for (const id of ['statusCard', 'displayCard', 'touchCard', 'cmpCard', 'rxCard', 'optCard']) $(id).hidden = false;
   $('metrics').innerHTML = stat(T('對角尺寸', 'LCD diagonal'), fmt(diag, 2), 'in', T('由顯示區計算', 'Calculated from AA'))
     + stat(T('像素密度', 'Pixel density'), fmt(ppi, 2), 'PPI', T('對角線像素密度', 'Diagonal pixel density'))
     + stat(T('像素間距 H × V', 'Pixel pitch H × V'), fmt(a.w / a.px, 4) + ' × ' + fmt(a.h / a.py, 4), 'mm', T('每像素', 'per pixel'))
     + stat(T('子像素間距 H', 'Subpixel pitch H'), fmt(a.w / a.px / a.rgb, 4), 'mm', T(`每像素 ${a.rgb} 個子像素`, `${a.rgb} subpixels / pixel`));
-  $('statusCard').classList.toggle('warn', !displayOK || !touchOK);
-  $('status').innerHTML = T(`Source 容量：<b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b>（每顆 TDDI 有 ${fmt(displayCapacity, 0)}，需要 ${fmt(Math.ceil(displayRequired), 0)}）。建議的感測矩陣：<b class="ok">${c.x} × ${c.y}</b>。`,
-    `Source capacity: <b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b> (${fmt(displayCapacity, 0)} available vs ${fmt(Math.ceil(displayRequired), 0)} required per display IC). Recommended matrix: <b class="ok">${c.x} × ${c.y}</b>.`);
+  $('statusCard').classList.toggle('warn', !displayOK || !touchOK || !hasQualified);
+  const src = T(`Source 容量：<b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b>（每顆 TDDI 有 ${fmt(displayCapacity, 0)}，需要 ${fmt(Math.ceil(displayRequired), 0)}）。`,
+    `Source capacity: <b class="${displayOK ? 'ok' : 'bad'}">${displayOK ? 'PASS' : 'FAIL'}</b> (${fmt(displayCapacity, 0)} available vs ${fmt(Math.ceil(displayRequired), 0)} required per display IC). `);
+  $('status').innerHTML = src + (!c ? T('<b class="bad">沒有符合的矩陣（NO QUALIFIED MATRIX）</b>：節點容量與 RX Mapping／間距規則無法同時滿足，請改 IC 數量、顯示區或通道規格。', '<b class="bad">NO QUALIFIED MATRIX</b>: node capacity and the RX mapping / pitch rules cannot be met together. Change the IC count, active area or channel specification.')
+    : hasQualified ? T(`符合 RX Mapping 的最佳矩陣：<b class="ok">${c.x} × ${c.y}</b>。`, `Best RX-mapping qualified matrix: <b class="ok">${c.x} × ${c.y}</b>.`)
+    : T(`<b class="bad">沒有符合 RX Mapping 的矩陣</b>；只看幾何的參考：<b class="bad">${c.x} × ${c.y}</b>。`, `<b class="bad">NO QUALIFIED MATRIX</b>; geometry-only reference: <b class="bad">${c.x} × ${c.y}</b>.`));
   $('display').innerHTML = displayRows(r).map(([k, v, b]) => `<tr><th>${k}</th><td>${b ? badge(displayOK) : esc(v)}</td></tr>`).join('');
   $('displayNote').textContent = T('Source 容量假設全部 RGB 子像素行平均分給各 TDDI。實際的 Source 走線、MUX 時序與 Gate 掃描要依 IC 規格書確認。', 'Source capacity assumes the total RGB subpixel columns are evenly distributed across display ICs. Actual source routing, MUX timing and gate scanning must be checked against the IC datasheet.');
+  for (const id of ['touchCard', 'cmpCard', 'rxCard', 'optCard']) $(id).hidden = !c;
+  if (!c) return;
   $('matrixSub').textContent = T(`目標：${T(...(MODE_HINT[a.mode] || MODE_HINT.balanced)).replace(/。$/, '')}`, `Objective: ${(MODE_HINT[a.mode] || MODE_HINT.balanced)[1].replace(/\.$/, '').toLowerCase()}`);
   $('touchMetrics').innerHTML = stat(T('建議的感測解析度', 'Best sensor resolution'), c.x + ' × ' + c.y, '', 'H × V', ' main')
     + stat(T('感測間距 H × V', 'Sensor pitch H × V'), fmt(c.ph, 3) + ' × ' + fmt(c.pv, 3), 'mm', T(`間距差 ${fmt(c.diff, 2)}%`, `Pitch mismatch ${fmt(c.diff, 2)}%`))
@@ -317,11 +358,16 @@ function render() {
   $('diagram').innerHTML = matrixSvg(a, c);
   const shown = Math.min(a.tics, 8);
   $('chips').innerHTML = Array.from({ length: shown }, (_, i) => `<div class="chip">${T('觸控 IC', 'Touch IC')} ${i + 1}<b>${fmt(c.per, 0)}</b>${T('節點', 'nodes')}</div>`).join('');
-  $('matrixNote').textContent = T(`等間距的理論目標：${fmt(ideal, 3)} mm。矩陣是幾何估算；${a.tics > 8 ? '圖上只列前 8 顆 IC。' : ''}Touch MUX 的有效容量要原廠確認。`, `Equal-pitch theoretical target: ${fmt(ideal, 3)} mm. Matrix choice is a geometric estimate; ${a.tics > 8 ? 'diagram shows first 8 ICs only. ' : ''}Touch MUX effective capacity requires vendor confirmation.`);
+  $('matrixNote').textContent = T(`等間距的理論目標：${fmt(ideal, 3)} mm。矩陣是幾何估算；${a.tics > 8 ? '圖上只列前 8 顆 IC。' : ''}RX Mapping 依四條規則檢查；Touch MUX 的有效容量要原廠確認。`, `Equal-pitch theoretical target: ${fmt(ideal, 3)} mm. Matrix choice is a geometric estimate; ${a.tics > 8 ? 'diagram shows first 8 ICs only. ' : ''}RX mapping is checked against all four rules; Touch MUX effective capacity requires vendor confirmation.`);
   $('comparison').innerHTML = cmpRows(r).map(([k, v, ok]) => `<tr><th>${k}</th><td>${ok === undefined ? esc(v) : `<span class="badge ${ok ? 'ok' : 'bad'}">${esc(v)}</span>`}</td></tr>`).join('');
-  $('options').innerHTML = optionRows(r).map(z => `<tr data-x="${z.x}" data-y="${z.y}"${z.on ? ' class="on"' : ''}><td><button type="button" aria-pressed="${z.on}">${z.on ? T('已採用', 'Selected') : T('採用', 'Select')}</button></td><td>${z.x} × ${z.y}</td><td>${fmt(z.n, 0)}</td><td>${fmt(z.per, 0)}</td><td>${fmt(z.ph, 3)}</td><td>${fmt(z.pv, 3)}</td><td>${fmt(z.diff, 2)}%</td><td>${fmt(z.util, 2)}%</td></tr>`).join('');
+  $('optTitle').textContent = hasQualified ? T('符合 RX Mapping 的感測矩陣', 'RX-mapping qualified sensor matrices') : T('參考矩陣（只看幾何，未通過 RX Mapping）', 'Reference matrices (geometry only, RX mapping not met)');
+  $('options').innerHTML = optionRows(r).map(z => `<tr data-x="${z.x}" data-y="${z.y}"${z.on ? ' class="on"' : ''}><td><button type="button" aria-pressed="${z.on}">${z.on ? T('已採用', 'Selected') : T('採用', 'Select')}</button></td><td>${z.x} × ${z.y}</td><td>${fmt(z.n, 0)}</td><td>${fmt(z.per, 0)}</td><td>${fmt(z.ph, 3)}</td><td>${fmt(z.pv, 3)}</td><td>${fmt(z.diff, 2)}%</td><td>${fmt(z.util, 2)}%</td><td class="rx"><span class="badge ${z.rxPass ? 'ok' : 'bad'}">${z.rxPass ? 'PASS' : 'FAIL'}</span></td></tr>`).join('');
+  $('rxSub').innerHTML = `<span class="badge ${c.rxPass ? 'ok' : 'bad'}">${c.rxPass ? 'RX MAPPING PASS' : T('RX MAPPING FAIL／不建議', 'RX MAPPING FAIL / NOT RECOMMENDED')}</span>`;
+  $('rules').innerHTML = ruleRows(r).map(([k, ok, v]) => `<li><span class="badge ${ok ? 'ok' : 'bad'}">${ok ? 'PASS' : 'FAIL'}</span><span>${esc(k)}</span><span class="rv">${esc(v)}</span></li>`).join('');
+  $('rxNote').textContent = T(`DX_NUM = ${fmt(c.dx, 3)}；DY_NUM = ${c.y}；⌈DX_NUM ÷ 8⌉ × DY_NUM = ${fmt(c.rxCount, 0)}（必須 < ${fmt(a.rxLimit, 0)}）。RX Mapping 規則與節點容量分開檢查；沒有矩陣通過全部規則時，只列出參考矩陣，不推薦。`,
+    `DX_NUM = ${fmt(c.dx, 3)}; DY_NUM = ${c.y}; ceil(DX_NUM / 8) × DY_NUM = ${fmt(c.rxCount, 0)} (must be < ${fmt(a.rxLimit, 0)}). RX mapping rules are checked separately from node capacity; when no matrix passes every rule, only reference matrices are listed, not a recommendation.`);
 }
-function optionRows(r) { const c = r.choice, arr = [...r.options]; if (!arr.some(z => z.x === c.x && z.y === c.y)) arr.unshift(c); return arr.map(z => ({ ...z, on: z.x === c.x && z.y === c.y })); }
+function optionRows(r) { const c = r.choice; if (!c) return []; const arr = [...r.options]; if (!arr.some(z => z.x === c.x && z.y === c.y)) arr.unshift(c); return arr.map(z => ({ ...z, on: z.x === c.x && z.y === c.y })); }
 function matrixSvg(a, c) { // the active area in proportion with the sensor grid (every line up to 64, else every n-th)
   const W = 420, H = Math.max(80, Math.min(230, W * a.h / a.w)), w = Math.min(W - 40, (H - 30) * a.w / a.h), h = w * a.h / a.w, x0 = (W - w) / 2, y0 = 8;
   const step = n => Math.max(1, Math.ceil(n / 64)); let g = '';
@@ -335,17 +381,20 @@ function asm() {
     T('有效 Source 容量 = Source 通道 × Source MUX；需要的行數假設子像素行平均分給各 TDDI，不含 Gate 掃描與 MUX 時序。', 'Effective source capacity = source CH × source MUX; the required columns assume an even split across TDDI ICs, without gate scanning or MUX timing.'),
     T('觸控節點容量 = 觸控通道 × Touch MUX（Touch MUX 視為容量倍數，要原廠確認）；節點數不等於獨立的 TX／RX 腳數。', 'Touch node capacity = touch CH × touch MUX (MUX as a capacity multiplier, confirm with the vendor); node count is not the number of independent TX / RX pins.'),
     T('每顆 IC 節點數 = ⌈H × V ÷ IC 數⌉，假設工作量平均分配，不代表實際的感測器分區或 TX／RX 對應。', 'Nodes per IC = ⌈H × V ÷ IC count⌉, assuming an even workload; it does not prescribe the physical sensor partitioning or TX / RX mapping.'),
-    T('候選矩陣只依間距是否接近正方與容量使用率排序（最多 12 個）；未評估走線、掃描時間、互容、SNR 與手指大小。', 'Candidates are ranked only by pitch balance and capacity use (up to 12); routing, scan time, mutual capacitance, SNR and finger size are not evaluated.'),
+    T('只搜尋間距在規則 4 範圍附近的矩陣；通過 RX Mapping 四條規則的依目標排序（最多 20 個），都不通過時列出參考矩陣（最多 12 個）。未評估走線、掃描時間、互容、SNR 與手指大小。', 'Only matrices with a pitch near the rule 4 range are searched; those passing the four RX mapping rules are ranked by the objective (up to 20); when none passes, reference matrices are listed (up to 12). Routing, scan time, mutual capacitance, SNR and finger size are not evaluated.'),
+    T('RX Mapping 規則依原廠提供的條件（規則 2 上限可改；規則 3、4 原版固定 10%、5–6.5 mm，這裡也可改），不同 IC 的條件請另外確認。', 'The RX mapping rules follow the given vendor conditions (the rule 2 limit is an input; rules 3 and 4 are fixed at 10 % and 5–6.5 mm in the original and editable here); confirm the conditions for other ICs.'),
   ].map(s => `<li>${s}</li>`).join('');
   $('formulaBody').innerHTML = T(
     `<p><b>LCD</b>：對角（in）= √(W² + H²) ÷ 25.4；PPI = √(水平像素² + 垂直像素²) ÷ 對角；像素間距 H = W ÷ 水平像素，V = H ÷ 垂直像素；子像素間距 H = 像素間距 H ÷ 子像素數。</p>
 <p><b>Source</b>：每顆有效容量 = Source 通道 × Source MUX；每顆需要的子像素行數 = ⌈水平像素 × 子像素數 ÷ TDDI 數量⌉。</p>
 <p><b>Touch</b>：每顆節點容量 = 觸控通道 × Touch MUX；總節點上限 = 每顆容量 × 觸控 IC 數；每顆節點數 = ⌈H × V ÷ 觸控 IC 數⌉；感測間距 H = 顯示區寬 ÷ H，V = 顯示區高 ÷ V。</p>
-<p><b>理想等間距</b>：P = √(W × H ÷ 總節點上限)；H<sub>ideal</sub> = W ÷ P；V<sub>ideal</sub> = H ÷ P。候選的整數矩陣依間距是否平均與容量使用率排序。</p>`,
+<p><b>理想等間距</b>：P = √(W × H ÷ 總節點上限)；H<sub>ideal</sub> = W ÷ P；V<sub>ideal</sub> = H ÷ P。候選的整數矩陣依間距是否平均與容量使用率排序。</p>
+<p><b>RX Mapping</b>：DX_NUM = H ÷ 觸控 IC 數；規則 1：H 可被 IC 數整除且 DX_NUM 為偶數；規則 2：⌈DX_NUM ÷ 8⌉ × DY_NUM < 上限；規則 3：|間距 H − 間距 V| ÷ 平均間距 < 上限；規則 4：下限 < 間距 H、V < 上限（不含等號）。</p>`,
     `<p><b>LCD:</b> Diagonal (inch) = √(W² + H²) / 25.4; PPI = √(PixelsH² + PixelsV²) / Diagonal(inch); pixel pitch H = W / PixelsH; pixel pitch V = H / PixelsV; subpixel pitch H = pixel pitch H / RGB count.</p>
 <p><b>Source:</b> Effective source capacity / IC = Source CH × Source MUX; required source subpixel columns / IC = ceil(PixelsH × subpixels / display IC count).</p>
 <p><b>Touch:</b> Effective touch node capacity / IC = Touch CH × Touch MUX. Total node limit = effective capacity × touch IC count. Nodes / IC = ceil(H × V / touch IC count). Sensor pitch H = AA width / H; pitch V = AA height / V.</p>
-<p><b>Ideal equal pitch:</b> P = √(W × H / total node limit); H<sub>ideal</sub> = W/P; V<sub>ideal</sub> = H/P. Candidate integer matrices are ranked by pitch balance and node utilization.</p>`);
+<p><b>Ideal equal pitch:</b> P = √(W × H / total node limit); H<sub>ideal</sub> = W/P; V<sub>ideal</sub> = H/P. Candidate integer matrices are ranked by pitch balance and node utilization.</p>
+<p><b>RX mapping:</b> DX_NUM = H / touch IC count. Rule 1: H divisible by the IC count and DX_NUM even; rule 2: ceil(DX_NUM / 8) × DY_NUM < limit; rule 3: |pitch H − pitch V| / mean pitch < limit; rule 4: minimum < pitch H, V < maximum (strict).</p>`);
 }
 
 /* ---------- files ---------- */
@@ -356,6 +405,9 @@ function reportRows(r) { // the original's Excel / PNG rows; the capacity status
     ['Source', 'Display IC Count', a.dics, ''], ['Source', 'Source CH per IC', a.source, ''], ['Source', 'Source MUX', a.smux, ''], ['Source', 'Effective CH per IC', '', displayCapacity], ['Source', 'Required CH per IC', '', Math.ceil(displayRequired)], ['Source', 'Status', '', displayOK ? 'PASS' : 'FAIL'],
     ['Touch', 'Touch IC Count', a.tics, ''], ['Touch', 'Touch CH per IC', a.touch, ''], ['Touch', 'Touch MUX', a.tmux, ''], ['Touch', 'Effective nodes per IC', '', touchCap], ['Touch', 'Sensor Resolution H', '', c.x], ['Touch', 'Sensor Resolution V', '', c.y],
     ['Touch', 'Total Nodes', '', c.n], ['Touch', 'Nodes per IC', '', c.per], ['Touch', 'Sensor Pitch H (mm)', '', c.ph], ['Touch', 'Sensor Pitch V (mm)', '', c.pv], ['Touch', 'Capacity Status', '', touchOK ? 'PASS' : 'FAIL'], ['Touch', 'Capacity Utilization (%)', '', c.util], ['Touch', 'Pitch mismatch (%)', '', c.diff],
+    ['RX Mapping', 'DX_NUM', '', c.dx], ['RX Mapping', 'DY_NUM', '', c.y], ['RX Mapping', 'ceil(DX_NUM/8)*DY_NUM', '', c.rxCount], ['RX Mapping', 'Rule 2 RX Count Limit', a.rxLimit, ''],
+    ['RX Mapping', 'Rule 1 even DX', '', c.r1 ? 'PASS' : 'FAIL'], ['RX Mapping', 'Rule 2 count < input limit', '', c.r2 ? 'PASS' : 'FAIL'], ['RX Mapping', `Rule 3 deviation < ${a.r3Max}%`, a.r3Max, c.r3 ? 'PASS' : 'FAIL'],
+    ['RX Mapping', `Rule 4 pitch >${a.pMin} and <${a.pMax} mm`, `${a.pMin}–${a.pMax}`, c.r4 ? 'PASS' : 'FAIL'], ['RX Mapping', 'Overall', '', c.rxPass ? 'PASS' : 'FAIL'],
     ['Note', 'Assumption', 'CH x MUX treated as effective capacity; verify with vendor', '']];
 }
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -397,21 +449,22 @@ function workbook(r) {
   return [
     { name: T('明細', 'Details'), head: 1, widths: [36, 30], rows: [[T('項目', 'Parameter'), T('結果', 'Result')],
       [T('對角尺寸（in）', 'LCD diagonal (in)'), fmt(r.diag, 2)], [T('像素密度（PPI）', 'Pixel density (PPI)'), fmt(r.ppi, 2)],
-      ...displayRows(r).map(([k, v]) => [k, v]), [], ...cmpRows(r).map(([k, v]) => [k, v]), [], [$('status').textContent]] },
-    { name: T('其他矩陣', 'Alternatives'), head: 1, widths: [10, 8, 8, 10, 12, 14, 14, 14, 14], mark: ri => on[ri - 1]?.on,
-      rows: [[T('採用', 'Chosen'), 'H', 'V', T('節點數', 'Nodes'), T('每 IC 節點', 'Nodes / IC'), T('間距 H（mm）', 'Pitch H (mm)'), T('間距 V（mm）', 'Pitch V (mm)'), T('間距差（%）', 'Pitch Δ (%)'), T('使用率（%）', 'Use (%)')],
-        ...on.map(z => [z.on ? '✓' : '', z.x, z.y, z.n, z.per, z.ph, z.pv, z.diff, z.util])] },
+      ...displayRows(r).map(([k, v]) => [k, v]), [], ...cmpRows(r).map(([k, v]) => [k, v]), [], ...ruleRows(r).map(([k, ok, v]) => [k, `${ok ? 'PASS' : 'FAIL'}（${v}）`]), [], [$('status').textContent]] },
+    { name: T('其他矩陣', 'Alternatives'), head: 1, widths: [10, 8, 8, 10, 12, 14, 14, 14, 14, 12], mark: ri => on[ri - 1]?.on,
+      rows: [[T('採用', 'Chosen'), 'H', 'V', T('節點數', 'Nodes'), T('每 IC 節點', 'Nodes / IC'), T('間距 H（mm）', 'Pitch H (mm)'), T('間距 V（mm）', 'Pitch V (mm)'), T('間距差（%）', 'Pitch Δ (%)'), T('使用率（%）', 'Use (%)'), 'RX Mapping'],
+        ...on.map(z => [z.on ? '✓' : '', z.x, z.y, z.n, z.per, z.ph, z.pv, z.diff, z.util, z.rxPass ? 'PASS' : 'FAIL'])] },
     { name: T('簡化假設', 'Assumptions'), head: 0, widths: [120], rows: [...$('asm').querySelectorAll('li')].map(li => [li.textContent]) },
     { name: 'Data', head: 1, widths: [12, 30, 50, 24], rows: reportRows(r) },
   ];
 }
 function download(name, blob) { const u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = name; document.body.append(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); }
 function say(text) { document.querySelector('.msg')?.remove(); const m = Object.assign(document.createElement('div'), { className: 'msg', textContent: text }); m.setAttribute('role', 'status'); document.body.append(m); setTimeout(() => m.remove(), 2600); }
-const needResult = () => { if (!current) say(T('請先修正輸入，才能匯出。', 'Fix the inputs before exporting.')); return !!current; };
-function jsonDoc(r) { return { version: '1.0', created: new Date().toISOString(), inputs: r.a, results: { ppi: r.ppi, displayCapacity: r.displayCapacity, displayOK: r.displayOK, touchCapacityPerIC: r.touchCap, recommended: r.choice, alternatives: r.options } }; }
+const needResult = () => { if (!current?.choice) say(current ? T('沒有符合的矩陣，無法匯出。', 'No qualified matrix to export.') : T('請先修正輸入，才能匯出。', 'Fix the inputs before exporting.')); return !!current?.choice; };
+function jsonDoc(r) { return { version: '1.0', created: new Date().toISOString(), inputs: r.a, results: { ppi: r.ppi, displayCapacity: r.displayCapacity, displayOK: r.displayOK, touchCapacityPerIC: r.touchCap, recommended: r.choice, rxMappingQualified: r.hasQualified, alternatives: r.options } }; }
 function loadInputs(o) {
   if (!o || typeof o !== 'object' || !o.inputs || typeof o.inputs !== 'object') throw Error(T('檔案裡沒有輸入值（inputs）。', 'Missing inputs.'));
-  for (const k of KEYS) if (Object.prototype.hasOwnProperty.call(o.inputs, k)) V[k] = o.inputs[k];
+  // TB14: keys a file does not have (a V1.2 file has no rule limits) take the defaults, not the values on screen
+  Object.assign(V, DEFAULTS); for (const k of KEYS) if (Object.prototype.hasOwnProperty.call(o.inputs, k)) V[k] = o.inputs[k];
   // TB13: the chosen matrix comes back too (the original always picked the first one again)
   const rec = o.results?.recommended; selected = rec && Number.isInteger(rec.x) && Number.isInteger(rec.y) ? { x: rec.x, y: rec.y } : null;
   calc(true);
@@ -447,8 +500,8 @@ $('reset').addEventListener('click', reset);
 $('import').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', e => { const file = e.target.files[0]; e.target.value = ''; if (file) openFile(file); });
 window.afSetLang = l => { lang = l === 'en' ? 'en' : 'zh'; texts(); calc(true); };
-window.afToolSummary = () => current ? T(`${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI；觸控 ${current.choice.x} × ${current.choice.y}（間距 ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm），Source ${current.displayOK ? 'PASS' : 'FAIL'}`,
-  `${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI; touch ${current.choice.x} × ${current.choice.y} (pitch ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm), source ${current.displayOK ? 'PASS' : 'FAIL'}`) : '';
+window.afToolSummary = () => current?.choice ? T(`${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI；觸控 ${current.choice.x} × ${current.choice.y}（間距 ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm），Source ${current.displayOK ? 'PASS' : 'FAIL'}`,
+  `${fmt(current.diag, 2)} in ${fmt(current.ppi, 1)} PPI; touch ${current.choice.x} × ${current.choice.y} (pitch ${fmt(current.choice.ph, 2)} × ${fmt(current.choice.pv, 2)} mm), source ${current.displayOK ? 'PASS' : 'FAIL'}`) + (current.choice.rxPass ? T('，RX Mapping 通過', ', RX mapping PASS') : T('，RX Mapping 不通過', ', RX mapping FAIL')) : '';
 texts(); reset();
 window.afTddiTouch = { evaluate, findCandidates, set: o => { Object.assign(V, o); calc(true); }, select: (x, y) => { selected = { x, y }; calc(true); }, inputs: () => ({ ...V }), result: () => current, workbook: () => current && workbook(current), json: () => current && jsonDoc(current), load: loadInputs };
 }
