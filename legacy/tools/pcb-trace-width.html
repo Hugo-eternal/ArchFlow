@@ -104,10 +104,11 @@ select.txt:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);ou
 .btn{height:30px;padding:0 11px;border:1px solid #D3DCE6;border-radius:7px;background:#F8FAFC;color:#2C3E50;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#EEF3F8;border-color:#B5C5D6;color:var(--ink)}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:#244E76}
-.rvt td,.rvt th{padding:5px 8px}
-.rvt th{white-space:normal;vertical-align:bottom;line-height:1.25}
+.rvt td,.rvt th{padding:5px 5px}.rvt td:first-child,.rvt th:first-child{padding-left:12px}.rvt td:last-child{padding-right:8px}
+.rvt .cur{display:flex;gap:4px;justify-content:flex-end}
+.rvt th{white-space:normal;vertical-align:bottom;line-height:1.25;word-break:keep-all}
 .rvt input.ed,.rvt select.ed{height:28px;border:1px solid var(--field);border-radius:6px;padding:0 6px;background:#fff;font:inherit;font-size:13px}
-.rvt input.ed{width:72px;text-align:right}.rvt input.ed.nm{width:110px;text-align:left}
+.rvt input.ed{width:64px;text-align:right}.rvt input.ed.nm{width:100px;text-align:left}
 .rvt input.ed.ov{border-color:var(--pri);background:var(--pri-soft);font-weight:600}
 .rvt input.ed:focus,.rvt select.ed:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft);outline:none}
 .rvt input.ed[aria-invalid=true]{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft)}
@@ -673,9 +674,9 @@ const ST_CLS = { PASS: 'ok', 'PASS*': 'ok', REVIEW: 'warn', FAIL: 'bad', 'CHECK 
 const stBadge = s => `<span class="badge ${ST_CLS[s] || 'warn'}">${s}</span>`;
 function rvBuild() { // the whole tab: criteria fields, both tables' rows (inputs), then the numbers
   for (const [box, keys] of Object.entries(RV_GROUPS)) $(box).innerHTML = keys.map(k => rvField(RV_CRIT.find(c => c[0] === k))).join('');
-  $('rvRails').tHead.innerHTML = `<tr><th>${T('Rail 名稱', 'Rail')}</th><th>${T('電流', 'Current')}</th><th>${T('單位', 'Unit')}</th><th>${T('最小線寬 (mm)', 'Min W (mm)')}</th><th class="c2152" title="${T('IPC-2152 基準曲線在允許溫升下的最小線寬，僅供對照', 'IPC-2152 baseline minimum at the allowable rise, for comparison')}">IPC-2152 ${T('最小 (mm)', 'min (mm)')}</th><th>${T('設計線寬 (mm) ✎', 'Design W (mm) ✎')}</th><th>${T('線距 (mm) ✎', 'Space (mm) ✎')}</th><th>ΔT (°C)</th><th>${T('線溫 (°C)', 'Trace temp (°C)')}</th><th>R (mΩ)</th><th>${T('壓降 (mV)', 'Vdrop (mV)')}</th><th>${T('功耗 (mW)', 'Loss (mW)')}</th><th>${T('判定', 'Status')}</th><th></th></tr>`;
-  $('rvRails').tBodies[0].innerHTML = RV.rails.map((r, i) => `<tr data-i="${i}"><td><input class="ed nm" data-k="name" value="${esc(r.name)}" aria-label="${T('Rail 名稱', 'Rail name')}"></td><td><input class="ed" type="number" step="any" data-k="current" value="${esc(r.current)}" aria-label="${T('電流', 'Current')}"></td>`
-    + `<td><select class="ed" data-k="unit" aria-label="${T('單位', 'Unit')}"><option${r.unit === 'A' ? ' selected' : ''}>A</option><option${r.unit !== 'A' ? ' selected' : ''}>mA</option></select></td><td class="c-min"></td><td class="c2152 c-ipc"></td>`
+  $('rvRails').tHead.innerHTML = `<tr><th>${T('Rail 名稱', 'Rail')}</th><th>${T('電流', 'Current')}</th><th>${T('最小線寬 (mm)', 'Min W (mm)')}</th><th class="c2152" title="${T('IPC-2152 基準曲線在允許溫升下的最小線寬，僅供對照', 'IPC-2152 baseline minimum at the allowable rise, for comparison')}">IPC-2152 ${T('最小 (mm)', 'min (mm)')}</th><th>${T('設計線寬 (mm) ✎', 'Design W (mm) ✎')}</th><th>${T('線距 (mm) ✎', 'Space (mm) ✎')}</th><th>ΔT (°C)</th><th>${T('線溫 (°C)', 'Trace temp (°C)')}</th><th>R (mΩ)</th><th>${T('壓降 (mV)', 'Vdrop (mV)')}</th><th>${T('功耗 (mW)', 'Loss (mW)')}</th><th>${T('判定', 'Status')}</th><th></th></tr>`;
+  $('rvRails').tBodies[0].innerHTML = RV.rails.map((r, i) => `<tr data-i="${i}"><td><input class="ed nm" data-k="name" value="${esc(r.name)}" aria-label="${T('Rail 名稱', 'Rail name')}"></td><td><div class="cur"><input class="ed" type="number" step="any" data-k="current" value="${esc(r.current)}" aria-label="${T('電流', 'Current')}">`
+    + `<select class="ed" data-k="unit" aria-label="${T('單位', 'Unit')}"><option${r.unit === 'A' ? ' selected' : ''}>A</option><option${r.unit !== 'A' ? ' selected' : ''}>mA</option></select></div></td><td class="c-min"></td><td class="c2152 c-ipc"></td>`
     + `<td><input class="ed" type="number" step="0.01" data-k="w" value="${esc(r.w ?? '')}" aria-label="${T('設計線寬', 'Design width')}"></td><td><input class="ed" type="number" step="0.01" data-k="space" value="${esc(r.space ?? '')}" aria-label="${T('線距', 'Spacing')}"></td>`
     + `<td class="c-dt"></td><td class="c-temp"></td><td class="c-r"></td><td class="c-v"></td><td class="c-loss"></td><td class="c-st"></td><td><button type="button" class="x" data-del="rail" title="${T('刪除這一列', 'Remove this row')}" aria-label="${T('刪除', 'Remove')}">×</button></td></tr>`).join('');
   $('rvSigs').tHead.innerHTML = `<tr><th>${T('訊號', 'Signal')}</th><th>${T('類型', 'Type')}</th><th>${T('線寬 (mm) ✎', 'Width (mm) ✎')}</th><th>${T('線距 (mm) ✎', 'Space (mm) ✎')}</th><th>${T('電流 (mA)', 'Current (mA)')}</th><th>${T('差動目標 (Ω)', 'Diff. target (Ω)')}</th><th>${T('估算 (Ω)', 'Estimated (Ω)')}</th><th>ΔT (°C)</th><th>${T('判定', 'Status')}</th><th></th></tr>`;
