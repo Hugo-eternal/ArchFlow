@@ -317,15 +317,15 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 舊紀錄在 `docs/archive/`（逐日紀錄、已完成計畫、AQ／PQ／FQ／LQ 稽核、本節以前的長版），用 `grep -n "編號" docs/archive/*.md` 查，不要整份讀。
 
 **現況**
-- 發佈：**V2.24.6**（2026-12-17，使用者「發佈 V2.24.6」：AV1 公司防毒不再擋下）。V2.24.4＋V2.24.5 已由發版 PR Hugo-eternal/ArchFlow#32 合併進 `release`（2026-12-17 01:15 UTC）；V2.24.6 的發版 PR Hugo-eternal/ArchFlow#33（`v2-fix` → `release`，2026-12-17 使用者「開發版 PR」）待使用者合併。V2.24.2～V2.24.6 未打標籤。
-- **V2.25.1（版號已改，`v2-fix`）**：V2.25.0（VR1、VR2、TB12、TB13、FP1–FP5）＋ V2.25.1（FP6 視窗位置與英文版面、FP7 快捷 NC 直接填備註）。使用者 2026-12-17：V2.25.1 驗證後隨 V2.25.0 一起發版；發版 PR Hugo-eternal/ArchFlow#34 待合併。
+- 發佈：**V2.25.1**（含 V2.25.0：VR1、VR2、TB12、TB13、FP1–FP7），發版 PR Hugo-eternal/ArchFlow#34 已由使用者合併進 `release`（2026-12-17 17:28 UTC）。之前的 V2.24.6 由 Hugo-eternal/ArchFlow#33 合併。V2.24.2～V2.25.1 未打標籤。
+- **規劃中：FPC → PCB（ZIF）腳位**（使用者 2026-12-17 起 grill-me）：同一工具、同一專案的新分頁；只有一個 ZIF（多為下接點）；照 bonding 順序排成一張「段」的清單＝ZIF 腳號；GND 類併成一個 GND、每段 1 腳；同名電壓在 FPC 上短接、從選定的「出口」段拉到 ZIF；Tie H／L／NC；示意圖可縮放。DEMO 只在 session 暫存區，**使用者確認後**才以 FP 項目實作進 `legacy/tools/fpc-pinout.html`（含英文版）。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
 - **最後通過的驗證**：AS1 **快速檢查**（`v2:check --changed`：單元 9 檔 37 個、E2E 15 檔 35 個）；`flow-json-open` 5 平行×5 連跑 4 輪全過。上一次完整驗證：V2.25.1 版號 commit（unit＋golden 669 全過；E2E 483/484，失敗的 `flow-json-open` 即 AS1）。
 - **AS1（偶發測試的原因）**：`flow-json-open` 重開頁面時跳出「恢復未儲存的專案？」（`#v2fRecover` 擋住「開啟 JSON 專案」）。殼層的「儲存」走引擎原本的下載＋`markSaved()`，只有 OPT2 原地存檔會清自動暫存；下載儲存後要等 2 秒的自動暫存檢查或 `pagehide`，而 `pagehide` 的 IndexedDB 清除是非同步的，`page.goto` 離開得快就沒清完。現在 `markSaved()` 立即清（App 本身的修正，不是改測試）。
 
 **下一步**
-0. 發版 PR Hugo-eternal/ArchFlow#34（V2.25.0＋V2.25.1）待使用者合併；合併後更新「發佈」。各項紀錄見封存檔。
-1. 決定是否為已發佈版本打 git 標籤（V2.24.6 的 PR #33 已合併）。
+0. ZIF 腳位 DEMO 待使用者確認，確認後拆成 FP 項目實作。
+1. 決定是否為已發佈版本打 git 標籤（V2.24.6、V2.25.1 的 PR 都已合併）。
 2. 請使用者用 PowerPoint 確認 LB4。
 3. 若公司防毒又擋：問產品與偵測名稱（剩下可能被注意的：殼層 `new Function`、小工具檔案下載）；不要加回編碼後解碼的寫法（`no-packed-script`）。
 
