@@ -318,13 +318,13 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 
 **現況**
 - 發佈：**V2.25.1**（含 V2.25.0：VR1、VR2、TB12、TB13、FP1–FP7），發版 PR Hugo-eternal/ArchFlow#34 已由使用者合併進 `release`（2026-12-17 17:28 UTC）。之前的 V2.24.6 由 Hugo-eternal/ArchFlow#33 合併。V2.24.2～V2.25.1 未打標籤。
-- **規劃中：FPC → PCB（ZIF）腳位**（使用者 2026-12-17 起 grill-me）：同一工具、同一專案的新分頁；只有一個 ZIF（多為下接點）；照 bonding 順序排成一張「段」的清單＝ZIF 腳號；GND 類併成一個 GND、每段 1 腳；同名電壓在 FPC 上短接、從選定的「出口」段拉到 ZIF；Tie H／L／NC；示意圖可縮放。DEMO 只在 session 暫存區，**使用者確認後**才以 FP 項目實作進 `legacy/tools/fpc-pinout.html`（含英文版）。
+- **FPC → PCB（ZIF）腳位：設計保留，暫不做進版本**（使用者 2026-12-18：「先不要做近新版本 但保留設計到 v2-fix 做為未來開發擴展」）。需求、模型、存檔格式與 DEMO 在 `docs/demo/zif-pinout/`（`README.md`；`node docs/demo/zif-pinout/build.mjs` 產生 DEMO、`smoke.cjs` 冒煙測試）。
 - AR21–AR30（P3）未做，使用者說先不用。「Part Number 被改」已釐清：是舉例用的自編料號，不需修改。
 - **最後通過的驗證**：AS1 **快速檢查**（`v2:check --changed`：單元 9 檔 37 個、E2E 15 檔 35 個）；`flow-json-open` 5 平行×5 連跑 4 輪全過。上一次完整驗證：V2.25.1 版號 commit（unit＋golden 669 全過；E2E 483/484，失敗的 `flow-json-open` 即 AS1）。
 - **AS1（偶發測試的原因）**：`flow-json-open` 重開頁面時跳出「恢復未儲存的專案？」（`#v2fRecover` 擋住「開啟 JSON 專案」）。殼層的「儲存」走引擎原本的下載＋`markSaved()`，只有 OPT2 原地存檔會清自動暫存；下載儲存後要等 2 秒的自動暫存檢查或 `pagehide`，而 `pagehide` 的 IndexedDB 清除是非同步的，`page.goto` 離開得快就沒清完。現在 `markSaved()` 立即清（App 本身的修正，不是改測試）。
 
 **下一步**
-0. ZIF 腳位 DEMO 待使用者確認，確認後拆成 FP 項目實作。
+0. ZIF 腳位（ZF 系列）等使用者說要做才開始；先問 `docs/demo/zif-pinout/README.md` 末段的 Q1–Q4。
 1. 決定是否為已發佈版本打 git 標籤（V2.24.6、V2.25.1 的 PR 都已合併）。
 2. 請使用者用 PowerPoint 確認 LB4。
 3. 若公司防毒又擋：問產品與偵測名稱（剩下可能被注意的：殼層 `new Function`、小工具檔案下載）；不要加回編碼後解碼的寫法（`no-packed-script`）。
@@ -354,6 +354,14 @@ V2.10.1 新增一個零件要改**至少 6 個地方，而且中英兩份檔案�
 - [x] FP5 FPC Pinout Planner 左右邊對齊：頂列與狀態列的左右內距改成與工具列、工作表卡片相同（10px），頂列按鈕靠右對齊（使用者 2026-12-17：「感覺邊框沒有左右對齊」）。E2E `fpc-pinout`
 - [x] FP6 FPC Pinout Planner 稽核（使用者 2026-12-17）：視窗偏右下、右邊與下緣被切（遮罩自帶 24 px 內距，視窗只扣 24 px；改成與 Pattern Generator 相同的 12 px）；英文版面：狀態／快捷欄的「To review＋Assign／NC」擠在一起、上方分頁與篩選互相重疊、搜尋提示被截、側欄標題換行、腳位設定類別選單被截、「table Left」等用詞。E2E `fpc-pinout`（位置、英文版面不擠壓）
 - [x] FP7 FPC Pinout Planner：狀態欄的快捷「NC」直接跳出 NC 原因／備註對話框，按確定才標 NC（取消不改；原本先標 NC，要再按「備註」）。快捷鍵 N 不變（批次用）。E2E `fpc-pinout`
+
+## PCB 端腳位（ZF 系列，2026-12-17～18，使用者：ILB to FPC 決定後，規劃 FPC to PCB 的排 pin；「先不要做近新版本 但保留設計到 v2-fix 做為未來開發擴展」）
+設計、DEMO 與冒煙測試在 `docs/demo/zif-pinout/`（`README.md`）。**等使用者**：要做時先確認 README 末段 Q1–Q4，再照下面的順序，每項一個 commit（英文版、`fpc-pinout` 測試、VR1 快速檢查）。
+- [x] ZF0 保留設計：DEMO v9 原始碼、`build.mjs`、快照、`smoke.cjs`、設計說明（不進 App）
+- [ ] ZF1 分頁與順序清單（段、處理、ZIF 名稱、腳數規則、方向、`work.zf` 存檔）（等使用者）
+- [ ] ZF2 短接與出口、插入列、拆段／合併、批次設定（等使用者）
+- [ ] ZF3 檢查與 `.xlsx` 匯出（等使用者）
+- [ ] ZF4 示意圖（SVG／PNG）與縮放（等使用者）
 
 ## 公司防毒誤判（AV 系列，2026-12-17，使用者：「我的 archflow 被公司 scr.malscript!gen 擋下 請修改」）
 細節在 `docs/archive/av-antivirus-2026-12-17.md`。
